@@ -1203,6 +1203,34 @@ elementales y los tamaños menores nunca tiran. Una Perfecta instalada que vuelv
 nunca igual al principal. El Origin lo da quien llama (`town` en Pueblo, `dungeon` en un evento dentro de la expedición) y la aleatoriedad se
 inyecta. Una especificación inválida da `400 INVALID_GEM_REWARD` antes de sortear nada.
 
+## Oferta semanal de collar del Arcanista (US-95 T5, Doc 23 sección 5.4.1)
+
+Los collares son una categoría rotativa independiente del Arcanista: pool de 5 (`vitality_necklace`, `endurance_necklace`, `arcane_necklace`,
+`protection_necklace`, `mystic_necklace`), **una** oferta por semana en la misma ventana UTC del lunes, stock 1 por jugador, compra 120 y
+venta 60. No ocupa ninguna ranura de la rotación de armas ni de armaduras.
+
+- **Configuración:** `src/config/commerceConfig.json` `rotationCounts.necklaces` (1) y `pools.necklaces` (los 5 ids). Se validan al cargar el
+  módulo (`resolveNecklaceConfig`): pool vacío o que no es un array, un id duplicado, desconocido o que no es un collar con precio, y un conteo
+  no entero, menor que 1 o mayor que el pool abortan el arranque con un `Error` que nombra la clave. A diferencia de los pools más antiguos, no
+  hay literal de respaldo: la clave debe estar en el archivo (Unity la exporta con `TownCommerceConfiguration.ExportToBackendFile`).
+- **Precio:** sale del catálogo estático, sin segundo literal: la compra de `BUY_CATALOG` (120) y el valor de `SELL_CATALOG` (60).
+- **Sorteo:** semilla propia `grimhold_necklace_<weekId>` (como `grimhold_gems_...`): no consume el flujo compartido `grimhold_week_<weekId>`, así
+  que ninguna otra oferta de la semana se movió (armas, arma especial, armaduras, utilidades, demanda, gemas permanentes y rotativas;
+  `tests/fixtures/commerce-rotation-baseline.json` fija seis semanas capturadas antes del cambio).
+- **Wire:** `getWeeklyRotation()` agrega `necklaces` (un arreglo; hoy de 1 oferta) con la misma forma de las demás ofertas semanales,
+  `{ lootId, merchant: "arcanist", objectValue: 60, buyPrice: 120, sellPrice: 60, stock: 1 }`. `GET /character/me/inventory/shop/state?merchant=arcanist`
+  (y la vista sin merchant) devuelve `offers.necklaces` con `remainingStock` (1 antes de comprar, 0 después, otra vez 1 la semana siguiente);
+  el General y el Herrero no lo exponen. Campo aditivo; `tests/fixtures/gem-shop-wire-contract.json` lo incluye en las respuestas del Arcanista.
+- **Compra:** la misma transacción `POST /character/me/inventory/shop/trade` (`purchases: [{ lootId, amount }]`). Un collar que no es la oferta de la
+  semana responde `404 ITEM_NOT_OFFERED` **con o sin `merchant`**; con `merchant` `general` o `blacksmith`, `422 INVALID_MERCHANT_ITEM`; la unidad
+  siguiente (o `amount` 2) en la semana, `409 STOCK_EXHAUSTED`; `weekId` vencido, `409 ROTATION_EXPIRED`. Entrega una instancia individual sin
+  modificadores en el Inventario (slot libre más bajo) y anota la compra en `inventory.weeklyStock`. `shopBuy` (compra suelta) sigue
+  respondiendo `404 ITEM_NOT_OFFERED` para todo collar.
+- **Venta y recompra (sin cambios):** el General, o sin `merchant`, compra un collar a 60 y la venta entra en la recompra (90, con su instancia); el
+  Herrero y el Arcanista no lo compran por `shopTrade` (`422 INVALID_MERCHANT_ITEM`). `POST /me/inventory/shop/sell` no recibe `merchant`.
+- **`merchant` en el ticket:** `shopTrade` lee el campo `merchant` (`general`, `blacksmith` o `arcanist`) y el validador rechaza con 400 cualquier clave
+  desconocida del cuerpo, incluida `merchantId`.
+
 ## Resultados autoritativos: unicidad y dedupe (FIX-22)
 
 `authoritativeextractionresults` requiere índices **unique** `{resultId:1}` y

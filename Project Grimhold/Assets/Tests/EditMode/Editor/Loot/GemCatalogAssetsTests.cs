@@ -67,6 +67,16 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
+        public void TheFourElementalGems_ListTheNecklaceAmongTheImbuablePieces_AsDoc25Section10Does()
+        {
+            var elemental = _gemLoots.Where(loot => GemCatalogRules.GetFamily(loot.GemDefinition.Type) == GemFamily.Elemental).ToArray();
+
+            Assert.That(elemental, Has.Length.EqualTo(4));
+            foreach (LootDefinition gem in elemental)
+                Assert.That(gem.Description, Is.EqualTo("Imbuye armas físicas o mágicas, escudos, armaduras y collares con su elemento."), gem.Id);
+        }
+
+        [Test]
         public void SpecialGems_ExistOnlyAtGemSize()
         {
             GemDefinition[] specials = _gemLoots.Select(loot => loot.GemDefinition)

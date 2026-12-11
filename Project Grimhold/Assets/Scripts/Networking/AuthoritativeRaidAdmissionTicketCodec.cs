@@ -75,7 +75,9 @@ public static class AuthoritativeRaidAdmissionTicketCodec
             if (!instance.TryValidateRaidTransport(out string transportError)) throw new InvalidOperationException(transportError);
             prepared.Units ??= new System.Collections.Generic.Dictionary<EquipmentSlot, WeaponInstanceModifiersData>();
             prepared.Units[slot] = ToModifiersData(instance.Modifiers, instance.GemSockets, instance.ArmorUpgradeLevel,
-                instance.Modifiers.HasValue ? default : instance.Imbue, instance.PieceKind == GemSocketPieceKind.Shield);
+                instance.Modifiers.HasValue ? default : instance.Imbue,
+                // A shield and a necklace share the imbue-only shape: neither has an armor level.
+                instance.PieceKind == GemSocketPieceKind.Shield || instance.PieceKind == GemSocketPieceKind.Necklace);
         }
         var itemData = new LootEntryDto[items?.Length ?? 0];
         for (int index = 0; index < itemData.Length; index++)

@@ -79,6 +79,8 @@ public sealed class MerchantTradePreview
     /// overflows, every value total is reported as zero with an <see cref="MerchantTradeBlockReason.Overflow"/> block.
     /// A purchase line of a gem the backend offers (<paramref name="gemOffers"/>) is priced and limited by that offer, not by the loot
     /// definition (gems have no asset buy value) and not by <paramref name="availableStock"/>; each gem unit takes its own slot.
+    /// The Arcanist's weekly necklace is such an offer too (price, remaining stock), and it takes one ordinary slot. A necklace the book does
+    /// not offer is never purchasable, whatever the merchant, the catalog price or the stock say: no local path sells one.
     /// A sale line is priced by the entry the sale will send (<see cref="MerchantSalePricing"/>).
     /// </summary>
     public static MerchantTradePreview Calculate(
@@ -141,7 +143,8 @@ public sealed class MerchantTradePreview
 
             MerchantGemOffer gemOffer = default;
             bool isGemOffer = gemOffers != null && gemOffers.TryGet(line.LootId, out gemOffer);
-            if (!isGemOffer && (definition.BuyValuePerUnit <= 0 || !MerchantSpecializationPolicy.IsAllowedToBuyFromMerchant(merchantType, definition)))
+            if (!isGemOffer && (definition.BuyValuePerUnit <= 0 || definition.Category == LootCategory.Necklace ||
+                                !MerchantSpecializationPolicy.IsAllowedToBuyFromMerchant(merchantType, definition)))
             {
                 blocks.Add(new MerchantTradeBlock(MerchantTradeBlockReason.NotPurchasable, line.LootId));
                 continue;
@@ -154,7 +157,7 @@ public sealed class MerchantTradePreview
             }
 
             int unitBuyPrice = isGemOffer ? gemOffer.BuyPrice : definition.BuyValuePerUnit;
-            if (isGemOffer) MerchantGemShopRules.AddProjectedUnits(purchased, line.LootId, line.Amount);
+            if (isGemOffer && MerchantGemShopRules.IsGem(line.LootId)) MerchantGemShopRules.AddProjectedUnits(purchased, line.LootId, line.Amount);
             else purchased.Add(new StashItem(line.LootId, line.Amount));
             overflow |= !TryAdd(purchaseTotal, (long)unitBuyPrice * line.Amount, out purchaseTotal);
         }

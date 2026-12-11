@@ -2541,6 +2541,69 @@ namespace Tests.PlayMode.Equipment
             });
         }
 
+        // ---- US-95 / TASK-369 T7 (S14): an imbued necklace keeps its imbuing through admission, the slot, the snapshot and the extraction ----
+
+        [UnityTest]
+        public IEnumerator RaidAdmission_ASocketlessImbuedNecklace_ReachesTheNinthSlotWithItsImbuing_AndExtractsUnchanged() =>
+            ImbuedNecklaceAdmissionToExtraction(sockets: 0);
+
+        [UnityTest]
+        public IEnumerator RaidAdmission_AnImbuedNecklaceWithItsSocket_ReachesTheNinthSlotWithItsImbuing_AndExtractsUnchanged() =>
+            ImbuedNecklaceAdmissionToExtraction(sockets: 1);
+
+        private IEnumerator ImbuedNecklaceAdmissionToExtraction(int sockets)
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            var imbue = new EquipmentImbue(ImbueElement.Toxic);
+            LootEntry necklace = sockets == 0
+                ? new LootEntry(_vitalityNecklace.LootId, 1, imbue: imbue, pieceKind: GemSocketPieceKind.Necklace)
+                : new LootEntry(_vitalityNecklace.LootId, 1, gemSockets: SocketsOf(GemSocketPieceKind.Necklace, sockets), imbue: imbue, isEquipmentUnit: true);
+            var entries = new List<LootEntry> { new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true), necklace };
+            var indices = new int[EquipmentSlotRules.AllSlots.Length];
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand)] = 1;
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.Necklace)] = 2;
+            Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "necklace-imbue-admission", entries,
+                CreateAttributes(strength: 10), indices);
+            Assert.That(admission.IsValid, Is.True);
+
+            yield return InSlotSimulation(() =>
+            {
+                Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
+                    CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
+
+                Assert.That(_equipment.TryGetSlotRecord(EquipmentSlot.Necklace, out EquipmentUnitNetworkData record), Is.True);
+                Assert.That(record, Is.EqualTo(Bound(necklace)), "The ninth slot holds the unit record of the admitted necklace.");
+                Assert.That(record.Imbue, Is.EqualTo(imbue));
+                Assert.That(record.TryResolve(GemSocketPieceKind.Necklace, _catalog, out GemSocketSet resolved, out int level, out _, out error), Is.True, error);
+                Assert.That((resolved.Count, level), Is.EqualTo((sockets, 0)));
+                Assert.That(_equipment.TryGetElementalResistance(ImbueElement.Toxic, out float toxic), Is.True);
+                Assert.That(toxic, Is.EqualTo(0.15f).Within(0.0001f), "The admitted necklace resists from the first tick, with no Weapon Set.");
+
+                Assert.That(PlayerExpeditionLootSnapshot.TryCapture(_receiver, _equipment, out var snapshot, out error), Is.True, error);
+                Assert.That(snapshot.EquipmentUnits[1], Is.EqualTo(new ExpeditionEquipmentUnit(_vitalityNecklace.LootId, snapshot.NecklaceOrigin.Value, record)),
+                    "The expedition snapshot keeps the exact record, imbuing included.");
+                Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.True, carrierError);
+                Assert.That(RaidAdmissionLoadoutMatcher.Matches(admission, snapshot, _equipment, _catalog), Is.True);
+
+                // Extraction: the staged slot record and the rebuilt prepared equipment keep the imbuing.
+                StageAndPair(out ExtractionPayloadBuilder.StagedHalf stage, out List<StashItem> items, out PreparedEquipmentLoadout prepared);
+                int slot = Array.IndexOf(ExtractionPayloadBuilder.SlotOrder, EquipmentSlot.Necklace);
+                Assert.That(stage.SlotWords[slot * 2], Is.EqualTo(record.Word0));
+                Assert.That(stage.SlotWords[slot * 2 + 1], Is.EqualTo(record.Word1));
+                EquipmentInstance back = prepared.GetInstance(EquipmentSlot.Necklace);
+                Assert.That(back.Imbue, Is.EqualTo(imbue), "After a successful extraction the necklace is still imbued.");
+                Assert.That(back.GemSocketCount, Is.EqualTo(sockets));
+                Assert.That(back.ArmorUpgradeLevel, Is.Zero);
+                Assert.That(items, Is.Empty);
+
+                Assert.That(snapshot.MatchesCurrent(_receiver, _equipment, out error), Is.True, error);
+                Assert.That(snapshot.TryClearExact(_receiver, _equipment, out error), Is.True, error);
+                Assert.That(_equipment.IsSlotOccupied(EquipmentSlot.Necklace), Is.False);
+            });
+        }
+
         // ---- fixture -------------------------------------------------------------------------
 
         private IEnumerator StartRaidPlayer(

@@ -5,7 +5,7 @@
 // and S8 (ObjectValue = base + socket + gem + imbuing, Doc 09 section 24).
 // Game Design: Doc 25 section 6 (necklace: 1 socket, no Blacksmith unlock; offensive, defensive and utility gems all fit it; elemental gems
 // are never socketed), Doc 25 section 7 (the Altar unlocks the first socket), Doc 09 sections 18.1 and 24.
-// Not here: the imbuing of the necklace (T7, TASK-369), the protocol gate (see necklace.protocol.test.js).
+// Not here: the imbuing of the necklace (T7, TASK-369: see necklace.imbue.test.js), the protocol gate (see necklace.protocol.test.js).
 //
 // Batched TDD: tests marked "(guard)" or "(regression)" pass before the implementation on purpose (default-deny characterization of what must stay refused,
 // or behaviour of other pieces that must not move);
@@ -99,8 +99,8 @@ for (const schema of [SOCKETS_SCHEMA, IMBUE_SCHEMA, 7]) {
     assert.equal(validModifiers(NECKLACE, oneSocket({ ...socket(1, SWIFT_PERFECT), secondaryEffect: 'FOCUS' }), 'instance', schema), true, 'a Perfect keeps its secondary effect');
   });
 
-  test(`H2 schema ${schema} (guard): a necklace rejects 2 sockets, an elemental gem, upgrade levels, scaling, imbuing and every other shape`, () => {
-    // Doc 09 section 18.1: at most one socket per Instance; no +1/+2/+3 and no scaling. The imbuing opens with T7 (TASK-369), not before.
+  test(`H2 schema ${schema} (guard): a necklace rejects 2 sockets, an elemental gem, upgrade levels, scaling and every other shape`, () => {
+    // Doc 09 section 18.1: at most one socket per Instance; no +1/+2/+3 and no scaling. The imbuing (T7, TASK-369) is covered in necklace.imbue.test.js.
     const refused = [
       { gemSocketCount: 2, gems: [null, null] },
       { gemSocketCount: 0, gems: [] }, // a necklace without sockets omits its modifiers
@@ -110,8 +110,7 @@ for (const schema of [SOCKETS_SCHEMA, IMBUE_SCHEMA, 7]) {
       { primary: { attribute: 'strength', grade: 'E' }, gemSocketCount: 1, gems: [null] },
       { primary: { attribute: 'strength', grade: 'E' } },
       { secondary: { attribute: 'luck', grade: 'E' }, gemSocketCount: 1, gems: [null] },
-      { gemSocketCount: 1, gems: [null], imbue: { element: 'FIRE' } },
-      { imbue: { element: 'FIRE' } },
+      { upgradeLevel: 0, imbue: { element: 'FIRE' } },
       { gemSocketCount: 1, gems: [null], extra: true }
     ];
     for (const modifiers of refused) {
@@ -140,12 +139,13 @@ test('H2: stored inventories validate a necklace with one socket anywhere it can
   assert.equal(validInventory(inventory([], { lootId: NECKLACE, instance: { instanceId: id(1), modifiers: { gemSocketCount: 2, gems: [null, null] } } })), false, 'equipped, 2 sockets');
 });
 
-test('H2 (guard): the necklace stays out of the imbuing until T7; a socketed necklace is not an imbuable piece and the Blacksmith plan refuses it', () => {
-  for (const lootId of NECKLACES) assert.equal(isImbuablePiece(lootId), false, lootId);
+test('H2 (T7, TASK-369): the necklace is an imbuable piece, so its socket piece kind and its imbuing eligibility agree; the Blacksmith plan imbues it', () => {
+  for (const lootId of NECKLACES) assert.equal(isImbuablePiece(lootId), true, lootId);
   const piece = { lootId: NECKLACE, instance: { instanceId: id(1), modifiers: oneSocket(null) } };
   const gem = { lootId: FIRE, instance: { instanceId: id(2), origin: 'town' } };
-  assert.throws(() => planImbue(piece, gem), { statusCode: 409, errorCode: 'IMBUE_PIECE_NOT_ELIGIBLE' });
+  assert.deepEqual(planImbue(piece, gem).modifiers, { ...oneSocket(null), imbue: { element: 'FIRE' } });
   // The mapping that opens the sockets must not leak into the other pieces' eligibility.
+  assert.equal(isImbuablePiece('training_dagger'), false);
   assert.equal(isImbuablePiece('arming_sword'), true);
   assert.equal(isImbuablePiece('shield'), true);
   assert.equal(isImbuablePiece('placeholder_armor'), true);
@@ -424,10 +424,10 @@ test('H6/S8: a necklace is worth its base (60), plus 60 once its socket is unloc
   assert.equal(value(NECKLACE, oneSocket(socket(2, FORT_GEM))), 60 + 60 + 180, 'a Gema');
   assert.equal(value(NECKLACE, oneSocket(socket(2, SWIFT_PERFECT))), 60 + 60 + 540, 'a Perfecta');
   assert.equal(value(NECKLACE, oneSocket({ ...socket(2, SWIFT_PERFECT), secondaryEffect: 'FOCUS' })), 60 + 60 + 675, 'a Perfecta with a conventional secondary');
-  // The imbuing (T7 owns when it can exist) adds its fixed 180 on top of base and socket whenever the instance carries one.
+  // The imbuing (opened by T7, TASK-369) adds its fixed 180 on top of base and socket whenever the instance carries one.
   assert.equal(value(NECKLACE, { ...oneSocket(null), imbue: { element: 'FIRE' } }), 60 + 60 + 180, 'socket + imbuing');
   assert.equal(value(NECKLACE, { ...oneSocket(socket(2, FORT_GEM)), imbue: { element: 'ICE' } }), 60 + 60 + 180 + 180, 'base + socket + gem + imbuing');
-  assert.equal(value(NECKLACE, { imbue: { element: 'FIRE' } }), 60 + 180, 'an imbuing alone adds 180 and no socket term (characterization)');
+  assert.equal(value(NECKLACE, { imbue: { element: 'FIRE' } }), 60 + 180, 'an imbuing alone adds 180 and no socket term');
 });
 
 test('H6 (regression): weapons keep their value, and shields and armor still get no socket term (a pre-existing gap, not this story)', () => {

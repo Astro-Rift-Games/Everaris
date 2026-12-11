@@ -209,21 +209,21 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void TheImbueScopeNote_SaysThatPhysicalAndMagicWeaponsShieldsAndArmorAreImbued_AndTrainingWeaponsAreNot()
+        public void TheImbueScopeNote_SaysThatPhysicalAndMagicWeaponsShieldsArmorAndNecklacesAreImbued_AndTrainingWeaponsAreNot()
         {
             Assert.That(MerchantGemOperationText.ImbueScopeNote,
-                Is.EqualTo("Se pueden imbuir armas físicas y mágicas, escudos y armaduras; las armas de entrenamiento no."));
+                Is.EqualTo("Se pueden imbuir armas físicas y mágicas, escudos, armaduras y collares; las armas de entrenamiento no."));
             Assert.That(MerchantGemOperationText.ImbueScopeNote, Does.Not.Contain("No se imbuyen"), "S6: a magic weapon can be imbued");
         }
 
         [Test]
-        public void TheNoPiecesHint_NamesPhysicalAndMagicWeapons_ShieldsAndArmor() =>
-            Assert.That(MerchantGemOperationText.NoImbuePiecesHint, Is.EqualTo("No tienes armas físicas o mágicas, escudos ni armaduras para imbuir."));
+        public void TheNoPiecesHint_NamesPhysicalAndMagicWeapons_ShieldsArmorAndNecklaces() =>
+            Assert.That(MerchantGemOperationText.NoImbuePiecesHint, Is.EqualTo("No tienes armas físicas o mágicas, escudos, armaduras ni collares para imbuir."));
 
         [Test]
         public void ThePieceRejection_DoesNotClaimThatOnlyPhysicalWeaponsAreImbued() =>
             Assert.That(MerchantGemOperationText.PieceNotImbuableMessage,
-                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento"));
+                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos, armaduras y collares, salvo las armas de entrenamiento"));
 
         // The scope note is the panel subtitle; the hints under it must not repeat it.
         [TestCase(nameof(MerchantGemOperationText.SelectImbueHint))]

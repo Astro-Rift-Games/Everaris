@@ -58,6 +58,7 @@ public sealed class BuybackLedgerTests
     [TestCase(LootCategory.Gloves, true)]
     [TestCase(LootCategory.Boots, true)]
     [TestCase(LootCategory.Shield, true)]
+    [TestCase(LootCategory.Necklace, true)]
     public void Eligibility_IsPresentationOnlyEquipmentPolicy(LootCategory category, bool expected) =>
         AssertEligibility(category, objectValue: 60, tradable: true, expected);
 
@@ -69,6 +70,7 @@ public sealed class BuybackLedgerTests
     [TestCase(LootCategory.Gloves)]
     [TestCase(LootCategory.Boots)]
     [TestCase(LootCategory.Shield)]
+    [TestCase(LootCategory.Necklace)]
     public void Eligibility_ZeroObjectValueEquipment_IsNotEligible(LootCategory category) =>
         AssertEligibility(category, objectValue: 0, tradable: true, expected: false);
 

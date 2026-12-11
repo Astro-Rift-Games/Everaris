@@ -199,7 +199,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(MerchantGemOperationText.FailureMessage(BackendErrorUtility.GemNotElemental),
                 Is.EqualTo("La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico"));
             Assert.That(MerchantGemOperationText.FailureMessage(BackendErrorUtility.ImbuePieceNotEligible),
-                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento"));
+                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos, armaduras y collares, salvo las armas de entrenamiento"));
             Assert.That(MerchantGemOperationText.FailureMessage("GEM_NOT_ELEMENTAL"), Is.Not.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
             Assert.That(MerchantGemOperationText.FailureMessage("IMBUE_PIECE_NOT_ELIGIBLE"), Is.Not.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
         }
@@ -228,7 +228,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.NotElementalGem, 0),
                 Is.EqualTo("La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.PieceNotEligible, 0),
-                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento"));
+                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos, armaduras y collares, salvo las armas de entrenamiento"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.InsufficientGold, 200), Is.EqualTo("Oro insuficiente: te faltan 200 Oro"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.MigrationRequired, 0),
                 Is.EqualTo("Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo."));

@@ -83,14 +83,12 @@ function validSocketList(modifiers, shape, max, min = 0) {
 const hasSocketFields = modifiers => Object.hasOwn(modifiers, 'gemSocketCount') || Object.hasOwn(modifiers, 'gems');
 
 /**
- * Pieces that can carry an imbuing (Doc 25 section 10, Doc 23 section 9, TASK-363 S6): physical and magic weapons, shields and
- * the four armor pieces. Training weapons (fixed damage, returned to the Trainer) are not imbued. Necklaces are out of scope (TASK-368/369).
+ * Pieces that can carry an imbuing (Doc 25 section 10, Doc 23 section 9, TASK-363 S6, TASK-369): physical and magic weapons, shields,
+ * the four armor pieces and the necklace. Training weapons (fixed damage, returned to the Trainer) are not imbued.
  */
 function isImbuablePiece(lootId) {
   const template = getEquipmentTemplate(lootId);
   if (!template) return false;
-  // The necklace has a piece kind (sockets, US-95 T6) but takes no imbuing until T7 (TASK-369) defines it: remove this line there.
-  if (template.category === 'Necklace') return false;
   if (template.category !== 'Weapon') return pieceKindOfCategory(template.category) !== null;
   const id = normalizeLootId(lootId);
   return !isTrainingWeapon(id);
@@ -119,14 +117,11 @@ function validModifiers(lootId, modifiers, shape = 'result', schema = GEM_INSTAN
   }
   // A shield has no modifiers until schema 5; then it carries exactly its sockets (1 or more) and, from schema 6, its imbuing:
   // a shield with an imbuing and no sockets carries only `imbue`, and none of them means no modifiers.
-  if (template?.category === 'Shield') {
+  // Doc 09 section 18.1 and Doc 25 section 10 (TASK-369): a necklace has no upgrade levels and no scaling, at most one socket (unlocked at the Altar) and, like a
+  // shield, carries exactly its socket (1, never an explicit 0), its imbuing, both, or no modifiers at all. The imbuing is independent of the socket.
+  if (template?.category === 'Shield' || template?.category === 'Necklace') {
     if (!sockets || !onlyKeys(modifiers, ['gemSocketCount', 'gems', ...imbueKeys])) return false;
     return (hasSocketFields(modifiers) ? validSocketList(modifiers, shape, max, 1) : Object.hasOwn(modifiers, 'imbue')) && validImbueField(lootId, modifiers);
-  }
-  // Doc 09 section 18.1: a necklace has no upgrade levels and no scaling and at most one socket, unlocked at the Altar. Like a shield it carries
-  // exactly its socket (1, never an explicit 0) or no modifiers at all. Its imbuing opens with T7 (TASK-369), so `imbue` is not an accepted key yet.
-  if (template?.category === 'Necklace') {
-    return sockets && onlyKeys(modifiers, ['gemSocketCount', 'gems']) && hasSocketFields(modifiers) && validSocketList(modifiers, shape, max, 1);
   }
   if (template?.category !== 'Weapon' || !onlyKeys(modifiers, ['primary', 'secondary', 'gemSocketCount', 'gems', ...imbueKeys])) return false;
   // Doc 09 §15: training weapons have fixed damage and never carry attribute scaling.

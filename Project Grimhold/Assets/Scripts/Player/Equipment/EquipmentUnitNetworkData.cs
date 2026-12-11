@@ -20,8 +20,8 @@ using Fusion;
 /// catalog must hold fewer than 256 entries. The record does not store its kind: the kind (and with it the socket maximum from
 /// <see cref="GemSocketRules"/>) is an argument of every encode and decode. Every rule rejects with an explicit error and never
 /// clamps or truncates. Gem to piece compatibility is not a transport rule: it is enforced when a gem is socketed. An imbuing
-/// is valid for a non-training weapon, a shield and a Helmet, Armor, Gloves or Boots piece
-/// (<see cref="GemImbuingRules"/>); the record alone cannot tell a training weapon, so <see cref="TryValidateFor"/>
+/// is valid for a non-training weapon, a shield, a Helmet, Armor, Gloves or Boots piece and a necklace (US-95 T7; its word 1
+/// imbuing bits are the same as for any other kind and its armor level bits stay 0) (<see cref="GemImbuingRules"/>); the record alone cannot tell a training weapon, so <see cref="TryValidateFor"/>
 /// (which holds the template) decides that and every storing owner calls it.
 /// </summary>
 public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUnitNetworkData>

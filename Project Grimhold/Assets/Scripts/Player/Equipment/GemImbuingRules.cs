@@ -2,7 +2,7 @@ using System;
 
 /// <summary>
 /// Pure Blacksmith elemental imbuing rules (Doc 25 section 10, TASK-348 and TASK-363): consuming one elemental gem applies a single
-/// imbuing to a weapon (physical or magic), a shield or an armor piece, replacing the previous one without refund. Imbuings have
+/// imbuing to a weapon (physical or magic), a shield, an armor piece or a necklace, replacing the previous one without refund. Imbuings have
 /// no levels: applying or replacing costs a fixed amount of Gold and one gem of the chosen element, the imbuing adds a fixed
 /// ObjectValue whatever its element, and a defensive piece gives a fixed resistance. Success is 100%. Mirrors the backend imbuing
 /// config; the backend parity test parses the constants below literally, so keep their declarations in the plain
@@ -119,9 +119,10 @@ public static class GemImbuingRules
     // ---- eligible pieces ----------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Every weapon (physical or magic, S6), shield and armor piece may be imbued; training weapons (fixed damage, returned to the
-    /// Trainer; <see cref="LootDefinition.IsTrainingWeapon"/>) are rejected, as the backend <c>isImbuablePiece</c> does, and no
-    /// necklace slot exists yet, so no other piece kind is eligible. The caller supplies the training weapon flag.
+    /// Every weapon (physical or magic, S6), shield, armor piece and necklace (US-95 T7, Doc 25 section 10) may be imbued; training
+    /// weapons (fixed damage, returned to the Trainer; <see cref="LootDefinition.IsTrainingWeapon"/>) are rejected, as the backend
+    /// <c>isImbuablePiece</c> does, and no other piece kind is eligible. The necklace is never an armor piece: it has no upgrade level.
+    /// The caller supplies the training weapon flag.
     /// </summary>
     public static bool IsEligiblePiece(GemSocketPieceKind kind, bool isTrainingWeapon = false)
     {
@@ -133,6 +134,7 @@ public static class GemImbuingRules
             case GemSocketPieceKind.Gloves:
             case GemSocketPieceKind.Helmet:
             case GemSocketPieceKind.Boots:
+            case GemSocketPieceKind.Necklace:
                 return true;
             default:
                 return false;

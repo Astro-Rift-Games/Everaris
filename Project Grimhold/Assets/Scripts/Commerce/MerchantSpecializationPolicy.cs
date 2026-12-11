@@ -14,7 +14,8 @@ public enum TownMerchantType
 /// <summary>
 /// Authoritative specialization policies for Town Merchants according to Doc 23 §3.
 /// General Merchant buys all tradable items; Blacksmith trades physical weapons and armors;
-/// Arcanist trades magical weapons and gems. Training items (OV = 0, Tradable = false) are excluded.
+/// Arcanist trades magical weapons and gems; its weekly necklace (Doc 23 section 5.4.1) is sold only by the Arcanist and bought back by the
+/// General merchant alone, like the backend. Training items (OV = 0, Tradable = false) are excluded.
 /// </summary>
 public static class MerchantSpecializationPolicy
 {
@@ -86,9 +87,9 @@ public static class MerchantSpecializationPolicy
         {
             case TownMerchantType.General:
             default:
-                // General Merchant sells utilities, consumables, and general items (not specialized weapons/armor)
+                // General Merchant sells utilities, consumables, and general items (not specialized weapons/armor, nor necklaces)
                 return !PhysicalWeapons.Contains(id) && !MagicalWeapons.Contains(id) &&
-                       definition.Category is not (LootCategory.Helmet or LootCategory.Armor or LootCategory.Gloves or LootCategory.Boots or LootCategory.Shield);
+                       definition.Category is not (LootCategory.Helmet or LootCategory.Armor or LootCategory.Gloves or LootCategory.Boots or LootCategory.Shield or LootCategory.Necklace);
 
             case TownMerchantType.Blacksmith:
                 // Blacksmith sells rotating physical weapons and armors (Doc 23 §3.2)
@@ -96,8 +97,8 @@ public static class MerchantSpecializationPolicy
                        definition.Category is LootCategory.Helmet or LootCategory.Armor or LootCategory.Gloves or LootCategory.Boots or LootCategory.Shield;
 
             case TownMerchantType.Arcanist:
-                // Arcanist sells rotating magical weapons (Doc 23 §3.3)
-                return MagicalWeapons.Contains(id);
+                // Arcanist sells rotating magical weapons (Doc 23 §3.3) and the weekly necklace (Doc 23 section 5.4.1)
+                return MagicalWeapons.Contains(id) || definition.Category == LootCategory.Necklace;
         }
     }
 }

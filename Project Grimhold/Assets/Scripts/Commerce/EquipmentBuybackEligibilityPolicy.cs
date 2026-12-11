@@ -9,7 +9,7 @@ public sealed class EquipmentBuybackEligibilityPolicy : IBuybackEligibilityPolic
         }
 
         if (definition.Category is LootCategory.Weapon or LootCategory.Helmet or LootCategory.Armor or
-            LootCategory.Gloves or LootCategory.Boots or LootCategory.Shield)
+            LootCategory.Gloves or LootCategory.Boots or LootCategory.Shield or LootCategory.Necklace)
         {
             return true;
         }

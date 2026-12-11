@@ -10,7 +10,7 @@ using UnityEngine;
 /// - Commercial multipliers (Buy, Regular Sell, Demand +20%, Buyback, Max FIFO Buyback).
 /// - Weekly rotation quantities (Weapons, Armors, Utilities, Demand).
 /// - Permanent catalog for General Merchant.
-/// - Weekly rotating item pools (Physical weapons, Magical weapons, Armors, Utilities with stock).
+/// - Weekly rotating item pools (Physical weapons, Magical weapons, Armors, Utilities with stock, Necklaces).
 /// - Special weapon modifier table (probabilities and ObjectValue increments).
 /// - Weekly demand bonus candidate pool.
 /// </summary>
@@ -39,6 +39,8 @@ public sealed class TownCommerceConfiguration : ScriptableObject
     [SerializeField] private int _armorsCount = 3;
     [SerializeField] private int _utilitiesCount = 2;
     [SerializeField] private int _demandItemsCount = 3;
+    [Tooltip("Weekly necklace offers of the Arcanist (Doc 23 section 5.4.1): how many of the pool the backend offers each week.")]
+    [SerializeField] private int _necklacesCount = 1;
 
     [Header("Permanent Catalog (Mercader General - Doc 23 §5.1)")]
     [SerializeField] private List<PermanentCommerceOfferConfig> _permanentOffers = new List<PermanentCommerceOfferConfig>();
@@ -55,6 +57,9 @@ public sealed class TownCommerceConfiguration : ScriptableObject
 
     [Tooltip("Utilities pool with individual stock sold by General Merchant.")]
     [SerializeField] private List<UtilityCommerceOfferConfig> _utilitiesPool = new List<UtilityCommerceOfferConfig>();
+
+    [Tooltip("Necklaces the Arcanist can offer each week, with stock 1 per player. The backend draws the offer with its own seed; this pool is never sold from the local stock.")]
+    [SerializeField] private List<LootDefinition> _necklacesPool = new List<LootDefinition>();
 
     [Header("Special Weapon Modifiers (Doc 23 §5.6)")]
     [SerializeField] private List<SpecialModifierConfigOption> _specialModifiers = new List<SpecialModifierConfigOption>();
@@ -75,12 +80,14 @@ public sealed class TownCommerceConfiguration : ScriptableObject
     public int ArmorsCount => _armorsCount;
     public int UtilitiesCount => _utilitiesCount;
     public int DemandItemsCount => _demandItemsCount;
+    public int NecklacesCount => _necklacesCount;
 
     public IReadOnlyList<PermanentCommerceOfferConfig> PermanentOffers => _permanentOffers;
     public IReadOnlyList<LootDefinition> PhysicalWeaponsPool => _physicalWeaponsPool;
     public IReadOnlyList<LootDefinition> MagicalWeaponsPool => _magicalWeaponsPool;
     public IReadOnlyList<LootDefinition> ArmorsPool => _armorsPool;
     public IReadOnlyList<UtilityCommerceOfferConfig> UtilitiesPool => _utilitiesPool;
+    public IReadOnlyList<LootDefinition> NecklacesPool => _necklacesPool;
     public IReadOnlyList<SpecialModifierConfigOption> SpecialModifiers => _specialModifiers;
     public IReadOnlyList<LootDefinition> DemandCandidatesPool => _demandCandidatesPool;
 
@@ -143,6 +150,49 @@ public sealed class TownCommerceConfiguration : ScriptableObject
         if (_demandCandidatesPool == null || _demandCandidatesPool.Count == 0)
         {
             error = "DemandCandidatesPool is empty.";
+            return false;
+        }
+
+        return TryValidateNecklaces(out error);
+    }
+
+    /// <summary>
+    /// The weekly necklace offer is backend-driven (Doc 23 section 5.4.1), so what the export carries must be what the backend accepts at module
+    /// load: a non-empty pool of distinct necklaces and a rotation count between 1 and the pool size.
+    /// </summary>
+    private bool TryValidateNecklaces(out string error)
+    {
+        if (_necklacesPool == null || _necklacesPool.Count == 0)
+        {
+            error = "NecklacesPool is empty.";
+            return false;
+        }
+
+        var seen = new HashSet<string>();
+        foreach (LootDefinition necklace in _necklacesPool)
+        {
+            if (necklace == null)
+            {
+                error = "NecklacesPool contains an unassigned item reference.";
+                return false;
+            }
+
+            if (necklace.Category != LootCategory.Necklace)
+            {
+                error = $"NecklacesPool contains '{necklace.Id}', which is not a necklace.";
+                return false;
+            }
+
+            if (!seen.Add(necklace.Id))
+            {
+                error = $"NecklacesPool lists '{necklace.Id}' twice.";
+                return false;
+            }
+        }
+
+        if (_necklacesCount < 1 || _necklacesCount > _necklacesPool.Count)
+        {
+            error = $"NecklacesCount must be between 1 and the size of NecklacesPool ({_necklacesPool.Count}), got {_necklacesCount}.";
             return false;
         }
 
@@ -267,7 +317,8 @@ public sealed class TownCommerceConfiguration : ScriptableObject
         sb.AppendLine($"    \"specialWeapons\": {_specialWeaponsCount},");
         sb.AppendLine($"    \"armors\": {_armorsCount},");
         sb.AppendLine($"    \"utilities\": {_utilitiesCount},");
-        sb.AppendLine($"    \"demandItems\": {_demandItemsCount}");
+        sb.AppendLine($"    \"demandItems\": {_demandItemsCount},");
+        sb.AppendLine($"    \"necklaces\": {_necklacesCount}");
         sb.AppendLine("  },");
 
         sb.AppendLine("  \"permanentOffers\": [");
@@ -334,6 +385,16 @@ public sealed class TownCommerceConfiguration : ScriptableObject
         {
             string id = _demandCandidatesPool[i] != null ? _demandCandidatesPool[i].LootId.Value : "";
             string comma = i < _demandCandidatesPool.Count - 1 ? "," : "";
+            sb.AppendLine($"      \"{id}\"{comma}");
+        }
+        sb.AppendLine("    ],");
+
+        // Necklaces (the Arcanist's weekly offer is drawn by the backend from this pool)
+        sb.AppendLine("    \"necklaces\": [");
+        for (int i = 0; i < _necklacesPool.Count; i++)
+        {
+            string id = _necklacesPool[i] != null ? _necklacesPool[i].LootId.Value : "";
+            string comma = i < _necklacesPool.Count - 1 ? "," : "";
             sb.AppendLine($"      \"{id}\"{comma}");
         }
         sb.AppendLine("    ]");

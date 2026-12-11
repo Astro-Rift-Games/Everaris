@@ -44,6 +44,14 @@ const TABLE = [
   ['imbueHelmet', 6, 'placeholder_helmet', { upgradeLevel: 0, imbue: imbue('FIRE') }, true],
   ['imbueGloves', 6, 'placeholder_gloves', { upgradeLevel: 1, gemSocketCount: 2, gems: [g(121), g(122)], imbue: imbue('ICE') }, true],
   ['imbueBoots', 6, 'placeholder_boots', { upgradeLevel: 3, imbue: imbue('LIGHTNING') }, true],
+  // valid: the necklace (US-95 T7): its imbuing is independent of its single socket, and a socketless imbued necklace carries only `imbue`
+  ['imbueNecklaceOnly', 6, 'vitality_necklace', { imbue: imbue('FIRE') }, true],
+  ['imbueNecklaceEmptySocket', 6, 'arcane_necklace', { gemSocketCount: 1, gems: [null], imbue: imbue('ICE') }, true],
+  ['imbueNecklaceInstalledGem', 6, 'protection_necklace', { gemSocketCount: 1, gems: [g(131)], imbue: imbue('LIGHTNING') }, true],
+  ['imbueNecklaceV7', 7, 'mystic_necklace', { imbue: imbue('TOXIC') }, true],
+  ['imbueNecklaceSocketV7', 7, 'endurance_necklace', { gemSocketCount: 1, gems: [null], imbue: imbue('FIRE') }, true],
+  ['noImbueNecklaceSocketV6', 6, 'vitality_necklace', { gemSocketCount: 1, gems: [null] }, true],
+  ['noImbueNecklaceNoMods', 6, 'vitality_necklace', undefined, true],
   // valid: magic weapons are imbuable since TASK-363 (Doc 23 section 9, Doc 25 section 10)
   ['imbueMagicStaff', 6, 'magic_staff', { ...noSockets, imbue: imbue('FIRE') }, true],
   ['imbueMagicWand', 6, 'magic_wand', { gemSocketCount: 1, gems: [null], imbue: imbue('ICE') }, true],
@@ -101,7 +109,17 @@ const TABLE = [
   ['imbueArmorCount0', 6, 'placeholder_armor', { upgradeLevel: 0, gemSocketCount: 0, gems: [], imbue: imbue('FIRE') }, false],
   ['imbueWeaponNoSocketFields', 6, 'arming_sword', { imbue: imbue('FIRE') }, false],
   ['imbueWeapon5Sockets', 6, 'arming_sword', { gemSocketCount: 5, gems: nulls(5), imbue: imbue('FIRE') }, false],
-  ['imbueChest6Sockets', 6, 'placeholder_armor', { upgradeLevel: 0, gemSocketCount: 6, gems: nulls(6), imbue: imbue('FIRE') }, false]
+  ['imbueChest6Sockets', 6, 'placeholder_armor', { upgradeLevel: 0, gemSocketCount: 6, gems: nulls(6), imbue: imbue('FIRE') }, false],
+  // invalid: the necklace keeps its canonical form: no upgrade level, no scaling, at most one socket, no explicit zero count, the same element-only imbuing
+  ['imbueNecklaceV5', 5, 'vitality_necklace', { imbue: imbue('FIRE') }, false],
+  ['imbueNecklaceSocketV5', 5, 'vitality_necklace', { gemSocketCount: 1, gems: [null], imbue: imbue('FIRE') }, false],
+  ['imbueNecklaceUpgradeLevel', 6, 'vitality_necklace', { upgradeLevel: 0, imbue: imbue('FIRE') }, false],
+  ['imbueNecklaceScaling', 6, 'vitality_necklace', { primary: { attribute: 'strength', grade: 'E' }, imbue: imbue('FIRE') }, false],
+  ['imbueNecklaceTwoSockets', 6, 'vitality_necklace', { gemSocketCount: 2, gems: nulls(2), imbue: imbue('FIRE') }, false],
+  ['imbueNecklaceCount0', 6, 'vitality_necklace', { gemSocketCount: 0, gems: [], imbue: imbue('FIRE') }, false],
+  ['imbueNecklaceBadElement', 6, 'vitality_necklace', { imbue: imbue('WIND') }, false],
+  ['imbueNecklaceLegacyLevel', 6, 'vitality_necklace', { imbue: legacy('FIRE', 2) }, false],
+  ['imbueNecklaceEmptyModifiers', 6, 'vitality_necklace', {}, false]
 ];
 
 const inventoryOf = (schema, lootId, modifiers) => ({
@@ -165,10 +183,9 @@ test('every elemental gem of the catalog gives its element for the fixed Gold (o
   for (const other of ['RES_WITHERED_BONE', 'GEM_FIRE_HUGE', '', undefined, null, 7]) assert.equal(imbuing.imbueOfGem(other), null);
 });
 
-test('isImbuablePiece (S6): physical and magic weapons, shields and armor; never a training weapon or anything that is not equipment', () => {
+test('isImbuablePiece (S6): physical and magic weapons, shields, armor and necklaces (US-95 T7); never a training weapon or anything that is not equipment', () => {
   for (const lootId of Object.keys(EQUIPMENT_TEMPLATES)) {
-    // A necklace takes the defensive imbuing only from US-95 T7 (TASK-369), which flips this expectation with its eligibility rule.
-    assert.equal(isImbuablePiece(lootId), !TRAINING.includes(lootId) && EQUIPMENT_TEMPLATES[lootId].category !== 'Necklace', lootId);
+    assert.equal(isImbuablePiece(lootId), !TRAINING.includes(lootId), lootId);
   }
   for (const lootId of MAGIC) assert.equal(isImbuablePiece(lootId), true, `${lootId} is imbuable at the Blacksmith`);
   for (const lootId of ['GEM_FIRE_GEM', 'RES_WITHERED_BONE', 'unknown_item', '', undefined, null]) assert.equal(isImbuablePiece(lootId), false);

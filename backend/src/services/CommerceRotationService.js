@@ -9,7 +9,8 @@ const {
   GEM_FAMILIES,
   gemLootId,
   gemBuyPrice,
-  isGemLootId
+  isGemLootId,
+  getBuyOffer
 } = require('../config/shopCatalog');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 
@@ -108,6 +109,39 @@ const ROTATION_COUNTS = Object.freeze(
     demandItems: 3
   }
 );
+
+/**
+ * Validates the necklace part of the commerce configuration (US-95, Doc 23 section 5.4.1) and returns `{ pool, count }`. Unlike the older pools it
+ * has no fallback literal: a missing key, an empty pool, an id that is not a necklace of the catalog (or has no price) or a count above the pool
+ * size is a configuration error and fails when the module loads, naming the key, instead of surfacing as a TypeError in a later weekly rotation.
+ * @param {object|null} config the parsed commerceConfig.json
+ */
+function resolveNecklaceConfig(config) {
+  if (!config) throw new Error('commerceConfig.json could not be loaded: the necklace offer (pools.necklaces, rotationCounts.necklaces) needs it.');
+  const pool = config.pools?.necklaces;
+  const count = config.rotationCounts?.necklaces;
+  if (!Array.isArray(pool)) throw new Error('commerceConfig.json pools.necklaces must be an array of necklace loot ids.');
+  if (pool.length === 0) throw new Error('commerceConfig.json pools.necklaces is empty: the weekly necklace offer needs at least one necklace.');
+  const seen = new Set();
+  for (const lootId of pool) {
+    if (seen.has(lootId)) throw new Error(`commerceConfig.json pools.necklaces lists '${lootId}' twice (duplicate).`);
+    seen.add(lootId);
+    const template = typeof lootId === 'string' ? EQUIPMENT_TEMPLATES[lootId] : undefined;
+    if (!template) throw new Error(`commerceConfig.json pools.necklaces: '${lootId}' is not a known equipment template.`);
+    if (template.category !== 'Necklace') throw new Error(`commerceConfig.json pools.necklaces: '${lootId}' is not a necklace (category '${template.category}').`);
+    if (!getBuyOffer(lootId) || !SELL_CATALOG[lootId]) throw new Error(`commerceConfig.json pools.necklaces: '${lootId}' has no price in the shop catalog.`);
+  }
+  if (!Number.isInteger(count) || count < 1) throw new Error(`commerceConfig.json rotationCounts.necklaces must be a positive integer, got ${JSON.stringify(count)}.`);
+  if (count > pool.length) throw new Error(`commerceConfig.json rotationCounts.necklaces (${count}) is above the size of pools.necklaces (${pool.length}).`);
+  return Object.freeze({ pool: Object.freeze([...pool]), count });
+}
+
+// Necklace offer (US-95 T5): an independent rotating category of the Arcanist. The ids and the count come from the configuration; the prices
+// are the ones of the static catalogs (BUY_CATALOG for the purchase, SELL_CATALOG for the value), so nothing is declared twice.
+const NECKLACE_CONFIG = resolveNecklaceConfig(commerceConfig);
+const NECKLACE_POOL = NECKLACE_CONFIG.pool;
+const NECKLACE_MERCHANT = 'arcanist';
+const NECKLACE_WEEKLY_STOCK = 1;
 
 const MULTIPLIERS = Object.freeze(
   commerceConfig?.multipliers || {
@@ -302,6 +336,25 @@ function getRotatingGemOffers(window) {
   ].map(type => gemOffer(type, size, weeklyStock));
 }
 
+/**
+ * The necklace offer of one weekly window (Doc 23 section 5.4.1): `count` distinct necklaces of the pool, each with stock 1 per player. It draws
+ * from its own seed built from the week id, never from the shared weekly stream, so adding it moves no weapon, armor, utility or demand offer.
+ */
+function getNecklaceOffers(window) {
+  const picked = shuffle(NECKLACE_POOL, createPrng(`grimhold_necklace_${window.weekId}`)).slice(0, NECKLACE_CONFIG.count);
+  return picked.map(lootId => {
+    const objectValue = SELL_CATALOG[lootId].sellValue;
+    return {
+      lootId,
+      merchant: NECKLACE_MERCHANT,
+      objectValue,
+      buyPrice: getBuyOffer(lootId).buyPrice,
+      sellPrice: Math.floor(objectValue * MULTIPLIERS.regularSellMultiplier),
+      stock: NECKLACE_WEEKLY_STOCK
+    };
+  });
+}
+
 /** Offer with the stock remaining for a player: `purchased` maps loot id to the units bought this week. Never negative. */
 function withRemainingStock(item, purchased = new Map()) {
   if (item.stock === 'unlimited') return { ...item, remainingStock: 'unlimited' };
@@ -454,7 +507,8 @@ function getWeeklyRotation(date = new Date()) {
     demandItems: selectedDemand,
     permanentOffers,
     permanentGems: getPermanentGemOffers(),
-    rotatingGems: getRotatingGemOffers(window)
+    rotatingGems: getRotatingGemOffers(window),
+    necklaces: getNecklaceOffers(window)
   };
 }
 
@@ -502,7 +556,8 @@ function getMerchantOffers(merchantType, date = new Date()) {
       specialWeapon: special,
       armors: [],
       permanentGems: rotation.permanentGems,
-      rotatingGems: rotation.rotatingGems
+      rotatingGems: rotation.rotatingGems,
+      necklaces: rotation.necklaces
     };
   }
 
@@ -533,6 +588,8 @@ function isAllowedByMerchant(merchantType, action, lootId) {
   const isPermanent = Object.hasOwn(PERMANENT_BUY_CATALOG, lootId) || Object.hasOwn(PERMANENT_BUY_CATALOG, normalized);
   // A gem a merchant can ever sell (conventional or elemental, below Perfect); which ones are on offer this week is the catalog's decision.
   const isGemOffer = isGemLootId(normalized) && gemBuyPrice(normalized) !== null;
+  // A necklace of the catalog (US-95): the Arcanist sells it; which one is on offer this week is the rotation's decision (checked by the trade).
+  const isNecklace = EQUIPMENT_TEMPLATES[normalized]?.category === 'Necklace';
 
   if (action === 'buyback') {
     // Buyback is shared between the three merchants (Doc 23 §8.3)
@@ -558,7 +615,7 @@ function isAllowedByMerchant(merchantType, action, lootId) {
 
   if (type === 'arcanist') {
     if (action === 'buy') {
-      return isMagical || isGemOffer;
+      return isMagical || isGemOffer || isNecklace;
     }
     if (action === 'sell') {
       // Doc 23 section 3: the Arcanist also buys every gem of the catalog (Perfect and special ones too, which are never offers).
@@ -580,6 +637,8 @@ module.exports = {
   SPECIAL_MODIFIERS,
   GEM_MERCHANT,
   GEM_OFFER_TYPES,
+  NECKLACE_POOL,
+  resolveNecklaceConfig,
   getWeeklyWindow,
   getWeeklyRotation,
   getGemCatalogView,

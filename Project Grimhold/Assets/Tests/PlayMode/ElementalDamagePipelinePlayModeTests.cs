@@ -41,6 +41,8 @@ namespace Tests.PlayMode.Combat
         private LootDefinition _shield;
         private LootDefinition _helmet;
         private LootDefinition _wallHelmet;
+        private LootDefinition _necklace;
+        private LootDefinition _secondWeapon;
         private LootDefinitionCatalog _catalog;
 
         [UnityTearDown]
@@ -212,6 +214,107 @@ namespace Tests.PlayMode.Combat
 
             Assert.That(_equipment.TryGetElementalResistance(ImbueElement.Fire, out float fire), Is.True);
             Assert.That(fire, Is.Zero);
+        }
+
+        // ---- US-95 / TASK-369 T7 (S9 to S11): the imbued necklace through the real avatar ----
+
+        [UnityTest]
+        public IEnumerator AnImbuedNecklace_ResistsItsElementOnly_ForEveryElement_AndUnequippingItRemovesTheResistance()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(Array.Empty<LootEntry>());
+
+            foreach (ImbueElement element in new[] { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic })
+            {
+                EquipmentUnitNetworkData record = PieceRecord(GemSocketPieceKind.Necklace, element);
+                yield return ReceiveUnit(_necklace, record);
+                yield return EquipFromBackpack(_necklace, EquipmentSlot.Necklace, FindUnitSlot(_necklace, record));
+                Assert.That(_equipment.TryGetSlotRecord(EquipmentSlot.Necklace, out EquipmentUnitNetworkData worn), Is.True);
+                Assert.That(worn, Is.EqualTo(record), $"{element}: the slot holds the unit record of the imbued necklace.");
+
+                foreach (ImbueElement other in new[] { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic })
+                {
+                    Assert.That(_equipment.TryGetElementalResistance(other, out float resistance), Is.True);
+                    Assert.That(resistance, other == element ? Is.EqualTo(0.15f).Within(0.0001f) : Is.EqualTo(0f), $"{element} necklace, {other}");
+                }
+
+                // The path the damage pipeline reads: no armor and no block, so a physical hit of 50 is resisted by 15% or lands whole.
+                DamageResult resisted = Apply(50f, element);
+                Heal();
+                ImbueElement unrelated = element == ImbueElement.Fire ? ImbueElement.Ice : ImbueElement.Fire;
+                DamageResult whole = Apply(50f, unrelated);
+                Heal();
+                Assert.That(resisted.AppliedDamage, Is.EqualTo(42.5f).Within(0.01f), $"{element}: 50 x 0.85");
+                Assert.That(whole.AppliedDamage, Is.EqualTo(50f).Within(0.001f), $"{unrelated} is not resisted by a {element} necklace");
+
+                yield return Unequip(EquipmentSlot.Necklace);
+                Assert.That(_equipment.TryGetElementalResistance(element, out float removed), Is.True);
+                Assert.That(removed, Is.Zero, $"{element}: unequipping the necklace takes the resistance away.");
+                Assert.That(Apply(50f, element).AppliedDamage, Is.EqualTo(50f).Within(0.001f));
+                Heal();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ANecklaceAndAnArmorPiece_OfTheSameElement_StackMultiplicatively_AndTheDefenseAppliesOnce()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            EquipmentUnitNetworkData fireHelmet = PieceRecord(GemSocketPieceKind.Helmet, ImbueElement.Fire);
+            EquipmentUnitNetworkData fireNecklace = PieceRecord(GemSocketPieceKind.Necklace, ImbueElement.Fire);
+            yield return ReceiveUnit(_helmet, fireHelmet);
+            yield return ReceiveUnit(_necklace, fireNecklace);
+            yield return EquipFromBackpack(_helmet, EquipmentSlot.Helmet, FindUnitSlot(_helmet, fireHelmet));
+            Assert.That(Resistance(ImbueElement.Fire), Is.EqualTo(0.15f).Within(0.0001f), "The helmet alone.");
+            yield return EquipFromBackpack(_necklace, EquipmentSlot.Necklace, FindUnitSlot(_necklace, fireNecklace));
+
+            float both = Resistance(ImbueElement.Fire);
+            Assert.That(both, Is.EqualTo(1f - 0.85f * 0.85f).Within(0.0001f), "S10: 1 - 0.85^2 = 27.75%.");
+            Assert.That(both, Is.LessThanOrEqualTo(0.75f));
+
+            // True damage skips the defense but not the elemental multiplier: 50 x 0.85 x 0.85 = 36.125 (never 50 x 0.7 additive, nor 50 x 0.85 for one piece).
+            Assert.That(Apply(50f, DamageType.TrueDamage, ImbueElement.Fire).AppliedDamage, Is.EqualTo(36.125f).Within(0.01f));
+            Heal();
+            // Physical through the 10-defense helmet (constant 100): resistance first, the defense once, floor(36.125 x 100 / 110) = 32.
+            Assert.That(Apply(50f, ImbueElement.Fire).AppliedDamage, Is.EqualTo(32f).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator TheNecklaceResistance_NeverFollowsTheActiveWeaponSet_WhileTheShieldsOfTheSameSetUpDo()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(new[] { new LootEntry(_weapon.LootId, 1), new LootEntry(_secondWeapon.LootId, 1) });
+            yield return EquipPlain(_weapon, EquipmentSlot.WeaponSetAMainHand);
+            yield return EquipPlain(_secondWeapon, EquipmentSlot.WeaponSetBMainHand);
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetA));
+            EquipmentUnitNetworkData iceNecklace = PieceRecord(GemSocketPieceKind.Necklace, ImbueElement.Ice);
+            EquipmentUnitNetworkData toxicShield = PieceRecord(GemSocketPieceKind.Shield, ImbueElement.Toxic);
+            EquipmentUnitNetworkData iceShield = PieceRecord(GemSocketPieceKind.Shield, ImbueElement.Ice);
+            yield return ReceiveUnit(_necklace, iceNecklace);
+            yield return ReceiveUnit(_shield, toxicShield);
+            yield return ReceiveUnit(_shield, iceShield);
+            yield return EquipFromBackpack(_necklace, EquipmentSlot.Necklace, FindUnitSlot(_necklace, iceNecklace));
+            yield return EquipFromBackpack(_shield, EquipmentSlot.WeaponSetAOffHand, FindUnitSlot(_shield, toxicShield));
+            yield return EquipFromBackpack(_shield, EquipmentSlot.WeaponSetBOffHand, FindUnitSlot(_shield, iceShield));
+
+            Assert.That(Resistance(ImbueElement.Ice), Is.EqualTo(0.15f).Within(0.0001f), "Set A is active: the necklace only.");
+            Assert.That(Resistance(ImbueElement.Toxic), Is.EqualTo(0.15f).Within(0.0001f), "The Set A shield is active.");
+
+            yield return Unequip(EquipmentSlot.WeaponSetAMainHand);
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetB));
+            Assert.That(Resistance(ImbueElement.Ice), Is.EqualTo(1f - 0.85f * 0.85f).Within(0.0001f), "Set B is active: its shield adds to the necklace.");
+            Assert.That(Resistance(ImbueElement.Toxic), Is.Zero, "The Set A shield followed its set out.");
+
+            yield return Unequip(EquipmentSlot.WeaponSetBMainHand);
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.None));
+            Assert.That(Resistance(ImbueElement.Ice), Is.EqualTo(0.15f).Within(0.0001f), "No active set: the necklace alone, as always.");
+            Assert.That(Resistance(ImbueElement.Toxic), Is.Zero);
+        }
+
+        private float Resistance(ImbueElement element)
+        {
+            Assert.That(_equipment.TryGetElementalResistance(element, out float resistance), Is.True);
+            return resistance;
         }
 
         // ---- the player: friendly fire, fatal interception and the Downed path take the adjusted hit ----
@@ -393,7 +496,9 @@ namespace Tests.PlayMode.Combat
                 "test_helmet", LootCategory.Helmet, 10, 1, MaximumResourceType.Health, 20);
             _wallHelmet = EquipmentTestContent.CreateArmorDefinition(
                 "test_wall_helmet", LootCategory.Helmet, 1000, 1, MaximumResourceType.Health, 20);
-            _catalog = EquipmentTestContent.CreateCatalog(_weapon, _shield, _helmet, _wallHelmet);
+            _necklace = Load<LootDefinition>("VitalityNecklace");
+            _secondWeapon = Load<LootDefinition>("Rapier");
+            _catalog = EquipmentTestContent.CreateCatalog(_weapon, _shield, _helmet, _wallHelmet, _necklace, _secondWeapon);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
             Assert.That(_character.Health, Is.GreaterThan(60f), "Precondition: the hits below total at most 51 between heals.");
@@ -527,6 +632,24 @@ namespace Tests.PlayMode.Combat
             }
 
             Assert.That(observed, Is.EqualTo(EquipmentOperationResult.Succeeded), $"Equipping {definition.Id} into {target}.");
+        }
+
+        private IEnumerator Unequip(EquipmentSlot slot)
+        {
+            EquipmentOperationResult observed = EquipmentOperationResult.None;
+            void OnResolved(EquipmentOperationResult result) => observed = result;
+            _equipment.EquipRequestResolved += OnResolved;
+            try
+            {
+                Assert.That(_equipment.TryRequestUnequip(slot), Is.True, $"The unequip intention for {slot} was refused before reaching authority.");
+                yield return WaitUntil(() => observed != EquipmentOperationResult.None, $"The unequip of {slot} never resolved.");
+            }
+            finally
+            {
+                _equipment.EquipRequestResolved -= OnResolved;
+            }
+
+            Assert.That(observed, Is.EqualTo(EquipmentOperationResult.Succeeded), $"Unequipping {slot}.");
         }
 
         private IEnumerator EquipPlain(LootDefinition definition, EquipmentSlot target)

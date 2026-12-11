@@ -22,6 +22,7 @@ MonoBehaviour:
   _armorsCount: 3
   _utilitiesCount: 2
   _demandItemsCount: 3
+  _necklacesCount: 1
   _permanentOffers:
   - Item: {fileID: 11400000, guid: 24a3850db41a2b33d4435b816dd4e4a5, type: 2}
     BuyPrice: 40
@@ -85,6 +86,12 @@ MonoBehaviour:
     WeeklyStock: 1
   - Item: {fileID: 11400000, guid: 2dab6115653dd92ce00289a6f6fcb3f4, type: 2}
     WeeklyStock: 1
+  _necklacesPool:
+  - {fileID: 11400000, guid: c2bce5044378a594782b05777980aebd, type: 2}
+  - {fileID: 11400000, guid: 46777b762e1a8474d8fc51fb84680d4c, type: 2}
+  - {fileID: 11400000, guid: b6fb58d1190440e458c0a6c396ebcb86, type: 2}
+  - {fileID: 11400000, guid: d3b861a8e7ba5a642a2baa7fab8e4b09, type: 2}
+  - {fileID: 11400000, guid: 4f3cd65171b7fe9498e87f62b095b904, type: 2}
   _specialModifiers:
   - Type: scaling_E
     ProbabilityPercent: 30

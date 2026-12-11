@@ -523,6 +523,9 @@ class InventoryService {
     for (const [lootId, offer] of gemOffers) stockLimits.set(lootId, offer.stock);
     // Permanent General offers (TASK-365 S5): a finite one (the Rune Fragment) carries its weekly stock per player; an 'unlimited' one has no limit.
     for (const offer of currentWeek.permanentOffers || []) if (Number.isInteger(offer.stock)) stockLimits.set(normalizeLootId(offer.lootId), offer.stock);
+    // Necklaces (US-95 T5, Doc 23 section 5.4.1): only this week's offer is on sale, with its stock per player.
+    const necklaceOffers = new Set((currentWeek.necklaces || []).map(offer => normalizeLootId(offer.lootId)));
+    for (const offer of currentWeek.necklaces || []) stockLimits.set(normalizeLootId(offer.lootId), offer.stock);
 
     const pendingPurchased = weeklyPurchasedOf(character, currentWeek.weekId);
     for (const line of intent.purchases) {
@@ -530,6 +533,10 @@ class InventoryService {
         // A Perfect, a special gem or a Gema that is not rotating this week is not an offer; a gem below schema 4 cannot be an instance.
         if (!gemOffers.has(line.lootId)) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${line.lootId}' is not offered in the shop.` };
         if (version < GEM_INSTANCE_SCHEMA) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+      }
+      // A necklace that is not this week's offer is not for sale, whether or not the client declares a merchant (the catalog prices every necklace).
+      if (getEquipmentTemplate(line.lootId)?.category === 'Necklace' && !necklaceOffers.has(line.lootId)) {
+        throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${line.lootId}' is not offered in the shop.` };
       }
       if (stockLimits.has(line.lootId)) {
         const limit = stockLimits.get(line.lootId);
@@ -2105,7 +2112,8 @@ class InventoryService {
         weapons: (offers.weapons || []).map(attachRemainingStock),
         specialWeapon: offers.specialWeapon ? attachRemainingStock(offers.specialWeapon) : null,
         permanentGems: (offers.permanentGems || []).map(attachRemainingStock),
-        rotatingGems: (offers.rotatingGems || []).map(attachRemainingStock)
+        rotatingGems: (offers.rotatingGems || []).map(attachRemainingStock),
+        necklaces: (offers.necklaces || []).map(attachRemainingStock)
       };
     } else {
       decoratedOffers = {
@@ -2116,7 +2124,8 @@ class InventoryService {
         demandItems: currentWeek.demandItems || [],
         permanentOffers: (currentWeek.permanentOffers || []).map(attachRemainingStock),
         permanentGems: (currentWeek.permanentGems || []).map(attachRemainingStock),
-        rotatingGems: (currentWeek.rotatingGems || []).map(attachRemainingStock)
+        rotatingGems: (currentWeek.rotatingGems || []).map(attachRemainingStock),
+        necklaces: (currentWeek.necklaces || []).map(attachRemainingStock)
       };
     }
 

@@ -369,6 +369,214 @@
     }
   },
   {
+    "name": "imbueNecklaceOnly",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceEmptySocket",
+    "schema": 6,
+    "lootId": "arcane_necklace",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arcane_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ],
+              "imbue": {
+                "element": "ICE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceInstalledGem",
+    "schema": 6,
+    "lootId": "protection_necklace",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "protection_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa83",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                }
+              ],
+              "imbue": {
+                "element": "LIGHTNING"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceV7",
+    "schema": 7,
+    "lootId": "mystic_necklace",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 7,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "mystic_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "imbue": {
+                "element": "TOXIC"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceSocketV7",
+    "schema": 7,
+    "lootId": "endurance_necklace",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 7,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "endurance_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ],
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "noImbueNecklaceSocketV6",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "noImbueNecklaceNoMods",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1"
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
     "name": "imbueMagicStaff",
     "schema": 6,
     "lootId": "magic_staff",
@@ -1872,6 +2080,271 @@
                 "element": "FIRE"
               }
             }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceV5",
+    "schema": 5,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceSocketV5",
+    "schema": 5,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ],
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceUpgradeLevel",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceScaling",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "primary": {
+                "attribute": "strength",
+                "grade": "E"
+              },
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceTwoSockets",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 2,
+              "gems": [
+                null,
+                null
+              ],
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceCount0",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceBadElement",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "imbue": {
+                "element": "WIND"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceLegacyLevel",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "imbue": {
+                "element": "FIRE",
+                "level": 2
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueNecklaceEmptyModifiers",
+    "schema": 6,
+    "lootId": "vitality_necklace",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "vitality_necklace",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {}
           }
         }
       ],

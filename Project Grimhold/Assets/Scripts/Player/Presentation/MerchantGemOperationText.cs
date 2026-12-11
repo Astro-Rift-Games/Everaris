@@ -23,14 +23,14 @@ public static class MerchantGemOperationText
     public const string SelectPieceHint = "Selecciona una pieza de equipo con gemas instaladas.";
     public const string NoGemsHint = "No tienes 3 gemas iguales para fusionar.";
     public const string NoPiecesHint = "No tienes piezas de equipo para esta operación.";
-    public const string ImbueScopeNote = "Se pueden imbuir armas físicas y mágicas, escudos y armaduras; las armas de entrenamiento no.";
+    public const string ImbueScopeNote = "Se pueden imbuir armas físicas y mágicas, escudos, armaduras y collares; las armas de entrenamiento no.";
     public const string SelectImbueHint = "Selecciona una pieza y una gema elemental.";
     public const string SelectImbuePieceHint = "Selecciona la pieza que quieres imbuir. " + ImbueScopeNote;
     public const string SelectImbueGemHint = "Selecciona la gema elemental que se consumirá.";
-    public const string NoImbuePiecesHint = "No tienes armas físicas o mágicas, escudos ni armaduras para imbuir.";
+    public const string NoImbuePiecesHint = "No tienes armas físicas o mágicas, escudos, armaduras ni collares para imbuir.";
     public const string NoElementalGemsHint = "No tienes gemas elementales para imbuir.";
     public const string NotElementalMessage = "La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico";
-    public const string PieceNotImbuableMessage = "Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento";
+    public const string PieceNotImbuableMessage = "Esta pieza no se puede imbuir: solo armas, escudos, armaduras y collares, salvo las armas de entrenamiento";
 
     /// <summary>One <see cref="ShopTransactionId"/> wire id; callers generate it once per preview and keep it for every retry.</summary>
     public static string NewTransactionId() =>

@@ -351,6 +351,12 @@ namespace Grimhold.Backend
 
         /// <summary>The General merchant's weekly rotating offers (utilities); same stock shape as <see cref="permanent"/>.</summary>
         public ShopOfferData[] rotating;
+
+        /// <summary>
+        /// The Arcanist's weekly necklace offer (US-95 T5, Doc 23 section 5.4.1): <c>stock</c> 1 per player, <c>remainingStock</c> 1 before buying and 0
+        /// after. Absent (null) on the other merchants and on an older backend.
+        /// </summary>
+        public ShopOfferData[] necklaces;
     }
 
     /// <summary>Response of GET /character/me/inventory/shop/state?merchant=... (additive: absent lists parse as null).</summary>

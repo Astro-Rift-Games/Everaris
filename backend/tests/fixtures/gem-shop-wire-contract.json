@@ -441,6 +441,17 @@
               "stock": 1,
               "remainingStock": 1
             }
+          ],
+          "necklaces": [
+            {
+              "lootId": "vitality_necklace",
+              "merchant": "arcanist",
+              "objectValue": 60,
+              "buyPrice": 120,
+              "sellPrice": 60,
+              "stock": 1,
+              "remainingStock": 1
+            }
           ]
         },
         "buyback": {
@@ -694,6 +705,17 @@
               "objectValue": 180,
               "buyPrice": 750,
               "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            }
+          ],
+          "necklaces": [
+            {
+              "lootId": "vitality_necklace",
+              "merchant": "arcanist",
+              "objectValue": 60,
+              "buyPrice": 120,
+              "sellPrice": 60,
               "stock": 1,
               "remainingStock": 1
             }
@@ -953,6 +975,17 @@
               "stock": 1,
               "remainingStock": 1
             }
+          ],
+          "necklaces": [
+            {
+              "lootId": "vitality_necklace",
+              "merchant": "arcanist",
+              "objectValue": 60,
+              "buyPrice": 120,
+              "sellPrice": 60,
+              "stock": 1,
+              "remainingStock": 1
+            }
           ]
         },
         "buyback": {
@@ -1201,6 +1234,17 @@
               "objectValue": 180,
               "buyPrice": 750,
               "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            }
+          ],
+          "necklaces": [
+            {
+              "lootId": "vitality_necklace",
+              "merchant": "arcanist",
+              "objectValue": 60,
+              "buyPrice": 120,
+              "sellPrice": 60,
               "stock": 1,
               "remainingStock": 1
             }

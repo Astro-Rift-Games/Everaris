@@ -21,7 +21,7 @@ public static class GemSocketGuidance
     public static string CatalogDescription(GemType type)
     {
         if (!GemSocketCompatibilityRules.TryGetEffectCategory(type, out GemEffectCategory category))
-            return "Imbuye armas físicas o mágicas, escudos y armaduras con su elemento.";
+            return "Imbuye armas físicas o mágicas, escudos, armaduras y collares con su elemento.";
         return $"Se engarza de forma permanente en {Join(FittingPieces(category))}.";
     }
 

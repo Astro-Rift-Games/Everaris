@@ -5,7 +5,7 @@ using Grimhold.Backend;
 
 /// <summary>
 /// Screen-local Blacksmith elemental imbuing (Doc 25 section 10, TASK-348): the player picks one eligible piece (equipped, in the
-/// Inventory or in the Stash: physical weapons, shields and armor pieces) and one elemental gem (Inventory or Stash). Previews
+/// Inventory or in the Stash: physical or magic weapons, shields, armor pieces and necklaces) and one elemental gem (Inventory or Stash). Previews
 /// read the store and <see cref="GemImbuingRules"/> without mutating anything, and warn when the piece already has an imbuing
 /// that the operation replaces without refund. Asking for the imbuing freezes one request with a transaction id generated once
 /// per preview, confirming sends it once through the shared Town queue and only the authoritative result is applied; a retry
@@ -38,7 +38,7 @@ public sealed class TownGemImbueSession : IDisposable
         public bool IsComplete => HasPiece && HasGem;
         public GemImbuingRules.Preview Rules { get; }
         public long Gold { get; }
-        /// <summary>The piece is a weapon: its imbuing adds damage; on a shield or an armor piece it adds resistance.</summary>
+        /// <summary>The piece is a weapon: its imbuing sets the element of the hit; on a shield, an armor piece or a necklace it adds resistance.</summary>
         public bool IsWeapon { get; }
 
         /// <summary>None unless both a piece and a gem are selected and the rules reject the operation.</summary>
@@ -104,7 +104,7 @@ public sealed class TownGemImbueSession : IDisposable
 
     /// <summary>
     /// Equipped pieces first, then the Inventory, then the Stash. Only what <see cref="GemImbuingRules.IsEligible"/> accepts is
-    /// listed: weapons (physical or magic), shields and armor pieces with a backend identity; never a training weapon.
+    /// listed: weapons (physical or magic), shields, armor pieces and necklaces with a backend identity; never a training weapon.
     /// </summary>
     public IReadOnlyList<TownGemPieceOperationSession.Target> Targets()
     {

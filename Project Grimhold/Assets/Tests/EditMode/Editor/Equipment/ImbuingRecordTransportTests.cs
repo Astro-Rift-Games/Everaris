@@ -20,7 +20,7 @@ namespace Tests.EditMode.Equipment
         private static readonly GemSocketPieceKind[] AllKinds =
         {
             GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Chest,
-            GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots
+            GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots, GemSocketPieceKind.Necklace
         };
 
         private static readonly ImbueElement[] Elements =

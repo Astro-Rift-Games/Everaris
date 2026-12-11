@@ -37,6 +37,7 @@ namespace Tests.PlayMode.Loot
         private static readonly LootId Gloves = new("heavy_armor_gauntlets");
         private static readonly LootId Helmet = new("heavy_armor_helmet");
         private static readonly LootId Boots = new("heavy_armor_leg_plate");
+        private static readonly LootId Necklace = new("vitality_necklace");
 
         private static readonly EquipmentImbue FireImbue = new(ImbueElement.Fire);
         private static readonly EquipmentImbue IceImbue = new(ImbueElement.Ice);
@@ -48,8 +49,13 @@ namespace Tests.PlayMode.Loot
         {
             (Sword, GemSocketPieceKind.Weapon, FireImbue, 0, 0), (Shield, GemSocketPieceKind.Shield, IceImbue, 0, 0),
             (Chest, GemSocketPieceKind.Chest, ToxicImbue, 2, 3), (Gloves, GemSocketPieceKind.Gloves, LightningImbue, 0, 1),
-            (Helmet, GemSocketPieceKind.Helmet, FireImbue, 1, 0), (Boots, GemSocketPieceKind.Boots, IceImbue, 0, 0)
+            (Helmet, GemSocketPieceKind.Helmet, FireImbue, 1, 0), (Boots, GemSocketPieceKind.Boots, IceImbue, 0, 0),
+            (Necklace, GemSocketPieceKind.Necklace, LightningImbue, 1, 0)
         };
+
+        // A world container holds at most six distinct templates (LootContainerInitializationRules), so the six kinds that existed before the necklace
+        // fill one container; the necklace has its own container tests below.
+        private static readonly (LootId Id, GemSocketPieceKind Kind, EquipmentImbue Imbue, int Sockets, int Level)[] ContainerPieces = ImbuedPieces[..6];
 
         private static readonly (EquipmentSlot Slot, LootId Id, GemSocketPieceKind Kind, EquipmentImbue Imbue, int Sockets, int Level)[] Occupants =
         {
@@ -60,7 +66,8 @@ namespace Tests.PlayMode.Loot
             (EquipmentSlot.Helmet, Helmet, GemSocketPieceKind.Helmet, FireImbue, 0, 2),
             (EquipmentSlot.Armor, Chest, GemSocketPieceKind.Chest, ToxicImbue, 0, 0),
             (EquipmentSlot.Gloves, Gloves, GemSocketPieceKind.Gloves, LightningImbue, 2, 1),
-            (EquipmentSlot.Boots, Boots, GemSocketPieceKind.Boots, IceImbue, 0, 3)
+            (EquipmentSlot.Boots, Boots, GemSocketPieceKind.Boots, IceImbue, 0, 3),
+            (EquipmentSlot.Necklace, Necklace, GemSocketPieceKind.Necklace, ToxicImbue, 0, 0)
         };
 
         private NetworkRunner _runner;
@@ -100,7 +107,7 @@ namespace Tests.PlayMode.Loot
             SetField(_catalog, "_definitions", new List<LootDefinition>
             {
                 Clone(source, Sword), Clone(source, Wand), Clone(source, TrainingWand), Clone(source, Ruby), Clone(source, Bone), Clone(source, Shield),
-                Clone(source, Chest), Clone(source, Gloves), Clone(source, Helmet), Clone(source, Boots)
+                Clone(source, Chest), Clone(source, Gloves), Clone(source, Helmet), Clone(source, Boots), Clone(source, Necklace)
             });
             Assert.That(_catalog.TryValidate(out string error), Is.True, error);
 
@@ -136,6 +143,7 @@ namespace Tests.PlayMode.Loot
                 new(Shield, 1, imbue: IceImbue, pieceKind: GemSocketPieceKind.Shield),
                 new(Chest, 1, imbue: ToxicImbue, pieceKind: GemSocketPieceKind.Chest),
                 new(Helmet, 1, imbue: LightningImbue, pieceKind: GemSocketPieceKind.Helmet),
+                new(Necklace, 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Necklace),
                 new(Boots, 1, isEquipmentUnit: true)
             };
             yield return Execute(() =>
@@ -151,7 +159,7 @@ namespace Tests.PlayMode.Loot
                     found.Add((definition.LootId, record));
                 }
 
-                Assert.That(found, Has.Count.EqualTo(5), "One unit each, never merged.");
+                Assert.That(found, Has.Count.EqualTo(6), "One unit each, never merged.");
                 foreach (LootEntry entry in entries)
                 {
                     Assert.That(entry.TryToUnitRecord(_catalog.TryGet(entry.LootId.Value, out LootDefinition template) ? template : null, _catalog,
@@ -238,40 +246,65 @@ namespace Tests.PlayMode.Loot
         public IEnumerator Container_StoresAnImbuedUnitOfEveryKindAndGivesItBackWithTheExactRecord()
         {
             NetworkLootContainer container = SpawnContainer(6, Array.Empty<LootEntry>());
-            var records = new EquipmentUnitNetworkData[ImbuedPieces.Length];
+            var records = new EquipmentUnitNetworkData[ContainerPieces.Length];
             yield return Execute(() =>
             {
-                for (int index = 0; index < ImbuedPieces.Length; index++)
+                for (int index = 0; index < ContainerPieces.Length; index++)
                 {
-                    var piece = ImbuedPieces[index];
+                    var piece = ContainerPieces[index];
                     records[index] = Record(piece.Kind, piece.Imbue, piece.Sockets, piece.Level);
                     Assert.That(_receiver.TryReceiveEquipmentUnit(piece.Id, PlayerOrigin(1), records[index], out _), Is.True);
                 }
 
-                for (int index = 0; index < ImbuedPieces.Length; index++)
-                    Assert.That(Deposit(container, ImbuedPieces[index].Id, index).Success, Is.True, ImbuedPieces[index].Id.Value);
+                for (int index = 0; index < ContainerPieces.Length; index++)
+                    Assert.That(Deposit(container, ContainerPieces[index].Id, index).Success, Is.True, ContainerPieces[index].Id.Value);
             });
 
             Assert.That(_receiver.OccupiedSlotCount, Is.Zero);
-            Assert.That(container.OccupiedSlotCount, Is.EqualTo(ImbuedPieces.Length), "One entry per unit.");
-            for (int index = 0; index < ImbuedPieces.Length; index++)
-                AssertUnit(container, index, ImbuedPieces[index].Id, PlayerOrigin(1), records[index]);
+            Assert.That(container.OccupiedSlotCount, Is.EqualTo(ContainerPieces.Length), "One entry per unit.");
+            for (int index = 0; index < ContainerPieces.Length; index++)
+                AssertUnit(container, index, ContainerPieces[index].Id, PlayerOrigin(1), records[index]);
 
-            for (int index = 0; index < ImbuedPieces.Length; index++)
+            for (int index = 0; index < ContainerPieces.Length; index++)
             {
                 LootTransferConfirmation confirmation = default;
                 int unitIndex = index;
-                yield return Execute(() => confirmation = Process(UnitWithdrawal(container, unitIndex, ImbuedPieces[unitIndex].Id, records[unitIndex])));
-                Assert.That(confirmation.Result.Success, Is.True, $"{ImbuedPieces[index].Id}: {confirmation.Result.FailureReason}");
+                yield return Execute(() => confirmation = Process(UnitWithdrawal(container, unitIndex, ContainerPieces[unitIndex].Id, records[unitIndex])));
+                Assert.That(confirmation.Result.Success, Is.True, $"{ContainerPieces[index].Id}: {confirmation.Result.FailureReason}");
             }
 
             Assert.That(container.IsEmpty, Is.True);
-            for (int index = 0; index < ImbuedPieces.Length; index++)
+            for (int index = 0; index < ContainerPieces.Length; index++)
             {
                 Assert.That(_receiver.TryGetInventorySlotRecord(index, out EquipmentUnitNetworkData record), Is.True);
-                Assert.That(record, Is.EqualTo(records[index]), $"{ImbuedPieces[index].Id} comes back with its exact record.");
-                Assert.That(record.Imbue, Is.EqualTo(ImbuedPieces[index].Imbue));
+                Assert.That(record, Is.EqualTo(records[index]), $"{ContainerPieces[index].Id} comes back with its exact record.");
+                Assert.That(record.Imbue, Is.EqualTo(ContainerPieces[index].Imbue));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Container_StoresAnImbuedNecklaceAndGivesItBackWithTheExactRecord_AndKeepsItThroughTheStateCopy()
+        {
+            NetworkLootContainer container = SpawnContainer(6, Array.Empty<LootEntry>());
+            NetworkLootContainer restored = SpawnContainer(6, Array.Empty<LootEntry>());
+            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Necklace, ToxicImbue, 1);
+            yield return Execute(() =>
+            {
+                Assert.That(_receiver.TryReceiveEquipmentUnit(Necklace, PlayerOrigin(1), record, out _), Is.True);
+                Assert.That(Deposit(container, Necklace, 0).Success, Is.True);
+                restored.CopyStateFrom(container);
+                restored.GetComponent<ContainerRaidLootOriginState>().CopyStateFrom(container.GetComponent<ContainerRaidLootOriginState>());
+            });
+
+            Assert.That(_receiver.OccupiedSlotCount, Is.Zero);
+            AssertUnit(container, 0, Necklace, PlayerOrigin(1), record);
+            AssertUnit(restored, 0, Necklace, PlayerOrigin(1), record);
+            LootTransferConfirmation confirmation = default;
+            yield return Execute(() => confirmation = Process(UnitWithdrawal(container, 0, Necklace, record)));
+            Assert.That(confirmation.Result.Success, Is.True, confirmation.Result.FailureReason.ToString());
+            Assert.That(_receiver.TryGetInventorySlotRecord(0, out EquipmentUnitNetworkData back), Is.True);
+            Assert.That(back, Is.EqualTo(record), "The necklace comes back with its exact record.");
+            Assert.That(back.Imbue, Is.EqualTo(ToxicImbue));
         }
 
         [UnityTest]
@@ -389,6 +422,7 @@ namespace Tests.PlayMode.Loot
         [UnityTest] public IEnumerator Drop_OfAnImbuedWeapon_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Sword, GemSocketPieceKind.Weapon, FireImbue);
         [UnityTest] public IEnumerator Drop_OfAnImbuedShield_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Shield, GemSocketPieceKind.Shield, IceImbue);
         [UnityTest] public IEnumerator Drop_OfAnImbuedArmorPiece_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Chest, GemSocketPieceKind.Chest, ToxicImbue);
+        [UnityTest] public IEnumerator Drop_OfAnImbuedNecklace_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Necklace, GemSocketPieceKind.Necklace, LightningImbue);
 
         private IEnumerator DropKeepsTheImbuing(LootId lootId, GemSocketPieceKind kind, EquipmentImbue imbue)
         {
@@ -480,7 +514,7 @@ namespace Tests.PlayMode.Loot
         }
 
         [UnityTest]
-        public IEnumerator EquipmentSlots_StateCopy_PreservesTheImbuingOfAllEightSlots()
+        public IEnumerator EquipmentSlots_StateCopy_PreservesTheImbuingOfAllNineSlots()
         {
             PlayerWeaponEquipmentNetworkController source = _receiver.GetComponent<PlayerWeaponEquipmentNetworkController>();
             PlayerLootReceiver other = SpawnReceiver();
@@ -490,7 +524,8 @@ namespace Tests.PlayMode.Loot
             var expected = new Dictionary<EquipmentSlot, (LootId Id, RaidLootOrigin Origin, EquipmentUnitNetworkData Record)>();
             yield return Execute(() => FillEquipment(_receiver, expected, null));
 
-            Assert.That(expected, Has.Count.EqualTo(8));
+            Assert.That(expected, Has.Count.EqualTo(9));
+            Assert.That(expected.ContainsKey(EquipmentSlot.Necklace), Is.True, "The necklace is the ninth slot.");
             Assert.That(expected.Values, Has.All.Matches<(LootId Id, RaidLootOrigin Origin, EquipmentUnitNetworkData Record)>(
                 entry => entry.Record.HasImbue), "Every slot carries an imbuing.");
             Assert.Throws<AssertionException>(() => AssertEquipment(restored, expected),
@@ -510,26 +545,26 @@ namespace Tests.PlayMode.Loot
         {
             NetworkLootContainer source = SpawnContainer(6, Array.Empty<LootEntry>());
             NetworkLootContainer restored = SpawnContainer(6, Array.Empty<LootEntry>());
-            var records = new EquipmentUnitNetworkData[ImbuedPieces.Length];
+            var records = new EquipmentUnitNetworkData[ContainerPieces.Length];
             yield return Execute(() =>
             {
-                for (int index = 0; index < ImbuedPieces.Length; index++)
+                for (int index = 0; index < ContainerPieces.Length; index++)
                 {
-                    var piece = ImbuedPieces[index];
+                    var piece = ContainerPieces[index];
                     records[index] = Record(piece.Kind, piece.Imbue, piece.Sockets, piece.Level);
                     Assert.That(_receiver.TryReceiveEquipmentUnit(piece.Id, PlayerOrigin(1), records[index], out _), Is.True);
                 }
 
-                for (int index = 0; index < ImbuedPieces.Length; index++)
-                    Assert.That(Deposit(source, ImbuedPieces[index].Id, index).Success, Is.True);
+                for (int index = 0; index < ContainerPieces.Length; index++)
+                    Assert.That(Deposit(source, ContainerPieces[index].Id, index).Success, Is.True);
                 restored.CopyStateFrom(source);
                 restored.GetComponent<ContainerRaidLootOriginState>().CopyStateFrom(source.GetComponent<ContainerRaidLootOriginState>());
             });
 
-            for (int index = 0; index < ImbuedPieces.Length; index++)
+            for (int index = 0; index < ContainerPieces.Length; index++)
             {
-                AssertUnit(restored, index, ImbuedPieces[index].Id, PlayerOrigin(1), records[index]);
-                Assert.That(restored.GetLootAmount(ImbuedPieces[index].Id), Is.EqualTo(1));
+                AssertUnit(restored, index, ContainerPieces[index].Id, PlayerOrigin(1), records[index]);
+                Assert.That(restored.GetLootAmount(ContainerPieces[index].Id), Is.EqualTo(1));
             }
         }
 

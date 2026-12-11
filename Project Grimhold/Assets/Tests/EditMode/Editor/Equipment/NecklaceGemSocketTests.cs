@@ -221,12 +221,15 @@ namespace Tests.EditMode.Equipment
         }
 
         [Test]
-        public void Record_ANecklaceCannotBeImbuedYet_UntilTheImbuingTaskOpensIt()
+        public void Record_ANecklaceCanBeImbued_ButNeverCarriesAnArmorLevelBesideTheImbuing()
         {
-            // US-95 T7 owns the imbuing eligibility of the necklace and flips this expectation; T6 must not open it.
+            // US-95 T7 (TASK-369) opened the necklace to the defensive imbuing; the necklace stays out of every armor classification.
             Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Necklace, default, 0, new EquipmentImbue(ImbueElement.Fire),
-                _catalog, out _, out string error), Is.False);
-            Assert.That(error, Does.Contain("imbuing"));
+                _catalog, out EquipmentUnitNetworkData record, out string error), Is.True, error);
+            Assert.That(record.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Necklace, default, 1, new EquipmentImbue(ImbueElement.Fire),
+                _catalog, out _, out error), Is.False);
+            Assert.That(error, Does.Contain("level"));
         }
 
         [Test]

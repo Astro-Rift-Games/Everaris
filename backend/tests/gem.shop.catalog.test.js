@@ -184,7 +184,7 @@ test('S6: the catalog keeps every other offer of a week exactly as it was (pinne
     assert.deepEqual(week.permanentOffers.map(o => [o.lootId, o.buyPrice, o.stock]),
       [['CON_HEALTH_POTION', 40, 'unlimited'], ['CON_MANA_POTION', 40, 'unlimited'], ['CON_MANA_FRAGMENT', 16, 'unlimited'], ['RES_RUNE_FRAGMENT', 40, 10]]);
     assert.deepEqual(Object.keys(week), ['weekId', 'startTime', 'endTime', 'timestamp', 'nextRotationTimestamp', 'normalWeapons', 'specialWeapon',
-      'armors', 'utilities', 'demandItems', 'permanentOffers', 'permanentGems', 'rotatingGems'], 'the gem fields are additive');
+      'armors', 'utilities', 'demandItems', 'permanentOffers', 'permanentGems', 'rotatingGems', 'necklaces'], 'the gem and necklace fields are additive');
   }
 });
 

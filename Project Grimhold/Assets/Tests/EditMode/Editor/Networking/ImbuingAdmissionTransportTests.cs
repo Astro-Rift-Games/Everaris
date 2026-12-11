@@ -200,13 +200,14 @@ public sealed class ImbuingAdmissionTransportTests
             LootCategory.Armor => EquipmentSlot.Armor,
             LootCategory.Gloves => EquipmentSlot.Gloves,
             LootCategory.Boots => EquipmentSlot.Boots,
+            LootCategory.Necklace => EquipmentSlot.Necklace,
             _ => null
         };
         if (!slot.HasValue) return;
         string key = slot.Value switch
         {
             EquipmentSlot.WeaponSetBMainHand => "weaponSlot2", EquipmentSlot.WeaponSetAOffHand => "offHand1",
-            EquipmentSlot.Helmet => "helmet", EquipmentSlot.Armor => "armor", EquipmentSlot.Gloves => "gloves", _ => "boots"
+            EquipmentSlot.Helmet => "helmet", EquipmentSlot.Armor => "armor", EquipmentSlot.Gloves => "gloves", EquipmentSlot.Necklace => "necklace", _ => "boots"
         };
         Assert.That(Admit("", "\"weaponSlot1\":\"arming_sword\"," + Slot(key, lootId, raid), out admission), Is.True, (string)entry["name"]);
         Assert.That(admission.TryProjectLoadout(Catalog, 30, out backpack, out _, out error), Is.True, error);
@@ -233,7 +234,7 @@ public sealed class ImbuingAdmissionTransportTests
         string key = definition.Category switch
         {
             LootCategory.Weapon => "weaponSlot2", LootCategory.Shield => "offHand1", LootCategory.Helmet => "helmet",
-            LootCategory.Armor => "armor", LootCategory.Gloves => "gloves", _ => "boots"
+            LootCategory.Armor => "armor", LootCategory.Gloves => "gloves", LootCategory.Necklace => "necklace", _ => "boots"
         };
         bool asSlot = Admit("", "\"weaponSlot1\":\"arming_sword\"," + Slot(key, lootId, raid), out admission) &&
             admission.TryProjectLoadout(Catalog, 30, out _, out _, out _);
@@ -524,6 +525,28 @@ public sealed class ImbuingAdmissionTransportTests
         Assert.That(weapon.GemSocketCount, Is.EqualTo(2));
         Assert.That(weapon.Imbue, Is.EqualTo(FireImbue));
         Assert.That(ticket.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAOffHand).Imbue, Is.EqualTo(IceImbue));
+    }
+
+    [Test]
+    public void ATicketBuiltWithASocketlessImbuedNecklace_WritesTheImbueOnlyShape_AndDecodesToTheSameUnit()
+    {
+        // US-95 T7: a necklace has no upgrade level, so without sockets its imbuing travels as { imbue } alone, like a shield's.
+        RaidCode.TryParse("123456", out RaidCode code);
+        PreparedEquipmentLoadout prepared = default;
+        prepared = prepared.With(EquipmentSlot.WeaponSetAMainHand, new LootId("arming_sword"), new EquipmentInstance(null, ImbuedWeapon(FireImbue, 2)));
+        prepared = prepared.With(EquipmentSlot.Necklace, new LootId("vitality_necklace"),
+            new EquipmentInstance(null, null, 0, default, IceImbue, GemSocketPieceKind.Necklace));
+
+        string raw = AuthoritativeRaidAdmissionTicketCodec.CreateTestTicket(new ProfileId("profile"), code, ReservationId, 1, 0,
+            ProgressionBalanceDefaults.InitialCharacterAttributeState, default, new LootEntry[0], prepared);
+
+        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(raw, out AuthoritativeRaidAdmissionTicket ticket), Is.True);
+        Assert.That(ticket.TryToRaidAdmissionData(out RaidAdmissionData admission, default, Catalog), Is.True);
+        Assert.That(admission.TryProjectLoadout(Catalog, 30, out _, out LootEntry[] equipment, out string error), Is.True, error);
+        LootEntry necklace = equipment.Single(e => e.LootId.Value == "vitality_necklace");
+        Assert.That(necklace.Imbue, Is.EqualTo(IceImbue));
+        Assert.That(necklace.ArmorUpgradeLevel, Is.Zero);
+        Assert.That(ticket.PreparedEquipment.GetInstance(EquipmentSlot.Necklace).Imbue, Is.EqualTo(IceImbue));
     }
 
     // ---- the equipped-versus-admitted match ------------------------------------------------------------------------------------

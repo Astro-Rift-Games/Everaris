@@ -485,7 +485,7 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase("GEM_NOT_ELEMENTAL", "La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico")]
-        [TestCase("IMBUE_PIECE_NOT_ELIGIBLE", "Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento")]
+        [TestCase("IMBUE_PIECE_NOT_ELIGIBLE", "Esta pieza no se puede imbuir: solo armas, escudos, armaduras y collares, salvo las armas de entrenamiento")]
         [TestCase("INSUFFICIENT_FUNDS", "Oro insuficiente para esta operación")]
         [TestCase("INSTANCE_MISMATCH", "El objeto ya no está disponible")]
         [TestCase("GEM_NOT_AVAILABLE", "El objeto ya no está disponible")]

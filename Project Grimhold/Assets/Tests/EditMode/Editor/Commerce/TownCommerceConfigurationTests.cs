@@ -1,3 +1,6 @@
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -154,5 +157,146 @@ public class TownCommerceConfigurationTests
         {
             Object.DestroyImmediate(go);
         }
+    }
+
+    // ---- US-95 T5 (S6, P1): the weekly necklace of the Arcanist --------------------------------------------------------------------
+
+    private static readonly string[] NecklacePoolIds =
+        { "vitality_necklace", "endurance_necklace", "arcane_necklace", "protection_necklace", "mystic_necklace" };
+
+    private static string BackendConfigPath =>
+        Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "backend", "src", "config", "commerceConfig.json"));
+
+    private static TownCommerceConfiguration LoadAsset()
+    {
+        var config = AssetDatabase.LoadAssetAtPath<TownCommerceConfiguration>(AssetPath);
+        Assert.That(config, Is.Not.Null, $"Expected TownCommerceConfiguration asset at {AssetPath}");
+        return config;
+    }
+
+    private static LootDefinition NecklaceAsset(string id)
+    {
+        string name = string.Concat(id.Split('_').Select(part => char.ToUpperInvariant(part[0]) + part.Substring(1)));
+        var definition = AssetDatabase.LoadAssetAtPath<LootDefinition>($"Assets/Scriptable Objects/Loot/Definitions/{name}.asset");
+        Assert.That(definition, Is.Not.Null, name);
+        return definition;
+    }
+
+    [Test]
+    public void ConfigurationAsset_HoldsTheFiveNecklacesOfThePool_AndOneWeeklyOffer()
+    {
+        TownCommerceConfiguration config = LoadAsset();
+
+        Assert.That(config.NecklacesPool.Select(d => d.Id), Is.EqualTo(NecklacePoolIds), "Doc 23 section 5.4.1: a pool of 5, in the backend's order");
+        Assert.That(config.NecklacesPool.All(d => d.Category == LootCategory.Necklace), Is.True);
+        Assert.That(config.NecklacesCount, Is.EqualTo(1), "one weekly offer");
+        Assert.That(config.TryValidate(out string error), Is.True, error);
+    }
+
+    [Test]
+    public void ExportToJson_EmitsTheNecklaceCountAndPool_LastInTheirObjects_WithTheBackendFilesValues()
+    {
+        TownCommerceConfiguration config = LoadAsset();
+        JObject exported = JObject.Parse(config.ExportToJson());
+        JObject file = JObject.Parse(File.ReadAllText(BackendConfigPath));
+
+        Assert.That((int)exported["rotationCounts"]["necklaces"], Is.EqualTo(1));
+        Assert.That(exported["pools"]["necklaces"].Select(t => (string)t), Is.EqualTo(NecklacePoolIds));
+        Assert.That(((JObject)exported["rotationCounts"]).Properties().Last().Name, Is.EqualTo("necklaces"), "appended last, as in the backend file");
+        Assert.That(((JObject)exported["pools"]).Properties().Last().Name, Is.EqualTo("necklaces"), "appended last, as in the backend file");
+
+        // The sections the export owns are the backend file's own, key by key and in the same order.
+        foreach (string section in new[] { "multipliers", "rotationCounts", "pools" })
+        {
+            Assert.That(((JObject)exported[section]).Properties().Select(p => p.Name), Is.EqualTo(((JObject)file[section]).Properties().Select(p => p.Name)),
+                $"{section}: key order");
+            Assert.That(JToken.DeepEquals(exported[section], file[section]), Is.True, $"{section}: values");
+        }
+    }
+
+    [Test]
+    public void TheArcanistsLocalStock_NeverHoldsANecklace_TheOfferIsTheBackends()
+    {
+        TownCommerceConfiguration config = LoadAsset();
+
+        foreach (TownMerchantType merchant in new[] { TownMerchantType.General, TownMerchantType.Blacksmith, TownMerchantType.Arcanist })
+        {
+            Assert.That(config.BuildInitialStockForMerchant(merchant).Any(s => s.Item != null && s.Item.Category == LootCategory.Necklace), Is.False, merchant.ToString());
+        }
+    }
+
+    [Test]
+    public void Validation_AcceptsTheFiveNecklacesAndACountUpToThePoolSize()
+    {
+        foreach (int count in new[] { 1, 5 })
+        {
+            Assert.That(Validate(NecklacePoolIds.Select(NecklaceAsset).ToArray(), count, out string error), Is.True, $"count {count}: {error}");
+        }
+    }
+
+    [Test]
+    public void Validation_RejectsAnEmptyNecklacePool()
+    {
+        Assert.That(Validate(new LootDefinition[0], 1, out string error), Is.False);
+        Assert.That(error, Does.Contain("NecklacesPool"));
+    }
+
+    [Test]
+    public void Validation_RejectsAnUnassignedNecklaceReference()
+    {
+        LootDefinition[] pool = NecklacePoolIds.Select(NecklaceAsset).ToArray();
+        pool[2] = null;
+
+        Assert.That(Validate(pool, 1, out string error), Is.False);
+        Assert.That(error, Does.Contain("NecklacesPool"));
+    }
+
+    [Test]
+    public void Validation_RejectsADuplicateNecklace()
+    {
+        LootDefinition[] pool = NecklacePoolIds.Select(NecklaceAsset).ToArray();
+        pool[4] = pool[0];
+
+        Assert.That(Validate(pool, 1, out string error), Is.False);
+        Assert.That(error, Does.Contain("NecklacesPool").And.Contain("vitality_necklace"));
+    }
+
+    [Test]
+    public void Validation_RejectsAnItemThatIsNotANecklace()
+    {
+        LootDefinition[] pool = NecklacePoolIds.Select(NecklaceAsset).ToArray();
+        pool[1] = LoadAsset().PhysicalWeaponsPool[0];
+
+        Assert.That(Validate(pool, 1, out string error), Is.False);
+        Assert.That(error, Does.Contain("NecklacesPool").And.Contain(LoadAsset().PhysicalWeaponsPool[0].Id));
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(6)]
+    public void Validation_RejectsARotationCountBelowOneOrAboveThePoolSize(int count)
+    {
+        Assert.That(Validate(NecklacePoolIds.Select(NecklaceAsset).ToArray(), count, out string error), Is.False);
+        Assert.That(error, Does.Contain("NecklacesCount"));
+    }
+
+    // Validates a copy of the asset with its necklace fields replaced; the asset itself is never touched.
+    private static bool Validate(LootDefinition[] pool, int count, out string error)
+    {
+        TownCommerceConfiguration copy = Object.Instantiate(LoadAsset());
+        try
+        {
+            var serialized = new SerializedObject(copy);
+            SerializedProperty poolProperty = serialized.FindProperty("_necklacesPool");
+            Assert.That(poolProperty, Is.Not.Null, "_necklacesPool is a serialized field");
+            poolProperty.arraySize = pool.Length;
+            for (int i = 0; i < pool.Length; i++) poolProperty.GetArrayElementAtIndex(i).objectReferenceValue = pool[i];
+            SerializedProperty countProperty = serialized.FindProperty("_necklacesCount");
+            Assert.That(countProperty, Is.Not.Null, "_necklacesCount is a serialized field");
+            countProperty.intValue = count;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return copy.TryValidate(out error);
+        }
+        finally { Object.DestroyImmediate(copy); }
     }
 }

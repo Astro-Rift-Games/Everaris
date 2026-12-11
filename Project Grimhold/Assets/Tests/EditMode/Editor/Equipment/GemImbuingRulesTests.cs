@@ -168,7 +168,8 @@ namespace Tests.EditMode.Equipment
         [TestCase(GemSocketPieceKind.Gloves)]
         [TestCase(GemSocketPieceKind.Helmet)]
         [TestCase(GemSocketPieceKind.Boots)]
-        public void EveryWeaponShieldAndArmorPieceIsEligible(GemSocketPieceKind kind)
+        [TestCase(GemSocketPieceKind.Necklace)]
+        public void EveryWeaponShieldArmorPieceAndNecklaceIsEligible(GemSocketPieceKind kind)
         {
             Assert.That(GemImbuingRules.IsEligiblePiece(kind), Is.True);
         }
@@ -195,6 +196,11 @@ namespace Tests.EditMode.Equipment
         [TestCase("placeholder_helmet", true)]
         [TestCase("placeholder_gloves", true)]
         [TestCase("placeholder_boots", true)]
+        [TestCase("vitality_necklace", true)]
+        [TestCase("endurance_necklace", true)]
+        [TestCase("arcane_necklace", true)]
+        [TestCase("protection_necklace", true)]
+        [TestCase("mystic_necklace", true)]
         [TestCase("RES_ETHER_DUST", false)]
         public void TheCatalogDefinition_DecidesEligibility_LikeTheBackendIsImbuablePiece(string lootId, bool eligible)
         {

@@ -1,0 +1,2039 @@
+{
+  "note": "Pre-change (HEAD 7a93d2f50, before the necklace offer) output of getWeeklyRotation(at) captured with a scratch script; N1 pins that the necklace draw moves none of these offers.",
+  "weeks": [
+    {
+      "at": "2025-01-08T12:00:00Z",
+      "rotation": {
+        "weekId": "2025-01-06",
+        "startTime": "2025-01-06T00:00:00.000Z",
+        "endTime": "2025-01-13T00:00:00.000Z",
+        "timestamp": 1736121600000,
+        "nextRotationTimestamp": 1736726400000,
+        "normalWeapons": [
+          {
+            "lootId": "arming_sword",
+            "merchant": "blacksmith",
+            "objectValue": 60,
+            "buyPrice": 120,
+            "sellPrice": 60,
+            "stock": 1
+          },
+          {
+            "lootId": "long_sword",
+            "merchant": "blacksmith",
+            "objectValue": 100,
+            "buyPrice": 200,
+            "sellPrice": 100,
+            "stock": 1
+          },
+          {
+            "lootId": "rapier",
+            "merchant": "blacksmith",
+            "objectValue": 85,
+            "buyPrice": 170,
+            "sellPrice": 85,
+            "stock": 1
+          }
+        ],
+        "specialWeapon": {
+          "lootId": "magic_staff",
+          "merchant": "arcanist",
+          "baseObjectValue": 110,
+          "objectValue": 145,
+          "buyPrice": 290,
+          "sellPrice": 145,
+          "stock": 1,
+          "modifier": {
+            "type": "scaling_D",
+            "increment": 35,
+            "description": "Escalado D"
+          }
+        },
+        "armors": [
+          {
+            "lootId": "placeholder_helmet",
+            "merchant": "blacksmith",
+            "objectValue": 85,
+            "buyPrice": 170,
+            "sellPrice": 85,
+            "stock": 1
+          },
+          {
+            "lootId": "light_armor_gloves",
+            "merchant": "blacksmith",
+            "objectValue": 50,
+            "buyPrice": 100,
+            "sellPrice": 50,
+            "stock": 1
+          },
+          {
+            "lootId": "army_ranger_gloves",
+            "merchant": "blacksmith",
+            "objectValue": 45,
+            "buyPrice": 90,
+            "sellPrice": 45,
+            "stock": 1
+          }
+        ],
+        "utilities": [
+          {
+            "lootId": "UTL_ARCANE_DETECTOR",
+            "merchant": "general",
+            "objectValue": 180,
+            "buyPrice": 360,
+            "sellPrice": 180,
+            "stock": 1
+          },
+          {
+            "lootId": "UTL_RUNE_COMPASS",
+            "merchant": "general",
+            "objectValue": 140,
+            "buyPrice": 280,
+            "sellPrice": 140,
+            "stock": 1
+          }
+        ],
+        "demandItems": [
+          {
+            "lootId": "TRE_CROWN",
+            "merchant": "general",
+            "objectValue": 350,
+            "regularSellPrice": 350,
+            "demandSellPrice": 420
+          },
+          {
+            "lootId": "RES_ETHER_DUST",
+            "merchant": "general",
+            "objectValue": 18,
+            "regularSellPrice": 18,
+            "demandSellPrice": 21
+          },
+          {
+            "lootId": "RES_SLIME_GEL",
+            "merchant": "general",
+            "objectValue": 8,
+            "regularSellPrice": 8,
+            "demandSellPrice": 9
+          }
+        ],
+        "permanentOffers": [
+          {
+            "lootId": "CON_HEALTH_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 8,
+            "buyPrice": 16,
+            "sellPrice": 8,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "RES_RUNE_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 12,
+            "buyPrice": 40,
+            "sellPrice": 12,
+            "stock": 10
+          }
+        ],
+        "permanentGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FORTITUDE_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_GUARDIAN_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_ENERGY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MANA_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_AGILITY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FOCUS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_SWIFTNESS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FORTITUDE_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_GUARDIAN_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_ENERGY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MANA_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_AGILITY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FOCUS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          }
+        ],
+        "rotatingGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_MANA_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_AGILITY_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_TOXIC_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_ICE_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-07T12:00:00Z",
+      "rotation": {
+        "weekId": "2026-01-05",
+        "startTime": "2026-01-05T00:00:00.000Z",
+        "endTime": "2026-01-12T00:00:00.000Z",
+        "timestamp": 1767571200000,
+        "nextRotationTimestamp": 1768176000000,
+        "normalWeapons": [
+          {
+            "lootId": "rondel_dagger",
+            "merchant": "blacksmith",
+            "objectValue": 45,
+            "buyPrice": 90,
+            "sellPrice": 45,
+            "stock": 1
+          },
+          {
+            "lootId": "magic_cinquedea",
+            "merchant": "arcanist",
+            "objectValue": 90,
+            "buyPrice": 180,
+            "sellPrice": 90,
+            "stock": 1
+          },
+          {
+            "lootId": "magic_staff",
+            "merchant": "arcanist",
+            "objectValue": 110,
+            "buyPrice": 220,
+            "sellPrice": 110,
+            "stock": 1
+          }
+        ],
+        "specialWeapon": {
+          "lootId": "magic_wand",
+          "merchant": "arcanist",
+          "baseObjectValue": 70,
+          "objectValue": 90,
+          "buyPrice": 180,
+          "sellPrice": 90,
+          "stock": 1,
+          "modifier": {
+            "type": "scaling_E",
+            "increment": 20,
+            "description": "Escalado E"
+          }
+        },
+        "armors": [
+          {
+            "lootId": "heavy_armor_gauntlets",
+            "merchant": "blacksmith",
+            "objectValue": 60,
+            "buyPrice": 120,
+            "sellPrice": 60,
+            "stock": 1
+          },
+          {
+            "lootId": "forest_ranger_trousers",
+            "merchant": "blacksmith",
+            "objectValue": 75,
+            "buyPrice": 150,
+            "sellPrice": 75,
+            "stock": 1
+          },
+          {
+            "lootId": "light_armor_open_sallet",
+            "merchant": "blacksmith",
+            "objectValue": 75,
+            "buyPrice": 150,
+            "sellPrice": 75,
+            "stock": 1
+          }
+        ],
+        "utilities": [
+          {
+            "lootId": "UTL_RUNE_COMPASS",
+            "merchant": "general",
+            "objectValue": 140,
+            "buyPrice": 280,
+            "sellPrice": 140,
+            "stock": 1
+          },
+          {
+            "lootId": "CON_LOCKPICK",
+            "merchant": "general",
+            "objectValue": 25,
+            "buyPrice": 50,
+            "sellPrice": 25,
+            "stock": 3
+          }
+        ],
+        "demandItems": [
+          {
+            "lootId": "RES_ETHER_DUST",
+            "merchant": "general",
+            "objectValue": 18,
+            "regularSellPrice": 18,
+            "demandSellPrice": 21
+          },
+          {
+            "lootId": "TRE_VOID_BELL",
+            "merchant": "general",
+            "objectValue": 450,
+            "regularSellPrice": 450,
+            "demandSellPrice": 540
+          },
+          {
+            "lootId": "RES_BAT_FANG",
+            "merchant": "general",
+            "objectValue": 22,
+            "regularSellPrice": 22,
+            "demandSellPrice": 26
+          }
+        ],
+        "permanentOffers": [
+          {
+            "lootId": "CON_HEALTH_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 8,
+            "buyPrice": 16,
+            "sellPrice": 8,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "RES_RUNE_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 12,
+            "buyPrice": 40,
+            "sellPrice": 12,
+            "stock": 10
+          }
+        ],
+        "permanentGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FORTITUDE_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_GUARDIAN_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_ENERGY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MANA_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_AGILITY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FOCUS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_SWIFTNESS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FORTITUDE_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_GUARDIAN_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_ENERGY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MANA_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_AGILITY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FOCUS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          }
+        ],
+        "rotatingGems": [
+          {
+            "lootId": "GEM_FORTITUDE_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_GUARDIAN_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_ICE_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_LIGHTNING_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-11-18T10:00:00Z",
+      "rotation": {
+        "weekId": "2026-11-16",
+        "startTime": "2026-11-16T00:00:00.000Z",
+        "endTime": "2026-11-23T00:00:00.000Z",
+        "timestamp": 1794787200000,
+        "nextRotationTimestamp": 1795392000000,
+        "normalWeapons": [
+          {
+            "lootId": "magic_wand",
+            "merchant": "arcanist",
+            "objectValue": 70,
+            "buyPrice": 140,
+            "sellPrice": 70,
+            "stock": 1
+          },
+          {
+            "lootId": "spell_book",
+            "merchant": "arcanist",
+            "objectValue": 95,
+            "buyPrice": 190,
+            "sellPrice": 95,
+            "stock": 1
+          },
+          {
+            "lootId": "arming_sword",
+            "merchant": "blacksmith",
+            "objectValue": 60,
+            "buyPrice": 120,
+            "sellPrice": 60,
+            "stock": 1
+          }
+        ],
+        "specialWeapon": {
+          "lootId": "long_sword",
+          "merchant": "blacksmith",
+          "baseObjectValue": 100,
+          "objectValue": 120,
+          "buyPrice": 240,
+          "sellPrice": 120,
+          "stock": 1,
+          "modifier": {
+            "type": "scaling_E",
+            "increment": 20,
+            "description": "Escalado E"
+          }
+        },
+        "armors": [
+          {
+            "lootId": "placeholder_boots",
+            "merchant": "blacksmith",
+            "objectValue": 70,
+            "buyPrice": 140,
+            "sellPrice": 70,
+            "stock": 1
+          },
+          {
+            "lootId": "light_armor_chain_mail_armor",
+            "merchant": "blacksmith",
+            "objectValue": 130,
+            "buyPrice": 260,
+            "sellPrice": 130,
+            "stock": 1
+          },
+          {
+            "lootId": "forest_ranger_leather_armor",
+            "merchant": "blacksmith",
+            "objectValue": 135,
+            "buyPrice": 270,
+            "sellPrice": 135,
+            "stock": 1
+          }
+        ],
+        "utilities": [
+          {
+            "lootId": "UTL_RUNE_COMPASS",
+            "merchant": "general",
+            "objectValue": 140,
+            "buyPrice": 280,
+            "sellPrice": 140,
+            "stock": 1
+          },
+          {
+            "lootId": "CON_LOCKPICK",
+            "merchant": "general",
+            "objectValue": 25,
+            "buyPrice": 50,
+            "sellPrice": 25,
+            "stock": 3
+          }
+        ],
+        "demandItems": [
+          {
+            "lootId": "RES_GOBLIN_INSIGNIA",
+            "merchant": "general",
+            "objectValue": 32,
+            "regularSellPrice": 32,
+            "demandSellPrice": 38
+          },
+          {
+            "lootId": "TRE_CROWN",
+            "merchant": "general",
+            "objectValue": 350,
+            "regularSellPrice": 350,
+            "demandSellPrice": 420
+          },
+          {
+            "lootId": "RES_RUNE_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 12,
+            "regularSellPrice": 12,
+            "demandSellPrice": 14
+          }
+        ],
+        "permanentOffers": [
+          {
+            "lootId": "CON_HEALTH_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 8,
+            "buyPrice": 16,
+            "sellPrice": 8,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "RES_RUNE_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 12,
+            "buyPrice": 40,
+            "sellPrice": 12,
+            "stock": 10
+          }
+        ],
+        "permanentGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FORTITUDE_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_GUARDIAN_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_ENERGY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MANA_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_AGILITY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FOCUS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_SWIFTNESS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FORTITUDE_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_GUARDIAN_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_ENERGY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MANA_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_AGILITY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FOCUS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          }
+        ],
+        "rotatingGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_GUARDIAN_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_TOXIC_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_LIGHTNING_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-11-25T10:00:00Z",
+      "rotation": {
+        "weekId": "2026-11-23",
+        "startTime": "2026-11-23T00:00:00.000Z",
+        "endTime": "2026-11-30T00:00:00.000Z",
+        "timestamp": 1795392000000,
+        "nextRotationTimestamp": 1795996800000,
+        "normalWeapons": [
+          {
+            "lootId": "rapier",
+            "merchant": "blacksmith",
+            "objectValue": 85,
+            "buyPrice": 170,
+            "sellPrice": 85,
+            "stock": 1
+          },
+          {
+            "lootId": "compound_bow",
+            "merchant": "blacksmith",
+            "objectValue": 80,
+            "buyPrice": 160,
+            "sellPrice": 80,
+            "stock": 1
+          },
+          {
+            "lootId": "rondel_dagger",
+            "merchant": "blacksmith",
+            "objectValue": 45,
+            "buyPrice": 90,
+            "sellPrice": 45,
+            "stock": 1
+          }
+        ],
+        "specialWeapon": {
+          "lootId": "magic_staff",
+          "merchant": "arcanist",
+          "baseObjectValue": 110,
+          "objectValue": 145,
+          "buyPrice": 290,
+          "sellPrice": 145,
+          "stock": 1,
+          "modifier": {
+            "type": "scaling_D",
+            "increment": 35,
+            "description": "Escalado D"
+          }
+        },
+        "armors": [
+          {
+            "lootId": "light_armor_chain_mail_armor",
+            "merchant": "blacksmith",
+            "objectValue": 130,
+            "buyPrice": 260,
+            "sellPrice": 130,
+            "stock": 1
+          },
+          {
+            "lootId": "forest_ranger_gloves",
+            "merchant": "blacksmith",
+            "objectValue": 55,
+            "buyPrice": 110,
+            "sellPrice": 55,
+            "stock": 1
+          },
+          {
+            "lootId": "heavy_armor_breastplate",
+            "merchant": "blacksmith",
+            "objectValue": 160,
+            "buyPrice": 320,
+            "sellPrice": 160,
+            "stock": 1
+          }
+        ],
+        "utilities": [
+          {
+            "lootId": "UTL_RUNE_COMPASS",
+            "merchant": "general",
+            "objectValue": 140,
+            "buyPrice": 280,
+            "sellPrice": 140,
+            "stock": 1
+          },
+          {
+            "lootId": "UTL_ARCANE_DETECTOR",
+            "merchant": "general",
+            "objectValue": 180,
+            "buyPrice": 360,
+            "sellPrice": 180,
+            "stock": 1
+          }
+        ],
+        "demandItems": [
+          {
+            "lootId": "RES_BAT_FANG",
+            "merchant": "general",
+            "objectValue": 22,
+            "regularSellPrice": 22,
+            "demandSellPrice": 26
+          },
+          {
+            "lootId": "RES_LOST_GRIMOIRE_PAGE",
+            "merchant": "general",
+            "objectValue": 35,
+            "regularSellPrice": 35,
+            "demandSellPrice": 42
+          },
+          {
+            "lootId": "TRE_VOID_BELL",
+            "merchant": "general",
+            "objectValue": 450,
+            "regularSellPrice": 450,
+            "demandSellPrice": 540
+          }
+        ],
+        "permanentOffers": [
+          {
+            "lootId": "CON_HEALTH_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 8,
+            "buyPrice": 16,
+            "sellPrice": 8,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "RES_RUNE_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 12,
+            "buyPrice": 40,
+            "sellPrice": 12,
+            "stock": 10
+          }
+        ],
+        "permanentGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FORTITUDE_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_GUARDIAN_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_ENERGY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MANA_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_AGILITY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FOCUS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_SWIFTNESS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FORTITUDE_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_GUARDIAN_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_ENERGY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MANA_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_AGILITY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FOCUS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          }
+        ],
+        "rotatingGems": [
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_FORTITUDE_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_LIGHTNING_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_ICE_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-16T09:00:00Z",
+      "rotation": {
+        "weekId": "2026-12-14",
+        "startTime": "2026-12-14T00:00:00.000Z",
+        "endTime": "2026-12-21T00:00:00.000Z",
+        "timestamp": 1797206400000,
+        "nextRotationTimestamp": 1797811200000,
+        "normalWeapons": [
+          {
+            "lootId": "rondel_dagger",
+            "merchant": "blacksmith",
+            "objectValue": 45,
+            "buyPrice": 90,
+            "sellPrice": 45,
+            "stock": 1
+          },
+          {
+            "lootId": "magic_cinquedea",
+            "merchant": "arcanist",
+            "objectValue": 90,
+            "buyPrice": 180,
+            "sellPrice": 90,
+            "stock": 1
+          },
+          {
+            "lootId": "arming_sword",
+            "merchant": "blacksmith",
+            "objectValue": 60,
+            "buyPrice": 120,
+            "sellPrice": 60,
+            "stock": 1
+          }
+        ],
+        "specialWeapon": {
+          "lootId": "magic_wand",
+          "merchant": "arcanist",
+          "baseObjectValue": 70,
+          "objectValue": 90,
+          "buyPrice": 180,
+          "sellPrice": 90,
+          "stock": 1,
+          "modifier": {
+            "type": "scaling_E",
+            "increment": 20,
+            "description": "Escalado E"
+          }
+        },
+        "armors": [
+          {
+            "lootId": "fire_mage_gloves",
+            "merchant": "blacksmith",
+            "objectValue": 40,
+            "buyPrice": 80,
+            "sellPrice": 40,
+            "stock": 1
+          },
+          {
+            "lootId": "placeholder_armor",
+            "merchant": "blacksmith",
+            "objectValue": 145,
+            "buyPrice": 290,
+            "sellPrice": 145,
+            "stock": 1
+          },
+          {
+            "lootId": "army_ranger_gloves",
+            "merchant": "blacksmith",
+            "objectValue": 45,
+            "buyPrice": 90,
+            "sellPrice": 45,
+            "stock": 1
+          }
+        ],
+        "utilities": [
+          {
+            "lootId": "CON_LOCKPICK",
+            "merchant": "general",
+            "objectValue": 25,
+            "buyPrice": 50,
+            "sellPrice": 25,
+            "stock": 3
+          },
+          {
+            "lootId": "UTL_ARCANE_DETECTOR",
+            "merchant": "general",
+            "objectValue": 180,
+            "buyPrice": 360,
+            "sellPrice": 180,
+            "stock": 1
+          }
+        ],
+        "demandItems": [
+          {
+            "lootId": "RES_ETHER_DUST",
+            "merchant": "general",
+            "objectValue": 18,
+            "regularSellPrice": 18,
+            "demandSellPrice": 21
+          },
+          {
+            "lootId": "RES_GOBLIN_ARROWHEAD",
+            "merchant": "general",
+            "objectValue": 14,
+            "regularSellPrice": 14,
+            "demandSellPrice": 16
+          },
+          {
+            "lootId": "RES_LOST_GRIMOIRE_PAGE",
+            "merchant": "general",
+            "objectValue": 35,
+            "regularSellPrice": 35,
+            "demandSellPrice": 42
+          }
+        ],
+        "permanentOffers": [
+          {
+            "lootId": "CON_HEALTH_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 8,
+            "buyPrice": 16,
+            "sellPrice": 8,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "RES_RUNE_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 12,
+            "buyPrice": 40,
+            "sellPrice": 12,
+            "stock": 10
+          }
+        ],
+        "permanentGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FORTITUDE_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_GUARDIAN_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_ENERGY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MANA_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_AGILITY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FOCUS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_SWIFTNESS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FORTITUDE_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_GUARDIAN_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_ENERGY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MANA_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_AGILITY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FOCUS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          }
+        ],
+        "rotatingGems": [
+          {
+            "lootId": "GEM_MANA_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_AGILITY_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_TOXIC_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_LIGHTNING_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-03-03T00:00:00Z",
+      "rotation": {
+        "weekId": "2027-03-01",
+        "startTime": "2027-03-01T00:00:00.000Z",
+        "endTime": "2027-03-08T00:00:00.000Z",
+        "timestamp": 1803859200000,
+        "nextRotationTimestamp": 1804464000000,
+        "normalWeapons": [
+          {
+            "lootId": "compound_bow",
+            "merchant": "blacksmith",
+            "objectValue": 80,
+            "buyPrice": 160,
+            "sellPrice": 80,
+            "stock": 1
+          },
+          {
+            "lootId": "magic_cinquedea",
+            "merchant": "arcanist",
+            "objectValue": 90,
+            "buyPrice": 180,
+            "sellPrice": 90,
+            "stock": 1
+          },
+          {
+            "lootId": "magic_wand",
+            "merchant": "arcanist",
+            "objectValue": 70,
+            "buyPrice": 140,
+            "sellPrice": 70,
+            "stock": 1
+          }
+        ],
+        "specialWeapon": {
+          "lootId": "rondel_dagger",
+          "merchant": "blacksmith",
+          "baseObjectValue": 45,
+          "objectValue": 105,
+          "buyPrice": 210,
+          "sellPrice": 105,
+          "stock": 1,
+          "modifier": {
+            "type": "empty_socket",
+            "increment": 60,
+            "description": "1 ranura vacía"
+          }
+        },
+        "armors": [
+          {
+            "lootId": "army_ranger_gloves",
+            "merchant": "blacksmith",
+            "objectValue": 45,
+            "buyPrice": 90,
+            "sellPrice": 45,
+            "stock": 1
+          },
+          {
+            "lootId": "light_armor_chain_mail_trousers",
+            "merchant": "blacksmith",
+            "objectValue": 65,
+            "buyPrice": 130,
+            "sellPrice": 65,
+            "stock": 1
+          },
+          {
+            "lootId": "fire_mage_trousers",
+            "merchant": "blacksmith",
+            "objectValue": 55,
+            "buyPrice": 110,
+            "sellPrice": 55,
+            "stock": 1
+          }
+        ],
+        "utilities": [
+          {
+            "lootId": "UTL_RUNE_COMPASS",
+            "merchant": "general",
+            "objectValue": 140,
+            "buyPrice": 280,
+            "sellPrice": 140,
+            "stock": 1
+          },
+          {
+            "lootId": "UTL_ARCANE_DETECTOR",
+            "merchant": "general",
+            "objectValue": 180,
+            "buyPrice": 360,
+            "sellPrice": 180,
+            "stock": 1
+          }
+        ],
+        "demandItems": [
+          {
+            "lootId": "TRE_CHALICE",
+            "merchant": "general",
+            "objectValue": 200,
+            "regularSellPrice": 200,
+            "demandSellPrice": 240
+          },
+          {
+            "lootId": "TRE_WANDERER_EYE",
+            "merchant": "general",
+            "objectValue": 450,
+            "regularSellPrice": 450,
+            "demandSellPrice": 540
+          },
+          {
+            "lootId": "RES_CORRUPT_MARROW",
+            "merchant": "general",
+            "objectValue": 28,
+            "regularSellPrice": 28,
+            "demandSellPrice": 33
+          }
+        ],
+        "permanentOffers": [
+          {
+            "lootId": "CON_HEALTH_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_POTION",
+            "merchant": "general",
+            "objectValue": 20,
+            "buyPrice": 40,
+            "sellPrice": 20,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "CON_MANA_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 8,
+            "buyPrice": 16,
+            "sellPrice": 8,
+            "stock": "unlimited"
+          },
+          {
+            "lootId": "RES_RUNE_FRAGMENT",
+            "merchant": "general",
+            "objectValue": 12,
+            "buyPrice": 40,
+            "sellPrice": 12,
+            "stock": 10
+          }
+        ],
+        "permanentGems": [
+          {
+            "lootId": "GEM_SWIFTNESS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FORTITUDE_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_GUARDIAN_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_ENERGY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_MANA_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_AGILITY_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_FOCUS_FRAGMENT",
+            "merchant": "arcanist",
+            "objectValue": 20,
+            "buyPrice": 50,
+            "sellPrice": 15,
+            "stock": 6
+          },
+          {
+            "lootId": "GEM_SWIFTNESS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FORTITUDE_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_PHYSICAL_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_GUARDIAN_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_ENERGY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_MANA_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_AGILITY_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          },
+          {
+            "lootId": "GEM_FOCUS_SHARD",
+            "merchant": "arcanist",
+            "objectValue": 60,
+            "buyPrice": 200,
+            "sellPrice": 60,
+            "stock": 3
+          }
+        ],
+        "rotatingGems": [
+          {
+            "lootId": "GEM_FORTITUDE_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_MANA_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_MAGIC_PROTECTION_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_LIGHTNING_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          },
+          {
+            "lootId": "GEM_FIRE_GEM",
+            "merchant": "arcanist",
+            "objectValue": 180,
+            "buyPrice": 750,
+            "sellPrice": 225,
+            "stock": 1
+          }
+        ]
+      }
+    }
+  ]
+}

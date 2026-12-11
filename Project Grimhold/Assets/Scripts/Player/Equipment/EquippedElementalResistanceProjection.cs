@@ -1,8 +1,9 @@
 /// <summary>
 /// Projects the elemental imbuings of what a player has equipped into <see cref="ElementalResistanceSet"/> (Doc 25 section 10,
-/// TASK-348 S4): an imbued shield or armor piece gives resistance to its element, as the fixed defensive imbuing resistance. Armor
-/// pieces (Helmet, Armor, Gloves, Boots) always count; a shield counts only while its Weapon Set is the active one, in either hand,
-/// as the shield defense itself does (assumption A3). An imbued weapon never gives resistance: its imbuing is damage.
+/// TASK-348 S4, US-95 T7): an imbued shield, armor piece or necklace gives resistance to its element, as the fixed defensive imbuing
+/// resistance. Armor pieces (Helmet, Armor, Gloves, Boots) and the necklace always count while equipped, whatever the Weapon Set
+/// (<see cref="GemEffectRules.IsSlotActive"/>); a shield counts only while its Weapon Set is the active one, in either hand, as the
+/// shield defense itself does (assumption A3). An imbued weapon never gives resistance: its imbuing is damage.
 /// <para>
 /// Nothing is replicated for the result: every peer derives the same set from the same replicated unit records. It is cached by
 /// equipment revision and active Weapon Set, as <see cref="EquippedGemEffectProjection"/> is, so a steady state costs two
@@ -64,7 +65,9 @@ public sealed class EquippedElementalResistanceProjection
         return true;
     }
 
-    // A weapon keeps its imbuing as damage; only a shield or an armor piece turns it into resistance.
+    // A weapon keeps its imbuing as damage; only a shield, an armor piece or a necklace turns it into resistance. The necklace is
+    // listed on its own: it is equipment but never an armor piece.
     private static bool GivesResistance(LootDefinition piece) =>
-        piece != null && (piece.Category == LootCategory.Shield || EquipmentInstance.IsArmorPiece(piece));
+        piece != null && (piece.Category == LootCategory.Shield || piece.Category == LootCategory.Necklace ||
+                          EquipmentInstance.IsArmorPiece(piece));
 }

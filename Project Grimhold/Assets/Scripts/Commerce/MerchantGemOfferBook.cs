@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using Grimhold.Backend;
 
 /// <summary>
-/// The gem offers of one backend shop state: the permanent offers first, then the weekly rotating ones, in the server's order, plus
-/// the week id of that state (sent back with a purchase so a stale view is answered with ROTATION_EXPIRED). Immutable.
+/// The Arcanist's offers of one backend shop state: the gem offers (the permanent ones first, then the weekly rotating ones, in the server's
+/// order) and the weekly necklace offer (US-95 T5, Doc 23 section 5.4.1), plus the week id of that state (sent back with a purchase so a
+/// stale view is answered with ROTATION_EXPIRED). The necklace offers are a separate list, so <see cref="Offers"/> stays the gems; the
+/// lookups cover both, because a necklace is priced and limited by the server exactly like a gem. Immutable.
 /// </summary>
 public sealed class MerchantGemOfferBook
 {
@@ -15,18 +17,27 @@ public sealed class MerchantGemOfferBook
     public string WeekId { get; }
     public IReadOnlyList<MerchantGemOffer> Offers { get; }
 
-    public MerchantGemOfferBook(string weekId, IEnumerable<MerchantGemOffer> offers)
+    /// <summary>This week's necklace offers, always weekly (<see cref="MerchantGemOffer.IsRotating"/>); empty when the state carries none.</summary>
+    public IReadOnlyList<MerchantGemOffer> NecklaceOffers { get; }
+
+    public MerchantGemOfferBook(string weekId, IEnumerable<MerchantGemOffer> offers, IEnumerable<MerchantGemOffer> necklaceOffers = null)
     {
         WeekId = weekId ?? string.Empty;
+        Offers = Collect(offers);
+        NecklaceOffers = Collect(necklaceOffers);
+    }
+
+    private IReadOnlyList<MerchantGemOffer> Collect(IEnumerable<MerchantGemOffer> source)
+    {
         var list = new List<MerchantGemOffer>();
-        foreach (MerchantGemOffer offer in offers ?? Array.Empty<MerchantGemOffer>())
+        foreach (MerchantGemOffer offer in source ?? Array.Empty<MerchantGemOffer>())
         {
             // An offer needs an id and a price; a repeated id keeps the first one the server sent.
             if (!offer.LootId.IsValid || offer.BuyPrice <= 0 || !_byLoot.TryAdd(offer.LootId, offer)) continue;
             list.Add(offer);
         }
 
-        Offers = list.AsReadOnly();
+        return list.AsReadOnly();
     }
 
     public bool Contains(LootId lootId) => _byLoot.ContainsKey(lootId);
@@ -38,7 +49,9 @@ public sealed class MerchantGemOfferBook
         var offers = new List<MerchantGemOffer>();
         Add(offers, state.offers.permanentGems, rotating: false);
         Add(offers, state.offers.rotatingGems, rotating: true);
-        return new MerchantGemOfferBook(state.weekId, offers);
+        var necklaces = new List<MerchantGemOffer>();
+        Add(necklaces, state.offers.necklaces, rotating: true);
+        return new MerchantGemOfferBook(state.weekId, offers, necklaces);
     }
 
     private static void Add(List<MerchantGemOffer> target, ShopOfferData[] source, bool rotating)

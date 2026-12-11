@@ -29,8 +29,9 @@ public readonly struct LootEntry : IEquatable<LootEntry>
     public EquipmentImbue PieceImbue { get; }
 
     /// <summary>
-    /// For an imbued shield or armor piece without sockets, the one fact of its wire shape that no other field holds: Shield
-    /// for the shield shape <c>{ imbue }</c>, any armor kind for the armor shape <c>{ upgradeLevel, imbue }</c> (always
+    /// For an imbued shield, necklace or armor piece without sockets, the one fact of its wire shape that no other field holds: Shield
+    /// for the imbue-only shape <c>{ imbue }</c> that a shield and a necklace share (a necklace is normalized to Shield, the wire cannot tell
+    /// them apart and the template decides), any armor kind for the armor shape <c>{ upgradeLevel, imbue }</c> (always
     /// normalized to Chest, since the exact armor kind is only bound by the template). Null for every other entry, and for an
     /// entry built without a shape, which any template accepts. It lets the first catalog-aware step reject a shield written as
     /// armor and an armor piece written as a shield, as the stored contract does.
@@ -69,7 +70,8 @@ public readonly struct LootEntry : IEquatable<LootEntry>
         GemSocketPieceKind? shape = null;
         if (imbue.IsPresent && !modifiers.HasValue && GemSockets.Count == 0 && pieceKind.HasValue &&
             pieceKind.Value != GemSocketPieceKind.Weapon)
-            shape = pieceKind.Value == GemSocketPieceKind.Shield ? GemSocketPieceKind.Shield : GemSocketPieceKind.Chest;
+            shape = pieceKind.Value == GemSocketPieceKind.Shield || pieceKind.Value == GemSocketPieceKind.Necklace
+                ? GemSocketPieceKind.Shield : GemSocketPieceKind.Chest;
         PieceShape = shape;
         IsEquipmentUnit = isEquipmentUnit || modifiers.HasValue || GemSockets.Count > 0 || armorUpgradeLevel != 0 || imbue.IsPresent;
     }
@@ -137,9 +139,9 @@ public readonly struct LootEntry : IEquatable<LootEntry>
             return false;
         }
 
-        // An imbued piece without sockets names its wire shape (the shield shape and the armor shape differ): it must be the
-        // shape of the template, as in the stored contract.
-        if (PieceShape.HasValue && (PieceShape.Value == GemSocketPieceKind.Shield) != (kind == GemSocketPieceKind.Shield))
+        // An imbued piece without sockets names its wire shape (the imbue-only shape of a shield or a necklace and the armor shape differ):
+        // it must be the shape of the template, as in the stored contract.
+        if (PieceShape.HasValue && (PieceShape.Value == GemSocketPieceKind.Shield) != (kind == GemSocketPieceKind.Shield || kind == GemSocketPieceKind.Necklace))
         {
             error = PieceShape.Value == GemSocketPieceKind.Shield
                 ? $"A {kind} cannot carry the shield shape of an elemental imbuing."

@@ -14,6 +14,8 @@ using System.Threading.Tasks;
 /// At the Arcanist it also shows the gem offers of the backend shop state (TASK-350): their price, stock and week come from the
 /// server, a gem line never goes through the Fusion merchant authority (a gem-only cart is persisted directly, a mixed cart merges the
 /// gem lines into the authority ticket after approval), and the offers are loaded again after every trade with gem lines.
+/// The Arcanist's weekly necklace (US-95 T5) travels the same path: it is an offer of the backend state, priced and limited by it, never
+/// of the Fusion stock, and the offers are loaded again after a trade that bought it so the remaining stock is the server's.
 /// At the General merchant the finite offers (the Rune Fragment, the weekly utilities) are limited by the backend's remaining stock of
 /// the player (TASK-365 S5), never by the stock every player of the Town shares: it is loaded when the shop opens, after every trade and
 /// when the weekly reset passes, and a failed load blocks only those offers.
@@ -299,6 +301,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
     private async Task PersistLocalTicketAsync(MerchantTradeTicket ticket)
     {
         StashOperationResult result;
+        bool reloadOffers = ticket.HasGemLines || BuysBackendOffer(ticket);
         try
         {
             result = await _shopService.ExecuteTradeAsync(_profileId, ticket);
@@ -315,7 +318,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         else
             _draft.MarkSubmissionRejectedOrFailed();
         Complete(MapPersistenceResult(result));
-        if (ticket.HasGemLines) _ = RefreshGemOffersAsync();
+        if (reloadOffers) _ = RefreshGemOffersAsync();
         _ = RefreshStockOffersAsync();
     }
 
@@ -326,7 +329,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         try
         {
             MerchantTradeTicket ticketToPersist = BuildTicketToPersist(response.Ticket);
-            hadGemLines = ticketToPersist.HasGemLines;
+            hadGemLines = ticketToPersist.HasGemLines || BuysBackendOffer(ticketToPersist);
 
             // Keep Unity's SynchronizationContext: endpoint and presentation are main-thread only.
             result = await _shopService.ExecuteTradeAsync(_profileId, ticketToPersist);
@@ -383,6 +386,14 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         foreach (MerchantPricedTradeLine line in purchases)
             if (IsLimitedByBackendStock(line.LootId)) return _stockOffers.WeekId;
         return null;
+    }
+
+    /// <summary>Whether a purchase line of the ticket is an offer of the loaded backend book (a gem or the weekly necklace).</summary>
+    private bool BuysBackendOffer(MerchantTradeTicket ticket)
+    {
+        foreach (MerchantPricedTradeLine line in ticket.Purchases)
+            if (_gemOffers.Contains(line.LootId)) return true;
+        return false;
     }
 
     private IReadOnlyList<MerchantTradeLine> SplitAuthorityPurchases(out bool hasGemPurchases)
@@ -701,7 +712,14 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
     private void AddGemOfferRows(List<MerchantShopRowViewModel> rows, bool canEdit, MerchantTradePreview preview)
     {
         int freeSlots = Math.Max(0, preview.SlotCapacity - preview.ProjectedOccupiedSlots);
-        foreach (MerchantGemOffer offer in _gemOffers.Offers)
+        AddOfferRows(rows, _gemOffers.Offers, canEdit, freeSlots);
+        // The weekly necklace is listed after the gems, with the same weekly mark and stock text (Doc 23 section 5.4.1).
+        AddOfferRows(rows, _gemOffers.NecklaceOffers, canEdit, freeSlots);
+    }
+
+    private void AddOfferRows(List<MerchantShopRowViewModel> rows, IReadOnlyList<MerchantGemOffer> offers, bool canEdit, int freeSlots)
+    {
+        foreach (MerchantGemOffer offer in offers)
         {
             if (!_endpoint.Catalog.TryGet(offer.LootId.Value, out LootDefinition definition) || definition == null) continue;
 

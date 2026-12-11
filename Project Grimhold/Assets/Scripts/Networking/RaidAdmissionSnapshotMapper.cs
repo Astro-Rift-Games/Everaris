@@ -98,10 +98,15 @@ public static class RaidAdmissionSnapshotMapper
         bool necklace = definition != null ? definition.Category == LootCategory.Necklace : slot == EquipmentSlot.Necklace;
         // A known resource or any other non-equipment entry carries no modifiers at all.
         if (definition != null && !weapon && !armor && !shield && !necklace) return false;
-        // A necklace (known by its template or by its slot) carries sockets only, bound to its own kind and its one-socket maximum:
-        // never a Chest-shaped set, an armor level, scaling or an imbuing. A backpack necklace parsed without a catalog arrives
-        // weapon-shaped and is bound by LootEntry.TryToUnitRecord.
-        if (necklace) return data.TryToNecklaceSockets(catalog, false, out sockets, out _);
+        // A necklace (known by its template or by its slot) carries sockets and its imbuing only, bound to its own kind and its
+        // one-socket maximum: never a Chest-shaped set, an armor level or scaling. Without sockets an imbued necklace is { imbue } alone.
+        // A backpack necklace parsed without a catalog arrives shield-shaped or weapon-shaped and is bound by LootEntry.TryToUnitRecord.
+        if (necklace)
+        {
+            if (!data.TryToNecklaceSockets(catalog, false, out sockets, out imbue, out _, allowImbue: true)) return false;
+            if (imbue.IsPresent && sockets.Count == 0) pieceShape = GemSocketPieceKind.Necklace;
+            return true;
+        }
         // An armor piece carries the armor shape only and a weapon or shield never does.
         if ((weapon || shield) && data.IsArmorShape || armor && !data.IsArmorShape) return false;
         if (data.IsArmorShape)

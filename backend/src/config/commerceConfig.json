@@ -14,7 +14,8 @@
     "specialWeapons": 1,
     "armors": 3,
     "utilities": 2,
-    "demandItems": 3
+    "demandItems": 3,
+    "necklaces": 1
   },
   "gemCatalog": {
     "merchant": "arcanist",
@@ -108,6 +109,13 @@
       "TRE_SANCTUARY_HEART",
       "TRE_CHAOS_COIN",
       "TRE_VOID_BELL"
+    ],
+    "necklaces": [
+      "vitality_necklace",
+      "endurance_necklace",
+      "arcane_necklace",
+      "protection_necklace",
+      "mystic_necklace"
     ]
   },
   "specialModifiers": [
