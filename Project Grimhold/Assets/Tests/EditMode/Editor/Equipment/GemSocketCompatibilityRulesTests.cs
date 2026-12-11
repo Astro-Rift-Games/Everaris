@@ -14,7 +14,7 @@ namespace Tests.EditMode.Equipment
         private static readonly GemSocketPieceKind[] AllPieces =
         {
             GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Chest,
-            GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots
+            GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots, GemSocketPieceKind.Necklace
         };
 
         private static readonly Dictionary<GemType, GemEffectCategory> ExpectedCategory = new Dictionary<GemType, GemEffectCategory>
@@ -36,10 +36,10 @@ namespace Tests.EditMode.Equipment
         private static readonly Dictionary<GemEffectCategory, GemSocketPieceKind[]> ExpectedPieces =
             new Dictionary<GemEffectCategory, GemSocketPieceKind[]>
             {
-                { GemEffectCategory.Offensive, new[] { GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Gloves } },
+                { GemEffectCategory.Offensive, new[] { GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Gloves, GemSocketPieceKind.Necklace } },
                 {
                     GemEffectCategory.Defensive,
-                    new[] { GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots }
+                    new[] { GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots, GemSocketPieceKind.Necklace }
                 },
                 { GemEffectCategory.Utility, AllPieces }
             };
@@ -153,6 +153,10 @@ namespace Tests.EditMode.Equipment
             Assert.That(GemSocketCompatibilityRules.CanSocket(GemType.Mana, GemSocketPieceKind.Helmet), Is.True);
             Assert.That(GemSocketCompatibilityRules.CanSocket(GemType.Recovery, GemSocketPieceKind.Weapon), Is.True);
             Assert.That(GemSocketCompatibilityRules.CanSocket(GemType.Stability, GemSocketPieceKind.Chest), Is.True);
+            // US-95: the Necklace takes offensive, defensive and utility gems (Doc 25 section 6, "Todas las piezas" for utility).
+            Assert.That(GemSocketCompatibilityRules.CanSocket(GemType.Swiftness, GemSocketPieceKind.Necklace), Is.True);
+            Assert.That(GemSocketCompatibilityRules.CanSocket(GemType.Fortitude, GemSocketPieceKind.Necklace), Is.True);
+            Assert.That(GemSocketCompatibilityRules.CanSocket(GemType.Mana, GemSocketPieceKind.Necklace), Is.True);
         }
     }
 }

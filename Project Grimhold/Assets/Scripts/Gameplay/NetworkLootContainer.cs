@@ -35,10 +35,11 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
     public const int MaxDistinctLootTypes = RaidLootOriginPackedBuffer.MaximumStacks;
 
     /// <summary>
-    /// Every equipment unit a defeated player carried: 30 Inventory slots plus the 8 Equipment slots (TASK-344 T6a-3). The
-    /// constant keeps its original name; it counts units of every equipment kind, plain ones included.
+    /// Every equipment unit a defeated player carried: 30 Inventory slots plus one unit per Equipment slot (TASK-344 T6a-3; nine
+    /// since the Necklace, US-95), derived from the slot rules. The constant keeps its original name; it counts units of every
+    /// equipment kind, plain ones included.
     /// </summary>
-    public const int MaxWeaponUnits = LootInventoryRules.PhysicalSlotCount + 8;
+    public const int MaxWeaponUnits = LootInventoryRules.PhysicalSlotCount + EquipmentSlotRules.SlotCount;
 
     [SerializeField]
     private LootDefinitionCatalog _lootCatalog;

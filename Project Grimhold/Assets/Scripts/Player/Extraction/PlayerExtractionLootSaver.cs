@@ -468,6 +468,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         EquipmentSlot.Armor => snapshot.Armor,
         EquipmentSlot.Gloves => snapshot.Gloves,
         EquipmentSlot.Boots => snapshot.Boots,
+        EquipmentSlot.Necklace => snapshot.Necklace,
         _ => null
     };
 
@@ -697,6 +698,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             _pendingSlotIndices[5],
             _pendingSlotIndices[6],
             _pendingSlotIndices[7],
+            _pendingSlotIndices[8],
             _pendingUnitIndices.Length,
             stagedDigest,
             _pendingConsolidatedExperience,
@@ -738,7 +740,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
     }
 
     /// <summary>
-    /// Commit half of the extraction commit: the non-equipment aggregates, the eight slot catalog indices, the count and digest of
+    /// Commit half of the extraction commit: the non-equipment aggregates, the nine slot catalog indices, the count and digest of
     /// the stage, and the prepared progression values. It commits nothing until its stage has arrived and agrees with it.
     /// </summary>
     [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
@@ -754,6 +756,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         int bootsIdx,
         int offHandAIdx,
         int offHandBIdx,
+        int necklaceIdx,
         int stagedUnitCount,
         int stagedDigest,
         long consolidatedExperience,
@@ -782,7 +785,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             (int[])amounts?.Clone(),
             new[]
             {
-                weaponSlot1Idx, weaponSlot2Idx, helmetIdx, armorIdx, glovesIdx, bootsIdx, offHandAIdx, offHandBIdx
+                weaponSlot1Idx, weaponSlot2Idx, helmetIdx, armorIdx, glovesIdx, bootsIdx, offHandAIdx, offHandBIdx, necklaceIdx
             },
             stagedUnitCount,
             stagedDigest);

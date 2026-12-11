@@ -41,15 +41,14 @@ const inventoryOf = (stash, version = INSTANCE_SCHEMA) => ({ inventorySchemaVers
 test('the schema constant is 5 and the piece table of gemSockets maps every equipment category to a piece kind', () => {
   assert.equal(INSTANCE_SCHEMA, 5);
   assert.deepEqual({ ...sockets.PIECE_KIND_BY_CATEGORY },
-    { Weapon: 'weapon', Shield: 'shield', Armor: 'chest', Helmet: 'helmet', Gloves: 'gloves', Boots: 'boots' });
+    { Weapon: 'weapon', Shield: 'shield', Armor: 'chest', Helmet: 'helmet', Gloves: 'gloves', Boots: 'boots', Necklace: 'necklace' });
   for (const template of Object.values(EQUIPMENT_TEMPLATES)) {
-    // The necklace is equipment without a socket piece kind until US-95 T6 (TASK-368 S7) adds `necklace` to the piece table.
-    if (template.category === 'Necklace') { assert.equal(sockets.pieceKindOfCategory('Necklace'), null); continue; }
     assert.ok(sockets.PIECE_KINDS.includes(sockets.pieceKindOfCategory(template.category)), template.category);
   }
   assert.equal(sockets.pieceKindOfCategory('Resource'), null);
   assert.equal(sockets.pieceKindOfCategory(undefined), null);
-  assert.deepEqual(PIECES.map(piece => piece.kind).sort(), [...sockets.PIECE_KINDS].sort());
+  // The necklace (US-95 T6) is not in PIECES: it has no upgrade level and a single socket, so necklace.sockets.test.js owns its shape.
+  assert.deepEqual([...PIECES.map(piece => piece.kind), 'necklace'].sort(), [...sockets.PIECE_KINDS].sort());
 });
 
 for (const piece of PIECES) {
@@ -175,7 +174,8 @@ test('a weapon holds 3 or 4 sockets only at v5; 0..2 sockets and the rest of its
 
 test('the validators reuse the maximum of the piece table: every piece accepts exactly its max at v5', () => {
   for (const [category, kind] of Object.entries(sockets.PIECE_KIND_BY_CATEGORY)) {
-    const piece = PIECES.find(candidate => candidate.kind === kind);
+    // The necklace (US-95 T6) has one socket and is validated in necklace.sockets.test.js.
+    const piece = kind === 'necklace' ? { max: 1 } : PIECES.find(candidate => candidate.kind === kind);
     assert.equal(Object.values(EQUIPMENT_TEMPLATES).some(template => template.category === category), true, category);
     assert.equal(sockets.maxSockets(kind), piece.max, kind);
   }

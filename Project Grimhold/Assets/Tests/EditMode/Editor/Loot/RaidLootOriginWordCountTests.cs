@@ -53,13 +53,22 @@ namespace Tests.EditMode.Loot
         // ElementalLevel and keep only ElementalElement: ten release structs lose one word each, -10 words. The audio commit
         // b78728773 had already grown ObservedImpactSnapshot from 5 to 9 words (+4) without re-pinning, so the real base was 2111:
         // 2111 -> 2101 (-10 words, -40 B). Measured. The container, enemy and pickup pins are unchanged.
+        // US-95 / TASK-368 (the Necklace, a ninth Equipment slot): the player replicates one more catalog index (one int) and one more
+        // two-word unit record in PlayerWeaponEquipmentNetworkController, and its own corpse container component holds one more
+        // three-word unit (39 units): 2101 -> 2107 (+1 +2 +3 words). The container and the enemy, which composes the same container
+        // component, grow by the one extra unit: container 1482 -> 1485, enemy 1585 -> 1588. The pickup is unchanged.
+        // US-95 correction: the distinct-template ceiling RaidLootOriginPackedBuffer.MaximumStacks (a corpse holds everything a player
+        // carries) follows the slot rules, 30 + 8 = 38 -> 30 + 9 = 39 stacks, as FIX-39 did from 30 to 38. Measured before -> after: the
+        // packed origin state 646 buckets -> 663 (889 -> 912 words, +23); player 2107 -> 2130 (+23), container 1485 -> 1508 (+23),
+        // enemy 1588 -> 1611 (+23), pickup 28 -> 28. The two NetworkDictionary<int,int> of the container (capacity 38 -> 39) add no
+        // word, which is also why the participant's Results dictionary (capacity 38 -> 39 with MaximumSnapshotEntries) stays at 576.
         // TASK-375: EnemyCharacter replicates the threat cost it was spawned with (EnemyCharacter.ThreatCost, one int written
         // before spawn by State Authority and restored by the state copy on Host Migration) so the population tracker discounts
         // exactly what the reinforcement plan accounted for: enemy 1584 -> 1585 (+1 word, +4 B). Measured. The player,
         // container and pickup pins are unchanged.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2101, 2101)]
-        [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1482, 1482)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1585, 1585)]
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2130, 2130)]
+        [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1508, 1508)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1611, 1611)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]
         public void ProductivePrefab_UsesMeasuredCompactBudget(
             string prefabPath,
@@ -99,6 +108,32 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
+        public void OriginBuffer_CoversThirtyBackpackStacksPlusOnePerEquipmentSlot_AndPinsItsWords()
+        {
+            // US-95: 39 distinct stacks (30 + 9 equipment slots) of 17 origins each, 44 bits per bucket.
+            Assert.That(RaidLootOriginPackedBuffer.MaximumStacks, Is.EqualTo(39));
+            Assert.That(RaidLootOriginPackedBuffer.MaximumBuckets, Is.EqualTo(39 * 17));
+            Assert.That(RaidLootOriginPackedBuffer.WordCapacity, Is.EqualTo(912), "663 buckets x 44 bits = 29,172 bits: 912 words (889 for 38 stacks).");
+        }
+
+        [Test]
+        public void RaidParticipant_WordCount_IsPinned_ItsResultsDictionaryHoldsOneEntryPerRaidSlot()
+        {
+            // The Results carrier is a NetworkDictionary<int, int> of PlayerExtractionLootSaver.MaximumSnapshotEntries (39 with the Necklace).
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NetworkRaidParticipant.prefab");
+            Assert.That(prefab, Is.Not.Null);
+            int words = 0;
+            foreach (NetworkBehaviour behaviour in prefab.GetComponent<NetworkObject>().NetworkedBehaviours)
+            {
+                if (behaviour is NetworkTransform) continue;
+                words += NetworkBehaviourUtils.GetWordCount(behaviour);
+            }
+
+            Assert.That(PlayerExtractionLootSaver.MaximumSnapshotEntries, Is.EqualTo(39));
+            Assert.That(words, Is.EqualTo(576), "576 words with 38 or 39 entries: Fusion sizes a NetworkDictionary<int,int> to the same words for both capacities.");
+        }
+
+        [Test]
         public void IsolatedCandidates_ReportExactWovenWordCounts()
         {
             int directEndpoint = MeasureCandidateWords<RaidLootOriginDirectEndpointWeaverCandidate>();
@@ -122,14 +157,15 @@ namespace Tests.EditMode.Loot
         public void EquipmentUnitTransport_PinsTheRecordAndTheContainerUnitStride()
         {
             // TASK-344 T6a-3 (S12): one two-word record for every piece, three words per container unit (origin word plus record),
-            // 38 units. Derived from the same structs the prefab totals above weave, so a layout change shows here first.
+            // 39 units (30 + 9 slots). Derived from the same structs the prefab totals above weave, so a layout change shows here first.
             int record = NetworkStructUtils.GetWordCount<EquipmentUnitNetworkData>();
             int unit = NetworkStructUtils.GetWordCount<ContainerWeaponUnit>();
             Assert.That(record, Is.EqualTo(2));
             Assert.That(unit, Is.EqualTo(3));
-            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(38), "30 Inventory slots plus the 8 Equipment slots.");
-            Assert.That(NetworkLootContainer.MaxWeaponUnits * unit - 34 * 2, Is.EqualTo(46),
-                "The container grows by 46 words: 34 two-word weapon units become 38 three-word equipment units.");
+            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(39), "30 Inventory slots plus the 9 Equipment slots (the necklace is the ninth).");
+            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(LootInventoryRules.PhysicalSlotCount + EquipmentSlotRules.SlotCount), "Derived from the slot rules, never a literal.");
+            Assert.That(NetworkLootContainer.MaxWeaponUnits * unit - 34 * 2, Is.EqualTo(49),
+                "The container grows by 49 words: 34 two-word weapon units become 39 three-word equipment units.");
         }
 
         [Test]

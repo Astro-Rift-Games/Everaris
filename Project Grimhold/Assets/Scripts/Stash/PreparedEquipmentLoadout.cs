@@ -1,4 +1,4 @@
-/// <summary>Exclusive Equipment assignments for two Weapon Sets and four armor slots.</summary>
+/// <summary>Exclusive Equipment assignments for two Weapon Sets, four armor slots and the Necklace.</summary>
 public readonly struct PreparedEquipmentLoadout
 {
     public LootId WeaponSetAMainHand { get; }
@@ -9,8 +9,9 @@ public readonly struct PreparedEquipmentLoadout
     public LootId Armor { get; }
     public LootId Gloves { get; }
     public LootId Boots { get; }
+    public LootId Necklace { get; }
 
-    private readonly EquipmentInstance _mainA, _offA, _mainB, _offB, _helmet, _armor, _gloves, _boots;
+    private readonly EquipmentInstance _mainA, _offA, _mainB, _offB, _helmet, _armor, _gloves, _boots, _necklace;
 
     public EquipmentInstance GetInstance(EquipmentSlot slot) => slot switch
     {
@@ -22,6 +23,7 @@ public readonly struct PreparedEquipmentLoadout
         EquipmentSlot.Armor => _armor,
         EquipmentSlot.Gloves => _gloves,
         EquipmentSlot.Boots => _boots,
+        EquipmentSlot.Necklace => _necklace,
         _ => null
     };
 
@@ -59,7 +61,8 @@ public readonly struct PreparedEquipmentLoadout
     }
 
     // The first six parameters retain the historical serialized constructor order. New callers
-    // should use named arguments for the two Off Hand values.
+    // should use named arguments for the two Off Hand values. The necklace (US-95) is a trailing optional pair, so every
+    // existing call keeps compiling and an unset necklace is simply empty.
     public PreparedEquipmentLoadout(
         LootId weaponSetAMainHand,
         LootId weaponSetBMainHand,
@@ -72,7 +75,8 @@ public readonly struct PreparedEquipmentLoadout
         EquipmentInstance mainAInstance = null, EquipmentInstance mainBInstance = null,
         EquipmentInstance helmetInstance = null, EquipmentInstance armorInstance = null,
         EquipmentInstance glovesInstance = null, EquipmentInstance bootsInstance = null,
-        EquipmentInstance offAInstance = null, EquipmentInstance offBInstance = null)
+        EquipmentInstance offAInstance = null, EquipmentInstance offBInstance = null,
+        LootId necklace = default, EquipmentInstance necklaceInstance = null)
     {
         WeaponSetAMainHand = weaponSetAMainHand;
         WeaponSetAOffHand = weaponSetAOffHand;
@@ -82,9 +86,11 @@ public readonly struct PreparedEquipmentLoadout
         Armor = armor;
         Gloves = gloves;
         Boots = boots;
+        Necklace = necklace;
         _mainA = mainAInstance; _mainB = mainBInstance;
         _helmet = helmetInstance; _armor = armorInstance; _gloves = glovesInstance; _boots = bootsInstance;
         _offA = offAInstance; _offB = offBInstance;
+        _necklace = necklaceInstance;
     }
 
     public LootId Get(EquipmentSlot slot) => slot switch
@@ -97,6 +103,7 @@ public readonly struct PreparedEquipmentLoadout
         EquipmentSlot.Armor => Armor,
         EquipmentSlot.Gloves => Gloves,
         EquipmentSlot.Boots => Boots,
+        EquipmentSlot.Necklace => Necklace,
         _ => default
     };
 
@@ -116,7 +123,9 @@ public readonly struct PreparedEquipmentLoadout
         slot == EquipmentSlot.Gloves ? instance : _gloves,
         slot == EquipmentSlot.Boots ? instance : _boots,
         slot == EquipmentSlot.WeaponSetAOffHand ? instance : _offA,
-        slot == EquipmentSlot.WeaponSetBOffHand ? instance : _offB);
+        slot == EquipmentSlot.WeaponSetBOffHand ? instance : _offB,
+        slot == EquipmentSlot.Necklace ? lootId : Necklace,
+        slot == EquipmentSlot.Necklace ? instance : _necklace);
 
     public PreparedEquipmentLoadout Without(EquipmentSlot slot) => With(slot, default);
 

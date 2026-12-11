@@ -56,6 +56,7 @@ public readonly struct RaidAdmissionData
     public int ArmorEntryIndexPlusOne => GetEntryIndexPlusOne(EquipmentSlot.Armor);
     public int GlovesEntryIndexPlusOne => GetEntryIndexPlusOne(EquipmentSlot.Gloves);
     public int BootsEntryIndexPlusOne => GetEntryIndexPlusOne(EquipmentSlot.Boots);
+    public int NecklaceEntryIndexPlusOne => GetEntryIndexPlusOne(EquipmentSlot.Necklace);
 
     private static readonly int[] EmptyIndices = new int[EquipmentSlotCount];
     private static int EquipmentSlotCount => EquipmentSlotRules.AllSlots.Length;
@@ -507,7 +508,8 @@ public readonly struct RaidAdmissionData
 /// </summary>
 public static class RaidLoadoutRules
 {
-    public const int MaximumEntries = LocalProfileSnapshot.MaxLoadoutSlots + 8;
+    /// <summary>A full backpack loadout plus one prepared piece per Equipment slot (nine with the Necklace, US-95).</summary>
+    public const int MaximumEntries = LocalProfileSnapshot.MaxLoadoutSlots + EquipmentSlotRules.SlotCount;
     public const int MaximumAmountPerEntry = 9999;
     public const int MaximumTokenBytes = RaidAdmissionPayloadChunking.MaxPayloadBytes;
     public const int MaximumTextBytes = 64;

@@ -15,12 +15,12 @@ public static class GemEffectRules
     private const double CeilTolerance = 1e-3;
 
     /// <summary>
-    /// Whether the gems of an equipment slot apply (Doc 25 section 8, Doc 09 section 11): armor pieces always count while
-    /// equipped; weapon and shield sockets only for the active Weapon Set, and not at all without one.
+    /// Whether the gems of an equipment slot apply (Doc 25 section 8, Doc 09 section 11): armor pieces and the necklace always
+    /// count while equipped; weapon and shield sockets only for the active Weapon Set, and not at all without one.
     /// </summary>
     public static bool IsSlotActive(EquipmentSlot slot, WeaponSetSlot activeSet)
     {
-        if (EquipmentSlotRules.IsArmorSlot(slot)) return true;
+        if (EquipmentSlotRules.IsArmorSlot(slot) || EquipmentSlotRules.IsNecklaceSlot(slot)) return true;
         return EquipmentSlotRules.IsHandSlot(slot) && activeSet != WeaponSetSlot.None && EquipmentSlotRules.GetWeaponSet(slot) == activeSet;
     }
 

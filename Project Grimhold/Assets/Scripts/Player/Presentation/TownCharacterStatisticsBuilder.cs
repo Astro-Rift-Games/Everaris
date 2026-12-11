@@ -17,7 +17,8 @@ public static class TownCharacterStatisticsBuilder
     {
         EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
         EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetAOffHand,
-        EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.WeaponSetBOffHand
+        EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.WeaponSetBOffHand,
+        EquipmentSlot.Necklace
     };
 
     public static bool TryBuild(
@@ -72,6 +73,7 @@ public static class TownCharacterStatisticsBuilder
                 ArmorFor(definitions, equipment, EquipmentSlot.Armor),
                 ArmorFor(definitions, equipment, EquipmentSlot.Gloves),
                 ArmorFor(definitions, equipment, EquipmentSlot.Boots),
+                NecklaceFor(definitions),
                 out EquipmentStatisticsModifiers modifiers,
                 out EquipmentStatisticsCalculationFailure equipmentFailure))
         {
@@ -125,8 +127,8 @@ public static class TownCharacterStatisticsBuilder
     }
 
     /// <summary>
-    /// Combines the installed conventional gems of every resolved piece: armor always, weapons and shields only for the Weapon
-    /// Set a Raid starts in. A slot without a resolved, compatible definition or blocked by a two-handed Main Hand contributes
+    /// Combines the installed conventional gems of every resolved piece: armor and the necklace always, weapons and shields only
+    /// for the Weapon Set a Raid starts in. A slot without a resolved, compatible definition or blocked by a two-handed Main Hand contributes
     /// nothing, like in the rest of the sheet.
     /// </summary>
     private static GemEffectTotals AggregateGemEffects(
@@ -167,6 +169,13 @@ public static class TownCharacterStatisticsBuilder
         EquipmentSlotRules.IsCompatible(definition.Category, slot)
             ? new ArmorPieceStatistics(definition.ArmorDefinition, equipment.GetInstance(slot)?.ArmorUpgradeLevel ?? 0)
             : default;
+
+    /// <summary>The equipped necklace's bonus source: only a necklace that is valid for its slot applies (none otherwise).</summary>
+    private static NecklaceDefinition NecklaceFor(Dictionary<EquipmentSlot, LootDefinition> definitions) =>
+        definitions.TryGetValue(EquipmentSlot.Necklace, out LootDefinition definition) &&
+        EquipmentSlotRules.IsCompatible(definition, EquipmentSlot.Necklace)
+            ? definition.NecklaceDefinition
+            : null;
 
     private static float MitigationPercent(int defense, float constant)
     {

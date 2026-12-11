@@ -7,10 +7,11 @@ namespace Grimhold.Backend
     {
         public const string Header = "X-Grimhold-Inventory-Protocol";
         /// <summary>
-        /// Minimum protocol of a v7-capable client (loot provenance, FIX-104); the backend still admits v2-v6 documents under it.
-        /// A client below this can no longer write an inventory that would lose provenance.
+        /// Minimum protocol of a v8-capable client (the Necklace slot, US-95); the backend accepts 8 wherever it accepts 7. A client
+        /// below this would omit the <c>necklace</c> key from its prepared-equipment PUT, which the backend reads as an unequip. It still
+        /// carries the v7 loot provenance of FIX-104 (v2-v6 documents stay admitted under it).
         /// </summary>
-        public const string Version = "7";
+        public const string Version = "8";
 
         public static UnityWebRequest Create(string url, string method)
         {

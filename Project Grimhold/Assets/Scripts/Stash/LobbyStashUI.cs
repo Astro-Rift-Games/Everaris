@@ -26,7 +26,8 @@ public sealed class LobbyStashUI : MonoBehaviour
         new("town.equipment.equip-gloves"),
         new("town.equipment.equip-boots"),
         new("town.equipment.equip-set-a-off-hand"),
-        new("town.equipment.equip-set-b-off-hand")
+        new("town.equipment.equip-set-b-off-hand"),
+        new("town.equipment.equip-necklace")
     };
 
     [SerializeField] private RaidLootPanelView _stashPanel;
@@ -540,11 +541,13 @@ public sealed class LobbyStashUI : MonoBehaviour
     /// </summary>
     private void BindEquipmentSlotViews()
     {
-        var views = new[]
+        // One entry per slot of EquipmentSlotRules.AllSlots. The Necklace (ninth) has no authored cell yet, so its entry stays null.
+        var views = new RaidInventorySlotView[]
         {
             _weaponSetAMainHandView, _weaponSetBMainHandView, _helmetView,
             _armorView, _glovesView, _bootsView,
-            _weaponSetAOffHandView, _weaponSetBOffHandView
+            _weaponSetAOffHandView, _weaponSetBOffHandView,
+            null
         };
 
         EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
@@ -560,7 +563,7 @@ public sealed class LobbyStashUI : MonoBehaviour
         {
             if (views[index] == null)
             {
-                ReportMissingView($"{slots[index]} view");
+                if (slots[index] != EquipmentSlot.Necklace) ReportMissingView($"{slots[index]} view");
                 continue;
             }
 
@@ -812,6 +815,7 @@ public sealed class LobbyStashUI : MonoBehaviour
         EquipmentSlot.Armor => "Armadura",
         EquipmentSlot.Gloves => "Guantes",
         EquipmentSlot.Boots => "Botas",
+        EquipmentSlot.Necklace => "Collar",
         _ => "Equipment"
     };
 

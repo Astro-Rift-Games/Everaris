@@ -114,8 +114,8 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
     }
 
     /// <summary>
-    /// Encodes a shield or armor piece (<see cref="GemSocketPieceKind.Shield"/>, Chest, Gloves, Helmet, Boots): its sockets and
-    /// its armor upgrade level, with no imbuing. A weapon goes through <see cref="TryCreateWeapon"/>, which also validates scaling.
+    /// Encodes a shield, armor piece or necklace (<see cref="GemSocketPieceKind.Shield"/>, Chest, Gloves, Helmet, Boots, Necklace): its sockets and
+    /// its armor upgrade level (a necklace has none), with no imbuing. A weapon goes through <see cref="TryCreateWeapon"/>, which also validates scaling.
     /// </summary>
     public static bool TryCreate(GemSocketPieceKind kind, in GemSocketSet sockets, int armorUpgradeLevel,
         LootDefinitionCatalog catalog, out EquipmentUnitNetworkData data, out string error) =>

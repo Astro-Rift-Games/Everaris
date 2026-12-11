@@ -69,6 +69,35 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public void Necklace_EquipsIntoItsOwnSlotOnly_AndUnequipsThroughTheSameGateAsArmor()
+        {
+            LootId necklace = new("vitality_necklace");
+            LootId helmet = new("placeholder_helmet");
+            _service.Loadout = new[] { new StashItem(necklace, 1), new StashItem(helmet, 1) };
+
+            Assert.That(_endpoint.CanEquip(necklace, EquipmentSlot.Necklace), Is.True);
+            Assert.That(_endpoint.CanEquip(necklace, EquipmentSlot.Helmet), Is.False, "A necklace is refused in any other slot.");
+            Assert.That(_endpoint.CanEquip(necklace, EquipmentSlot.WeaponSetAMainHand), Is.False);
+            Assert.That(_endpoint.CanEquip(helmet, EquipmentSlot.Necklace), Is.False, "Only a necklace fits the necklace slot.");
+            Assert.That(_endpoint.TryEquip(helmet, EquipmentSlot.Necklace), Is.EqualTo(StashOperationResult.InvalidInventory));
+            Assert.That(_service.AssignmentCalls, Is.Zero, "A refused intention never reaches persistence.");
+
+            Assert.That(_endpoint.TryEquip(necklace, EquipmentSlot.Necklace), Is.EqualTo(StashOperationResult.Success));
+            Assert.That(_service.LastAssignedSlot, Is.EqualTo(EquipmentSlot.Necklace));
+
+            _canMutate = false;
+            Assert.That(_endpoint.CanEquip(necklace, EquipmentSlot.Necklace), Is.False, "The Town mutation gate applies as for armor.");
+            Assert.That(_endpoint.TryEquip(necklace, EquipmentSlot.Necklace), Is.EqualTo(StashOperationResult.InvalidInventory));
+            Assert.That(_endpoint.TryUnequip(EquipmentSlot.Necklace), Is.EqualTo(StashOperationResult.InvalidInventory));
+            Assert.That(_service.AssignmentCalls, Is.EqualTo(1));
+            Assert.That(_service.ClearCalls, Is.Zero);
+
+            _canMutate = true;
+            Assert.That(_endpoint.TryUnequip(EquipmentSlot.Necklace), Is.EqualTo(StashOperationResult.Success));
+            Assert.That(_service.LastClearedSlot, Is.EqualTo(EquipmentSlot.Necklace));
+        }
+
+        [Test]
         public async System.Threading.Tasks.Task RequestTrainingWeapon_WithoutBackend_DoesNotGrantLocally()
         {
             LootId trainingSword = new("training_short_sword");

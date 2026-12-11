@@ -6,13 +6,14 @@ using System.Collections.Generic;
 /// (ItemInstanceArchitecture sections 6.3 and 6.4, ExtractionArchitecture "Socketed units in the extraction commit").
 ///
 /// No equipment ever stacks (TASK-344 S13): every equipment piece, plain ones included, is one staged unit with its own
-/// catalog index and two-word <see cref="EquipmentUnitNetworkData"/> record, and the eight equipment slots carry one record
+/// catalog index and two-word <see cref="EquipmentUnitNetworkData"/> record, and the nine equipment slots carry one record
 /// each. Only non-equipment travels as aggregates. The extraction is two reliable RPCs that Input Authority pairs on the
 /// result sequence (<see cref="TryPair"/>) without assuming an arrival order; nothing is built from a lone or disagreeing half.
 /// </summary>
 internal static class ExtractionPayloadBuilder
 {
-    internal const int SlotCount = 8;
+    /// <summary>One slot per Equipment slot, the Necklace included (US-95); a peer with another count is a different build.</summary>
+    internal const int SlotCount = EquipmentSlotRules.SlotCount;
 
     /// <summary>Two Fusion words per equipment slot, in <see cref="SlotOrder"/> order.</summary>
     internal const int SlotWordCount = SlotCount * 2;
@@ -27,10 +28,10 @@ internal static class ExtractionPayloadBuilder
     {
         EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.Helmet,
         EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
-        EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand
+        EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand, EquipmentSlot.Necklace
     };
 
-    /// <summary>The unit-staging half: every backpack equipment unit and the eight slot records.</summary>
+    /// <summary>The unit-staging half: every backpack equipment unit and the nine slot records.</summary>
     internal readonly struct StagedHalf
     {
         internal StagedHalf(int resultSequence, int[] unitIndices, int[] unitWords, int[] slotWords)
@@ -380,10 +381,12 @@ internal static class ExtractionPayloadBuilder
             instances[slot] = instance;
         }
 
-        // Prepared slots are listed in SlotOrder; the loadout constructor takes them in its own order, as before.
+        // Prepared slots are listed in SlotOrder; the loadout constructor takes them in its own order, as before. The necklace is
+        // the trailing optional pair.
         prepared = new PreparedEquipmentLoadout(
             ids[0], ids[1], ids[2], ids[3], ids[4], ids[5], ids[6], ids[7],
-            instances[0], instances[1], instances[2], instances[3], instances[4], instances[5], instances[6], instances[7]);
+            instances[0], instances[1], instances[2], instances[3], instances[4], instances[5], instances[6], instances[7],
+            necklace: ids[8], necklaceInstance: instances[8]);
         return true;
     }
 

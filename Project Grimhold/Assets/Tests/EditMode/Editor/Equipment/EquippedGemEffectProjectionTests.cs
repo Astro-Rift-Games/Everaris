@@ -18,7 +18,7 @@ namespace Tests.EditMode.Equipment
         private readonly List<Object> _created = new();
         private readonly List<LootDefinition> _definitions = new();
         private LootDefinitionCatalog _catalog;
-        private LootDefinition _helmet, _chest, _gloves, _boots, _sword, _otherSword, _shield;
+        private LootDefinition _helmet, _chest, _gloves, _boots, _sword, _otherSword, _shield, _necklace;
         private FakeSource _source;
         private EquippedGemEffectProjection _projection;
 
@@ -32,6 +32,7 @@ namespace Tests.EditMode.Equipment
             _sword = Piece("PIECE_SWORD", LootCategory.Weapon, withWeapon: true);
             _otherSword = Piece("PIECE_SWORD_B", LootCategory.Weapon, withWeapon: true);
             _shield = Piece("PIECE_SHIELD", LootCategory.Shield);
+            _necklace = Piece("PIECE_NECKLACE", LootCategory.Necklace);
             foreach (GemCatalogEntry entry in GemCatalogRules.Entries)
             {
                 if (entry.Type != GemType.Fortitude && entry.Type != GemType.Energy && entry.Type != GemType.Mana &&
@@ -89,6 +90,33 @@ namespace Tests.EditMode.Equipment
                 Assert.That(totals.MaxStaminaBonus, Is.EqualTo(35f).Within(Tolerance), $"Energía, set {set}");
                 Assert.That(totals.MaxManaBonus, Is.EqualTo(96f).Within(Tolerance), $"Maná, set {set}");
             }
+        }
+
+        // US-95 K6: the necklace is always active while equipped, whatever the Weapon Set, and its gem leaves with it.
+        [Test]
+        public void NecklaceGem_CountsWithEitherSetOrNone_AndIsGoneOnceTheNecklaceIsUnequipped()
+        {
+            _source.Equip(EquipmentSlot.Necklace, _necklace, Record(GemSocketPieceKind.Necklace, Gem(GemType.Fortitude, GemSize.Perfect)));
+            _source.Equip(EquipmentSlot.WeaponSetAMainHand, _sword, WeaponRecord(Gem(GemType.Mana, GemSize.Perfect)));
+            _source.Equip(EquipmentSlot.WeaponSetBMainHand, _otherSword, default);
+
+            foreach (WeaponSetSlot set in new[] { WeaponSetSlot.None, WeaponSetSlot.SetA, WeaponSetSlot.SetB })
+                Assert.That(Project(1, set).MaxHealthBonus, Is.EqualTo(30f).Within(Tolerance), $"Fortaleza of the necklace, set {set}");
+
+            _source.Unequip(EquipmentSlot.Necklace);
+            Assert.That(Project(2, WeaponSetSlot.SetA).MaxHealthBonus, Is.Zero);
+            Assert.That(Project(2, WeaponSetSlot.SetB).MaxHealthBonus, Is.Zero);
+        }
+
+        [Test]
+        public void AnUndecodableNecklaceRecord_IsReportedWithItsSlot()
+        {
+            _source.Equip(EquipmentSlot.Necklace, _necklace, EquipmentUnitNetworkData.FromWords(1 << 15, 0));
+
+            bool resolved = _projection.TryGet(_source, _catalog, 1, WeaponSetSlot.None, out _, out string error);
+
+            Assert.That(resolved, Is.False);
+            Assert.That(error, Does.Contain("Necklace"));
         }
 
         [Test]

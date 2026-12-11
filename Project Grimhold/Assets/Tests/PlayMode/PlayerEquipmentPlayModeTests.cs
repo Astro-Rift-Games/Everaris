@@ -37,6 +37,7 @@ namespace Tests.PlayMode.Equipment
             "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset";
         private const string EnergyGemPath =
             "Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset";
+        private const string NecklaceFolder = "Assets/Scriptable Objects/Loot/Definitions/";
         private const string ManaShardGemPath =
             "Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset";
 
@@ -67,6 +68,11 @@ namespace Tests.PlayMode.Equipment
         private LootDefinition _fortitudePerfect;
         private LootDefinition _energyGem;
         private LootDefinition _manaShard;
+        private LootDefinition _vitalityNecklace;
+        private LootDefinition _enduranceNecklace;
+        private LootDefinition _arcaneNecklace;
+        private LootDefinition _protectionNecklace;
+        private LootDefinition _mysticNecklace;
         private LootDefinitionCatalog _catalog;
         private readonly List<Object> _ownedDefinitions = new();
 
@@ -293,7 +299,8 @@ namespace Tests.PlayMode.Equipment
             EquipmentTestContent.SetField(sword, "_weaponDefinition", weapon);
             _catalog = EquipmentTestContent.CreateCatalog(sword, _rangedWeapon, _greatsword,
                 _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem,
-                _fortitudePerfect, _energyGem, _manaShard);
+                _fortitudePerfect, _energyGem, _manaShard,
+                _vitalityNecklace, _enduranceNecklace, _arcaneNecklace, _protectionNecklace, _mysticNecklace);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
             yield return EquipThroughAuthority(sword, EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
@@ -787,7 +794,7 @@ namespace Tests.PlayMode.Equipment
             int inventoryBefore = _receiver.GetLootAmount(_greatsword.LootId);
             int revisionBefore = _equipment.ObservedEquipmentRevision;
             var reserved = new[] { new LootEntry(_greatsword.LootId, inventoryBefore) };
-            var indices = new[] { 1, 0, 0, 0, 0, 0, 0, 0 };
+            var indices = new[] { 1, 0, 0, 0, 0, 0, 0, 0, 0 };
 
             Assert.That(
                 _equipment.TryInitializePreparedEquipment(reserved, indices, WeaponSetSlot.SetA, out string error),
@@ -1467,7 +1474,7 @@ namespace Tests.PlayMode.Equipment
             Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
             var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"),
                 "capacity-legacy", new[] { new LootEntry(_meleeWeapon.LootId, 3) },
-                CreateAttributes(strength: 10), new[] { 1, 1, 0, 0, 0, 0, 0, 0 },
+                CreateAttributes(strength: 10), new[] { 1, 1, 0, 0, 0, 0, 0, 0, 0 },
                 activeWeaponSet: WeaponSetSlot.SetB);
             yield return InSlotSimulation(() =>
             {
@@ -1507,7 +1514,7 @@ namespace Tests.PlayMode.Equipment
             var overflow = CreateCapacityAdmission(31);
             var invalid = new RaidAdmissionData(overflow.RaidCode, overflow.ProfileId,
                 "capacity-invalid", new[] { new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true) },
-                CreateAttributes(strength: 10), new[] { 2, 0, 0, 0, 0, 0, 0, 0 });
+                CreateAttributes(strength: 10), new[] { 2, 0, 0, 0, 0, 0, 0, 0, 0 });
             yield return InSlotSimulation(() =>
             {
                 int inventoryRevision = _receiver.Revision;
@@ -1892,7 +1899,7 @@ namespace Tests.PlayMode.Equipment
             yield return SyncInventory(reserved);
 
             Assert.That(_equipment.TryInitializePreparedEquipment(
-                reserved, new[] { 2, 0, 0, 0, 0, 0, 0, 0 }, WeaponSetSlot.SetA, out string error), Is.True, error);
+                reserved, new[] { 2, 0, 0, 0, 0, 0, 0, 0, 0 }, WeaponSetSlot.SetA, out string error), Is.True, error);
 
             Assert.That(_equipment.TryGetSlotModifiers(EquipmentSlot.WeaponSetAMainHand,
                 out WeaponInstanceModifiersNetworkData equipped), Is.True);
@@ -2194,7 +2201,7 @@ namespace Tests.PlayMode.Equipment
         }
 
         [UnityTest]
-        public IEnumerator ExpeditionSnapshot_KeepsEveryUnitRecord_ThirtyBackpackUnitsThenEightSlots()
+        public IEnumerator ExpeditionSnapshot_KeepsEveryUnitRecord_ThirtyBackpackUnitsThenNineSlots()
         {
             yield return StartRaidPlayer(CreateAttributes(strength: 10));
             yield return SyncInventory(Array.Empty<LootEntry>());
@@ -2207,7 +2214,8 @@ namespace Tests.PlayMode.Equipment
                 (_gloves, EquipmentSlot.Gloves, default),
                 (_boots, EquipmentSlot.Boots, UnitRecord(GemSocketPieceKind.Boots, 2, 1)),
                 (_shield, EquipmentSlot.WeaponSetAOffHand, UnitRecord(GemSocketPieceKind.Shield, 4, 4)),
-                (_shield, EquipmentSlot.WeaponSetBOffHand, default)
+                (_shield, EquipmentSlot.WeaponSetBOffHand, default),
+                (_vitalityNecklace, EquipmentSlot.Necklace, UnitRecord(GemSocketPieceKind.Necklace, 1, 1))
             };
             foreach (var piece in equipped)
             {
@@ -2240,7 +2248,7 @@ namespace Tests.PlayMode.Equipment
             yield return InSlotSimulation(() =>
                 Assert.That(PlayerExpeditionLootSnapshot.TryCapture(_receiver, _equipment, out snapshot, out error), Is.True, error));
 
-            Assert.That(snapshot.EquipmentUnits, Has.Count.EqualTo(38), "30 backpack units plus the eight slots.");
+            Assert.That(snapshot.EquipmentUnits, Has.Count.EqualTo(39), "30 backpack units plus the nine slots.");
             Assert.That(snapshot.EquipmentUnits.Take(30), Is.EquivalentTo(expectedBackpack));
             for (int index = 0; index < EquipmentSlotRules.AllSlots.Length; index++)
             {
@@ -2251,12 +2259,12 @@ namespace Tests.PlayMode.Equipment
                     $"The {slot} slot is listed after the backpack, in slot order, with its own record.");
             }
             Assert.That(snapshot.MatchesCurrent(_receiver, _equipment, out error), Is.True, error);
-            // TASK-344 T6a-3: the corpse container stores the two-word record, so every one of the 38 units fits it.
+            // TASK-344 T6a-3 / US-95: the corpse container stores the two-word record, so every one of the 39 units fits it.
             Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.True, carrierError);
         }
 
         [UnityTest]
-        public IEnumerator ExpeditionSnapshot_AggregatesAndClearsAllEightSlots()
+        public IEnumerator ExpeditionSnapshot_AggregatesAndClearsAllNineSlots()
         {
             yield return StartRaidPlayer();
             yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded);
@@ -2265,6 +2273,8 @@ namespace Tests.PlayMode.Equipment
             yield return Equip(_armor, EquipmentOperationResult.Succeeded);
             yield return Equip(_gloves, EquipmentOperationResult.Succeeded);
             yield return Equip(_boots, EquipmentOperationResult.Succeeded);
+            yield return InSlotSimulation(() => GrantSlotTestLoot(_vitalityNecklace.LootId, playerOrigin: 1));
+            yield return Equip(_vitalityNecklace, EquipmentOperationResult.Succeeded);
 
             Assert.That(
                 PlayerExpeditionLootSnapshot.TryCapture(
@@ -2278,9 +2288,11 @@ namespace Tests.PlayMode.Equipment
             Assert.That(snapshot.Armor.Value.LootId, Is.EqualTo(_armor.LootId));
             Assert.That(snapshot.Gloves.Value.LootId, Is.EqualTo(_gloves.LootId));
             Assert.That(snapshot.Boots.Value.LootId, Is.EqualTo(_boots.LootId));
+            Assert.That(snapshot.Necklace.Value.LootId, Is.EqualTo(_vitalityNecklace.LootId), "The necklace is a ninth owned slot.");
+            Assert.That(snapshot.NecklaceOrigin.HasValue, Is.True);
 
             foreach (LootDefinition equipped in
-                     new[] { _helmet, _armor, _gloves, _boots })
+                     new[] { _helmet, _armor, _gloves, _boots, _vitalityNecklace })
             {
                 int inInventory = _receiver.GetLootAmount(equipped.LootId);
                 int inCombined = TotalIn(snapshot.Combined, equipped.LootId);
@@ -2318,6 +2330,215 @@ namespace Tests.PlayMode.Equipment
             Assert.That(_equipment.HasAnyEquipment, Is.False, "Every slot must be cleared exactly once.");
             Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.None));
             Assert.That(_receiver.GetLootContent(), Is.Empty);
+        }
+
+        // ---- US-95 / TASK-368 T3: the Necklace, the independent ninth slot (K5, K4, K6, K7, K11) ------------------------------
+
+        private LootDefinition LoadNecklace(string assetName)
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<LootDefinition>($"{NecklaceFolder}{assetName}.asset");
+            Assert.That(definition, Is.Not.Null, assetName);
+            Assert.That(definition.Category, Is.EqualTo(LootCategory.Necklace), assetName);
+            return definition;
+        }
+
+        [UnityTest]
+        public IEnumerator Necklace_EquipsThroughTheRequestPath_ReplacesOnlyAfterAnUnequip_AndReturnsToTheInventory()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(new[]
+            {
+                new LootEntry(_vitalityNecklace.LootId, 1), new LootEntry(_protectionNecklace.LootId, 1)
+            });
+            int revisionBefore = _equipment.ObservedEquipmentRevision;
+
+            Assert.That(_equipment.CanEquip(_vitalityNecklace.LootId, EquipmentSlot.Necklace), Is.True);
+            Assert.That(_equipment.CanEquip(_vitalityNecklace.LootId, EquipmentSlot.Helmet), Is.False, "Intention guard: any other slot refuses a necklace.");
+            yield return Equip(_vitalityNecklace, EquipmentOperationResult.Succeeded);
+
+            Assert.That(_equipment.IsSlotOccupied(EquipmentSlot.Necklace), Is.True);
+            Assert.That(_equipment.TryGetSlotDefinition(EquipmentSlot.Necklace, out LootDefinition equipped), Is.True);
+            Assert.That(equipped.LootId, Is.EqualTo(_vitalityNecklace.LootId));
+            Assert.That(_equipment.ObservedEquipmentRevision, Is.GreaterThan(revisionBefore), "EquipmentRevision advances on every mutation.");
+            Assert.That(_receiver.GetLootAmount(_vitalityNecklace.LootId), Is.Zero, "The unit left the backpack.");
+            Assert.That(_equipment.TryGetSlotRaidOrigin(EquipmentSlot.Necklace, out _), Is.True, "Its Raid provenance moved with it.");
+            foreach (EquipmentSlot other in EquipmentSlotRules.AllSlots)
+                if (other != EquipmentSlot.Necklace)
+                    Assert.That(_equipment.IsSlotOccupied(other), Is.False, $"The necklace never leaks into {other}.");
+
+            // A second necklace follows the armor rule: refused while the slot is occupied, with no state change at all.
+            int revisionEquipped = _equipment.ObservedEquipmentRevision;
+            Assert.That(_equipment.CanEquip(_protectionNecklace.LootId, EquipmentSlot.Necklace), Is.False);
+            yield return EquipThroughAuthority(_protectionNecklace, EquipmentOperationResult.SlotOccupied);
+            Assert.That(_equipment.ObservedEquipmentRevision, Is.EqualTo(revisionEquipped));
+            Assert.That(_receiver.GetLootAmount(_protectionNecklace.LootId), Is.EqualTo(1));
+            Assert.That(_equipment.TryGetSlotDefinition(EquipmentSlot.Necklace, out equipped), Is.True);
+            Assert.That(equipped.LootId, Is.EqualTo(_vitalityNecklace.LootId));
+
+            yield return Unequip(EquipmentSlot.Necklace, EquipmentOperationResult.Succeeded);
+            Assert.That(_equipment.IsSlotOccupied(EquipmentSlot.Necklace), Is.False);
+            Assert.That(_receiver.GetLootAmount(_vitalityNecklace.LootId), Is.EqualTo(1), "Unequipping returns the necklace to the backpack.");
+            Assert.That(_equipment.ObservedEquipmentRevision, Is.GreaterThan(revisionEquipped));
+
+            yield return Equip(_protectionNecklace, EquipmentOperationResult.Succeeded);
+            Assert.That(_equipment.TryGetSlotDefinition(EquipmentSlot.Necklace, out equipped), Is.True);
+            Assert.That(equipped.LootId, Is.EqualTo(_protectionNecklace.LootId));
+        }
+
+        [UnityTest]
+        public IEnumerator Necklace_AMismatchedItemOrSlot_IsRejectedByAuthorityWithoutAnyStateChange()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(new[]
+            {
+                new LootEntry(_vitalityNecklace.LootId, 1), new LootEntry(_helmet.LootId, 1), new LootEntry(_meleeWeapon.LootId, 1)
+            });
+            int revision = _equipment.ObservedEquipmentRevision;
+            int necklaces = _receiver.GetLootAmount(_vitalityNecklace.LootId);
+
+            Assert.That(_equipment.TryRequestEquip(_vitalityNecklace.LootId, EquipmentSlot.Helmet), Is.False);
+            Assert.That(_equipment.TryRequestEquip(_helmet.LootId, EquipmentSlot.Necklace), Is.False);
+            yield return EquipThroughAuthority(_vitalityNecklace, EquipmentSlot.Helmet, EquipmentOperationResult.InvalidEquipment);
+            yield return EquipThroughAuthority(_vitalityNecklace, EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.InvalidEquipment);
+            yield return EquipThroughAuthority(_helmet, EquipmentSlot.Necklace, EquipmentOperationResult.InvalidEquipment);
+            yield return EquipThroughAuthority(_meleeWeapon, EquipmentSlot.Necklace, EquipmentOperationResult.InvalidEquipment);
+            Assert.That(_catalog.TryGetIndex(_vitalityNecklace.LootId, out int necklaceIndex), Is.True);
+            yield return InvokeAuthorityRequest(kind: 1, necklaceIndex, slotValue: 10, EquipmentOperationResult.InvalidEquipment);
+
+            Assert.That(_equipment.HasAnyEquipment, Is.False);
+            Assert.That(_equipment.ObservedEquipmentRevision, Is.EqualTo(revision));
+            Assert.That(_receiver.GetLootAmount(_vitalityNecklace.LootId), Is.EqualTo(necklaces));
+
+            Assert.That(_equipment.TryRequestUnequip(EquipmentSlot.Necklace), Is.False, "An empty slot is refused on the intention side.");
+            yield return Unequip(EquipmentSlot.Necklace, EquipmentOperationResult.EmptySlot);
+            Assert.That(_equipment.ObservedEquipmentRevision, Is.EqualTo(revision));
+        }
+
+        [UnityTest]
+        public IEnumerator Necklace_EachOfTheFiveAppliesItsExactBonus_WithAnyWeaponSet_AndOnlyWhileEquipped()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(new[]
+            {
+                new LootEntry(_meleeWeapon.LootId, 1), new LootEntry(_rangedWeapon.LootId, 1),
+                new LootEntry(_vitalityNecklace.LootId, 1), new LootEntry(_enduranceNecklace.LootId, 1),
+                new LootEntry(_arcaneNecklace.LootId, 1), new LootEntry(_protectionNecklace.LootId, 1),
+                new LootEntry(_mysticNecklace.LootId, 1)
+            });
+            yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded);
+            yield return Equip(_rangedWeapon, EquipmentOperationResult.Succeeded);
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetA));
+            AssertRuntimeStatistics(100, 100, 100, 0, 0);
+
+            var cases = new (LootDefinition Necklace, int Health, int Stamina, int Mana, int Physical, int Magical)[]
+            {
+                (_vitalityNecklace, 115, 100, 100, 0, 0), (_enduranceNecklace, 100, 115, 100, 0, 0),
+                (_arcaneNecklace, 100, 100, 115, 0, 0), (_protectionNecklace, 100, 100, 100, 10, 0),
+                (_mysticNecklace, 100, 100, 100, 0, 10)
+            };
+            foreach (var bonus in cases)
+            {
+                // Only the necklace changes, so the revision cache must refresh on that alone.
+                yield return Equip(bonus.Necklace, EquipmentOperationResult.Succeeded);
+                AssertRuntimeStatistics(bonus.Health, bonus.Stamina, bonus.Mana, bonus.Physical, bonus.Magical);
+                yield return Unequip(EquipmentSlot.Necklace, EquipmentOperationResult.Succeeded);
+                AssertRuntimeStatistics(100, 100, 100, 0, 0);
+            }
+
+            // The Weapon Set does not matter: leave Set A (the active one) and the bonus stays.
+            yield return Equip(_vitalityNecklace, EquipmentOperationResult.Succeeded);
+            AssertRuntimeStatistics(115, 100, 100, 0, 0);
+            yield return Unequip(EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetB));
+            AssertRuntimeStatistics(115, 100, 100, 0, 0);
+            yield return Unequip(EquipmentSlot.WeaponSetBMainHand, EquipmentOperationResult.Succeeded);
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.None));
+            AssertRuntimeStatistics(115, 100, 100, 0, 0);
+            yield return Unequip(EquipmentSlot.Necklace, EquipmentOperationResult.Succeeded);
+            AssertRuntimeStatistics(100, 100, 100, 0, 0);
+        }
+
+        [UnityTest]
+        public IEnumerator Necklace_AGemInItsSocket_IsActiveWithEitherWeaponSet_AndGoneOnceTheNecklaceIsUnequipped()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(new[] { new LootEntry(_meleeWeapon.LootId, 1), new LootEntry(_rangedWeapon.LootId, 1) });
+            EquipmentUnitNetworkData socketed = GemRecord(GemSocketPieceKind.Necklace, 1, 0, _fortitudePerfect);
+            yield return ReceiveUnit(_vitalityNecklace, socketed);
+            yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded);
+            yield return Equip(_rangedWeapon, EquipmentOperationResult.Succeeded);
+
+            yield return EquipFromBackpack(_vitalityNecklace, EquipmentSlot.Necklace, FindUnitSlot(_vitalityNecklace, socketed));
+            AssertSlotRecord(EquipmentSlot.Necklace, socketed);
+            AssertRuntimeStatistics(100 + 15 + 30, 100, 100, 0, 0);
+
+            yield return Unequip(EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetB));
+            AssertRuntimeStatistics(145, 100, 100, 0, 0);
+            yield return Unequip(EquipmentSlot.WeaponSetBMainHand, EquipmentOperationResult.Succeeded);
+            AssertRuntimeStatistics(145, 100, 100, 0, 0);
+
+            yield return Unequip(EquipmentSlot.Necklace, EquipmentOperationResult.Succeeded);
+            AssertRuntimeStatistics(100, 100, 100, 0, 0);
+            Assert.That(_receiver.GetLootAmount(_vitalityNecklace.LootId), Is.EqualTo(1));
+            Assert.That(FindUnitSlot(_vitalityNecklace, socketed), Is.GreaterThanOrEqualTo(0), "The socketed unit came back whole.");
+        }
+
+        [UnityTest]
+        public IEnumerator RaidAdmission_ASocketedNecklace_ReachesTheNinthSlotWithItsRecord_AndExtractsUnchanged()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            LootEntry necklace = PieceUnit(_vitalityNecklace, SocketsOf(GemSocketPieceKind.Necklace, 1));
+            var entries = new List<LootEntry> { new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true), necklace };
+            var indices = new int[EquipmentSlotRules.AllSlots.Length];
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand)] = 1;
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.Necklace)] = 2;
+            Assert.That(indices, Has.Length.EqualTo(9));
+            Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "necklace-admission", entries,
+                CreateAttributes(strength: 10), indices);
+            Assert.That(admission.IsValid, Is.True);
+
+            yield return InSlotSimulation(() =>
+            {
+                Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
+                    CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
+
+                Assert.That(_equipment.TryGetSlotLoot(EquipmentSlot.Necklace, out LootEntry placed), Is.True);
+                Assert.That(placed.LootId, Is.EqualTo(_vitalityNecklace.LootId));
+                Assert.That(_equipment.TryGetSlotRecord(EquipmentSlot.Necklace, out EquipmentUnitNetworkData record), Is.True);
+                Assert.That(record, Is.EqualTo(Bound(necklace)), "The ninth slot holds the unit record of the admitted necklace.");
+                Assert.That(record.IsEmpty, Is.False);
+                Assert.That(_equipment.TryGetSlotRaidOrigin(EquipmentSlot.Necklace, out _), Is.True);
+                Assert.That(_receiver.OccupiedSlotCount, Is.Zero, "Equipped pieces do not stay in the backpack.");
+
+                Assert.That(PlayerExpeditionLootSnapshot.TryCapture(_receiver, _equipment, out var snapshot, out error), Is.True, error);
+                Assert.That(snapshot.Necklace.HasValue, Is.True);
+                Assert.That(snapshot.Necklace.Value.LootId, Is.EqualTo(_vitalityNecklace.LootId), "The expedition snapshot holds the necklace...");
+                Assert.That(snapshot.NecklaceOrigin.HasValue, Is.True, "...with its origin.");
+                Assert.That(snapshot.EquipmentUnits, Has.Count.EqualTo(2));
+                Assert.That(snapshot.EquipmentUnits[1], Is.EqualTo(new ExpeditionEquipmentUnit(_vitalityNecklace.LootId, snapshot.NecklaceOrigin.Value, record)));
+                Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.True, carrierError);
+                Assert.That(RaidAdmissionLoadoutMatcher.Matches(admission, snapshot, _equipment, _catalog), Is.True);
+
+                // Extraction: the staged slot record and the rebuilt prepared equipment keep the socket and its gem.
+                StageAndPair(out ExtractionPayloadBuilder.StagedHalf stage, out List<StashItem> items, out PreparedEquipmentLoadout prepared);
+                int slot = Array.IndexOf(ExtractionPayloadBuilder.SlotOrder, EquipmentSlot.Necklace);
+                Assert.That(slot, Is.GreaterThanOrEqualTo(0));
+                Assert.That(stage.SlotWords[slot * 2], Is.EqualTo(record.Word0));
+                Assert.That(stage.SlotWords[slot * 2 + 1], Is.EqualTo(record.Word1));
+                Assert.That(prepared.Necklace, Is.EqualTo(_vitalityNecklace.LootId), "After a successful extraction the necklace is still equipped.");
+                Assert.That(prepared.GetInstance(EquipmentSlot.Necklace).GemSocketCount, Is.EqualTo(1));
+                Assert.That(prepared.GetInstance(EquipmentSlot.Necklace).GemSockets.Kind, Is.EqualTo(GemSocketPieceKind.Necklace));
+                Assert.That(items, Is.Empty);
+
+                // The exact snapshot clears the ninth slot with everything else, once.
+                Assert.That(snapshot.MatchesCurrent(_receiver, _equipment, out error), Is.True, error);
+                Assert.That(snapshot.TryClearExact(_receiver, _equipment, out error), Is.True, error);
+                Assert.That(_equipment.IsSlotOccupied(EquipmentSlot.Necklace), Is.False);
+                Assert.That(_equipment.HasAnyEquipment, Is.False);
+            });
         }
 
         // ---- fixture -------------------------------------------------------------------------
@@ -2388,7 +2609,8 @@ namespace Tests.PlayMode.Equipment
             _rangedWeapon = loot;
             _catalog = EquipmentTestContent.CreateCatalog(_meleeWeapon, _rangedWeapon, _greatsword,
                 _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem,
-                _fortitudePerfect, _energyGem, _manaShard);
+                _fortitudePerfect, _energyGem, _manaShard,
+                _vitalityNecklace, _enduranceNecklace, _arcaneNecklace, _protectionNecklace, _mysticNecklace);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
             yield return EquipThroughAuthority(_rangedWeapon, EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
@@ -2448,11 +2670,17 @@ namespace Tests.PlayMode.Equipment
             Assert.That(_fortitudePerfect, Is.Not.Null, FortitudePerfectGemPath);
             Assert.That(_energyGem, Is.Not.Null, EnergyGemPath);
             Assert.That(_manaShard, Is.Not.Null, ManaShardGemPath);
+            _vitalityNecklace = LoadNecklace("VitalityNecklace");
+            _enduranceNecklace = LoadNecklace("EnduranceNecklace");
+            _arcaneNecklace = LoadNecklace("ArcaneNecklace");
+            _protectionNecklace = LoadNecklace("ProtectionNecklace");
+            _mysticNecklace = LoadNecklace("MysticNecklace");
 
             _catalog = EquipmentTestContent.CreateCatalog(
                 _meleeWeapon, _rangedWeapon, _greatsword,
                 _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem,
-                _fortitudePerfect, _energyGem, _manaShard);
+                _fortitudePerfect, _energyGem, _manaShard,
+                _vitalityNecklace, _enduranceNecklace, _arcaneNecklace, _protectionNecklace, _mysticNecklace);
         }
 
         private NetworkObject SpawnParticipant(CharacterAttributeState attributes)

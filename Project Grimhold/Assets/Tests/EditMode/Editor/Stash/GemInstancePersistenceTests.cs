@@ -44,10 +44,10 @@ public sealed class GemInstancePersistenceTests
         "\",\"level\":1," + fields + "}";
 
     [Test]
-    public void CurrentSchemaIsNineteen_AndSaveCarriesIt()
+    public void CurrentSchemaIsTwenty_AndSaveCarriesIt()
     {
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(19));
-        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(HydratedV4())).Value<int>("schemaVersion"), Is.EqualTo(19));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(20));
+        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(HydratedV4())).Value<int>("schemaVersion"), Is.EqualTo(20));
     }
 
     [Test]
@@ -85,7 +85,7 @@ public sealed class GemInstancePersistenceTests
         snapshot.Loadout[1].Instance.Modifiers.Value.TryGetGemSocket(0, out var socket);
         Assert.That(socket.GemLootId.Value, Is.EqualTo(Fortitude));
         Assert.That(socket.Instance.IsPresent, Is.False);
-        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(snapshot)).Value<int>("schemaVersion"), Is.EqualTo(19));
+        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(snapshot)).Value<int>("schemaVersion"), Is.EqualTo(20));
     }
 
     private const string WeaponB = "4123456789abcdef01234567";

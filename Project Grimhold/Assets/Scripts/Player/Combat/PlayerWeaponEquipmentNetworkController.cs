@@ -47,9 +47,11 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     [Networked] private int ArmorCatalogIndexPlusOne { get; set; }
     [Networked] private int GlovesCatalogIndexPlusOne { get; set; }
     [Networked] private int BootsCatalogIndexPlusOne { get; set; }
+    // The Necklace (US-95): the ninth, independent slot. State Authority writes it, Input Authority only expresses intent, proxies read.
+    [Networked] private int NecklaceCatalogIndexPlusOne { get; set; }
     // One two-word unit record per Equipment slot (ItemInstanceArchitecture section 6.4): the four hands plus Helmet, Armor,
-    // Gloves and Boots. SetCatalogIndexPlusOne clears the record; the operation that equips a unit writes its record right
-    // after. CopyStateFrom restores them on Host Migration, and Spawned() never rebuilds them.
+    // Gloves, Boots and the Necklace. SetCatalogIndexPlusOne clears the record; the operation that equips a unit writes its record
+    // right after. CopyStateFrom restores them on Host Migration, and Spawned() never rebuilds them.
     [Networked] private EquipmentUnitNetworkData WeaponSetAMainHandModifiers { get; set; }
     [Networked] private EquipmentUnitNetworkData WeaponSetBMainHandModifiers { get; set; }
     [Networked] private EquipmentUnitNetworkData WeaponSetAOffHandModifiers { get; set; }
@@ -58,6 +60,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     [Networked] private EquipmentUnitNetworkData ArmorModifiers { get; set; }
     [Networked] private EquipmentUnitNetworkData GlovesModifiers { get; set; }
     [Networked] private EquipmentUnitNetworkData BootsModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData NecklaceModifiers { get; set; }
     [Networked] private int ActiveWeaponSetSlotValue { get; set; }
     [Networked] private NetworkButtons PreviousButtons { get; set; }
     [Networked] public int EquipmentRevision { get; private set; }
@@ -119,7 +122,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     public bool HasAnyWeapon => IsEquipmentReadable &&
         (HasValidWeaponInSet(WeaponSetSlot.SetA) || HasValidWeaponInSet(WeaponSetSlot.SetB));
 
-    /// <summary>True while any of the eight Equipment slots still owns a unit.</summary>
+    /// <summary>True while any of the nine Equipment slots still owns a unit.</summary>
     public bool HasAnyEquipment
     {
         get
@@ -423,7 +426,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         _gemEffects = new EquippedGemEffectProjection(table);
     }
 
-    /// <summary>Reads the two-word unit record of any of the eight Equipment slots (zero when empty or plain).</summary>
+    /// <summary>Reads the two-word unit record of any of the nine Equipment slots (zero when empty or plain).</summary>
     public bool TryGetSlotRecord(EquipmentSlot slot, out EquipmentUnitNetworkData record)
     {
         record = GetSlotModifiers(slot);
@@ -757,6 +760,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         LootEntry? expectedBoots,
         LootEntry? expectedWeaponSetAOffHand,
         LootEntry? expectedWeaponSetBOffHand,
+        LootEntry? expectedNecklace,
         out string error)
     {
         error = null;
@@ -767,7 +771,8 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             MatchesSlot(EquipmentSlot.Gloves, expectedGloves) &&
             MatchesSlot(EquipmentSlot.Boots, expectedBoots) &&
             MatchesSlot(EquipmentSlot.WeaponSetAOffHand, expectedWeaponSetAOffHand) &&
-            MatchesSlot(EquipmentSlot.WeaponSetBOffHand, expectedWeaponSetBOffHand))
+            MatchesSlot(EquipmentSlot.WeaponSetBOffHand, expectedWeaponSetBOffHand) &&
+            MatchesSlot(EquipmentSlot.Necklace, expectedNecklace))
         {
             return true;
         }
@@ -785,6 +790,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         LootEntry? expectedBoots,
         LootEntry? expectedWeaponSetAOffHand,
         LootEntry? expectedWeaponSetBOffHand,
+        LootEntry? expectedNecklace,
         out string error)
     {
         if (!HasStateAuthority)
@@ -796,7 +802,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         if (!TryMatchesExactEquipment(
                 expectedWeaponSetAMainHand, expectedWeaponSetBMainHand, expectedHelmet,
                 expectedArmor, expectedGloves, expectedBoots,
-                expectedWeaponSetAOffHand, expectedWeaponSetBOffHand, out error))
+                expectedWeaponSetAOffHand, expectedWeaponSetBOffHand, expectedNecklace, out error))
         {
             return false;
         }
@@ -821,6 +827,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         RaidLootOrigin? expectedBoots,
         RaidLootOrigin? expectedWeaponSetAOffHand,
         RaidLootOrigin? expectedWeaponSetBOffHand,
+        RaidLootOrigin? expectedNecklace,
         out string error)
     {
         error = null;
@@ -831,7 +838,8 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             MatchesSlotOrigin(EquipmentSlot.Gloves, expectedGloves) &&
             MatchesSlotOrigin(EquipmentSlot.Boots, expectedBoots) &&
             MatchesSlotOrigin(EquipmentSlot.WeaponSetAOffHand, expectedWeaponSetAOffHand) &&
-            MatchesSlotOrigin(EquipmentSlot.WeaponSetBOffHand, expectedWeaponSetBOffHand))
+            MatchesSlotOrigin(EquipmentSlot.WeaponSetBOffHand, expectedWeaponSetBOffHand) &&
+            MatchesSlotOrigin(EquipmentSlot.Necklace, expectedNecklace))
         {
             return true;
         }
@@ -849,6 +857,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         RaidLootOrigin? expectedBoots,
         RaidLootOrigin? expectedWeaponSetAOffHand,
         RaidLootOrigin? expectedWeaponSetBOffHand,
+        RaidLootOrigin? expectedNecklace,
         out string error)
     {
         error = null;
@@ -861,7 +870,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         if (!TryMatchesExactEquipmentOrigins(
                 expectedWeaponSetAMainHand, expectedWeaponSetBMainHand, expectedHelmet,
                 expectedArmor, expectedGloves, expectedBoots,
-                expectedWeaponSetAOffHand, expectedWeaponSetBOffHand, out error))
+                expectedWeaponSetAOffHand, expectedWeaponSetBOffHand, expectedNecklace, out error))
         {
             return false;
         }
@@ -870,7 +879,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         {
             expectedWeaponSetAMainHand, expectedWeaponSetBMainHand, expectedHelmet,
             expectedArmor, expectedGloves, expectedBoots,
-            expectedWeaponSetAOffHand, expectedWeaponSetBOffHand
+            expectedWeaponSetAOffHand, expectedWeaponSetBOffHand, expectedNecklace
         };
         for (int index = 0; index < AllSlots.Length; index++)
         {
@@ -1891,6 +1900,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             EquipmentSlot.Armor => ArmorCatalogIndexPlusOne,
             EquipmentSlot.Gloves => GlovesCatalogIndexPlusOne,
             EquipmentSlot.Boots => BootsCatalogIndexPlusOne,
+            EquipmentSlot.Necklace => NecklaceCatalogIndexPlusOne,
             _ => 0
         }
         : 0;
@@ -1907,6 +1917,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             case EquipmentSlot.Armor: ArmorCatalogIndexPlusOne = value; break;
             case EquipmentSlot.Gloves: GlovesCatalogIndexPlusOne = value; break;
             case EquipmentSlot.Boots: BootsCatalogIndexPlusOne = value; break;
+            case EquipmentSlot.Necklace: NecklaceCatalogIndexPlusOne = value; break;
         }
 
         SetSlotModifiers(slot, default);
@@ -1923,6 +1934,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             EquipmentSlot.Armor => ArmorModifiers,
             EquipmentSlot.Gloves => GlovesModifiers,
             EquipmentSlot.Boots => BootsModifiers,
+            EquipmentSlot.Necklace => NecklaceModifiers,
             _ => default
         }
         : default;
@@ -1939,11 +1951,12 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             case EquipmentSlot.Armor: ArmorModifiers = value; break;
             case EquipmentSlot.Gloves: GlovesModifiers = value; break;
             case EquipmentSlot.Boots: BootsModifiers = value; break;
+            case EquipmentSlot.Necklace: NecklaceModifiers = value; break;
         }
     }
 
     /// <summary>
-    /// Observes only the weapon state that can rebuild the combat strategy. Armor slots are
+    /// Observes only the weapon state that can rebuild the combat strategy. Armor slots and the necklace are
     /// deliberately excluded so equipping a piece never reconfigures the active attack.
     /// </summary>
     private bool HasReplicatedWeaponStateChanged() =>

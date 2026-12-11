@@ -10,9 +10,10 @@ public static class RaidLootOriginPackedBuffer
     public const int OriginsPerLoot = MaximumPlayerOrigins + 1;
     /// <summary>
     /// Maximum distinct loot stacks tracked in a container origin buffer.
-    /// Accommodates player corpse loot capacity (30 backpack slots + 8 equipped items).
+    /// Accommodates player corpse loot capacity: 30 backpack slots plus one item per Equipment slot (nine with the Necklace, US-95),
+    /// every one of them a distinct template in the worst case. Derived from the slot rules, so a new slot widens it by itself.
     /// </summary>
-    public const int MaximumStacks = LootInventoryRules.PhysicalSlotCount + 8;
+    public const int MaximumStacks = LootInventoryRules.PhysicalSlotCount + EquipmentSlotRules.SlotCount;
     public const int MaximumBuckets = MaximumStacks * OriginsPerLoot;
     public const int KeyBits = CatalogIndexBits + OriginSlotBits;
     public const int AmountBits = 31;

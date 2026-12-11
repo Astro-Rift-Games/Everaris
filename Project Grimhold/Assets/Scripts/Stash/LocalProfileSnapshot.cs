@@ -6,7 +6,11 @@ using System.Collections.Generic;
 /// </summary>
 public sealed class LocalProfileSnapshot
 {
-    public const int CurrentSchemaVersion = 19;
+    /// <summary>
+    /// Schema 20 is the first that may hold a prepared necklace (US-95). A schema 19 save has no <c>necklace</c> key and loads with an
+    /// empty necklace; the next save writes schema 20, which a build without the slot refuses instead of dropping the necklace.
+    /// </summary>
+    public const int CurrentSchemaVersion = 20;
 
     /// <summary>First local save schema that may hold backend inventory schema 6 (elemental imbuing, TASK-348).</summary>
     public const int ImbueSaveSchemaVersion = 18;

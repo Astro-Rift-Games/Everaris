@@ -323,17 +323,9 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
             if (_store == null || _store.RequiresEquipmentHydration)
                 return (false, new BackendError { error = "INVENTORY_MIGRATION_REQUIRED", message = "Equipment hydration required" });
             int expectedRevision = _store.RemoteRevision;
-            var request = new UpdatePreparedEquipmentRequest
-            {
-                weaponSlot1 = equipment.WeaponSetAMainHand.IsValid ? equipment.WeaponSetAMainHand.Value : "",
-                weaponSlot2 = equipment.WeaponSetBMainHand.IsValid ? equipment.WeaponSetBMainHand.Value : "",
-                helmet      = equipment.Helmet.IsValid      ? equipment.Helmet.Value      : "",
-                armor       = equipment.Armor.IsValid       ? equipment.Armor.Value       : "",
-                gloves      = equipment.Gloves.IsValid      ? equipment.Gloves.Value      : "",
-                boots       = equipment.Boots.IsValid       ? equipment.Boots.Value       : "",
-                offHand1    = equipment.WeaponSetAOffHand.IsValid ? equipment.WeaponSetAOffHand.Value : "",
-                offHand2    = equipment.WeaponSetBOffHand.IsValid ? equipment.WeaponSetBOffHand.Value : ""
-            };
+            // Every slot id, the necklace included, comes from one mapping: an omitted key would unequip that slot on the backend.
+            UpdatePreparedEquipmentRequest request = UpdatePreparedEquipmentRequest.From(
+                PreparedEquipmentData.FromLoadoutIds(equipment, ""), expectedRevision);
 
             if (ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion))
                 request.instanceEquipment = PreparedEquipmentData.FromLoadout(equipment);
@@ -708,17 +700,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
                     raidId         = receipt.RaidId,
                     resultSequence = receipt.ResultSequence,
                     items          = MapToDTO(items),
-                    preparedEquipment = new PreparedEquipmentData
-                    {
-                        weaponSlot1 = preparedEquipment.WeaponSetAMainHand.IsValid ? preparedEquipment.WeaponSetAMainHand.Value : null,
-                        weaponSlot2 = preparedEquipment.WeaponSetBMainHand.IsValid ? preparedEquipment.WeaponSetBMainHand.Value : null,
-                        helmet = preparedEquipment.Helmet.IsValid ? preparedEquipment.Helmet.Value : null,
-                        armor = preparedEquipment.Armor.IsValid ? preparedEquipment.Armor.Value : null,
-                        gloves = preparedEquipment.Gloves.IsValid ? preparedEquipment.Gloves.Value : null,
-                        boots = preparedEquipment.Boots.IsValid ? preparedEquipment.Boots.Value : null,
-                        offHand1 = preparedEquipment.WeaponSetAOffHand.IsValid ? preparedEquipment.WeaponSetAOffHand.Value : null,
-                        offHand2 = preparedEquipment.WeaponSetBOffHand.IsValid ? preparedEquipment.WeaponSetBOffHand.Value : null
-                    },
+                    preparedEquipment = PreparedEquipmentData.FromLoadoutIds(preparedEquipment, null),
                     progression    = new ExtractionProgressionData 
                     {
                         consolidatedExperience = consolidatedExperience,

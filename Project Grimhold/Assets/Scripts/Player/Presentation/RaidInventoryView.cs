@@ -391,7 +391,7 @@ public sealed class RaidInventoryView : MonoBehaviour
 
     /// <summary>
     /// Binds the serialized Equipment views once. Nothing is instantiated: the panel and its eight
-    /// slots are authored in the prefab so the layout stays fully editable in the Inspector.
+    /// slots are authored in the prefab so the layout stays fully editable in the Inspector (the ninth, the Necklace, has no cell yet).
     /// </summary>
     private bool EnsureEquipmentSlotViews()
     {
@@ -400,11 +400,15 @@ public sealed class RaidInventoryView : MonoBehaviour
             return true;
         }
 
-        var views = new[]
+        // One entry per slot of EquipmentSlotRules.AllSlots. The Necklace is the ninth slot and has no authored cell yet (the layout
+        // is decided with the inventory redesign): its entry stays null, so it is neither shown in another slot's cell nor reported as
+        // a missing view, and the eight authored cells keep their slot.
+        var views = new RaidInventorySlotView[]
         {
             _weaponSetAMainHandView, _weaponSetBMainHandView, _helmetView,
             _armorView, _glovesView, _bootsView,
-            _weaponSetAOffHandView, _weaponSetBOffHandView
+            _weaponSetAOffHandView, _weaponSetBOffHandView,
+            null
         };
 
         EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
@@ -418,7 +422,7 @@ public sealed class RaidInventoryView : MonoBehaviour
         {
             if (views[index] == null)
             {
-                ReportMissingEquipmentViews(slots[index]);
+                if (slots[index] != EquipmentSlot.Necklace) ReportMissingEquipmentViews(slots[index]);
                 continue;
             }
 

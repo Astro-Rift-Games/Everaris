@@ -38,7 +38,8 @@ const ARMOR_DEFENSE_BONUS_PERCENT = Object.freeze([0, 5, 10, 15]);
 const ARMOR_VALUE_BONUS = Object.freeze([0, 15, 35, 60]);
 // Doc 23 §9.3. B/A/S value bonuses belong to GD-09 and are not invented here.
 const PRIMARY_SCALING_VALUE_BONUS = Object.freeze({ E: 20, D: 35, C: 50 });
-// Doc 25 section 14 leaves socket value weights open: the flat weapon bonus (any socket) stays and armor ignores sockets.
+// Doc 25 section 14 leaves socket value weights open: the flat first-socket bonus (any socket) counts for weapons and for the necklace (Doc 09
+// section 24, US-95 S8); shields and armor ignore sockets, a gap that predates the necklace and is not closed here.
 const FIRST_SOCKET_VALUE_BONUS = 60;
 
 // Family basic material (Doc 23 §9.2): Caballero = Black Iron, Ranger = Tanned Leather, Mago = Ether Dust.
@@ -156,7 +157,7 @@ function planUpgrade({ merchant, operation, lootId, instance, inventorySchemaVer
 
 /**
  * Total ObjectValue of one instance (Doc 23 section 9.3, Doc 25 section 13): the template value, the scaling grade, the first-socket
- * bonus, the armor upgrade bonus, the imbuing and every installed gem. An imbuing adds a fixed 180 (TASK-363), whatever the
+ * bonus (weapons and necklaces), the armor upgrade bonus, the imbuing and every installed gem. An imbuing adds a fixed 180 (TASK-363), whatever the
  * element; replacing it swaps the element, so the value never accumulates. Each installed gem adds 100% of its
  * instance ObjectValue, with no multiplier (TASK-350), so removing the gems returns the value the piece had without them.
  * The NPC sale price, the NPC upgrade outcome and the economy telemetry all read this total.
@@ -169,6 +170,10 @@ function objectValue(lootId, instance) {
   if (template.category === 'Weapon') {
     return template.sellValue + (PRIMARY_SCALING_VALUE_BONUS[modifiers?.primary?.grade] ?? 0) +
       ((modifiers?.gemSocketCount ?? 0) > 0 ? FIRST_SOCKET_VALUE_BONUS : 0) + imbueAndGems;
+  }
+  // Doc 09 section 24: base, socket, gem and imbuing. A necklace has no upgrade level, so no armor term applies.
+  if (template.category === 'Necklace') {
+    return template.sellValue + ((modifiers?.gemSocketCount ?? 0) > 0 ? FIRST_SOCKET_VALUE_BONUS : 0) + imbueAndGems;
   }
   return template.sellValue + ARMOR_VALUE_BONUS[modifiers?.upgradeLevel ?? 0] + imbueAndGems;
 }

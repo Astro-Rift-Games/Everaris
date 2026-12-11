@@ -306,8 +306,8 @@ public sealed class SocketSchemaV5PersistenceTests
         string encoded = LocalProfileSaveCodec.Encode(snapshot);
         string asV17 = encoded.Replace(CurrentSchemaField, "\"schemaVersion\": 17");
 
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(19));
-        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(19));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(20));
+        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(20));
         Assert.That(JObject.Parse(encoded).Value<int>("inventorySchemaVersion"), Is.EqualTo(5));
         Assert.That(asV17, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV17, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);

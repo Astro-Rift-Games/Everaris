@@ -25,13 +25,13 @@ namespace Tests.EditMode.Equipment
         private static readonly GemSocketPieceKind[] AllKinds =
         {
             GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Chest,
-            GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots
+            GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots, GemSocketPieceKind.Necklace
         };
 
         private static readonly GemSocketPieceKind[] NonWeaponKinds =
         {
             GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Gloves,
-            GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots
+            GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots, GemSocketPieceKind.Necklace
         };
 
         private static readonly GemSocketPieceKind[] ArmorKinds =
@@ -172,6 +172,7 @@ namespace Tests.EditMode.Equipment
         [TestCase(GemSocketPieceKind.Gloves)]
         [TestCase(GemSocketPieceKind.Helmet)]
         [TestCase(GemSocketPieceKind.Boots)]
+        [TestCase(GemSocketPieceKind.Necklace)]
         public void AllZeroRecord_IsThePlainUnitOfEveryKind(GemSocketPieceKind kind)
         {
             EquipmentUnitNetworkData zero = default;

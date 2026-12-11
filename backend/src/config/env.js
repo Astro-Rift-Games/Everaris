@@ -128,6 +128,12 @@ module.exports = {
   get inventoryProvenanceProtocolGate() {
     return process.env.INVENTORY_PROVENANCE_PROTOCOL_GATE === 'true' && this.inventoryImbueProtocolGate;
   },
+  // US-95: protocol 8 is inventory schema 7 plus the necklace equipment slot. It adds no stored schema (the slot is one more
+  // key), so it is absent from the schema ladders below: the gate only refuses clients that do not send the slot, which would
+  // unequip the necklace on every equipment write and drop it from their raid results. It implies the provenance gate.
+  get inventoryNecklaceProtocolGate() {
+    return process.env.INVENTORY_NECKLACE_PROTOCOL_GATE === 'true' && this.inventoryProvenanceProtocolGate;
+  },
   get newInventorySchemaVersion() {
     return this.inventoryProvenanceProtocolGate ? 7 : this.inventoryImbueProtocolGate ? 6 : this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
   },

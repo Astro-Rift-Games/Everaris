@@ -32,9 +32,9 @@ function buildCanonicalResultString(payload) {
     .map(item => `${item.lootId}:${item.amount}`)
     .join(',');
 
-  // Fixed order of all 8 equipment slots
+  // Fixed order of all 9 equipment slots; a slot added later is appended so the existing entries keep their place (the necklace, US-95).
   const eq = payload.preparedEquipment || {};
-  const slotOrder = ['armor', 'boots', 'gloves', 'helmet', 'offHand1', 'offHand2', 'weaponSlot1', 'weaponSlot2'];
+  const slotOrder = ['armor', 'boots', 'gloves', 'helmet', 'offHand1', 'offHand2', 'weaponSlot1', 'weaponSlot2', 'necklace'];
   const canonicalEquipment = slotOrder
     .map(slot => `${slot}=${String(eq[slot] || '').trim().toLowerCase()}`)
     .join(';');

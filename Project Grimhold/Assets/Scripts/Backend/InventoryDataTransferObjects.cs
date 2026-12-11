@@ -64,6 +64,7 @@ namespace Grimhold.Backend
         public string boots;
         public string offHand1;
         public string offHand2;
+        public string necklace;
 
         [NonSerialized] public System.Collections.Generic.Dictionary<EquipmentSlot, EquipmentInstanceData> instances;
 
@@ -72,6 +73,7 @@ namespace Grimhold.Backend
             EquipmentSlot.WeaponSetAMainHand => weaponSlot1, EquipmentSlot.WeaponSetBMainHand => weaponSlot2,
             EquipmentSlot.WeaponSetAOffHand => offHand1, EquipmentSlot.WeaponSetBOffHand => offHand2,
             EquipmentSlot.Helmet => helmet, EquipmentSlot.Armor => armor, EquipmentSlot.Gloves => gloves, EquipmentSlot.Boots => boots,
+            EquipmentSlot.Necklace => necklace,
             _ => null
         };
 
@@ -87,12 +89,29 @@ namespace Grimhold.Backend
                 case EquipmentSlot.Armor: armor = lootId; break;
                 case EquipmentSlot.Gloves: gloves = lootId; break;
                 case EquipmentSlot.Boots: boots = lootId; break;
+                case EquipmentSlot.Necklace: necklace = lootId; break;
             }
             if (instanceFormat)
             {
                 instances ??= new System.Collections.Generic.Dictionary<EquipmentSlot, EquipmentInstanceData>();
                 instances[slot] = instance;
             }
+        }
+
+        /// <summary>
+        /// The prepared slot ids only, no instances: one value per slot of <see cref="EquipmentSlotRules.AllSlots"/>, <paramref name="emptyValue"/>
+        /// (null or the empty string, as the caller's wire format wants) for an empty one. The one place that maps a loadout to the id
+        /// fields, so a new slot cannot be left out of a hand-built body.
+        /// </summary>
+        public static PreparedEquipmentData FromLoadoutIds(in PreparedEquipmentLoadout loadout, string emptyValue)
+        {
+            var data = new PreparedEquipmentData();
+            foreach (var slot in EquipmentSlotRules.AllSlots)
+            {
+                LootId id = loadout.Get(slot);
+                data.Set(slot, id.IsValid ? id.Value : emptyValue);
+            }
+            return data;
         }
 
         public static PreparedEquipmentData FromLoadout(PreparedEquipmentLoadout loadout)
@@ -189,7 +208,15 @@ namespace Grimhold.Backend
         public string boots;
         public string offHand1;
         public string offHand2;
+        public string necklace;
         public int    expectedRevision;
+
+        /// <summary>The string-format body of the prepared equipment PUT: every slot id of <paramref name="ids"/> in its own field.</summary>
+        public static UpdatePreparedEquipmentRequest From(in PreparedEquipmentData ids, int expectedRevision) => new()
+        {
+            weaponSlot1 = ids.weaponSlot1, weaponSlot2 = ids.weaponSlot2, helmet = ids.helmet, armor = ids.armor, gloves = ids.gloves,
+            boots = ids.boots, offHand1 = ids.offHand1, offHand2 = ids.offHand2, necklace = ids.necklace, expectedRevision = expectedRevision
+        };
     }
 
     /// <summary>Body for POST /character/me/inventory/reservation.</summary>

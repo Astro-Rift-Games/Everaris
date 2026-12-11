@@ -13,6 +13,8 @@ namespace Tests.EditMode.Loot
     {
         private const string DefinitionFolder = "Assets/Scriptable Objects/Loot/Definitions/";
         private const string CatalogPath = "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset";
+        private const string RaidLootValueCatalogPath = "Assets/Scriptable Objects/RaidLootValueCatalog.asset";
+        private const long RaidLootPlaceholderValue = 100;
         private const int NecklaceObjectValue = 60;
         private const int NecklaceSellValue = 60;
 
@@ -64,6 +66,23 @@ namespace Tests.EditMode.Loot
             Assert.That(catalog, Is.Not.Null, "Missing LootDefinitionCatalog asset.");
             Assert.That(catalog.TryGet(id, out LootDefinition registered), Is.True, $"{id} is not registered in the loot catalog.");
             Assert.That(registered, Is.SameAs(loot));
+        }
+
+        [TestCase("VitalityNecklace")]
+        [TestCase("EnduranceNecklace")]
+        [TestCase("ArcaneNecklace")]
+        [TestCase("ProtectionNecklace")]
+        [TestCase("MysticNecklace")]
+        public void Necklace_IsCoveredByTheRaidLootValueCatalog_AtThePlaceholderValue(string assetName)
+        {
+            // Every non-training loot needs a Raid loot Value entry; non-gem loot keeps the placeholder 100 (RaidLootValueCatalogTests).
+            var loot = AssetDatabase.LoadAssetAtPath<LootDefinition>($"{DefinitionFolder}{assetName}.asset");
+            Assert.That(loot, Is.Not.Null, $"Missing loot asset {assetName}.");
+            var values = AssetDatabase.LoadAssetAtPath<RaidLootValueCatalog>(RaidLootValueCatalogPath);
+            Assert.That(values, Is.Not.Null, "Missing RaidLootValueCatalog asset.");
+
+            Assert.That(values.TryGetValuePerUnit(loot.LootId, out long value), Is.True, $"{loot.Id} has no Raid loot Value entry.");
+            Assert.That(value, Is.EqualTo(RaidLootPlaceholderValue));
         }
 
         [Test]

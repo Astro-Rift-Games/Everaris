@@ -228,16 +228,8 @@ class SessionTicketService {
         // Read named slots: Object.entries on a Mongoose subdocument yields its internals.
         ? Object.fromEntries(EQUIPMENT_SLOTS.map(slot =>
           [slot, admissionEquipment(reservation.preparedEquipment?.[slot])]))
-        : {
-        weaponSlot1: reservation.preparedEquipment?.weaponSlot1 || '',
-        weaponSlot2: reservation.preparedEquipment?.weaponSlot2 || '',
-        offHand1:    reservation.preparedEquipment?.offHand1 || '',
-        helmet:      reservation.preparedEquipment?.helmet || '',
-        armor:       reservation.preparedEquipment?.armor || '',
-        gloves:      reservation.preparedEquipment?.gloves || '',
-        boots:       reservation.preparedEquipment?.boots || '',
-        offHand2:    reservation.preparedEquipment?.offHand2 || ''
-      },
+        // Pre-v3 equipment is a map of lootId strings; the slots come from the shared list so a new slot cannot be left out of the signed snapshot.
+        : Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, reservation.preparedEquipment?.[slot] || ''])),
       lastAppliedProgressionResultSequence: character.lastAppliedProgressionResultSequence || 0
     };
 

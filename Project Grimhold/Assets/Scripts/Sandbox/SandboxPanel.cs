@@ -21,7 +21,8 @@ public sealed class SandboxPanel : MonoBehaviour
     {
         EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetAOffHand,
         EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.WeaponSetBOffHand,
-        EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots
+        EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
+        EquipmentSlot.Necklace
     };
 
     [SerializeField] private SandboxPlayerController _player;
@@ -113,7 +114,8 @@ public sealed class SandboxPanel : MonoBehaviour
 
     private static bool IsEquipment(LootCategory category) =>
         category == LootCategory.Weapon || category == LootCategory.Shield || category == LootCategory.Helmet ||
-        category == LootCategory.Armor || category == LootCategory.Gloves || category == LootCategory.Boots;
+        category == LootCategory.Armor || category == LootCategory.Gloves || category == LootCategory.Boots ||
+        category == LootCategory.Necklace;
 
     private void OnGUI()
     {

@@ -448,6 +448,56 @@ public sealed class RaidAdmissionSocketTransportTests
             Assert.That(Bind(roundTrip.ReservedLoadout[i]), Is.EqualTo(Bind(admission.ReservedLoadout[i])));
     }
 
+    // US-95: a full backpack loadout (30) plus one piece per equipment slot is 39 entries with the Necklace; the entry cap follows the slot rules.
+    [Test]
+    public void WorstCaseLoadout_OfThirtyBackpackUnitsPlusNineEquippedPieces_FitsTheTicketAndTheTokenBounds_AndAFortiethEntryIsRefused()
+    {
+        Assert.That(RaidLoadoutRules.MaximumEntries, Is.EqualTo(LocalProfileSnapshot.MaxLoadoutSlots + EquipmentSlotRules.SlotCount));
+        Assert.That(RaidLoadoutRules.MaximumEntries, Is.EqualTo(39));
+
+        const string gem = "GEM_MAGIC_PROTECTION_PERFECT";
+        string weapon = "{\"primary\":{\"attribute\":\"strength\",\"grade\":\"S\"},\"secondary\":{\"attribute\":\"intelligence\",\"grade\":\"S\"}," +
+            "\"gemSocketCount\":4,\"gems\":[\"" + gem + "\",\"" + gem + "\",\"" + gem + "\",\"" + gem + "\"]}";
+        string chest = "{\"upgradeLevel\":3,\"gemSocketCount\":5,\"gems\":[\"" + gem + "\",\"" + gem + "\",\"" + gem + "\",\"" + gem + "\",\"" + gem + "\"]}";
+        string necklace = Block(1, null, gem);
+        // The byte-heaviest backpack of the 30-unit case above (weapons with four sockets and scaling, five-socket chests); the
+        // necklace is the ninth prepared piece.
+        string Backpack(int count) => string.Join(",", Enumerable.Range(0, count).Select(i =>
+            i % 2 == 0 ? Item("arming_sword", weapon) : Item("heavy_armor_breastplate", chest)));
+        string prepared = Slot("weaponSlot1", "arming_sword", weapon) + "," + Slot("weaponSlot2", "arming_sword", weapon) + "," +
+            Slot("offHand1", "shield", Block(4, null, gem)) + "," + Slot("offHand2", "shield", Block(4, null, gem)) + "," +
+            Slot("armor", "heavy_armor_breastplate", chest) + "," + Slot("helmet", "heavy_armor_helmet", Block(1, 3, gem)) + "," +
+            Slot("gloves", "light_armor_gloves", Block(2, 3, gem)) + "," + Slot("boots", "army_ranger_trousers", Block(2, 3, gem)) + "," +
+            Slot("necklace", "vitality_necklace", necklace);
+        string raw = RawTicket(Backpack(30), prepared);
+
+        int ticketBytes = Encoding.UTF8.GetByteCount(raw);
+        TestContext.WriteLine($"Worst-case ticket (30 + 9): {ticketBytes} bytes of {RaidAdmissionPayloadChunking.MaxPayloadBytes}.");
+        Assert.That(ticketBytes, Is.LessThanOrEqualTo(RaidAdmissionPayloadChunking.MaxPayloadBytes));
+        Assert.That(RaidAdmissionPayloadChunking.TrySplit(Encoding.UTF8.GetBytes(raw), out _), Is.True);
+        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(raw, out var ticket), Is.True);
+        Assert.That(ticket.TryToRaidAdmissionData(out RaidAdmissionData admission, default, Catalog), Is.True,
+            "A full backpack plus nine equipped pieces is within the entry cap.");
+        Assert.That(admission.ReservedLoadout.Count, Is.EqualTo(39));
+        Assert.That(admission.NecklaceEntryIndexPlusOne, Is.GreaterThan(0));
+        Assert.That(admission.TryProjectLoadout(Catalog, 30, out LootEntry[] backpack, out LootEntry[] equipment, out string error), Is.True, error);
+        Assert.That(backpack.Length + equipment.Length, Is.EqualTo(39));
+        Assert.That(equipment.Length, Is.EqualTo(9));
+
+        Assert.That(RaidAdmissionDataCodec.TryEncode(admission, out byte[] token), Is.True);
+        TestContext.WriteLine($"Worst-case token (30 + 9): {token.Length} bytes of {RaidLoadoutRules.MaximumTokenBytes}.");
+        Assert.That(token.Length, Is.LessThanOrEqualTo(RaidLoadoutRules.MaximumTokenBytes));
+        Assert.That(RaidAdmissionDataCodec.TryDecode(token, Catalog, out RaidAdmissionData roundTrip), Is.True);
+        Assert.That(roundTrip.ReservedLoadout.Count, Is.EqualTo(39));
+        for (int i = 0; i < admission.ReservedLoadout.Count; i++)
+            Assert.That(Bind(roundTrip.ReservedLoadout[i]), Is.EqualTo(Bind(admission.ReservedLoadout[i])));
+
+        // One more entry than the cap is refused, at the shape check and at the ticket.
+        Assert.That(RaidLoadoutRules.TryValidateShape(
+            Enumerable.Repeat(new LootEntry(new LootId("arming_sword"), 1), RaidLoadoutRules.MaximumEntries + 1).ToArray(), out _), Is.False);
+        Assert.That(Admit(Backpack(31), prepared, out _), Is.False, "31 backpack units plus nine pieces is 40 entries.");
+    }
+
     [Test]
     public void ATokenOverTheBound_IsRefusedNeverTruncated()
     {

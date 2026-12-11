@@ -13,6 +13,7 @@ namespace Tests.EditMode.Equipment
         [TestCase(GemSocketPieceKind.Gloves, 2)]
         [TestCase(GemSocketPieceKind.Helmet, 1)]
         [TestCase(GemSocketPieceKind.Boots, 2)]
+        [TestCase(GemSocketPieceKind.Necklace, 1)]
         public void MaxSockets_MatchesDoc25Table(GemSocketPieceKind kind, int expected)
         {
             Assert.That(GemSocketRules.MaxSockets(kind), Is.EqualTo(expected));
@@ -24,6 +25,7 @@ namespace Tests.EditMode.Equipment
         [TestCase(GemSocketPieceKind.Gloves, 1)]
         [TestCase(GemSocketPieceKind.Helmet, 0)]
         [TestCase(GemSocketPieceKind.Boots, 1)]
+        [TestCase(GemSocketPieceKind.Necklace, 0)]
         public void NpcUnlockableSocketCount_MatchesDoc25Table(GemSocketPieceKind kind, int expected)
         {
             Assert.That(GemSocketRules.NpcUnlockableSocketCount(kind), Is.EqualTo(expected));
@@ -36,6 +38,7 @@ namespace Tests.EditMode.Equipment
         [TestCase(LootCategory.Helmet, GemSocketPieceKind.Helmet)]
         [TestCase(LootCategory.Gloves, GemSocketPieceKind.Gloves)]
         [TestCase(LootCategory.Boots, GemSocketPieceKind.Boots)]
+        [TestCase(LootCategory.Necklace, GemSocketPieceKind.Necklace)]
         public void TryGetPieceKind_MapsEveryEquipmentCategory(LootCategory category, GemSocketPieceKind expected)
         {
             Assert.That(GemSocketRules.TryGetPieceKind(category, out GemSocketPieceKind kind), Is.True);

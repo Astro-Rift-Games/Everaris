@@ -25,6 +25,7 @@ public static class GemSocketRules
             case LootCategory.Helmet: kind = GemSocketPieceKind.Helmet; return true;
             case LootCategory.Gloves: kind = GemSocketPieceKind.Gloves; return true;
             case LootCategory.Boots: kind = GemSocketPieceKind.Boots; return true;
+            case LootCategory.Necklace: kind = GemSocketPieceKind.Necklace; return true;
             default: kind = default; return false;
         }
     }
@@ -37,6 +38,7 @@ public static class GemSocketRules
         GemSocketPieceKind.Gloves => 2,
         GemSocketPieceKind.Helmet => 1,
         GemSocketPieceKind.Boots => 2,
+        GemSocketPieceKind.Necklace => 1,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown gem socket piece kind.")
     };
 
@@ -49,6 +51,7 @@ public static class GemSocketRules
         GemSocketPieceKind.Gloves => 1,
         GemSocketPieceKind.Helmet => 0,
         GemSocketPieceKind.Boots => 1,
+        GemSocketPieceKind.Necklace => 0,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown gem socket piece kind.")
     };
 
@@ -67,7 +70,7 @@ public static class GemSocketRules
 
     /// <summary>
     /// The next socket an NPC can unlock given the sockets already unlocked; false when the count is negative
-    /// or the NPC has none left (including every Helmet).
+    /// or the NPC has none left (including every Helmet and every Necklace).
     /// </summary>
     public static bool TryGetNextNpcUnlock(GemSocketPieceKind kind, int currentSocketCount, out int socketOrdinal, out int gold)
     {
@@ -90,7 +93,7 @@ public static class GemSocketRules
 
     /// <summary>
     /// Merchant that performs the NPC unlock: the Blacksmith for every unlockable piece, physical or magic (Doc 25
-    /// section 6). False (merchant General) when the piece has no NPC unlock (Helmet). The merchant is single-valued,
+    /// section 6). False (merchant General) when the piece has no NPC unlock (Helmet, Necklace). The merchant is single-valued,
     /// so an unlock is never charged at two NPCs; the Arcanist keeps the scaling of magic weapons but never unlocks sockets.
     /// </summary>
     public static bool TryResolveUnlockMerchant(GemSocketPieceKind kind, out TownMerchantType merchant)

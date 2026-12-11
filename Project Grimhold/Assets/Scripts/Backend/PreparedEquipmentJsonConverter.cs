@@ -12,6 +12,7 @@ namespace Grimhold.Backend
             EquipmentSlot.WeaponSetAMainHand => "weaponSlot1", EquipmentSlot.WeaponSetBMainHand => "weaponSlot2",
             EquipmentSlot.WeaponSetAOffHand => "offHand1", EquipmentSlot.WeaponSetBOffHand => "offHand2",
             EquipmentSlot.Helmet => "helmet", EquipmentSlot.Armor => "armor", EquipmentSlot.Gloves => "gloves", EquipmentSlot.Boots => "boots",
+            EquipmentSlot.Necklace => "necklace",
             _ => throw new ArgumentOutOfRangeException(nameof(slot))
         };
 

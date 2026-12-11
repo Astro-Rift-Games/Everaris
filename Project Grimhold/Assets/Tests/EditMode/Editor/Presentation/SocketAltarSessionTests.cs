@@ -84,6 +84,25 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.Targets[2].EquippedSlot, Is.EqualTo(EquipmentSlot.None));
         }
 
+        // US-95: the necklace is equipment, so an equipped one is a candidate for its single Altar socket like any other piece.
+        [Test]
+        public void Targets_AnEquippedNecklaceIsListedAfterTheArmor_WithItsOwnSocketMaximum()
+        {
+            _equipment.Equip(EquipmentSlot.Boots, "TEST_BOOTS", Piece("TEST_BOOTS", 0));
+            _equipment.Equip(EquipmentSlot.Necklace, "TEST_NECKLACE", Piece("TEST_NECKLACE", 0));
+
+            _session.Open(_altar);
+
+            Assert.That(_session.Targets.Select(t => (t.IsEquipped, t.Name)), Is.EqualTo(new[]
+            {
+                (true, "Botas de prueba"),
+                (true, "Collar de prueba")
+            }));
+            Assert.That(_session.Targets[1].EquippedSlot, Is.EqualTo(EquipmentSlot.Necklace));
+            Assert.That(_session.Targets[1].SocketCount, Is.Zero);
+            Assert.That(_session.Targets[1].MaximumSockets, Is.EqualTo(1));
+        }
+
         [TestCase("TEST_SWORD", 4)]
         [TestCase("TEST_SHIELD", 4)]
         [TestCase("TEST_CHEST", 5)]
@@ -970,6 +989,7 @@ namespace Tests.EditMode.Presentation
                 Define("TEST_HELMET", "Casco de prueba", LootCategory.Helmet, 50),
                 Define("TEST_GLOVES", "Guantes de prueba", LootCategory.Gloves, 139),
                 Define("TEST_BOOTS", "Botas de prueba", LootCategory.Boots, 140),
+                Define("TEST_NECKLACE", "Collar de prueba", LootCategory.Necklace, 60),
                 DefineWeapon("TEST_SWORD", "Espada de prueba", 100),
                 Define("TEST_BONE", "Hueso", LootCategory.Resource, 0),
                 Define(SocketAltarRules.FragmentLootId, "Fragmento Rúnico", LootCategory.Resource, 0),

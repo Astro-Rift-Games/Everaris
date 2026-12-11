@@ -466,8 +466,8 @@ namespace Tests.PlayMode.Loot
                 actual.Add((definition.LootId, unit.Origin, unit.Record));
             }
 
-            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(38), "30 backpack units plus the 8 equipment slots.");
-            Assert.That(actual, Has.Count.EqualTo(38));
+            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(39), "30 backpack units plus the nine equipment slots (US-95: the necklace is the ninth; this fixture fills eight).");
+            Assert.That(actual, Has.Count.EqualTo(38), "The fixture carries 30 backpack units and eight equipped ones.");
             Assert.That(actual, Is.EquivalentTo(expected), "Every unit keeps its template, origin and exact record.");
             foreach (var piece in EveryKind)
                 Assert.That(corpse.GetLootAmount(piece.Id), Is.GreaterThan(0));
@@ -570,7 +570,7 @@ namespace Tests.PlayMode.Loot
             Assert.That(request.SourceUnitRecord, Is.EqualTo(record));
             Assert.That(LootTransferRequest.IsValidSourceUnitAddress(NetworkLootContainer.MaxWeaponUnits - 1), Is.True);
             Assert.That(LootTransferRequest.IsValidSourceUnitAddress(NetworkLootContainer.MaxWeaponUnits), Is.False,
-                "The address space is the 38 container units.");
+                "The address space is the 39 container units (30 backpack plus nine equipment slots).");
         }
 
         [UnityTest]

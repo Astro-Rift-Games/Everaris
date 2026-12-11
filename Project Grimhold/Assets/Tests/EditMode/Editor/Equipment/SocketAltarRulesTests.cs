@@ -102,6 +102,7 @@ namespace Tests.EditMode.Equipment
         [TestCase("TEST_GLOVES", 2)]
         [TestCase("TEST_HELMET", 1)]
         [TestCase("TEST_BOOTS", 2)]
+        [TestCase("TEST_NECKLACE", 1)]
         public void Apply_APieceAtItsMaximum_CannotUnlockAnotherSocket(string pieceId, int maximum)
         {
             State state = BackpackWithMaterials();
@@ -121,6 +122,7 @@ namespace Tests.EditMode.Equipment
         [TestCase("TEST_GLOVES", 2)]
         [TestCase("TEST_HELMET", 1)]
         [TestCase("TEST_BOOTS", 2)]
+        [TestCase("TEST_NECKLACE", 1)]
         public void Apply_APieceOneBelowItsMaximum_UnlocksTheLastSocket(string pieceId, int maximum)
         {
             State state = BackpackWithMaterials();
@@ -778,6 +780,7 @@ namespace Tests.EditMode.Equipment
                 Define("TEST_HELMET", LootCategory.Helmet, 50),
                 Define("TEST_GLOVES", LootCategory.Gloves, 139),
                 Define("TEST_BOOTS", LootCategory.Boots, 140),
+                Define("TEST_NECKLACE", LootCategory.Necklace, 60),
                 DefineWeapon("TEST_SWORD", 100),
                 DefineGem("GEM_FORTITUDE_FRAGMENT", GemType.Fortitude),
                 Define("TEST_BONE", LootCategory.Resource, 0),

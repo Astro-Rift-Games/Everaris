@@ -8,7 +8,9 @@ public sealed class InventoryProtocolSlotTests
     [Test]
     public void NewCharacterInventory_AcceptsExactServerSnapshot()
     {
-        const string json = "{\"inventorySchemaVersion\":1,\"currency\":0,\"stash\":[],\"loadout\":[],\"preparedEquipment\":{\"weaponSlot1\":\"\",\"weaponSlot2\":\"\",\"offHand1\":\"\",\"helmet\":\"\",\"armor\":\"\",\"gloves\":\"\",\"boots\":\"\",\"offHand2\":\"\"},\"pendingReservation\":null,\"buyback\":{\"entries\":[]},\"lastAppliedExtractionReceipt\":null,\"revision\":0}";
+        // The backend serializes every slot of EQUIPMENT_SLOTS, the necklace included, as '' for a schema 1 inventory (serializePreparedEquipment:
+        // hasInstances(1) is false, so an empty slot is the legacy empty string, not null).
+        const string json = "{\"inventorySchemaVersion\":1,\"currency\":0,\"stash\":[],\"loadout\":[],\"preparedEquipment\":{\"weaponSlot1\":\"\",\"weaponSlot2\":\"\",\"offHand1\":\"\",\"helmet\":\"\",\"armor\":\"\",\"gloves\":\"\",\"boots\":\"\",\"offHand2\":\"\",\"necklace\":\"\"},\"pendingReservation\":null,\"buyback\":{\"entries\":[]},\"lastAppliedExtractionReceipt\":null,\"revision\":0}";
         // Identical serializer and DTO boundary to InventoryClient.ProcessResponse<InventoryData>.
         var data = Newtonsoft.Json.JsonConvert.DeserializeObject<InventoryData>(json);
         Assert.That(data.inventorySchemaVersion, Is.EqualTo(1));
@@ -30,7 +32,7 @@ public sealed class InventoryProtocolSlotTests
         using var post = InventoryProtocol.Create("http://localhost/inventory", "POST");
         using var delete = InventoryProtocol.Delete("http://localhost/inventory");
         foreach (var request in new[] { get, post, delete })
-            Assert.That(request.GetRequestHeader("X-Grimhold-Inventory-Protocol"), Is.EqualTo("7"));
+            Assert.That(request.GetRequestHeader("X-Grimhold-Inventory-Protocol"), Is.EqualTo("8"));
     }
 
     [Test]

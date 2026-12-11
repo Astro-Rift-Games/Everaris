@@ -14,7 +14,7 @@ using System.Collections.Generic;
 /// </summary>
 public sealed class SocketAltarSession : IDisposable
 {
-    /// <summary>Equipped pieces in the order the panel lists them: weapon sets first, then the armor pieces.</summary>
+    /// <summary>Equipped pieces in the order the panel lists them: weapon sets first, then the armor pieces, then the necklace.</summary>
     private static readonly EquipmentSlot[] EquippedOrder =
     {
         EquipmentSlot.WeaponSetAMainHand,
@@ -24,7 +24,8 @@ public sealed class SocketAltarSession : IDisposable
         EquipmentSlot.Helmet,
         EquipmentSlot.Armor,
         EquipmentSlot.Gloves,
-        EquipmentSlot.Boots
+        EquipmentSlot.Boots,
+        EquipmentSlot.Necklace
     };
 
     private readonly ISocketAltarBackpack _backpack;

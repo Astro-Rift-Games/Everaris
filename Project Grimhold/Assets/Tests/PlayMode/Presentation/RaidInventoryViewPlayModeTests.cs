@@ -183,12 +183,14 @@ namespace Tests.PlayMode.Presentation
             var slots = (RaidInventorySlotView[])typeof(RaidInventoryView)
                 .GetField("_equipmentSlotViews", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_view);
             var colors = new Color[slots.Length];
+            // The ninth slot (the Necklace, US-95) has no authored cell yet: its entry is null and is skipped everywhere below.
+            Assert.That(slots[EquipmentSlotRules.AllSlots.Length - 1], Is.Null);
             for (int i = 0; i < slots.Length; i++)
-                colors[i] = ((Image)typeof(RaidInventorySlotView).GetField("_background", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(slots[i])).color;
+                if (slots[i] != null) colors[i] = ((Image)typeof(RaidInventorySlotView).GetField("_background", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(slots[i])).color;
             _view.PresentEquipmentSlots(data, WeaponSetSlot.SetB, true);
             for (int i = 0; i < slots.Length; i++)
             {
-                if (EquipmentSlotRules.GetWeaponSet(EquipmentSlotRules.AllSlots[i]) == WeaponSetSlot.None) continue;
+                if (slots[i] == null || EquipmentSlotRules.GetWeaponSet(EquipmentSlotRules.AllSlots[i]) == WeaponSetSlot.None) continue;
                 var image = (Image)typeof(RaidInventorySlotView).GetField("_background", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(slots[i]);
                 Assert.That(image.color, Is.Not.EqualTo(colors[i]));
                 if (EquipmentSlotRules.GetWeaponSet(EquipmentSlotRules.AllSlots[i]) == WeaponSetSlot.SetA)
@@ -198,7 +200,7 @@ namespace Tests.PlayMode.Presentation
             Color? neutral = null;
             for (int i = 0; i < slots.Length; i++)
             {
-                if (EquipmentSlotRules.GetWeaponSet(EquipmentSlotRules.AllSlots[i]) == WeaponSetSlot.None) continue;
+                if (slots[i] == null || EquipmentSlotRules.GetWeaponSet(EquipmentSlotRules.AllSlots[i]) == WeaponSetSlot.None) continue;
                 var image = (Image)typeof(RaidInventorySlotView).GetField("_background", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(slots[i]);
                 if (neutral.HasValue) Assert.That(image.color, Is.EqualTo(neutral.Value));
                 neutral = image.color;

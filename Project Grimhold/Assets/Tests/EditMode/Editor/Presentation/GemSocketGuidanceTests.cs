@@ -17,7 +17,7 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void CatalogDescription_OfASocketableGem_NamesThePiecesItFits_WithTheEngarzarVerb()
         {
-            Assert.That(GemSocketGuidance.CatalogDescription(GemType.Swiftness), Is.EqualTo("Se engarza de forma permanente en armas, escudos y guantes."));
+            Assert.That(GemSocketGuidance.CatalogDescription(GemType.Swiftness), Is.EqualTo("Se engarza de forma permanente en armas, escudos, guantes y collares."));
             foreach (GemType type in System.Enum.GetValues(typeof(GemType)))
             {
                 if (!GemSocketCompatibilityRules.TryGetEffectCategory(type, out GemEffectCategory category)) continue;
@@ -53,11 +53,11 @@ namespace Tests.EditMode.Presentation
         public void Incompatible_ReadsAsTheAuditProposedIt()
         {
             Assert.That(GemSocketGuidance.Incompatible(GemEffectCategory.Offensive),
-                Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos y guantes."));
+                Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos, guantes y collares."));
             Assert.That(GemSocketGuidance.Incompatible(GemEffectCategory.Defensive),
-                Is.EqualTo("Una gema Defensiva solo se engarza en escudos, armaduras, guantes, cascos y botas."));
+                Is.EqualTo("Una gema Defensiva solo se engarza en escudos, armaduras, guantes, cascos, botas y collares."));
             Assert.That(GemSocketGuidance.Incompatible(GemEffectCategory.Utility),
-                Is.EqualTo("Una gema de Utilidad solo se engarza en armas, escudos, armaduras, guantes, cascos y botas."));
+                Is.EqualTo("Una gema de Utilidad solo se engarza en armas, escudos, armaduras, guantes, cascos, botas y collares."));
         }
 
         [Test]

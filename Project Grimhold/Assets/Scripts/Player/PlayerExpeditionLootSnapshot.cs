@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Captures complete Raid loot ownership split between Inventory and the eight Equipment slots,
+/// Captures complete Raid loot ownership split between Inventory and the nine Equipment slots (the Necklace included),
 /// while exposing an aggregated snapshot to persistence and corpse flows.
 /// </summary>
 public sealed class PlayerExpeditionLootSnapshot
@@ -17,6 +17,7 @@ public sealed class PlayerExpeditionLootSnapshot
         LootEntry? boots,
         LootEntry? weaponSetAOffHand,
         LootEntry? weaponSetBOffHand,
+        LootEntry? necklace,
         IReadOnlyList<LootEntry> combined,
         IReadOnlyList<RaidLootOriginEntry> inventoryOrigins,
         RaidLootOrigin? weaponSetAMainHandOrigin,
@@ -27,6 +28,7 @@ public sealed class PlayerExpeditionLootSnapshot
         RaidLootOrigin? bootsOrigin,
         RaidLootOrigin? weaponSetAOffHandOrigin,
         RaidLootOrigin? weaponSetBOffHandOrigin,
+        RaidLootOrigin? necklaceOrigin,
         IReadOnlyList<RaidLootOriginEntry> combinedOrigins,
         IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits,
         IReadOnlyList<ExpeditionWeaponUnit> modifiedWeaponUnits,
@@ -41,6 +43,7 @@ public sealed class PlayerExpeditionLootSnapshot
         Boots = boots;
         WeaponSetAOffHand = weaponSetAOffHand;
         WeaponSetBOffHand = weaponSetBOffHand;
+        Necklace = necklace;
         Combined = combined;
         InventoryOrigins = inventoryOrigins;
         WeaponSetAMainHandOrigin = weaponSetAMainHandOrigin;
@@ -51,6 +54,7 @@ public sealed class PlayerExpeditionLootSnapshot
         BootsOrigin = bootsOrigin;
         WeaponSetAOffHandOrigin = weaponSetAOffHandOrigin;
         WeaponSetBOffHandOrigin = weaponSetBOffHandOrigin;
+        NecklaceOrigin = necklaceOrigin;
         CombinedOrigins = combinedOrigins;
         EquipmentUnits = equipmentUnits;
         ModifiedWeaponUnits = modifiedWeaponUnits;
@@ -68,6 +72,7 @@ public sealed class PlayerExpeditionLootSnapshot
     public LootEntry? Boots { get; }
     public LootEntry? WeaponSetAOffHand { get; }
     public LootEntry? WeaponSetBOffHand { get; }
+    public LootEntry? Necklace { get; }
     public IReadOnlyList<LootEntry> Combined { get; }
     public IReadOnlyList<RaidLootOriginEntry> InventoryOrigins { get; }
     public RaidLootOrigin? WeaponSetAMainHandOrigin { get; }
@@ -78,11 +83,12 @@ public sealed class PlayerExpeditionLootSnapshot
     public RaidLootOrigin? BootsOrigin { get; }
     public RaidLootOrigin? WeaponSetAOffHandOrigin { get; }
     public RaidLootOrigin? WeaponSetBOffHandOrigin { get; }
+    public RaidLootOrigin? NecklaceOrigin { get; }
     public IReadOnlyList<RaidLootOriginEntry> CombinedOrigins { get; }
 
     /// <summary>
     /// Every equipment unit with its two-word record, plain ones included (TASK-344 S13): the Inventory slots in address
-    /// order first (at most 30), then the eight Equipment slots in slot order. Never an aggregate and never implied by an amount.
+    /// order first (at most 30), then the nine Equipment slots in slot order. Never an aggregate and never implied by an amount.
     /// </summary>
     public IReadOnlyList<ExpeditionEquipmentUnit> EquipmentUnits { get; }
 
@@ -129,6 +135,7 @@ public sealed class PlayerExpeditionLootSnapshot
         LootEntry? boots = CaptureSlot(equipment, EquipmentSlot.Boots);
         LootEntry? weaponSetAOffHand = CaptureSlot(equipment, EquipmentSlot.WeaponSetAOffHand);
         LootEntry? weaponSetBOffHand = CaptureSlot(equipment, EquipmentSlot.WeaponSetBOffHand);
+        LootEntry? necklace = CaptureSlot(equipment, EquipmentSlot.Necklace);
         RaidLootOrigin? weaponSetAMainHandOrigin = CaptureSlotOrigin(equipment, EquipmentSlot.WeaponSetAMainHand);
         RaidLootOrigin? weaponSetBMainHandOrigin = CaptureSlotOrigin(equipment, EquipmentSlot.WeaponSetBMainHand);
         RaidLootOrigin? helmetOrigin = CaptureSlotOrigin(equipment, EquipmentSlot.Helmet);
@@ -137,6 +144,7 @@ public sealed class PlayerExpeditionLootSnapshot
         RaidLootOrigin? bootsOrigin = CaptureSlotOrigin(equipment, EquipmentSlot.Boots);
         RaidLootOrigin? weaponSetAOffHandOrigin = CaptureSlotOrigin(equipment, EquipmentSlot.WeaponSetAOffHand);
         RaidLootOrigin? weaponSetBOffHandOrigin = CaptureSlotOrigin(equipment, EquipmentSlot.WeaponSetBOffHand);
+        RaidLootOrigin? necklaceOrigin = CaptureSlotOrigin(equipment, EquipmentSlot.Necklace);
 
         var combined = new List<LootEntry>(inventory.Count + PlayerWeaponEquipmentNetworkController.AllSlots.Length);
         combined.AddRange(inventory);
@@ -148,7 +156,8 @@ public sealed class PlayerExpeditionLootSnapshot
             !TryMerge(combined, gloves, out error) ||
             !TryMerge(combined, boots, out error) ||
             !TryMerge(combined, weaponSetAOffHand, out error) ||
-            !TryMerge(combined, weaponSetBOffHand, out error))
+            !TryMerge(combined, weaponSetBOffHand, out error) ||
+            !TryMerge(combined, necklace, out error))
         {
             return false;
         }
@@ -168,7 +177,8 @@ public sealed class PlayerExpeditionLootSnapshot
             !TryMergeOrigin(combinedOrigins, gloves, glovesOrigin, out error) ||
             !TryMergeOrigin(combinedOrigins, boots, bootsOrigin, out error) ||
             !TryMergeOrigin(combinedOrigins, weaponSetAOffHand, weaponSetAOffHandOrigin, out error) ||
-            !TryMergeOrigin(combinedOrigins, weaponSetBOffHand, weaponSetBOffHandOrigin, out error))
+            !TryMergeOrigin(combinedOrigins, weaponSetBOffHand, weaponSetBOffHandOrigin, out error) ||
+            !TryMergeOrigin(combinedOrigins, necklace, necklaceOrigin, out error))
         {
             return false;
         }
@@ -203,6 +213,7 @@ public sealed class PlayerExpeditionLootSnapshot
             boots,
             weaponSetAOffHand,
             weaponSetBOffHand,
+            necklace,
             combined.AsReadOnly(),
             inventoryOrigins,
             weaponSetAMainHandOrigin,
@@ -213,6 +224,7 @@ public sealed class PlayerExpeditionLootSnapshot
             bootsOrigin,
             weaponSetAOffHandOrigin,
             weaponSetBOffHandOrigin,
+            necklaceOrigin,
             combinedOrigins.AsReadOnly(),
             equipmentUnits.AsReadOnly(),
             modifiedUnits.AsReadOnly(),
@@ -243,11 +255,11 @@ public sealed class PlayerExpeditionLootSnapshot
 
         return equipment.TryMatchesExactEquipment(
                 WeaponSetAMainHand, WeaponSetBMainHand, Helmet, Armor, Gloves, Boots,
-                WeaponSetAOffHand, WeaponSetBOffHand, out error) &&
+                WeaponSetAOffHand, WeaponSetBOffHand, Necklace, out error) &&
             equipment.TryMatchesExactEquipmentOrigins(
                 WeaponSetAMainHandOrigin, WeaponSetBMainHandOrigin, HelmetOrigin,
                 ArmorOrigin, GlovesOrigin, BootsOrigin,
-                WeaponSetAOffHandOrigin, WeaponSetBOffHandOrigin, out error);
+                WeaponSetAOffHandOrigin, WeaponSetBOffHandOrigin, NecklaceOrigin, out error);
     }
 
     public bool TryClearExact(
@@ -268,14 +280,14 @@ public sealed class PlayerExpeditionLootSnapshot
         if (!equipment.TryClearExactEquipmentOrigins(
                 WeaponSetAMainHandOrigin, WeaponSetBMainHandOrigin, HelmetOrigin,
                 ArmorOrigin, GlovesOrigin, BootsOrigin,
-                WeaponSetAOffHandOrigin, WeaponSetBOffHandOrigin, out error))
+                WeaponSetAOffHandOrigin, WeaponSetBOffHandOrigin, NecklaceOrigin, out error))
         {
             throw new InvalidOperationException(error ?? "Validated Equipment provenance could not be cleared.");
         }
 
         return equipment.TryClearExactEquipment(
             WeaponSetAMainHand, WeaponSetBMainHand, Helmet, Armor, Gloves, Boots,
-            WeaponSetAOffHand, WeaponSetBOffHand, out error);
+            WeaponSetAOffHand, WeaponSetBOffHand, Necklace, out error);
     }
 
     private static bool TryCaptureEquipmentUnits(
@@ -377,7 +389,7 @@ public sealed class PlayerExpeditionLootSnapshot
     /// <summary>
     /// The reason the corpse container cannot carry this snapshot, or null. Every unit must fit a container unit (a catalog
     /// index below 256 and an origin slot a unit can hold) and the container has addresses for 30 Inventory units plus the
-    /// 8 Equipment slots.
+    /// 9 Equipment slots (the Necklace included).
     /// </summary>
     private static string CheckCorpseContainerCanCarry(
         IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits, LootDefinitionCatalog catalog)

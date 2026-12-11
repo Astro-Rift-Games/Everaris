@@ -42,6 +42,7 @@ public static class GemSocketGuidance
         GemSocketPieceKind.Gloves => "guantes",
         GemSocketPieceKind.Helmet => "cascos",
         GemSocketPieceKind.Boots => "botas",
+        GemSocketPieceKind.Necklace => "collares",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown gem socket piece kind.")
     };
 

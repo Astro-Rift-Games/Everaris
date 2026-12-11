@@ -442,12 +442,12 @@ public sealed class EquipmentImbuingPersistenceTests
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V6Document(), out _));
         Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(LocalProfileSnapshot.CurrentSchemaVersion));
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(19), "TASK-363: the save that writes level-less imbuings.");
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(20), "US-95: the save that may hold a necklace (19 wrote the level-less imbuings of TASK-363).");
         Assert.That(LocalProfileSnapshot.ImbueSaveSchemaVersion, Is.EqualTo(18), "The first save schema that may hold an imbuing at all.");
 
-        string asV17WithInventory6 = encoded.Replace("\"schemaVersion\": 19", "\"schemaVersion\": 17");
+        string asV17WithInventory6 = encoded.Replace("\"schemaVersion\": 20", "\"schemaVersion\": 17");
         string asV17WithInventory5 = asV17WithInventory6.Replace("\"inventorySchemaVersion\": 6", "\"inventorySchemaVersion\": 5");
-        string plain = LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false, schema: 5), out _)).Replace("\"schemaVersion\": 19", "\"schemaVersion\": 17");
+        string plain = LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false, schema: 5), out _)).Replace("\"schemaVersion\": 20", "\"schemaVersion\": 17");
 
         Assert.That(asV17WithInventory6, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV17WithInventory6, Profile, Catalog, out _, out _, out _), Is.False,
@@ -542,10 +542,10 @@ public sealed class EquipmentImbuingPersistenceTests
         Assert.That(loaded.Loadout[1].Instance.Imbue.Element, Is.EqualTo(ImbueElement.Ice));
         Assert.That(loaded.Stash[0].Instance.Imbue.Element, Is.EqualTo(ImbueElement.Toxic));
         Assert.That(loaded.PreparedEquipment.GetInstance(EquipmentSlot.Helmet).Imbue.Element, Is.EqualTo(ImbueElement.Lightning));
-        Assert.That(loaded.SchemaVersion, Is.EqualTo(19));
+        Assert.That(loaded.SchemaVersion, Is.EqualTo(20));
 
         JObject resaved = JObject.Parse(LocalProfileSaveCodec.Encode(loaded));
-        Assert.That(resaved.Value<int>("schemaVersion"), Is.EqualTo(19));
+        Assert.That(resaved.Value<int>("schemaVersion"), Is.EqualTo(20));
         var imbues = resaved.Descendants().OfType<JProperty>().Where(p => p.Name == "imbue").Select(p => (JObject)p.Value).ToList();
         Assert.That(imbues, Is.Not.Empty);
         Assert.That(imbues.Select(i => string.Join(",", i.Properties().Select(p => p.Name))), Has.All.EqualTo("element"));

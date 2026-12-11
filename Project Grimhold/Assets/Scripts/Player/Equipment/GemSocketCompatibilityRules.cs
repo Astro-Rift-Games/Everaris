@@ -30,14 +30,14 @@ public static class GemSocketCompatibilityRules
         [GemType.Recovery] = GemEffectCategory.Utility
     };
 
-    // Source: Doc 25 section 6, which also lists Collar for the
-    // offensive and defensive categories; it has no equipment in code yet. The backend mirror
+    // Source: Doc 25 section 6, which lists the Collar (Necklace) for the offensive and defensive
+    // categories and, as every piece, for utility. The backend mirror
     // (CATEGORY_PIECES in gemSockets.js) must change together with it.
     private static readonly Dictionary<GemEffectCategory, GemSocketPieceKind[]> PiecesByCategory = new Dictionary<GemEffectCategory, GemSocketPieceKind[]>
     {
-        [GemEffectCategory.Offensive] = new[] { GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Gloves },
-        [GemEffectCategory.Defensive] = new[] { GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots },
-        [GemEffectCategory.Utility] = new[] { GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots }
+        [GemEffectCategory.Offensive] = new[] { GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Gloves, GemSocketPieceKind.Necklace },
+        [GemEffectCategory.Defensive] = new[] { GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots, GemSocketPieceKind.Necklace },
+        [GemEffectCategory.Utility] = new[] { GemSocketPieceKind.Weapon, GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Gloves, GemSocketPieceKind.Helmet, GemSocketPieceKind.Boots, GemSocketPieceKind.Necklace }
     };
 
     /// <summary>Effect category of a socketable gem type; false for elemental, None and undefined types.</summary>

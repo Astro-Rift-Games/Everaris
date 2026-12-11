@@ -89,6 +89,8 @@ const hasSocketFields = modifiers => Object.hasOwn(modifiers, 'gemSocketCount') 
 function isImbuablePiece(lootId) {
   const template = getEquipmentTemplate(lootId);
   if (!template) return false;
+  // The necklace has a piece kind (sockets, US-95 T6) but takes no imbuing until T7 (TASK-369) defines it: remove this line there.
+  if (template.category === 'Necklace') return false;
   if (template.category !== 'Weapon') return pieceKindOfCategory(template.category) !== null;
   const id = normalizeLootId(lootId);
   return !isTrainingWeapon(id);
@@ -120,6 +122,11 @@ function validModifiers(lootId, modifiers, shape = 'result', schema = GEM_INSTAN
   if (template?.category === 'Shield') {
     if (!sockets || !onlyKeys(modifiers, ['gemSocketCount', 'gems', ...imbueKeys])) return false;
     return (hasSocketFields(modifiers) ? validSocketList(modifiers, shape, max, 1) : Object.hasOwn(modifiers, 'imbue')) && validImbueField(lootId, modifiers);
+  }
+  // Doc 09 section 18.1: a necklace has no upgrade levels and no scaling and at most one socket, unlocked at the Altar. Like a shield it carries
+  // exactly its socket (1, never an explicit 0) or no modifiers at all. Its imbuing opens with T7 (TASK-369), so `imbue` is not an accepted key yet.
+  if (template?.category === 'Necklace') {
+    return sockets && onlyKeys(modifiers, ['gemSocketCount', 'gems']) && hasSocketFields(modifiers) && validSocketList(modifiers, shape, max, 1);
   }
   if (template?.category !== 'Weapon' || !onlyKeys(modifiers, ['primary', 'secondary', 'gemSocketCount', 'gems', ...imbueKeys])) return false;
   // Doc 09 §15: training weapons have fixed damage and never carry attribute scaling.

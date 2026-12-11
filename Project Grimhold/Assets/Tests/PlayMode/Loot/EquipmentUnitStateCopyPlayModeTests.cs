@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Fusion;
 using NUnit.Framework;
@@ -20,8 +21,8 @@ namespace Tests.PlayMode.Loot
     /// pickup of every kind (<c>PickupCopyStateFrom_PreservesTheRecordOfEveryKind</c>), the eight slot records alone
     /// (<c>PlayerLootReceiverWeaponModifiersPlayModeTests.EquipmentCopyStateFrom_PreservesTheRecordOfAllEightSlots</c>) and the
     /// receiver with seven units across <c>Spawned()</c> (<c>ReceiverCopyStateFrom_PreservesTheRecordOfEveryKindAcrossSpawnedReplay</c>).
-    /// What these tests add: the full 30 backpack units, the eight slots with template and origin as well as the record, and the
-    /// 38 units of a corpse container, each with units of every kind, sockets and armor level.
+    /// What these tests add: the full 30 backpack units, the nine slots (the Necklace included, US-95) with template and origin as well as the record, and the
+    /// 39 units of a corpse container, each with units of every kind, sockets and armor level.
     /// Limits, stated so they are not read as proof: a single-peer runner is never <c>IsResume</c>, so
     /// <c>HostMigrationRestoreUtility.IsRestoreSpawn</c> is false here. The receiver's <c>Spawned()</c> never initializes or repacks
     /// slots, so it is replayed for real. The <c>Spawned()</c> of the equipment controller, the container and the pickup skip their
@@ -41,15 +42,17 @@ namespace Tests.PlayMode.Loot
         private static readonly LootId Gloves = new("heavy_armor_gauntlets");
         private static readonly LootId Helmet = new("heavy_armor_helmet");
         private static readonly LootId Boots = new("heavy_armor_leg_plate");
+        private static readonly LootId Necklace = new("vitality_necklace");
 
         private static readonly (LootId Id, GemSocketPieceKind Kind, int Sockets, int Level)[] EveryKind =
         {
             (Sword, GemSocketPieceKind.Weapon, 4, 0), (Shield, GemSocketPieceKind.Shield, 4, 0),
             (Chest, GemSocketPieceKind.Chest, 5, 3), (Gloves, GemSocketPieceKind.Gloves, 2, 1),
-            (Helmet, GemSocketPieceKind.Helmet, 1, 2), (Boots, GemSocketPieceKind.Boots, 2, 1)
+            (Helmet, GemSocketPieceKind.Helmet, 1, 2), (Boots, GemSocketPieceKind.Boots, 2, 1),
+            (Necklace, GemSocketPieceKind.Necklace, 1, 0)
         };
 
-        // The eight slots, each with sockets and, for armor, a level.
+        // The nine slots, each with sockets and, for armor, a level (the necklace holds one socket and no level).
         private static readonly (EquipmentSlot Slot, LootId Id, GemSocketPieceKind Kind, int Sockets, int Level)[] Occupants =
         {
             (EquipmentSlot.WeaponSetAMainHand, Sword, GemSocketPieceKind.Weapon, 4, 0),
@@ -59,9 +62,22 @@ namespace Tests.PlayMode.Loot
             (EquipmentSlot.Helmet, Helmet, GemSocketPieceKind.Helmet, 1, 2),
             (EquipmentSlot.Armor, Chest, GemSocketPieceKind.Chest, 5, 3),
             (EquipmentSlot.Gloves, Gloves, GemSocketPieceKind.Gloves, 2, 1),
-            (EquipmentSlot.Boots, Boots, GemSocketPieceKind.Boots, 2, 1)
+            (EquipmentSlot.Boots, Boots, GemSocketPieceKind.Boots, 2, 1),
+            (EquipmentSlot.Necklace, Necklace, GemSocketPieceKind.Necklace, 1, 0)
         };
 
+        // Nine distinct templates, one per Equipment slot (the Necklace included): the corpse's distinct-template worst case.
+        private static readonly LootId Rapier = new("rapier");
+        private static readonly LootId LongSword = new("long_sword");
+        private static readonly (EquipmentSlot Slot, LootId Id)[] DistinctOccupants =
+        {
+            (EquipmentSlot.WeaponSetAMainHand, Sword), (EquipmentSlot.WeaponSetBMainHand, Rapier),
+            (EquipmentSlot.WeaponSetAOffHand, LongSword), (EquipmentSlot.WeaponSetBOffHand, Shield),
+            (EquipmentSlot.Helmet, Helmet), (EquipmentSlot.Armor, Chest), (EquipmentSlot.Gloves, Gloves),
+            (EquipmentSlot.Boots, Boots), (EquipmentSlot.Necklace, Necklace)
+        };
+
+        private readonly List<LootId> _fillerIds = new();
         private NetworkRunner _runner;
         private ExtractionProgressSimulationDriver _driver;
         private NetworkObject _prefab;
@@ -96,11 +112,24 @@ namespace Tests.PlayMode.Loot
             LootDefinitionCatalog source = _prefab.GetComponent<PlayerLootReceiver>().LootCatalog;
             _catalog = ScriptableObject.CreateInstance<LootDefinitionCatalog>();
             _ownedAssets.Add(_catalog);
-            SetField(_catalog, "_definitions", new List<LootDefinition>
+            var definitions = new List<LootDefinition>
             {
                 Clone(source, Sword), Clone(source, Ruby), Clone(source, Bone), Clone(source, Shield),
-                Clone(source, Chest), Clone(source, Gloves), Clone(source, Helmet), Clone(source, Boots)
-            });
+                Clone(source, Chest), Clone(source, Gloves), Clone(source, Helmet), Clone(source, Boots), Clone(source, Necklace),
+                Clone(source, Rapier), Clone(source, LongSword)
+            };
+            // Thirty more distinct non-equipment templates: with the nine equipped pieces they make 39 distinct corpse entries.
+            _fillerIds.Clear();
+            for (int index = 0; index < source.DefinitionCount && _fillerIds.Count < PlayerLootReceiver.PhysicalSlotCount; index++)
+            {
+                if (!source.TryGetByIndex(index, out LootDefinition candidate) || candidate == null ||
+                    EquipmentInstance.IsEquipment(candidate) || candidate.GemDefinition != null ||
+                    candidate.LootId == Ruby || candidate.LootId == Bone) continue;
+                definitions.Add(Clone(source, candidate.LootId));
+                _fillerIds.Add(candidate.LootId);
+            }
+            Assert.That(_fillerIds, Has.Count.EqualTo(PlayerLootReceiver.PhysicalSlotCount), "The real catalog offers thirty more distinct templates.");
+            SetField(_catalog, "_definitions", definitions);
             Assert.That(_catalog.TryValidate(out string error), Is.True, error);
 
             _receiver = SpawnReceiver();
@@ -153,10 +182,10 @@ namespace Tests.PlayMode.Loot
             Assert.That(restored.OccupiedSlotCount, Is.EqualTo(PlayerLootReceiver.PhysicalSlotCount));
         }
 
-        // ---- the eight equipment slots ----------------------------------------------------------------------------------------
+        // ---- the nine equipment slots ----------------------------------------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator EquipmentSlots_AllEight_KeepTemplateOriginAndRecordOfEveryKind_AfterTheCopy()
+        public IEnumerator EquipmentSlots_AllNine_KeepTemplateOriginAndRecordOfEveryKind_AfterTheCopy()
         {
             PlayerWeaponEquipmentNetworkController source =
                 _receiver.GetComponent<PlayerWeaponEquipmentNetworkController>();
@@ -168,7 +197,7 @@ namespace Tests.PlayMode.Loot
             var expected = new Dictionary<EquipmentSlot, (LootId Id, RaidLootOrigin Origin, EquipmentUnitNetworkData Record)>();
             yield return Execute(() => FillEquipment(_receiver, expected));
 
-            Assert.That(expected, Has.Count.EqualTo(8));
+            Assert.That(expected, Has.Count.EqualTo(9));
             Assert.That(expected.Values, Has.All.Matches<(LootId Id, RaidLootOrigin Origin, EquipmentUnitNetworkData Record)>(
                 entry => !entry.Record.IsEmpty), "Every slot carries sockets or a level.");
             Assert.Throws<AssertionException>(() => AssertEquipment(restored, expected),
@@ -184,10 +213,10 @@ namespace Tests.PlayMode.Loot
             AssertEquipment(restored, expected);
         }
 
-        // ---- the corpse container: thirty backpack units plus the eight equipment slots -----------------------------------------------
+        // ---- the corpse container: thirty backpack units plus the nine equipment slots -----------------------------------------------
 
         [UnityTest]
-        public IEnumerator CorpseContainer_AllThirtyEightUnits_KeepTemplateOriginAndRecord_AfterTheCopy()
+        public IEnumerator CorpseContainer_AllThirtyNineUnits_KeepTemplateOriginAndRecord_AfterTheCopy()
         {
             NetworkLootContainer corpse = _receiver.GetComponent<NetworkLootContainer>();
             PlayerWeaponEquipmentNetworkController equipment = _receiver.GetComponent<PlayerWeaponEquipmentNetworkController>();
@@ -206,11 +235,11 @@ namespace Tests.PlayMode.Loot
             });
 
             Assert.That(converted, Is.True);
-            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(38));
+            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(39), "30 backpack units plus the nine equipment slots, the necklace included.");
             var expected = new List<(LootId Id, RaidLootOrigin Origin, EquipmentUnitNetworkData Record)>(backpack);
             expected.AddRange(slots.Values);
             var source = ReadUnits(corpse);
-            Assert.That(source, Is.EquivalentTo(expected), "The corpse holds the 38 units to be migrated.");
+            Assert.That(source, Is.EquivalentTo(expected), "The corpse holds the 39 units to be migrated.");
             Assert.That(ReadUnits(restored), Is.Empty, "The receiving container starts without units.");
             Assert.That(ReadUnits(restored), Is.Not.EquivalentTo(expected),
                 "Control: the comparison must reject the container that was not copied.");
@@ -233,6 +262,43 @@ namespace Tests.PlayMode.Loot
             }
             foreach (var piece in EveryKind)
                 Assert.That(restored.GetLootAmount(piece.Id), Is.EqualTo(corpse.GetLootAmount(piece.Id)), piece.Id.Value);
+        }
+
+        // US-95: the corpse holds everything a player carries. Thirty distinct backpack templates plus nine distinct equipped ones
+        // are 39 distinct entries: the origin buffer and the replicated loot dictionaries must cover the ninth slot too.
+        [UnityTest]
+        public IEnumerator CorpseContainer_ThirtyDistinctBackpackTemplatesPlusNineDistinctEquipped_GeneratesTheCorpse()
+        {
+            NetworkLootContainer corpse = _receiver.GetComponent<NetworkLootContainer>();
+            PlayerWeaponEquipmentNetworkController equipment = _receiver.GetComponent<PlayerWeaponEquipmentNetworkController>();
+            SetField(equipment, "_lootCatalog", _catalog);
+            var backpack = new List<LootEntry>();
+            foreach (LootId id in _fillerIds) backpack.Add(new LootEntry(id, 1));
+            bool converted = false;
+            string error = null;
+            yield return Execute(() =>
+            {
+                Assert.That(_receiver.TryInitializeRaidLoadout(backpack, Participant(1), out error), Is.True, error);
+                MethodInfo setCatalog = typeof(PlayerWeaponEquipmentNetworkController).GetMethod(
+                    "SetCatalogIndexPlusOne", BindingFlags.Instance | BindingFlags.NonPublic);
+                PlayerRaidLootOriginState origins = _receiver.GetComponent<PlayerRaidLootOriginState>();
+                foreach (var occupant in DistinctOccupants)
+                {
+                    Assert.That(_catalog.TryGetIndex(occupant.Id, out int catalogIndex), Is.True);
+                    setCatalog.Invoke(equipment, new object[] { occupant.Slot, catalogIndex + 1 });
+                    Assert.That(origins.TrySetEquipmentOrigin(occupant.Slot, PlayerOrigin(1)), Is.True);
+                }
+
+                converted = _receiver.GetComponent<PlayerCorpseGenerationController>().TryConvertInventoryToCorpseLoot(_runner.Tick);
+            });
+
+            Assert.That(converted, Is.True, "The corpse of 30 distinct backpack templates plus 9 distinct equipped ones is generated.");
+            Assert.That(_receiver.OccupiedSlotCount, Is.Zero, "The player keeps nothing.");
+            Assert.That(equipment.HasAnyEquipment, Is.False);
+            Assert.That(corpse.TryGetLootContent(out IReadOnlyList<LootEntry> content), Is.True);
+            Assert.That(content, Has.Count.EqualTo(PlayerLootReceiver.PhysicalSlotCount + EquipmentSlotRules.SlotCount));
+            Assert.That(content.Select(entry => entry.LootId).Distinct().Count(), Is.EqualTo(39), "Every template is one corpse entry.");
+            Assert.That(ReadUnits(corpse), Has.Count.EqualTo(EquipmentSlotRules.SlotCount), "The nine equipped units travel as units.");
         }
 
         // ---- fixtures -----------------------------------------------------------------------------------------------------------

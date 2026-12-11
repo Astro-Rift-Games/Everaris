@@ -84,8 +84,9 @@ test('inventory protocol B1', async t => {
     }
   });
 
+  // '9' stands for a protocol this backend does not know; 8 is the necklace step (US-95) and is accepted wherever 7 is.
   for (const [method, path] of gatedRoutes) {
-    for (const header of [undefined, '1', '8']) {
+    for (const header of [undefined, '1', '9']) {
       await t.test(`gate on rejects ${method.toUpperCase()} ${path} header ${header}`, async () => {
         process.env.INVENTORY_PROTOCOL_GATE = 'true';
         const before = JSON.stringify(character);
@@ -145,7 +146,7 @@ test('inventory protocol B1', async t => {
     try {
       process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true'; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true';
       character.inventory.inventorySchemaVersion = 5;
-      for (const header of [undefined, '1', '2', '3', '4', '8']) {
+      for (const header of [undefined, '1', '2', '3', '4', '9']) {
         const before = JSON.stringify(character);
         const res = await auth('get', '/me/inventory', header);
         assert.equal(res.status, 426, `header ${header}`);
@@ -186,7 +187,7 @@ test('inventory protocol B1', async t => {
     try {
       process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true'; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true'; process.env.INVENTORY_IMBUE_PROTOCOL_GATE = 'true';
       character.inventory.inventorySchemaVersion = 6;
-      for (const header of [undefined, '1', '2', '3', '4', '5', '8']) {
+      for (const header of [undefined, '1', '2', '3', '4', '5', '9']) {
         const before = JSON.stringify(character);
         const res = await auth('get', '/me/inventory', header);
         assert.equal(res.status, 426, `header ${header}`);

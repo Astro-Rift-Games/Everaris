@@ -5,7 +5,7 @@ using Grimhold.Backend;
 public class RaidResultCanonicalizerTests
 {
     [Test]
-    public void BuildCanonicalResultString_NormalizesAndSortsItemsAndSlotsAlphabetically()
+    public void BuildCanonicalResultString_NormalizesAndSortsItemsAndAppendsTheNecklaceSlotLast()
     {
         var items = new[]
         {
@@ -29,7 +29,7 @@ public class RaidResultCanonicalizerTests
             50,
             "2026-10-19T12:00:00.000Z");
 
-        string expected = "raid_01|raid_01:char_01:1|char_01|iron_ore:5,potion_heal:2|armor=armor_leather;boots=;gloves=;helmet=helm_iron;offHand1=;offHand2=;weaponSlot1=sword_basic;weaponSlot2=|50|2026-10-19T12:00:00.000Z";
+        string expected = "raid_01|raid_01:char_01:1|char_01|iron_ore:5,potion_heal:2|armor=armor_leather;boots=;gloves=;helmet=helm_iron;offHand1=;offHand2=;weaponSlot1=sword_basic;weaponSlot2=;necklace=|50|2026-10-19T12:00:00.000Z";
         Assert.AreEqual(expected, canonical);
     }
 }

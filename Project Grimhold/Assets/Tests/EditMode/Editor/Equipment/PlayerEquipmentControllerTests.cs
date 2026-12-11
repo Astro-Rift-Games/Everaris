@@ -37,13 +37,13 @@ namespace Tests.EditMode.Equipment
         }
 
         [Test]
-        public void AllSlots_DescribesExactlyTheEightMvpSlots()
+        public void AllSlots_DescribesExactlyTheNineSlots_TheNecklaceAppendedLast()
         {
             Assert.That(EverySlot, Is.EqualTo(new[]
             {
                 EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.Helmet,
                 EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
-                EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand
+                EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand, EquipmentSlot.Necklace
             }));
         }
 
@@ -93,14 +93,40 @@ namespace Tests.EditMode.Equipment
         public void SnapshotComparison_TreatsEverySlotAsEmptyBeforeSpawn()
         {
             Assert.That(
-                _controller.TryMatchesExactEquipment(null, null, null, null, null, null, null, null, out string error),
+                _controller.TryMatchesExactEquipment(null, null, null, null, null, null, null, null, null, out string error),
                 Is.True,
                 error);
 
             Assert.That(
                 _controller.TryMatchesExactEquipment(
-                    new LootEntry(new LootId("test_helmet"), 1), null, null, null, null, null, null, null, out _),
+                    new LootEntry(new LootId("test_helmet"), 1), null, null, null, null, null, null, null, null, out _),
                 Is.False);
+
+            Assert.That(
+                _controller.TryMatchesExactEquipment(
+                    null, null, null, null, null, null, null, null, new LootEntry(new LootId("vitality_necklace"), 1), out _),
+                Is.False,
+                "An expected necklace is compared like any other slot.");
+            Assert.That(
+                _controller.TryMatchesExactEquipmentOrigins(null, null, null, null, null, null, null, null, null, out error),
+                Is.True,
+                error);
+            Assert.That(
+                _controller.TryMatchesExactEquipmentOrigins(
+                    null, null, null, null, null, null, null, null, RaidLootOrigin.Dungeon, out _),
+                Is.False);
+        }
+
+        [Test]
+        public void TheNecklace_IsAnEquipmentSlotTheControllerKnows_AndNothingMoreBeforeSpawn()
+        {
+            Assert.That(PlayerWeaponEquipmentNetworkController.AllSlots, Is.EqualTo(EquipmentSlotRules.AllSlots));
+            Assert.That(PlayerWeaponEquipmentNetworkController.AllSlots[^1], Is.EqualTo(EquipmentSlot.Necklace));
+            Assert.That(_controller.IsSlotOccupied(EquipmentSlot.Necklace), Is.False);
+            Assert.That(_controller.TryRequestUnequip(EquipmentSlot.Necklace), Is.False);
+            Assert.That(_controller.TryGetSlotRecord(EquipmentSlot.Necklace, out EquipmentUnitNetworkData record), Is.True,
+                "The necklace is an equipment slot, so its record is readable (empty).");
+            Assert.That(record.IsEmpty, Is.True);
         }
     }
 }

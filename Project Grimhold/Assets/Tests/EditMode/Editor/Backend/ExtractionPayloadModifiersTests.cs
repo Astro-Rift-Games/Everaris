@@ -37,7 +37,7 @@ public sealed class ExtractionPayloadModifiersTests
         Assert.That(record.IsEmpty, Is.False);
     }
 
-    private static int[] NoSlots() => new[] { -1, -1, -1, -1, -1, -1, -1, -1 };
+    private static int[] NoSlots() => new[] { -1, -1, -1, -1, -1, -1, -1, -1, -1 };
     private static int[] NoSlotWords() => new int[ExtractionPayloadBuilder.SlotWordCount];
 
     // TASK-344 T6a-5 replaces the T6a-4 guard (an extraction with a leveled or socketed armor piece failed explicitly): every armor
@@ -108,7 +108,7 @@ public sealed class ExtractionPayloadModifiersTests
     [Test]
     public void Prepared_CarriesHandModifiersAndOffHands()
     {
-        int[] slots = { _sword, -1, -1, -1, -1, -1, _sword, -1 };
+        int[] slots = { _sword, -1, -1, -1, -1, -1, _sword, -1, -1 };
         int[] words = NoSlotWords();
         words[0] = _words[0];
         words[1] = _words[1];

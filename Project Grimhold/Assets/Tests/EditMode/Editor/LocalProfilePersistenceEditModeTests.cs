@@ -692,7 +692,7 @@ public sealed class LocalProfilePersistenceEditModeTests
             out _,
             out string error), Is.True, error);
 
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(19));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(20));
         Assert.That(migrated.SchemaVersion, Is.EqualTo(LocalProfileSnapshot.CurrentSchemaVersion));
         Assert.That(migrated.PendingDefeatCommit, Is.Null);
         Assert.That(migrated.DailyRotation.HasActiveRotation, Is.False);

@@ -24,8 +24,8 @@ namespace Tests.EditMode.Presentation
         private const int Rapier = 1, Shield = 2, Chest = 3, Gloves = 4, Helmet = 5, Boots = 6;
         private const int PlainChestSlot = 20, FullHelmetSlot = 21;
         private const string IncompatibleMessage = "Esta gema no es compatible con esta pieza";
-        private const string OffensiveMessage = "Una gema Ofensiva solo se engarza en armas, escudos y guantes.";
-        private const string DefensiveMessage = "Una gema Defensiva solo se engarza en escudos, armaduras, guantes, cascos y botas.";
+        private const string OffensiveMessage = "Una gema Ofensiva solo se engarza en armas, escudos, guantes y collares.";
+        private const string DefensiveMessage = "Una gema Defensiva solo se engarza en escudos, armaduras, guantes, cascos, botas y collares.";
         private static readonly ProfileId Profile = new("49494949494949494949494949494949");
 
         private LootDefinitionCatalog _catalog;

@@ -252,7 +252,7 @@ namespace Tests.PlayMode.Loot
 
             Assert.That(session.Drop(OffensiveGemSlot, Swiftness, ChestSlot), Is.True, "the gesture is consumed");
 
-            Assert.That(session.Message, Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos y guantes."));
+            Assert.That(session.Message, Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos, guantes y collares."));
             Assert.That(rejected, Is.EqualTo(new[] { session.Message }));
             Assert.That(session.IsConfirming || session.IsPending || session.ViewModel.IsVisible, Is.False);
             yield return null;

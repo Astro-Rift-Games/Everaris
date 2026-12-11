@@ -8,9 +8,10 @@ const { inventoryVersion, requireMigratedInventory } = require('../services/Inve
 // router.use would accidentally gate metadata/progression and unrelated routes.
 async function inventoryProtocol(req, res, next) {
   try {
-    const requiredProtocol = env.inventoryProvenanceProtocolGate ? '7' : env.inventoryImbueProtocolGate ? '6' : env.inventorySocketsProtocolGate ? '5' : env.inventoryGemProtocolGate ? '4' : env.inventoryInstanceProtocolGate ? '3' : env.inventoryProtocolGate ? '2' : null;
-    // The header is a minimum: a v6-capable client also handles older inventories by schema version.
-    const protocols = ['2', '3', '4', '5', '6', '7'];
+    const requiredProtocol = env.inventoryNecklaceProtocolGate ? '8' : env.inventoryProvenanceProtocolGate ? '7' : env.inventoryImbueProtocolGate ? '6' : env.inventorySocketsProtocolGate ? '5' : env.inventoryGemProtocolGate ? '4' : env.inventoryInstanceProtocolGate ? '3' : env.inventoryProtocolGate ? '2' : null;
+    // The header is a minimum: a v6-capable client also handles older inventories by schema version. Protocol 8 (US-95) is
+    // schema 7 plus the necklace slot, so it is accepted wherever 7 is.
+    const protocols = ['2', '3', '4', '5', '6', '7', '8'];
     const acceptedProtocols = protocols.slice(protocols.indexOf(requiredProtocol));
     if (requiredProtocol && !acceptedProtocols.includes(req.get('X-Grimhold-Inventory-Protocol'))) {
       throw { statusCode: 426, errorCode: 'CLIENT_UPGRADE_REQUIRED', message: `Inventory protocol ${requiredProtocol} is required.` };

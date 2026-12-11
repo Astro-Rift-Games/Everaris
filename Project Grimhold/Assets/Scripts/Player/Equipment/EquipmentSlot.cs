@@ -12,5 +12,10 @@ public enum EquipmentSlot : byte
     Gloves = 5,
     Boots = 6,
     WeaponSetAOffHand = 7,
-    WeaponSetBOffHand = 8
+    WeaponSetBOffHand = 8,
+    /// <summary>
+    /// Necklace ("Collar"): an independent equipment slot, neither armor nor a hand slot. Appended after the historical values;
+    /// the numeric value is a wire value and must never change.
+    /// </summary>
+    Necklace = 9
 }

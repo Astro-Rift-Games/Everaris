@@ -142,7 +142,7 @@ public static class NpcUpgradeRules
     /// <summary>
     /// ObjectValue of one equipment instance read from its Raid unit record (TASK-349): the same arithmetic as the projected value
     /// of the Town preview and the backend <c>objectValue(lootId, instance)</c>. A weapon is valued by its scaling grade and whether
-    /// it has sockets, an armor piece by its upgrade level, plus the imbuing value and every installed gem at 100% of its ObjectValue
+    /// it has sockets, a necklace by whether it has its socket, an armor piece by its upgrade level, plus the imbuing value and every installed gem at 100% of its ObjectValue
     /// (TASK-350 S5). A Raid record stores an installed gem only as a catalog index, with no instance, so a Perfecta counts by its
     /// size here even when the Town knows a secondary effect for it: a consequence of the Raid transport, not a second rule. False
     /// (and 0) when <paramref name="definition"/> is not an equipment piece with a socket kind or the record does not decode for it.
@@ -164,6 +164,12 @@ public static class NpcUpgradeRules
         }
 
         if (!record.TryResolve(kind, catalog, out GemSocketSet sockets, out int armorLevel, out var imbue, out _)) return false;
+        if (kind == GemSocketPieceKind.Necklace)
+        {
+            value = NecklaceValue(baseValue, sockets.Count) + ImbueValue(imbue) + GemEconomyRules.InstalledObjectValue(sockets);
+            return true;
+        }
+
         int level = IsArmorPiece(definition.Category) ? Math.Clamp(armorLevel, 0, ArmorMaxLevel) : 0;
         value = ArmorValue(baseValue, level) + ImbueValue(imbue) + GemEconomyRules.InstalledObjectValue(sockets);
         return true;
@@ -171,7 +177,7 @@ public static class NpcUpgradeRules
 
     /// <summary>
     /// Total ObjectValue of one Town equipment instance (TASK-350, S5): the template, the scaling grade or armor level, the first-socket
-    /// bonus of a weapon, the imbuing and every installed gem at 100% of its own ObjectValue. The same arithmetic as the preview of
+    /// bonus of a weapon or necklace, the imbuing and every installed gem at 100% of its own ObjectValue. The same arithmetic as the preview of
     /// <see cref="Preview"/> and the backend <c>objectValue(lootId, instance)</c>, but available for any piece, including those no NPC
     /// upgrades; it is what an NPC pays for the piece. A subject without a definition is worth 0.
     /// </summary>
@@ -185,6 +191,8 @@ public static class NpcUpgradeRules
             var grade = subject.Weapon.HasValue && subject.Weapon.Value.HasPrimary ? subject.Weapon.Value.Primary.Grade : WeaponScalingGrade.None;
             return WeaponValue(definition.ObjectValue, grade, subject.GemSocketCount) + attachedValue;
         }
+
+        if (definition.Category == LootCategory.Necklace) return NecklaceValue(definition.ObjectValue, subject.GemSocketCount) + attachedValue;
 
         int level = IsArmorPiece(definition.Category) ? Math.Clamp(subject.ArmorLevel, 0, ArmorMaxLevel) : 0;
         return ArmorValue(definition.ObjectValue, level) + attachedValue;
@@ -361,6 +369,10 @@ public static class NpcUpgradeRules
         WeaponScalingGrade.C => 50,
         _ => 0
     } + (sockets > 0 ? FirstSocketValueBonus : 0);
+
+    // Necklace value (Doc 09 section 24: base, sockets, gems and imbuing): the template value plus the first-socket value a weapon
+    // gets, once its single socket is unlocked. It has no scaling and no upgrade level; gems and imbuing are added by the callers.
+    private static int NecklaceValue(int baseValue, int sockets) => baseValue + (sockets > 0 ? FirstSocketValueBonus : 0);
 
     // Armor and shield value: the template value plus the bonus of the upgrade level (always level 0 for a shield).
     private static int ArmorValue(int baseValue, int level) => baseValue + ArmorValueBonus[level];

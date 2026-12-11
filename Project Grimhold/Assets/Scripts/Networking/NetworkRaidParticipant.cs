@@ -70,7 +70,8 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
     public long ResultsLootTotalValue { get; private set; }
 
     // One entry per non-equipment type or equipment piece (TASK-344 S13): the key is (unitOrdinal << 8) | catalogIndex, see
-    // RaidResultsLootWire. Capacity 38 = 30 Raid inventory slots + 8 equipment slots, so no Fusion word was added.
+    // RaidResultsLootWire. Capacity 39 = 30 Raid inventory slots + 9 equipment slots (the Necklace, US-95); each equipment slot
+    // added one dictionary entry to this participant (see RaidLootOriginWordCountTests for the measured words).
     [Networked, Capacity(PlayerExtractionLootSaver.MaximumSnapshotEntries)]
     private NetworkDictionary<int, int> ResultsLootAmounts => default;
 

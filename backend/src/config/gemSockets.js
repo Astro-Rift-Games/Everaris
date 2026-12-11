@@ -6,7 +6,8 @@
  * on the rest.
  *
  * Mirrors Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs; tests/gem.sockets.parity.test.js
- * keeps both tables aligned. A Necklace/Collar piece (Doc 25) is not modelled because no such equipment exists.
+ * keeps both tables aligned. The necklace (Collar, Doc 25 section 6, US-95) is the seventh piece kind: one socket, never unlocked by an NPC
+ * (its only socket comes from the Dungeon Altar), and it takes offensive, defensive and utility gems alike.
  *
  *   piece    max  NPC-unlockable (only the Herrero, physical or magic)
  *   weapon    4   2 (1st and 2nd)
@@ -15,9 +16,11 @@
  *   gloves    2   1 (1st)
  *   helmet    1   0
  *   boots     2   1 (1st)
+ *   necklace  1   0
  * The remaining sockets up to the max are unlocked at the Dungeon Altar, not by this module.
  */
-const PIECE_KINDS = Object.freeze(['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots']);
+// The order is a wire contract with Unity (GemSocketPieceKind): a new kind is appended, the existing ones keep their index.
+const PIECE_KINDS = Object.freeze(['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots', 'necklace']);
 
 // Piece kind of each equipment template category (shopCatalog `category`). The wire contract shared with Unity: the
 // socket validators of ItemInstances (schema 5) and every later consumer resolve a piece's maximum through it.
@@ -27,11 +30,12 @@ const PIECE_KIND_BY_CATEGORY = Object.freeze({
   Armor: 'chest',
   Helmet: 'helmet',
   Gloves: 'gloves',
-  Boots: 'boots'
+  Boots: 'boots',
+  Necklace: 'necklace'
 });
 
-const MAX_SOCKETS = Object.freeze({ weapon: 4, shield: 4, chest: 5, gloves: 2, helmet: 1, boots: 2 });
-const NPC_UNLOCKABLE_SOCKETS = Object.freeze({ weapon: 2, shield: 2, chest: 2, gloves: 1, helmet: 0, boots: 1 });
+const MAX_SOCKETS = Object.freeze({ weapon: 4, shield: 4, chest: 5, gloves: 2, helmet: 1, boots: 2, necklace: 1 });
+const NPC_UNLOCKABLE_SOCKETS = Object.freeze({ weapon: 2, shield: 2, chest: 2, gloves: 1, helmet: 0, boots: 1, necklace: 0 });
 
 // Gold per NPC-unlocked socket ordinal (index 0 = first socket); no additional materials (Doc 25 section 6).
 const NPC_UNLOCK_GOLD = Object.freeze([100, 250]);
@@ -61,12 +65,12 @@ const GEM_EFFECT_CATEGORY = Object.freeze({
   RECOVERY: 'utility'
 });
 
-// Source: Doc 25 section 6, the pieces that accept each category. It also lists Collar for offensive and defensive; it has no equipment in code yet.
+// Source: Doc 25 section 6, the pieces that accept each category. The Collar (necklace) accepts all three categories; it is the last entry of each list.
 // The Unity mirror (PiecesByCategory) must change together with it.
 const CATEGORY_PIECES = Object.freeze({
-  offensive: Object.freeze(['weapon', 'shield', 'gloves']),
-  defensive: Object.freeze(['shield', 'chest', 'gloves', 'helmet', 'boots']),
-  utility: Object.freeze(['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots'])
+  offensive: Object.freeze(['weapon', 'shield', 'gloves', 'necklace']),
+  defensive: Object.freeze(['shield', 'chest', 'gloves', 'helmet', 'boots', 'necklace']),
+  utility: Object.freeze(['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots', 'necklace'])
 });
 
 function assertKnownKind(kind) {

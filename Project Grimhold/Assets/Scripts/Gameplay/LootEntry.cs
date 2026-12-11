@@ -152,7 +152,8 @@ public readonly struct LootEntry : IEquatable<LootEntry>
         if (Modifiers.HasValue)
         {
             WeaponInstanceModifiers modifiers = Modifiers.Value;
-            if (kind != GemSocketPieceKind.Shield || modifiers.HasPrimary || modifiers.HasSecondary)
+            // A shield and a necklace parsed without a catalog hold their sockets weapon-shaped: sockets only, no scaling.
+            if (kind != GemSocketPieceKind.Shield && kind != GemSocketPieceKind.Necklace || modifiers.HasPrimary || modifiers.HasSecondary)
             {
                 error = "Loadout modifiers require a weapon.";
                 return false;
@@ -160,7 +161,7 @@ public readonly struct LootEntry : IEquatable<LootEntry>
 
             if (modifiers.GemSocketCount == 0)
             {
-                error = "A shield with no gem sockets carries no socket block.";
+                error = $"A {kind} with no gem sockets carries no socket block.";
                 return false;
             }
 
@@ -170,7 +171,7 @@ public readonly struct LootEntry : IEquatable<LootEntry>
         // A socket set without a catalog is Chest-sized when it came from the armor shape and Shield-sized when it came from the
         // shield shape (a weapon-shaped block is handled above): the shape must be the one of the template.
         if (!Modifiers.HasValue && GemSockets.Count > 0 && GemSockets.Kind != kind &&
-            !(GemSockets.Kind == GemSocketPieceKind.Chest && kind != GemSocketPieceKind.Shield))
+            !(GemSockets.Kind == GemSocketPieceKind.Chest && kind != GemSocketPieceKind.Shield && kind != GemSocketPieceKind.Necklace))
         {
             error = $"A {kind} cannot carry the {GemSockets.Kind} socket shape.";
             return false;

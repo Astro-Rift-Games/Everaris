@@ -65,7 +65,7 @@ namespace Tests.EditMode.Presentation
             var offensive = new GemInstallFailureContext(GemSocketPieceKind.Helmet, 1, GemEffectCategory.Offensive);
 
             Assert.That(RaidGemSocketSession.FailureMessage(RaidGemSocketFailure.Incompatible, offensive),
-                Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos y guantes."));
+                Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos, guantes y collares."));
             Assert.That(RaidGemSocketSession.FailureMessage(RaidGemSocketFailure.Incompatible), Is.EqualTo("Esta gema no es compatible con esta pieza"));
         }
 

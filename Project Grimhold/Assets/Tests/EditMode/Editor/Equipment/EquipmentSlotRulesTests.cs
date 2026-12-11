@@ -12,7 +12,7 @@ namespace Tests.EditMode.Equipment
         {
             EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.Helmet,
             EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
-            EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand
+            EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand, EquipmentSlot.Necklace
         };
 
         [TestCase(EquipmentSlot.WeaponSetAMainHand, true)]
@@ -23,6 +23,7 @@ namespace Tests.EditMode.Equipment
         [TestCase(EquipmentSlot.Armor, false)]
         [TestCase(EquipmentSlot.Gloves, false)]
         [TestCase(EquipmentSlot.Boots, false)]
+        [TestCase(EquipmentSlot.Necklace, false)]
         [TestCase(EquipmentSlot.None, false)]
         public void WeaponCategory_IsCompatibleOnlyWithHandSlots(EquipmentSlot slot, bool expected)
         {
@@ -34,6 +35,7 @@ namespace Tests.EditMode.Equipment
         [TestCase(EquipmentSlot.WeaponSetAOffHand, true)]
         [TestCase(EquipmentSlot.WeaponSetBOffHand, true)]
         [TestCase(EquipmentSlot.Helmet, false)]
+        [TestCase(EquipmentSlot.Necklace, false)]
         [TestCase(EquipmentSlot.None, false)]
         public void ShieldCategory_IsCompatibleWithEitherHand(EquipmentSlot slot, bool expected)
         {
@@ -65,7 +67,7 @@ namespace Tests.EditMode.Equipment
         [TestCase(LootCategory.Material)]
         [TestCase(LootCategory.Quest)]
         [TestCase(LootCategory.Miscellaneous)]
-        public void NonEquippableCategory_IsRejectedByEightSlots(LootCategory category)
+        public void NonEquippableCategory_IsRejectedByEverySlot(LootCategory category)
         {
             Assert.That(EquipmentSlotRules.IsEquippableCategory(category), Is.False);
             for (int index = 0; index < EverySlot.Length; index++)
@@ -83,7 +85,8 @@ namespace Tests.EditMode.Equipment
         [TestCase(LootCategory.Gloves)]
         [TestCase(LootCategory.Boots)]
         [TestCase(LootCategory.Shield)]
-        public void EquippableCategories_AreExactlyTheSixSupportedOnes(LootCategory category)
+        [TestCase(LootCategory.Necklace)]
+        public void EquippableCategories_AreExactlyTheSevenSupportedOnes(LootCategory category)
         {
             Assert.That(EquipmentSlotRules.IsEquippableCategory(category), Is.True);
         }
@@ -92,9 +95,10 @@ namespace Tests.EditMode.Equipment
         [TestCase(LootCategory.Armor, EquipmentSlot.Armor)]
         [TestCase(LootCategory.Gloves, EquipmentSlot.Gloves)]
         [TestCase(LootCategory.Boots, EquipmentSlot.Boots)]
+        [TestCase(LootCategory.Necklace, EquipmentSlot.Necklace)]
         [TestCase(LootCategory.Weapon, EquipmentSlot.None)]
         [TestCase(LootCategory.Valuable, EquipmentSlot.None)]
-        public void ResolveFixedSlot_OnlyResolvesArmorDestinations(
+        public void ResolveFixedSlot_OnlyResolvesFixedDestinations(
             LootCategory category,
             EquipmentSlot expected)
         {
@@ -138,10 +142,60 @@ namespace Tests.EditMode.Equipment
         [TestCase(6, true)]
         [TestCase(7, true)]
         [TestCase(8, true)]
-        [TestCase(9, false)]
-        public void SlotValueRange_CoversExactlyTheEightSlotsPlusNone(int value, bool expected)
+        [TestCase(9, true)]
+        [TestCase(10, false)]
+        public void SlotValueRange_CoversExactlyTheNineSlotsPlusNone(int value, bool expected)
         {
             Assert.That(EquipmentSlotRules.IsValidSlotValue(value), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Necklace_IsTheAppendedNinthSlot_AndEveryHistoricalValueKeepsItsNumber()
+        {
+            Assert.That((int)EquipmentSlot.WeaponSetAMainHand, Is.EqualTo(1));
+            Assert.That((int)EquipmentSlot.WeaponSetBMainHand, Is.EqualTo(2));
+            Assert.That((int)EquipmentSlot.Helmet, Is.EqualTo(3));
+            Assert.That((int)EquipmentSlot.Armor, Is.EqualTo(4));
+            Assert.That((int)EquipmentSlot.Gloves, Is.EqualTo(5));
+            Assert.That((int)EquipmentSlot.Boots, Is.EqualTo(6));
+            Assert.That((int)EquipmentSlot.WeaponSetAOffHand, Is.EqualTo(7));
+            Assert.That((int)EquipmentSlot.WeaponSetBOffHand, Is.EqualTo(8));
+            Assert.That((int)EquipmentSlot.Necklace, Is.EqualTo(9));
+            Assert.That(EquipmentSlotRules.SlotCount, Is.EqualTo(9));
+            Assert.That(EquipmentSlotRules.AllSlots, Is.EqualTo(new[]
+            {
+                EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.Helmet,
+                EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
+                EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand, EquipmentSlot.Necklace
+            }), "Existing slots keep their order; the necklace is appended last.");
+        }
+
+        [Test]
+        public void Necklace_IsAnEquipmentSlot_ButNeitherArmorNorAHandSlot()
+        {
+            Assert.That(EquipmentSlotRules.IsNecklaceSlot(EquipmentSlot.Necklace), Is.True);
+            Assert.That(EquipmentSlotRules.IsEquipmentSlot(EquipmentSlot.Necklace), Is.True);
+            Assert.That(EquipmentSlotRules.IsArmorSlot(EquipmentSlot.Necklace), Is.False, "No armor path (+1/+2/+3, armor visuals) may open for it.");
+            Assert.That(EquipmentSlotRules.IsHandSlot(EquipmentSlot.Necklace), Is.False);
+            Assert.That(EquipmentSlotRules.GetWeaponSet(EquipmentSlot.Necklace), Is.EqualTo(WeaponSetSlot.None));
+            for (int index = 0; index < EverySlot.Length - 1; index++)
+                Assert.That(EquipmentSlotRules.IsNecklaceSlot(EverySlot[index]), Is.False, EverySlot[index].ToString());
+        }
+
+        [Test]
+        public void NecklaceCategory_IsCompatibleOnlyWithTheNecklaceSlot_AndNothingElseFitsThere()
+        {
+            Assert.That(EquipmentSlotRules.ResolveFixedSlot(LootCategory.Necklace), Is.EqualTo(EquipmentSlot.Necklace));
+            for (int index = 0; index < EverySlot.Length; index++)
+            {
+                EquipmentSlot slot = EverySlot[index];
+                Assert.That(EquipmentSlotRules.IsCompatible(LootCategory.Necklace, slot), Is.EqualTo(slot == EquipmentSlot.Necklace),
+                    $"Necklace against {slot}");
+            }
+
+            foreach (LootCategory other in new[]
+                     { LootCategory.Weapon, LootCategory.Shield, LootCategory.Helmet, LootCategory.Armor, LootCategory.Gloves, LootCategory.Boots })
+                Assert.That(EquipmentSlotRules.IsCompatible(other, EquipmentSlot.Necklace), Is.False, $"{other} against Necklace");
         }
 
         [Test]

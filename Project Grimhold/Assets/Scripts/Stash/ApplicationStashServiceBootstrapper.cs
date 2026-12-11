@@ -767,17 +767,7 @@ public static class ApplicationStashServiceBootstrapper
             raidId = commit.Receipt.RaidId,
             resultSequence = commit.Receipt.ResultSequence,
             items = requestItems,
-            preparedEquipment = new PreparedEquipmentData
-            {
-                weaponSlot1 = commit.PreparedEquipment.WeaponSetAMainHand.IsValid ? commit.PreparedEquipment.WeaponSetAMainHand.Value : null,
-                weaponSlot2 = commit.PreparedEquipment.WeaponSetBMainHand.IsValid ? commit.PreparedEquipment.WeaponSetBMainHand.Value : null,
-                helmet = commit.PreparedEquipment.Helmet.IsValid ? commit.PreparedEquipment.Helmet.Value : null,
-                armor = commit.PreparedEquipment.Armor.IsValid ? commit.PreparedEquipment.Armor.Value : null,
-                gloves = commit.PreparedEquipment.Gloves.IsValid ? commit.PreparedEquipment.Gloves.Value : null,
-                boots = commit.PreparedEquipment.Boots.IsValid ? commit.PreparedEquipment.Boots.Value : null,
-                offHand1 = commit.PreparedEquipment.WeaponSetAOffHand.IsValid ? commit.PreparedEquipment.WeaponSetAOffHand.Value : null,
-                offHand2 = commit.PreparedEquipment.WeaponSetBOffHand.IsValid ? commit.PreparedEquipment.WeaponSetBOffHand.Value : null
-            },
+            preparedEquipment = PreparedEquipmentData.FromLoadoutIds(commit.PreparedEquipment, null),
             progression = new ExtractionProgressionData
             {
                 consolidatedExperience = commit.ConsolidatedExperience,

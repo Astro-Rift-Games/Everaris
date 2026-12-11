@@ -14,7 +14,9 @@ namespace Grimhold.Backend
     {
         private static readonly string[] SlotOrder = new[]
         {
-            "armor", "boots", "gloves", "helmet", "offHand1", "offHand2", "weaponSlot1", "weaponSlot2"
+            "armor", "boots", "gloves", "helmet", "offHand1", "offHand2", "weaponSlot1", "weaponSlot2",
+            // Appended last (US-95): the other eight keep their alphabetical place, mirroring the backend slotOrder.
+            "necklace"
         };
 
         public static string BuildCanonicalResultString(
@@ -46,7 +48,7 @@ namespace Grimhold.Backend
                 canonicalItems = string.Join(",", sorted.Select(kv => $"{kv.Key}:{kv.Value}"));
             }
 
-            // Equipment: 8 slots in fixed alphabetical order
+            // Equipment: the 8 original slots in fixed alphabetical order, then the necklace (always present, even when empty)
             var eqMap = new Dictionary<string, string>
             {
                 { "armor", (eq.armor ?? "").Trim().ToLowerInvariant() },
@@ -56,7 +58,8 @@ namespace Grimhold.Backend
                 { "offHand1", (eq.offHand1 ?? "").Trim().ToLowerInvariant() },
                 { "offHand2", (eq.offHand2 ?? "").Trim().ToLowerInvariant() },
                 { "weaponSlot1", (eq.weaponSlot1 ?? "").Trim().ToLowerInvariant() },
-                { "weaponSlot2", (eq.weaponSlot2 ?? "").Trim().ToLowerInvariant() }
+                { "weaponSlot2", (eq.weaponSlot2 ?? "").Trim().ToLowerInvariant() },
+                { "necklace", (eq.necklace ?? "").Trim().ToLowerInvariant() }
             };
 
             string canonicalEq = string.Join(";", SlotOrder.Select(slot => $"{slot}={eqMap[slot]}"));

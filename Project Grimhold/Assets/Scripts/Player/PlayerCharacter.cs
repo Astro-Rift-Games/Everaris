@@ -865,11 +865,13 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
             !TryResolveArmorDefinition(EquipmentSlot.Armor, out ArmorDefinition armor) ||
             !TryResolveArmorDefinition(EquipmentSlot.Gloves, out ArmorDefinition gloves) ||
             !TryResolveArmorDefinition(EquipmentSlot.Boots, out ArmorDefinition boots) ||
+            !TryResolveNecklaceDefinition(out NecklaceDefinition necklace) ||
             !EquipmentStatisticsCalculator.TryCalculate(
                 helmet,
                 armor,
                 gloves,
                 boots,
+                necklace,
                 out statistics,
                 out failure))
         {
@@ -889,6 +891,28 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         _cachedEquipmentRevision = revision;
         _hasCachedEquipmentStatistics = true;
         _reportedInvalidEquipmentStatistics = false;
+        return true;
+    }
+
+    /// <summary>
+    /// The equipped necklace's definition (US-95). An empty slot resolves to none; an occupied one that does not resolve to a
+    /// necklace definition fails the whole calculation like an invalid armor piece, never silently dropping the bonus.
+    /// </summary>
+    private bool TryResolveNecklaceDefinition(out NecklaceDefinition necklace)
+    {
+        necklace = null;
+        if (!_equipmentController.IsSlotOccupied(EquipmentSlot.Necklace))
+        {
+            return true;
+        }
+
+        if (!_equipmentController.TryGetSlotDefinition(EquipmentSlot.Necklace, out LootDefinition lootDefinition) ||
+            lootDefinition?.NecklaceDefinition == null)
+        {
+            return false;
+        }
+
+        necklace = lootDefinition.NecklaceDefinition;
         return true;
     }
 

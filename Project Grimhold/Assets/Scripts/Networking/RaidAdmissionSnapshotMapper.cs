@@ -95,8 +95,13 @@ public static class RaidAdmissionSnapshotMapper
         bool weapon = definition != null && definition.Category == LootCategory.Weapon;
         bool shield = definition != null && definition.Category == LootCategory.Shield;
         bool armor = definition != null ? EquipmentInstance.IsArmorPiece(definition) : slot.HasValue && IsArmorSlot(slot.Value);
+        bool necklace = definition != null ? definition.Category == LootCategory.Necklace : slot == EquipmentSlot.Necklace;
         // A known resource or any other non-equipment entry carries no modifiers at all.
-        if (definition != null && !weapon && !armor && !shield) return false;
+        if (definition != null && !weapon && !armor && !shield && !necklace) return false;
+        // A necklace (known by its template or by its slot) carries sockets only, bound to its own kind and its one-socket maximum:
+        // never a Chest-shaped set, an armor level, scaling or an imbuing. A backpack necklace parsed without a catalog arrives
+        // weapon-shaped and is bound by LootEntry.TryToUnitRecord.
+        if (necklace) return data.TryToNecklaceSockets(catalog, false, out sockets, out _);
         // An armor piece carries the armor shape only and a weapon or shield never does.
         if ((weapon || shield) && data.IsArmorShape || armor && !data.IsArmorShape) return false;
         if (data.IsArmorShape)

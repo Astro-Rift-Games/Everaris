@@ -5,11 +5,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const sockets = require('../src/config/gemSockets');
 
-const KINDS = ['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots'];
-const MAX = { weapon: 4, shield: 4, chest: 5, gloves: 2, helmet: 1, boots: 2 };
-const NPC_UNLOCKABLE = { weapon: 2, shield: 2, chest: 2, gloves: 1, helmet: 0, boots: 1 };
+// The necklace (US-95 T6) is the seventh kind; necklace.sockets.test.js pins its rules in detail.
+const KINDS = ['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots', 'necklace'];
+const MAX = { weapon: 4, shield: 4, chest: 5, gloves: 2, helmet: 1, boots: 2, necklace: 1 };
+const NPC_UNLOCKABLE = { weapon: 2, shield: 2, chest: 2, gloves: 1, helmet: 0, boots: 1, necklace: 0 };
 
-test('piece kinds are exactly the six equipment pieces that exist in code (no necklace)', () => {
+test('piece kinds are exactly the seven equipment pieces that exist in code, the necklace appended last', () => {
   assert.deepEqual([...sockets.PIECE_KINDS], KINDS);
   assert.equal(Object.isFrozen(sockets.PIECE_KINDS), true);
 });
@@ -26,8 +27,8 @@ test('npcUnlockableSocketCount matches the Doc 25 table for every piece kind and
 });
 
 test('an unknown piece kind is rejected instead of silently getting a default', () => {
-  assert.throws(() => sockets.maxSockets('necklace'), { name: 'TypeError' });
-  assert.throws(() => sockets.npcUnlockableSocketCount('necklace'), { name: 'TypeError' });
+  assert.throws(() => sockets.maxSockets('amulet'), { name: 'TypeError' });
+  assert.throws(() => sockets.npcUnlockableSocketCount('amulet'), { name: 'TypeError' });
 });
 
 test('npcUnlockGoldCost is 100 for the first socket and 250 for the second, nothing else', () => {
@@ -84,9 +85,9 @@ const EXPECTED_CATEGORY = {
   STABILITY: 'defensive', HEALING: 'defensive', RECOVERY: 'utility'
 };
 const EXPECTED_PIECES = {
-  offensive: ['weapon', 'shield', 'gloves'],
-  defensive: ['shield', 'chest', 'gloves', 'helmet', 'boots'],
-  utility: ['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots']
+  offensive: ['weapon', 'shield', 'gloves', 'necklace'],
+  defensive: ['shield', 'chest', 'gloves', 'helmet', 'boots', 'necklace'],
+  utility: ['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots', 'necklace']
 };
 
 test('effect categories are exactly offensive, defensive and utility', () => {
@@ -132,7 +133,7 @@ test('isCompatible matches every category against every piece kind', () => {
 });
 
 test('isCompatible rejects an unknown piece kind and an unknown category', () => {
-  assert.throws(() => sockets.isCompatible('necklace', 'utility'), { name: 'TypeError' });
+  assert.throws(() => sockets.isCompatible('amulet', 'utility'), { name: 'TypeError' });
   assert.throws(() => sockets.isCompatible('weapon', 'elemental'), { name: 'TypeError' });
 });
 

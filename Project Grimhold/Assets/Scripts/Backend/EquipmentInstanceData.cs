@@ -82,6 +82,13 @@ namespace Grimhold.Backend
                 }
                 else if (!modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
             }
+            else if (modifiers != null && definition.Category == LootCategory.Necklace)
+            {
+                // The necklace shape is { gemSocketCount, gems } alone: no level, no scaling, no imbuing, at most one socket.
+                if (!pieceSockets) { error = "A necklace carries no modifiers before inventory schema 5."; return false; }
+                pieceKind = GemSocketPieceKind.Necklace;
+                if (!modifiers.TryToNecklaceSockets(catalog, requireGemIdentity, out sockets, out error)) return false;
+            }
             else if (modifiers != null && definition.Category == LootCategory.Shield)
             {
                 if (!pieceSockets) { error = "A shield carries no modifiers before inventory schema 5."; return false; }
@@ -391,6 +398,19 @@ namespace Grimhold.Backend
             return true;
         }
 
+        /// <summary>
+        /// Necklace shape (US-95): <c>gemSocketCount</c> 1 and its <c>gems</c>, with no scaling, no armor level and no imbuing. Anything else,
+        /// including an empty socket block, is rejected rather than read or repaired.
+        /// </summary>
+        public bool TryToNecklaceSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets, out string error)
+        {
+            sockets = default;
+            error = "Invalid necklace modifiers.";
+            if (upgradeLevel.HasValue || primary != null || secondary != null || imbue != null || _imbuePresent) return false;
+            return TryToSockets(GemSocketPieceKind.Necklace, GemSocketRules.MaxSockets(GemSocketPieceKind.Necklace), catalog, requireGemIdentity,
+                out sockets, out error);
+        }
+
         /// <summary>Schema 5 shield shape: <c>gemSocketCount</c> 1..max and its <c>gems</c>, with no scaling and no level.</summary>
         public bool TryToShieldSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets, out string error) =>
             TryToShieldSockets(catalog, requireGemIdentity, out sockets, out _, out error, allowImbue: false);
@@ -440,11 +460,12 @@ namespace Grimhold.Backend
             var gems = new WeaponGemData[sockets.Count];
             for (int i = 0; i < gems.Length; i++)
                 if (sockets.TryGetSocket(i, out var socket)) gems[i] = WeaponGemData.FromSocket(socket, includeGemIdentity);
-            bool shield = sockets.Kind == GemSocketPieceKind.Shield;
+            // A shield and a necklace write the socket fields alone: neither has an armor level.
+            bool socketFieldsOnly = sockets.Kind == GemSocketPieceKind.Shield || sockets.Kind == GemSocketPieceKind.Necklace;
             return new WeaponInstanceModifiersData
             {
-                gemSocketCount = sockets.Count, gems = gems, _socketFieldsOnly = shield,
-                upgradeLevel = shield ? null : armorLevel, imbue = EquipmentImbueData.FromImbue(imbue)
+                gemSocketCount = sockets.Count, gems = gems, _socketFieldsOnly = socketFieldsOnly,
+                upgradeLevel = socketFieldsOnly ? null : armorLevel, imbue = EquipmentImbueData.FromImbue(imbue)
             };
         }
 

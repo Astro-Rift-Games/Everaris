@@ -25,7 +25,7 @@ public readonly struct ExpeditionEquipmentUnit : IEquatable<ExpeditionEquipmentU
 
     public override int GetHashCode() => HashCode.Combine(LootId, Origin, Record);
 
-    /// <summary>Order-insensitive multiset comparison; snapshots hold at most 38 units (30 backpack plus 8 slots).</summary>
+    /// <summary>Order-insensitive multiset comparison; snapshots hold at most 39 units (30 backpack plus 9 slots).</summary>
     public static bool SequenceEquivalent(
         IReadOnlyList<ExpeditionEquipmentUnit> left,
         IReadOnlyList<ExpeditionEquipmentUnit> right)

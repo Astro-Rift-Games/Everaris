@@ -67,7 +67,7 @@ public sealed class ImbuingExtractionTransportTests
         return record;
     }
 
-    private static int[] NoSlots() => new[] { -1, -1, -1, -1, -1, -1, -1, -1 };
+    private static int[] NoSlots() => new[] { -1, -1, -1, -1, -1, -1, -1, -1, -1 };
     private static int[] NoSlotWords() => new int[ExtractionPayloadBuilder.SlotWordCount];
 
     private static PublishExtractionResultRequest Request(IReadOnlyList<StashItem> items, PreparedEquipmentLoadout prepared)

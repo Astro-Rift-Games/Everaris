@@ -176,7 +176,7 @@ public sealed class EquipmentInstanceBackendTests
         Assert.That(snapshot.Loadout[0], Is.EqualTo(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 7)));
         Assert.That(snapshot.RequiresEquipmentHydration, Is.False);
         using var request = InventoryProtocol.Get("http://localhost/inventory");
-        Assert.That(request.GetRequestHeader(InventoryProtocol.Header), Is.EqualTo("7"), "v2 documents are admitted under the v7 client header");
+        Assert.That(request.GetRequestHeader(InventoryProtocol.Header), Is.EqualTo("8"), "v2 documents are admitted under the v8 client header (US-95; the backend accepts 8 wherever it accepts 7)");
     }
 }
 #endif

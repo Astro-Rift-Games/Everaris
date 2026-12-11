@@ -416,7 +416,7 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void TryBuild_Slots_ListAllEightInCanonicalOrder()
+        public void TryBuild_Slots_ListAllNineInCanonicalOrder()
         {
             Register("helm", CreateArmorLoot("Helm", LootCategory.Helmet, 5, 0, MaximumResourceType.Health, 1));
             var loadout = new PreparedEquipmentLoadout(default, default, helmet: new LootId("helm"));
@@ -427,7 +427,7 @@ namespace Tests.EditMode.Presentation
             {
                 EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
                 EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetAOffHand,
-                EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.WeaponSetBOffHand
+                EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.WeaponSetBOffHand, EquipmentSlot.Necklace
             };
             Assert.That(result.Slots.Count, Is.EqualTo(expected.Length));
             for (int index = 0; index < expected.Length; index++)

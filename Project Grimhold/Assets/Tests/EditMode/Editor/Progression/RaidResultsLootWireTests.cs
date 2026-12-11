@@ -225,10 +225,11 @@ namespace Tests.EditMode.Progression
         public void ResultsEntryBound_EqualsTheRaidSlotsAndTheReplicatedDictionaryCapacity()
         {
             // Every Results entry is a non-equipment type or one equipment piece, and each occupies a physical slot of the
-            // Raid inventory (30) or one of the eight equipment slots, so 38 bounds the summary.
-            Assert.That(PlayerLootReceiver.PhysicalSlotCount + EquipmentSlotRules.SlotCount, Is.EqualTo(38));
-            Assert.That(PlayerExtractionLootSaver.MaximumSnapshotEntries, Is.EqualTo(38));
-            Assert.That(RaidResultsLootSummaryBuilder.MaximumEntries, Is.EqualTo(38));
+            // Raid inventory (30) or one of the equipment slots (nine with the Necklace, US-95), so 39 bounds the summary.
+            int bound = PlayerLootReceiver.PhysicalSlotCount + EquipmentSlotRules.SlotCount;
+            Assert.That(bound, Is.EqualTo(39));
+            Assert.That(PlayerExtractionLootSaver.MaximumSnapshotEntries, Is.EqualTo(bound));
+            Assert.That(RaidResultsLootSummaryBuilder.MaximumEntries, Is.EqualTo(bound));
 
             PropertyInfo carrier = typeof(NetworkRaidParticipant).GetProperty(
                 "ResultsLootAmounts", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -240,7 +241,7 @@ namespace Tests.EditMode.Progression
         }
 
         [Test]
-        public void Encode_FitsTheWorstCase_OfThirtyEightPiecesOfOneTemplate_WithUniqueKeys()
+        public void Encode_FitsTheWorstCase_OfOneUnitPerRaidSlotOfOneTemplate_WithUniqueKeys()
         {
             var entries = new RaidResultsLootEntry[RaidResultsLootSummaryBuilder.MaximumEntries];
             Array.Fill(entries, new RaidResultsLootEntry(Sword, 1));
@@ -252,14 +253,14 @@ namespace Tests.EditMode.Progression
                     out int[] keys, out int[] amounts, out string error),
                 Is.True,
                 error);
-            Assert.That(keys.Length, Is.EqualTo(38));
-            Assert.That(new HashSet<int>(keys).Count, Is.EqualTo(38), "the dictionary holds one slot per key");
+            Assert.That(keys.Length, Is.EqualTo(RaidResultsLootSummaryBuilder.MaximumEntries));
+            Assert.That(new HashSet<int>(keys).Count, Is.EqualTo(RaidResultsLootSummaryBuilder.MaximumEntries), "the dictionary holds one slot per key");
             Assert.That(
                 RaidResultsLootWire.TryDecode(summary.Kind, 0, keys, amounts, TryGetLootId, out RaidResultsLootSummary decoded),
                 Is.True);
-            Assert.That(decoded.Entries.Count, Is.EqualTo(38));
+            Assert.That(decoded.Entries.Count, Is.EqualTo(RaidResultsLootSummaryBuilder.MaximumEntries));
 
-            var overflow = new RaidResultsLootEntry[39];
+            var overflow = new RaidResultsLootEntry[RaidResultsLootSummaryBuilder.MaximumEntries + 1];
             Array.Fill(overflow, new RaidResultsLootEntry(Sword, 1));
             Assert.That(
                 RaidResultsLootWire.TryEncode(

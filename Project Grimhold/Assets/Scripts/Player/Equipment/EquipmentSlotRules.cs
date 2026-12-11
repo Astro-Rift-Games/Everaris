@@ -1,13 +1,14 @@
 /// <summary>Single source of truth for Equipment slot and Weapon Set compatibility.</summary>
 public static class EquipmentSlotRules
 {
-    public const int SlotCount = 8;
+    public const int SlotCount = 9;
 
     public static readonly EquipmentSlot[] AllSlots =
     {
         EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetBMainHand,
         EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
-        EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand
+        EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand,
+        EquipmentSlot.Necklace
     };
 
     public static readonly EquipmentSlot[] HandSlots =
@@ -30,7 +31,10 @@ public static class EquipmentSlotRules
         slot == EquipmentSlot.Helmet || slot == EquipmentSlot.Armor ||
         slot == EquipmentSlot.Gloves || slot == EquipmentSlot.Boots;
 
-    public static bool IsEquipmentSlot(EquipmentSlot slot) => IsHandSlot(slot) || IsArmorSlot(slot);
+    /// <summary>The Necklace ("Collar") slot: equipment, but neither armor nor a hand slot.</summary>
+    public static bool IsNecklaceSlot(EquipmentSlot slot) => slot == EquipmentSlot.Necklace;
+
+    public static bool IsEquipmentSlot(EquipmentSlot slot) => IsHandSlot(slot) || IsArmorSlot(slot) || IsNecklaceSlot(slot);
 
     public static bool IsEquippableCategory(LootCategory category) =>
         category == LootCategory.Weapon || category == LootCategory.Shield ||
@@ -42,6 +46,7 @@ public static class EquipmentSlotRules
         LootCategory.Armor => EquipmentSlot.Armor,
         LootCategory.Gloves => EquipmentSlot.Gloves,
         LootCategory.Boots => EquipmentSlot.Boots,
+        LootCategory.Necklace => EquipmentSlot.Necklace,
         _ => EquipmentSlot.None
     };
 
@@ -65,6 +70,8 @@ public static class EquipmentSlotRules
             LootCategory.Weapon => IsCompatible(definition.WeaponDefinition, slot),
             LootCategory.Shield => definition.ShieldDefinition != null &&
                 definition.ShieldDefinition.TryValidate(out _),
+            LootCategory.Necklace => definition.NecklaceDefinition != null &&
+                definition.NecklaceDefinition.TryValidate(out _),
             _ => true
         };
     }
@@ -101,5 +108,5 @@ public static class EquipmentSlotRules
         GetOffHandSlot(GetWeaponSet(handSlot));
 
     public static bool IsValidSlotValue(int value) =>
-        value >= (int)EquipmentSlot.None && value <= (int)EquipmentSlot.WeaponSetBOffHand;
+        value >= (int)EquipmentSlot.None && value <= (int)EquipmentSlot.Necklace;
 }
