@@ -15,7 +15,8 @@ namespace Spawning
             string currentEnvironment,
             int remainingThreatBudget,
             Random random,
-            out EnemySpawnCandidate<T> selected)
+            out EnemySpawnCandidate<T> selected,
+            bool requireDefinedThreatCost = false)
         {
             selected = default;
 
@@ -31,9 +32,7 @@ namespace Spawning
             for (int i = 0; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
-                if (candidate.Weight <= 0) continue;
-                if (candidate.ThreatCost > remainingThreatBudget) continue;
-                if (!candidate.IsEnvironmentEligible(currentEnvironment)) continue;
+                if (!IsEligible(candidate, currentEnvironment, remainingThreatBudget, requireDefinedThreatCost)) continue;
 
                 totalWeight += candidate.Weight;
                 eligibleCount++;
@@ -51,9 +50,7 @@ namespace Spawning
             for (int i = 0; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
-                if (candidate.Weight <= 0) continue;
-                if (candidate.ThreatCost > remainingThreatBudget) continue;
-                if (!candidate.IsEnvironmentEligible(currentEnvironment)) continue;
+                if (!IsEligible(candidate, currentEnvironment, remainingThreatBudget, requireDefinedThreatCost)) continue;
 
                 accumulated += candidate.Weight;
                 if (roll < accumulated)
@@ -67,9 +64,7 @@ namespace Spawning
             for (int i = candidates.Count - 1; i >= 0; i--)
             {
                 var candidate = candidates[i];
-                if (candidate.Weight > 0 &&
-                    candidate.ThreatCost <= remainingThreatBudget &&
-                    candidate.IsEnvironmentEligible(currentEnvironment))
+                if (IsEligible(candidate, currentEnvironment, remainingThreatBudget, requireDefinedThreatCost))
                 {
                     selected = candidate;
                     return true;
@@ -77,6 +72,18 @@ namespace Spawning
             }
 
             return false;
+        }
+
+        private static bool IsEligible<T>(
+            EnemySpawnCandidate<T> candidate,
+            string currentEnvironment,
+            int remainingThreatBudget,
+            bool requireDefinedThreatCost)
+        {
+            return candidate.Weight > 0 &&
+                   candidate.ThreatCost <= remainingThreatBudget &&
+                   (!requireDefinedThreatCost || candidate.HasDefinedThreatCost) &&
+                   candidate.IsEnvironmentEligible(currentEnvironment);
         }
 
         public static List<EnemySpawnCandidate<T>> GenerateEncounter<T>(

@@ -17,13 +17,21 @@ namespace Spawning
         public int ThreatCost;
         public string RequiredEnvironment;
 
-        public EnemySpawnCandidate(T item, string enemyId, int weight, int threatCost, string requiredEnvironment = null)
+        /// <summary>
+        /// False when the threat cost could not be read from the enemy's configuration (invalid prefab reference,
+        /// missing prefab, failed prefab load). <see cref="ThreatCost"/> then holds a placeholder that reinforcement
+        /// planning must not trust.
+        /// </summary>
+        public bool HasDefinedThreatCost;
+
+        public EnemySpawnCandidate(T item, string enemyId, int weight, int threatCost, string requiredEnvironment = null, bool hasDefinedThreatCost = true)
         {
             Item = item;
             EnemyId = enemyId ?? string.Empty;
             Weight = Math.Max(0, weight);
             ThreatCost = Math.Max(1, threatCost);
             RequiredEnvironment = requiredEnvironment;
+            HasDefinedThreatCost = hasDefinedThreatCost;
         }
 
         public bool IsEnvironmentEligible(string currentEnvironment)
