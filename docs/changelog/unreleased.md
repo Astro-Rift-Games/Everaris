@@ -4,32 +4,669 @@
 
 Release: Unreleased
 
-685 original commits; 685 canonical entries.
+687 original commits; 687 canonical entries.
 
 ## Canonical classification
 
-287 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
+289 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 61 | 19 | 3 | 0 | 12 | 10 |
+| Art & Animation | 62 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 197 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 119 | 55 | 2 | 0 | 36 | 3 |
+| Build & Tooling | 199 | 124 | 5 | 2 | 58 | 7 |
+| Combat | 120 | 55 | 2 | 0 | 36 | 3 |
 | Documentation | 89 | 67 | 1 | 0 | 36 | 2 |
-| Extraction | 45 | 41 | 2 | 0 | 14 | 5 |
+| Extraction | 47 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 157 | 101 | 4 | 2 | 45 | 6 |
+| Inventory & Loot | 159 | 101 | 4 | 2 | 45 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 100 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 92 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 240 | 167 | 5 | 2 | 68 | 4 |
-| UI | 73 | 41 | 2 | 0 | 22 | 9 |
+| Networking & Sessions | 102 | 68 | 0 | 0 | 27 | 2 |
+| Persistence & Backend | 94 | 86 | 2 | 1 | 28 | 4 |
+| Tests | 242 | 167 | 5 | 2 | 68 | 4 |
+| UI | 74 | 41 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 84 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### 7a93d2f506d6b58e62f80767940fcd4ebac42e12
+
+[7a93d2f506d6b58e62f80767940fcd4ebac42e12](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a93d2f506d6b58e62f80767940fcd4ebac42e12)
+
+Date: 2026-12-11T13:42:01-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, UI, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(equipment): make the necklace an equippable ninth slot (TASK-368)
+```
+
+#### Original body
+
+```text
+A necklace (US-95) can now be equipped, carried into a Raid, dropped on
+defeat, extracted and saved, and it holds one gem socket. It is still
+not obtainable in game: the weekly Arcanist offer, the defensive imbue
+and the inventory cell are later units of the same story.
+
+Unity: EquipmentSlot.Necklace = 9 is appended and EquipmentSlotRules
+counts nine slots; the necklace is an equipment slot but neither armor
+nor a hand slot, so +1/+2/+3 and armor visuals stay closed for it.
+PlayerWeaponEquipmentNetworkController replicates a ninth catalog index
+and unit record, written by State Authority through the existing
+request path and restored by the state copy on Host Migration. The
+loadout, the prepared-equipment DTOs, the extraction payload and commit
+RPC, the expedition snapshot and the Results summary carry the slot,
+and every request body is built from one loadout-to-body mapping.
+Statistics apply the necklace bonus in Town and in Raid.
+
+Gems: GemSocketPieceKind.Necklace = 6 on both sides, at most one socket
+(NPC unlock 0, Altar only), compatible with offensive, defensive and
+utility gems, active with either Weapon Set. Elemental gems and imbue
+are refused until TASK-369. ObjectValue is 60, plus 60 with its socket,
+plus the gem. Gem descriptions and guidance now list necklaces.
+
+Capacities that depend on the number of equipment slots derive from
+EquipmentSlotRules.SlotCount: corpse distinct types and container
+units (39), Raid admission entries (39) and Results entries (39); the
+player corpse container prefab serializes 39. Fusion word counts,
+measured: NetworkPlayer 2101 -> 2130, LootContainer 1482 -> 1508,
+NetworkEnemy 1585 -> 1611, LootPickup unchanged. Worst-case admission
+(30 backpack units plus nine pieces): ticket 14,084 and token 9,163
+bytes of 16,384.
+
+Persisted and wire formats, to verify: the local save moves to schema
+20 (a schema 19 save loads with an empty necklace and is written back
+as 20); InventoryProtocol sends "8". The backend accepts 8 wherever 7
+is accepted and requires it only with INVENTORY_NECKLACE_PROTOCOL_GATE
+(off by default, documented in backend/README.md); protocol 8 is
+inventory schema 7 plus the slot, with no data migration. The raid
+result canonical string appends `necklace` last on both sides. The
+admission token and the extraction commit RPC changed shape, so peers
+must run the same build. The five necklaces get Raid loot Value
+entries at the placeholder 100.
+
+Tests: backend necklace.sockets and necklace.protocol suites plus the
+socket and protocol pins; Unity NecklaceSlotTests,
+NecklacePersistenceTests, NecklaceExpeditionTests,
+NecklaceGemSocketTests, NecklacePresentationSafetyTests, PlayMode
+equipment, state-copy and corpse cases, and the re-pinned word-count,
+capacity, schema and protocol fixtures. Not run: real multi-peer play
+and a multi-process Host Migration with a necklace equipped.
+
+Docs: odd/tasks/us-95-necklace-slot.md (L25-L35).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+Project Grimhold/Assets/Scripts/Backend/PreparedEquipmentJsonConverter.cs
+Project Grimhold/Assets/Scripts/Backend/RaidResultCanonicalizer.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginPackedBuffer.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentSlot.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentSlotRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs
+Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemSocketGuidance.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsBuilder.cs
+Project Grimhold/Assets/Scripts/Sandbox/SandboxPanel.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/PreparedEquipmentLoadout.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentSlotRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PlayerEquipmentControllerTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerCorpseCapacityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownEquipmentMutationEndpointTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RaidResultCanonicalizerTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+backend/README.md
+backend/src/config/env.js
+backend/src/config/gemSockets.js
+backend/src/middleware/inventoryProtocol.js
+backend/src/services/ItemInstances.js
+backend/src/services/ItemUpgrades.js
+backend/src/services/SessionTicketService.js
+backend/src/utils/raidResultCanonicalizer.js
+backend/tests/gem.sockets.test.js
+backend/tests/inventory.protocol.test.js
+backend/tests/item.instances.sockets.test.js
+backend/tests/necklace.protocol.test.js
+backend/tests/necklace.sockets.test.js
+odd/tasks/us-95-necklace-slot.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Combat: Weapon
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_HEALING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_RECOVERY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_STABILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/PreparedEquipmentJsonConverter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginPackedBuffer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentSlot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentSlotRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/PreparedEquipmentLoadout.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentSlotRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PlayerEquipmentControllerTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownEquipmentMutationEndpointTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+- path → Inventory &amp; Loot: backend/src/middleware/inventoryProtocol.js
+- path → Inventory &amp; Loot: backend/tests/inventory.protocol.test.js
+- scope → Inventory &amp; Loot: equipment
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Networking &amp; Sessions: backend/src/services/SessionTicketService.js
+- message-term → Networking &amp; Sessions: Host Migration
+- path → UI: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/PreparedEquipmentJsonConverter.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/RaidResultCanonicalizer.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/config/gemSockets.js
+- path → Persistence &amp; Backend: backend/src/middleware/inventoryProtocol.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/src/services/ItemUpgrades.js
+- path → Persistence &amp; Backend: backend/src/services/SessionTicketService.js
+- path → Persistence &amp; Backend: backend/src/utils/raidResultCanonicalizer.js
+- path → Persistence &amp; Backend: backend/tests/gem.sockets.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.protocol.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.sockets.test.js
+- path → Persistence &amp; Backend: backend/tests/necklace.protocol.test.js
+- path → Persistence &amp; Backend: backend/tests/necklace.sockets.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentSlotRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PlayerEquipmentControllerTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerCorpseCapacityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownEquipmentMutationEndpointTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RaidResultCanonicalizerTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentSlotRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceExpeditionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceSlotTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PlayerEquipmentControllerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerCorpseCapacityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownEquipmentMutationEndpointTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RaidResultCanonicalizerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+- path → Tests: backend/tests/gem.sockets.test.js
+- path → Tests: backend/tests/inventory.protocol.test.js
+- path → Tests: backend/tests/item.instances.sockets.test.js
+- path → Tests: backend/tests/necklace.protocol.test.js
+- path → Tests: backend/tests/necklace.sockets.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1d8f419c6c09e85ecb130308492fe3e2e59a9a7b
+
+[1d8f419c6c09e85ecb130308492fe3e2e59a9a7b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1d8f419c6c09e85ecb130308492fe3e2e59a9a7b)
+
+Date: 2026-12-11T10:53:53-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(equipment): add necklace catalog and backend slot (TASK-368)
+```
+
+#### Original body
+
+```text
+Necklaces (US-95) now exist as items on the backend and in Unity. They
+cannot be equipped from the client yet: the Unity equipment slot, its
+networked state, the local save bump and the weekly Arcanist offer are
+later units of the same story.
+
+Backend: `necklace` is appended to EQUIPMENT_SLOTS and accepts only the
+new Necklace category. Five templates (vitality, endurance, arcane,
+protection, mystic) sell for 60 and are priced at 120. shopBuy rejects
+necklaces like gems, because that path checks neither the merchant nor
+the weekly stock. A v3+ profile stored before the slot now reads the
+missing necklace as null whatever the order of its stored keys; a
+post-init hook replaces the legacy empty-string default that the
+embedded equipment received before a later-stored schema version was
+applied. areEquipmentEquivalent derives its slots from EQUIPMENT_SLOTS.
+
+Unity: LootCategory.Necklace = 12 (appended), NecklaceDefinition with a
+single passive bonus (NecklaceBonusType + amount), LootDefinition
+validation for the category, five loot definitions registered in the
+catalog, and EquipmentStatisticsCalculator overloads that add the
+necklace bonus with no upgrade level. A necklace is equipment but never
+an armor piece, so the +1/+2/+3 armor level stays closed for it.
+
+To verify: bonuses are +15 max Health, +15 max Stamina, +15 max Mana,
++10 Physical Defense and +10 Magical Defense; ObjectValue 60, sell 60,
+buy 120; not found in the Dungeon. The five assets reuse the
+TRE_WANDERER_EYE sprites as placeholder art.
+
+Tests: backend necklace.slot.test.js (slot and category rule, old
+profiles, equip and replace, reservation, extraction, defeat, shopBuy
+guard) and the parity fixtures extended to category 12; Unity
+NecklaceDefinitionTests, NecklaceCatalogTests and the necklace cases of
+EquipmentStatisticsCalculatorTests.
+
+Docs: odd/tasks/us-95-necklace-slot.md (plan, decisions, evidence).
+
+Refs: US-95, TASK-368
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklace.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklace.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklaceDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklaceDefinition.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklace.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklace.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklaceDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklaceDefinition.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklace.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklace.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklaceDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklaceDefinition.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklace.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklace.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklaceDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklaceDefinition.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklace.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklace.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklaceDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklaceDefinition.asset.meta
+Project Grimhold/Assets/Scripts/Loot/LootCategory.cs
+Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+Project Grimhold/Assets/Scripts/Loot/NecklaceBonusType.cs
+Project Grimhold/Assets/Scripts/Loot/NecklaceBonusType.cs.meta
+Project Grimhold/Assets/Scripts/Loot/NecklaceDefinition.cs
+Project Grimhold/Assets/Scripts/Loot/NecklaceDefinition.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentStatisticsCalculator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentStatisticsCalculatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs.meta
+backend/src/config/equipmentSlots.js
+backend/src/config/shopCatalog.js
+backend/src/models/Character.js
+backend/src/routes/inventory.routes.js
+backend/src/services/InventoryService.js
+backend/src/services/PreparedEquipmentValidation.js
+backend/src/services/RaidResultService.js
+backend/tests/item.instances.imbue.test.js
+backend/tests/item.instances.parity.test.js
+backend/tests/item.instances.sockets.test.js
+backend/tests/necklace.slot.test.js
+backend/tests/session.ticket.v3.test.js
+backend/tests/shop.catalog.parity.test.js
+odd/tasks/us-95-necklace-slot.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklace.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklace.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklaceDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArcaneNecklaceDefinition.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklace.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklace.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklaceDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/EnduranceNecklaceDefinition.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklace.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklace.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklaceDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/MysticNecklaceDefinition.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklace.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklace.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklaceDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ProtectionNecklaceDefinition.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklace.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklace.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklaceDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/VitalityNecklaceDefinition.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/LootCategory.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/NecklaceBonusType.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/NecklaceBonusType.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/NecklaceDefinition.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/NecklaceDefinition.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentStatisticsCalculator.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentStatisticsCalculatorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs.meta
+- path → Inventory &amp; Loot: backend/src/config/equipmentSlots.js
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/src/services/PreparedEquipmentValidation.js
+- scope → Inventory &amp; Loot: equipment
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: backend/tests/session.ticket.v3.test.js
+- path → Persistence &amp; Backend: backend/src/config/equipmentSlots.js
+- path → Persistence &amp; Backend: backend/src/config/shopCatalog.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/PreparedEquipmentValidation.js
+- path → Persistence &amp; Backend: backend/src/services/RaidResultService.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.imbue.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.sockets.test.js
+- path → Persistence &amp; Backend: backend/tests/necklace.slot.test.js
+- path → Persistence &amp; Backend: backend/tests/session.ticket.v3.test.js
+- path → Persistence &amp; Backend: backend/tests/shop.catalog.parity.test.js
+- message-term → Persistence &amp; Backend: backend
+- message-term → Art &amp; Animation: sprites
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentStatisticsCalculatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentStatisticsCalculatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceDefinitionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NecklaceCatalogTests.cs.meta
+- path → Tests: backend/tests/item.instances.imbue.test.js
+- path → Tests: backend/tests/item.instances.parity.test.js
+- path → Tests: backend/tests/item.instances.sockets.test.js
+- path → Tests: backend/tests/necklace.slot.test.js
+- path → Tests: backend/tests/session.ticket.v3.test.js
+- path → Tests: backend/tests/shop.catalog.parity.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 88af3c203309edbbdcb90ed1c2a0105d5fcf9d80
 
