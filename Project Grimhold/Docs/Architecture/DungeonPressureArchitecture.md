@@ -81,6 +81,22 @@ The Dungeon Pressure timeline progresses through two concurrent drivers: elapsed
   - Absolute closure remains strictly anchored at `TotalDurationSeconds + CollapseDurationSeconds` (default: 900s + 120s = 1020s / 17:00). When early Collapse triggers at or after 08:00, `CollapseRemainingTicks` extends to `(TotalDurationSeconds + CollapseDurationSeconds) - totalElapsedSeconds`, ensuring the 17:00 hard closure deadline is never compromised.
   - Instability thresholds must be strictly positive (`> 0`); values `<= 0` are rejected by `DungeonPressureConfig.Validate()`.
 
+### 5.2 Reinforcement Rewards (Doc 10 §5.2, Doc 20 §8, TASK-376)
+
+Every enemy spawned by `EnemyReinforcementDirector` carries `[Networked] EnemyCharacter.PopulationOrigin = Reinforcement`, set before `Spawned()`; room encounter enemies, including reactivations, carry `Bootstrap`. The origin survives Host Migration restore as networked state.
+
+Game Design decision (TASK-376, 2026-12-11): reinforcements grant the same defeat rewards as encounter enemies. There is no origin check in the reward paths.
+
+| Reward | Reinforcement behavior | Owner |
+| :--- | :--- | :--- |
+| Loot | Rolled at spawn; empty only when spawned while the phase is `Collapse` (`DungeonPhaseResolver.GeneratesWithoutLoot`). A reinforcement spawned earlier keeps its loot into `Collapse`. | `EnemyReinforcementDirector`, `NetworkSpawnManager` |
+| Kill and assist XP | Same as an encounter enemy; one-shot through `KillExperienceSource`. | `DamageResolver` |
+| Expedition Progress | Same as an encounter enemy; once per defeat through the single fatal transition. | `DamageResolver` |
+| Mission progress | Same as an encounter enemy. | `EnemyMissionProgressDefeatSource` |
+| Instability | `_reinforcementEnemyPoints` regardless of tier; rejected during `Collapse` like every source. | `DungeonPressureConfig`, `DungeonPressureController` |
+
+The decision relies on pacing, not on a per-raid total: `PopulationBudget` caps only living reinforcements (`PvePopulationTracker.GetAvailableCapacity`) and refills as they die, so throughput is bounded only by the cadence: at most `MaxSpawnsPerAttempt` spawns every `EvaluationIntervalSeconds` per phase. Changing these policies changes the maximum reward a raid can yield from reinforcements; the TASK-376 tracker records the upper-bound calculation for the shipped config.
+
 ## 6. Verification Criteria Mapping
 
 | Criterio de Aceptación (#455, #478, #479, #520) | Sección / Entidad |
