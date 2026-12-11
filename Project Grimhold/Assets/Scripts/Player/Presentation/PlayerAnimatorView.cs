@@ -64,6 +64,8 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
     private bool _hasAimAttack;
     private AttackPerformedEvent _offHandAttack;
     private bool _hasOffHandAttack;
+    private bool _consumptionPoseActive;
+    private float _consumptionClipSeconds;
 
     public bool TryGetPresentedOffHandAttack(out AttackPerformedEvent attack, out LootDefinition loot, out float seconds)
     {
@@ -94,6 +96,7 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
     };
 
     private static readonly int AttackStateHash = Animator.StringToHash("RightHand.Attack");
+    private static readonly int ConsumeStateHash = Animator.StringToHash("RightHand.Consume");
     private static readonly int IdleStateHash = Animator.StringToHash("RightHand.RightHand-Idle");
     private static readonly int MovementStateHash = Animator.StringToHash("RightHand.RightHand-Movement");
     private static readonly int BodyIdleStateHash = Animator.StringToHash("Base Layer.Idle");
@@ -182,6 +185,13 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
             // The owning player renders its own cursor immediately; only proxies smooth the sampled aim.
             !_presentationState.HasInputAuthority);
         _hasPresentedAim = true;
+    }
+
+    /// <summary>Playback time of the Drink clip while the main-hand layer presents a consumption.</summary>
+    public bool TryGetPresentedConsumptionSeconds(out float seconds)
+    {
+        seconds = _consumptionPoseActive ? _consumptionClipSeconds : 0f;
+        return _consumptionPoseActive;
     }
 
     public bool TryGetPresentedAttackWeapon(out LootDefinition definition)
@@ -318,6 +328,7 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
         _hasOffHandAttack = false;
         _showingAimBucket = false;
         _stancePoseActive = false;
+        _consumptionPoseActive = false;
         _aimStanceBlend = 0f;
         _stringHandPinWeight = 0f;
         base.OnDisable();
@@ -358,7 +369,48 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
             RefreshAttackFacingLifetime();
         }
 
+        // Consumption gates attacks and the stance, so its seek has the last word on the main-hand layer.
+        RefreshConsumptionPose();
         RefreshAimStanceBlend();
+    }
+
+    // While an opted-in consumable is being used, the main-hand layer plays its Drink clip at the phase derived
+    // from the replicated timer, so every peer, late joiner and restored host shows the same pose. Completion,
+    // interruption or any other loss of the timer hands the layer back to locomotion in phase with the body.
+    private void RefreshConsumptionPose()
+    {
+        if (TryGetConsumptionClipSeconds(out float clipSeconds))
+        {
+            _consumptionPoseActive = true;
+            _consumptionClipSeconds = clipSeconds;
+            AnimatorInstance.Play(ConsumeStateHash, _mainHandCombatLayerIndex,
+                clipSeconds / ConsumableUseAnimationTiming.ClipLengthSeconds);
+            AnimatorInstance.Update(0f);
+            return;
+        }
+
+        if (!_consumptionPoseActive) return;
+        _consumptionPoseActive = false;
+        _consumptionClipSeconds = 0f;
+        if (_mainHandCombatLayerIndex >= 0) ResumeMainHandLocomotion(AnimatorInstance, _mainHandCombatLayerIndex);
+    }
+
+    private bool TryGetConsumptionClipSeconds(out float clipSeconds)
+    {
+        clipSeconds = 0f;
+        if (_mainHandCombatLayerIndex < 0) CacheCombatLayerIndex();
+        if (_mainHandCombatLayerIndex < 0 || _presentationState == null ||
+            !_presentationState.TryGetConsumingDefinition(out LootDefinition loot) ||
+            loot.ConsumableDefinition == null ||
+            loot.ConsumableDefinition.UseAnimation != ConsumableUseAnimation.Drink ||
+            !AnimatorInstance.HasState(_mainHandCombatLayerIndex, ConsumeStateHash) ||
+            !_presentationState.TryGetConsumptionRemainingSeconds(out float remaining))
+        {
+            return false;
+        }
+
+        return ConsumableUseAnimationTiming.TryGetClipSeconds(
+            remaining, loot.ConsumableDefinition.ConsumptionDurationSeconds, out clipSeconds);
     }
 
     // Plays the knockback reaction on every observed knockback. The first observation only sets the baseline, so a

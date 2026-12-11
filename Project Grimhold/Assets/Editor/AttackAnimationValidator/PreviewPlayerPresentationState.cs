@@ -145,5 +145,6 @@ using UnityEngine;
         public bool TryGetEquippedDefinition(out LootDefinition definition) =>
             TryGetSlotDefinition(EquipmentSlotRules.GetMainHandSlot(ActiveWeaponSetSlot), out definition);
         public bool TryGetConsumingDefinition(out LootDefinition definition) { definition = null; return false; }
+        public bool TryGetConsumptionRemainingSeconds(out float seconds) { seconds = 0f; return false; }
     }
 #endif

@@ -59,6 +59,12 @@ namespace Tests.EditMode.Player.Presentation
             definition = IsConsuming ? ConsumingDefinition : null;
             return definition != null;
         }
+        public float ConsumptionRemainingSeconds { get; set; }
+        public bool TryGetConsumptionRemainingSeconds(out float seconds)
+        {
+            seconds = IsConsuming ? ConsumptionRemainingSeconds : 0f;
+            return IsConsuming;
+        }
     }
 }
 #endif

@@ -19,6 +19,10 @@ public sealed class ConsumableDefinition : ScriptableObject
     [Tooltip("Prefab de ParticleSystem instanciado en la posición del jugador al consumir con éxito.")]
     private ParticleSystem _consumeParticles;
 
+    [SerializeField]
+    [Tooltip("Animación del cuerpo mientras dura el consumo. None mantiene la locomoción.")]
+    private ConsumableUseAnimation _useAnimation;
+
     [SerializeField, Min(0.01f)]
     private float _consumptionDurationSeconds = 2f;
 
@@ -29,6 +33,7 @@ public sealed class ConsumableDefinition : ScriptableObject
     public ConsumableEffectBase Effect => _effect;
     public AudioClip ConsumeSound => _consumeSound;
     public ParticleSystem ConsumeParticles => _consumeParticles;
+    public ConsumableUseAnimation UseAnimation => _useAnimation;
     public float ConsumptionDurationSeconds => _consumptionDurationSeconds;
     public float MovementSpeedMultiplier => _movementSpeedMultiplier;
 

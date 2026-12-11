@@ -97,6 +97,12 @@ public sealed class NetworkPlayerPresentationState : IPlayerPresentationState, I
         return _consumables != null && _consumables.TryGetConsumingDefinition(out definition);
     }
 
+    public bool TryGetConsumptionRemainingSeconds(out float seconds)
+    {
+        seconds = 0f;
+        return _consumables != null && _consumables.TryGetConsumptionRemainingSeconds(out seconds);
+    }
+
     public void Dispose()
     {
         if (_disposed) return;

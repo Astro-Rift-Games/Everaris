@@ -149,6 +149,21 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         _confirmations.Clear();
     }
 
+    /// <summary>
+    /// Seconds left on the replicated consumption timer, measured on the render timeline so every peer presents
+    /// the same phase. Presentation only.
+    /// </summary>
+    public bool TryGetConsumptionRemainingSeconds(out float seconds)
+    {
+        seconds = 0f;
+        if (!IsConsuming || Runner == null || !Runner.IsRunning || !ConsumptionTimer.TargetTick.HasValue) return false;
+
+        int targetTick = ConsumptionTimer.TargetTick.Value;
+        double renderTime = HasStateAuthority ? Runner.LocalRenderTime : Runner.RemoteRenderTime;
+        seconds = Mathf.Max(0f, -AttackTiming.ElapsedSeconds(renderTime, targetTick, Runner.DeltaTime));
+        return true;
+    }
+
     public bool TryGetConsumingDefinition(out LootDefinition definition)
     {
         definition = null;

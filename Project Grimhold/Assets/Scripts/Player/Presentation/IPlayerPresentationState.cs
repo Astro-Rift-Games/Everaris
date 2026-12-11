@@ -37,4 +37,6 @@ public interface IPlayerPresentationState
     /// <summary>The replicated sprint state: true only on ticks where the sprint actually applies.</summary>
     bool IsSprinting { get; }
     bool TryGetConsumingDefinition(out LootDefinition definition);
+    /// <summary>Seconds left on the replicated consumption timer, on the render timeline; false when not consuming.</summary>
+    bool TryGetConsumptionRemainingSeconds(out float seconds);
 }
