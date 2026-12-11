@@ -23,7 +23,7 @@ Constraints (all specs): presentation only, reads replicated/persisted state, ne
 
 ## Tasks
 T1 | S1-S4 | Avatar enhancement visuals (state adapter, profile, rules, overlay shader/material, presenter, NetworkPlayer wiring, visibility registration) | verified (A1-A8 PASS; A9 blocker fixed and rechecked, L8); manual in-game/multiplayer look pending | 04b8942c8
-T2 | S1-S4 | Slot badges in `RaidInventorySlotView` / `RaidInventorySlot.prefab` (socket dots, element badge, grade, +N); backpack slots must keep `SourceUnitRecord` | implemented as shader effects (L11), corrections applied (L13), layers created on demand from one shared prefab (L15); verifier A1-A10 PASS, targeted suites green; valid full PlayMode run and manual look pending | no commit
+T2 | S1-S4 | Slot badges in `RaidInventorySlotView` / `RaidInventorySlot.prefab` (socket dots, element badge, grade, +N); backpack slots must keep `SourceUnitRecord` | implemented as shader effects (L11), corrections applied (L13), layers created on demand from one shared prefab (L15); verifier A1-A10 PASS, targeted suites green; valid full PlayMode run and manual look pending | 64a760397
 T3 | S1-S4 | Attack VFX tint by instance imbue; Town paperdoll, merchant rows, results rows | pending (not started) | no commit
 
 ## Log
