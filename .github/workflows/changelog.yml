@@ -22,9 +22,11 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+          # .github/workflows: the generator tests read the workflows they guard.
           sparse-checkout: |
             tools/changelog
             docs/changelog
+            .github/workflows
 
       - uses: actions/setup-node@v4
         with:
