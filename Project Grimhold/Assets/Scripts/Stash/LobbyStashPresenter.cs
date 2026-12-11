@@ -95,6 +95,7 @@ public class LobbyStashPresenter : MonoBehaviour
                 _gemBinding.BindPanel(_stashUI.StashPanel, InventoryList.Stash, () => _stashUI.StashPageStart);
                 _gemBinding.BindPanel(_stashUI.LoadoutPanel, InventoryList.Loadout, () => 0);
                 _gemSession.Changed += OnGemChanged;
+                _gemSession.Installed += OnGemInstalled;
             }
             _context.ProfileCommitted += OnProfileCommitted;
             RefreshUI();
@@ -110,7 +111,7 @@ public class LobbyStashPresenter : MonoBehaviour
     {
         CancelActiveDrag();
         _gemBinding?.Dispose(); _gemBinding = null;
-        if (_gemSession != null) { _gemSession.Changed -= OnGemChanged; _gemSession.Dispose(); _gemSession = null; }
+        if (_gemSession != null) { _gemSession.Changed -= OnGemChanged; _gemSession.Installed -= OnGemInstalled; _gemSession.Dispose(); _gemSession = null; }
         if (_stashUI != null)
         {
             _stashUI.StashPageChanged -= OnGemPageChanged;
@@ -379,6 +380,9 @@ public class LobbyStashPresenter : MonoBehaviour
         }
     }
     private void ExecuteGemAction(LootContextActionDescriptor action) => action.Provider?.TryExecute(action.Id, _gemContext);
+    /// <summary>The backend accepted a gem install: the ceremony plays on the piece's cell (confirmed result only).</summary>
+    private void OnGemInstalled(InventoryList list, int slot, GemType gem) => _stashUI?.PlayGemApplyEffect(list, slot, gem);
+
     private void OnGemChanged()
     {
         CancelActiveDrag();

@@ -115,7 +115,10 @@ Without authored sprite references, existing color-only presentation is retained
 test fixtures. The charcoal skin does not create new locked or pending gameplay states.
 
 No cell shows a name (L8 of `odd/tasks/inventory-ui-polish.md`: "solo debe verse el icono y la cantidad"). Personal-grid, Stash
-and container cells show the icon and the stack count; Quick Slots show the icon and the amount; Equipment cells show the icon
+and container cells show the icon and the stack count, except that a single unit of an item that cannot stack (a resolved
+definition with `StackMax` 1) shows no count (user, 2026-12-11: "los objetos que no son stackeables no deberían mostrar la
+cantidad"; `RaidInventorySlotData.ShowsAmount`): a stackable item shows its count also for one unit, a count above one always
+shows, and an unresolved definition keeps showing it. Quick Slots show the icon and the amount; Equipment cells show the icon
 only (no slot name, state text, item name or quantity). The serialized `_nameText` reference stays on every
 `RaidInventorySlotView` because `SessionCompositionConfigurationTests` requires it, but the view never writes it and the authored
 name label GameObject is inactive in every slot prefab. The base slot, personal-grid and Stash cell prefabs author the count at
@@ -125,6 +128,20 @@ The `slot_empty` sprite shares its interior color with `panel_secondary`, so a p
 that hosts a grid of cells uses `panel_main`: an empty cell then reads as a lighter framed well (frame ring
 contrast about 3:1, interior about 1.3:1) while empty and occupied cells keep the same frame shape.
 `InventorySlotLegibilityTests` pins these contrasts and font sizes.
+
+Enhancement effects of a cell (`odd/tasks/equipment-enhancement-visuals.md`) are presentation only. An `ItemEnhancementBadgeView`
+draws the instance state of the item over and around the icon of its cell (element recolor, grade shine, gem twinkles, frame corners,
+aura). The layers are NOT authored in the cell prefabs: each `RaidInventorySlotView` references the one `ItemEnhancementEffects`
+prefab and instantiates it on demand, once, the first time the cell has something to draw (an enhanced item or a socketing
+ceremony); a cell that only shows plain items or stays empty never creates them, and a created set is hidden and reused, never
+destroyed per refresh. On creation the layers become siblings of the icon in the draw order (aura and orbit back behind it; orbit
+front, item layer, frame corners and ring in front of the cell's other children), so the icon keeps no children. The state comes from `RaidInventorySlotData.Enhancement`, decoded once when the cell is built from the Town
+instance or the replicated unit record; the colors come from `EquipmentEnhancementProfile`, and one shared material draws every layer.
+Hover or a selection the player makes adds a cream outline and the gem orbit; the active weapon set alone does not. A confirmed socket
+(`RaidGemSocketSession.Socketed`, `TownGemInstallSession.Installed`) plays a one-shot ring tinted with the gem color on the cell of
+the piece; a drop, a cancel or a rejection never does. The layers sample the item icon by texel, so an icon must be a whole, unpacked
+texture (`ItemEnhancementFxRules.IsWholeUnpackedSprite`, pinned over the loot catalog by `ItemEnhancementIconRulesTests`): any other
+icon gets no item-layer effects and is reported once per sprite.
 
 Equipment cells retain exactly one non-raycast `Icon` Image. Its optional serialized
 `EquipmentSlotIconPresentation` swaps between the category sprite and actual item sprite;

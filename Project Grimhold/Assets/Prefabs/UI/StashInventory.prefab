@@ -104,6 +104,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &5710214372235008615
@@ -410,6 +411,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -850,6 +852,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &2363758939125834592
@@ -1017,6 +1020,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &2651751472033883059
@@ -1259,6 +1263,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &2785512641700143183
@@ -1563,6 +1568,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3248870251602645092
@@ -1867,6 +1873,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3073045543128459177
@@ -3901,6 +3908,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &1610987438374021921
@@ -4205,6 +4213,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &5567988841720056220
@@ -4372,6 +4381,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &4810158582967835084
@@ -4751,6 +4761,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -5347,6 +5358,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &9033242545855412371
@@ -5788,6 +5800,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6203912277512954129
@@ -5955,6 +5968,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7801072636298303921
@@ -6484,6 +6498,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -6879,6 +6894,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7056580352711924124
@@ -8566,6 +8582,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7110137129714067476
@@ -8733,6 +8750,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &9176839069659069040
@@ -9105,6 +9123,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &2443132752688444403
@@ -9559,6 +9578,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -9954,6 +9974,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -11683,6 +11704,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &1504115865220382381
@@ -12685,6 +12707,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -12868,6 +12891,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3373048831005651075
@@ -14710,6 +14734,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -15379,6 +15404,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7710485509095597176
@@ -16100,6 +16126,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &4887690328983805640
@@ -16267,6 +16294,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3243260646268091562
@@ -16864,6 +16892,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6705947671847073054
@@ -18223,6 +18252,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &8163494857501918374
@@ -19445,6 +19475,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &2672285639789684581
@@ -19751,6 +19782,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 1738626007, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptyCategory:
@@ -20011,6 +20043,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &5178317561338413491
@@ -20801,6 +20834,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &5651102016230913691
@@ -21392,6 +21426,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3479864361765084632
@@ -21635,6 +21670,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &8082469985827909304
@@ -22637,6 +22673,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &5626433847430885399
@@ -23943,6 +23980,7 @@ MonoBehaviour:
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7889020352069980758

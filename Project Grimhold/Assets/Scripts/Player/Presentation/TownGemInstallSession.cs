@@ -26,6 +26,12 @@ public sealed class TownGemInstallSession : IDisposable
     private GemInstallFailureContext _confirmedContext;
     private bool _disposed;
     public event Action Changed;
+
+    /// <summary>
+    /// The backend accepted the install: the gem is socketed in the piece at (list, slot). The only trigger of the socketing ceremony;
+    /// a drop, a cancel or a rejection never raises it.
+    /// </summary>
+    public event Action<InventoryList, int, GemType> Installed;
     public bool IsSelecting { get; private set; }
     public bool IsConfirming { get; private set; }
     private bool _isPending;
@@ -181,6 +187,9 @@ public sealed class TownGemInstallSession : IDisposable
                     _store,
                     TownMissionActivityTargets.GemOperation,
                     $"install:{Request.transactionId}");
+                // Presentation last: a failing handler must not skip the application work above.
+                if (!_disposed && _catalog != null && _catalog.TryGet(Request.gemLootId, out LootDefinition installedGem) && installedGem.GemDefinition != null)
+                    Installed?.Invoke(Request.weaponList, Request.weaponSlot, installedGem.GemDefinition.Type);
             }
         }
         finally
@@ -327,5 +336,6 @@ public sealed class TownGemInstallSession : IDisposable
         _store.ProfileCommitted -= OnCommitted;
         if (_coordinator != null) _coordinator.GemInstallPendingChanged -= OnPendingChanged;
         Changed = null;
+        Installed = null;
     }
 }

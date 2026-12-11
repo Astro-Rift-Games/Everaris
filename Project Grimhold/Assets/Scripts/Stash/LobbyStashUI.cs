@@ -140,6 +140,16 @@ public sealed class LobbyStashUI : MonoBehaviour
         if (_gemFeedbackRemaining <= 0f && _gemFeedbackText != null) _gemFeedbackText.gameObject.SetActive(false);
     }
 
+    /// <summary>Plays the socketing ceremony on the cell of the piece the gem was installed in (stash page aware). Presentation only.</summary>
+    public void PlayGemApplyEffect(InventoryList list, int slot, GemType gem)
+    {
+        bool stash = list == InventoryList.Stash;
+        RaidInventorySlotView[] cells = stash ? _stashCells : _loadoutCells;
+        int index = stash ? slot - StashPageStart : slot;
+        if (cells == null || index < 0 || index >= cells.Length || cells[index] == null) return;
+        cells[index].PlayEnhancementApply(gem);
+    }
+
     public void SetGemLocksMutations(bool locked)
     {
         _gemLocksMutations = locked;

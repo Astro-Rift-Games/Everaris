@@ -121,6 +121,7 @@ MonoBehaviour:
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _activeSprite: {fileID: 0}
+  _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &1005

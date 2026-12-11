@@ -244,6 +244,30 @@ namespace Tests.EditMode.Presentation
             Assert.That(shown.Value.Title, Is.EqualTo("Poción de prueba"));
         }
 
+        // User decision (2026-12-11): "los objetos que no son stackeables no deberían mostrar la cantidad".
+        [Test]
+        public void UnstackableItemCellShowsNoAmount_WhileAStackableOneShowsItsCountAlsoForOneUnit()
+        {
+            LootDefinition sword = Definition("sword-test", "Espada de prueba");
+            LootDefinition potion = Definition("potion-test", "Poción de prueba");
+            var stackable = new SerializedObject(potion);
+            stackable.FindProperty("_stackMax").intValue = 20;
+            stackable.ApplyModifiedPropertiesWithoutUndo();
+            RaidInventorySlotView cell = Instance(SlotPrefab).GetComponent<RaidInventorySlotView>();
+            var amount = (TMP_Text)Field(cell, "_amountText").objectReferenceValue;
+
+            RaidInventorySlotData one = RaidInventorySlotData.Create(new LootEntry(potion.LootId, 1), potion, null);
+            cell.Present(in one);
+            Assert.That(amount.text, Is.EqualTo("× 1"));
+
+            RaidInventorySlotData piece = RaidInventorySlotData.Create(new LootEntry(sword.LootId, 1), sword, null);
+            cell.Present(in piece);
+            Assert.That(amount.text, Is.Empty, "the cell must also drop the count the previous stack left");
+
+            cell.PresentEquipmentSlot(EquipmentSlot.Helmet, in piece, false, true);
+            Assert.That(amount.text, Is.Empty, "an equipped piece shows no count either");
+        }
+
         // L8 + RaidInventoryUIArchitecture.md: an unresolved catalog definition shows no name on the cell and no tooltip.
         [Test]
         public void UnresolvedInventoryCellShowsNoNameAndNoTooltip()
