@@ -247,6 +247,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The Blacksmith now removes the gems installed in magic weapons, as with any other equipment.
 - The Blacksmith now unlocks the first two gem sockets of magic weapons too; the Arcanist keeps improving their scaling.
 - The Catacombs Specter now appears as rarely as intended and only in the Catacombs.
+- Items you sold stay available to buy back while you remain in Town; the list now only empties when you start an expedition or log out.
 
 ### Balanced
 

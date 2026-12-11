@@ -4,32 +4,271 @@
 
 Release: Unreleased
 
-678 original commits; 678 canonical entries.
+681 original commits; 681 canonical entries.
 
 ## Canonical classification
 
-285 features; 192 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
+285 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 59 | 19 | 3 | 0 | 12 | 10 |
-| Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 195 | 123 | 5 | 2 | 58 | 7 |
+| Audio | 30 | 6 | 0 | 0 | 8 | 10 |
+| Build & Tooling | 195 | 124 | 5 | 2 | 58 | 7 |
 | Combat | 117 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 88 | 66 | 1 | 0 | 35 | 2 |
+| Documentation | 88 | 67 | 1 | 0 | 36 | 2 |
 | Extraction | 45 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 155 | 100 | 4 | 2 | 42 | 6 |
+| Inventory & Loot | 155 | 101 | 4 | 2 | 43 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 99 | 67 | 0 | 0 | 26 | 2 |
-| Persistence & Backend | 91 | 85 | 2 | 1 | 28 | 4 |
-| Tests | 238 | 165 | 5 | 2 | 67 | 4 |
-| UI | 72 | 40 | 2 | 0 | 22 | 9 |
+| Networking & Sessions | 99 | 68 | 0 | 0 | 27 | 2 |
+| Persistence & Backend | 91 | 86 | 2 | 1 | 28 | 4 |
+| Tests | 238 | 167 | 5 | 2 | 68 | 4 |
+| UI | 72 | 41 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 83 | 38 | 2 | 0 | 12 | 16 |
+| World & Visibility | 83 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### ecececcfb94b075b53b2c6c8ed66398fc750547a
+
+[ecececcfb94b075b53b2c6c8ed66398fc750547a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ecececcfb94b075b53b2c6c8ed66398fc750547a)
+
+Date: 2026-12-11T07:50:36-03:00 · Classification: Tests (explicit) · Systems: Inventory & Loot, Networking & Sessions, World & Visibility, Documentation, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(enemies): lock reinforcement reward baseline (TASK-376)
+```
+
+#### Original body
+
+```text
+Game Design decision (TASK-376, D1): reinforcements keep the same
+defeat rewards as encounter enemies; pacing and population budgets
+are the intended limit. This commit records that baseline in tests
+and architecture instead of changing behavior.
+
+Baseline per enemy origin:
+- Loot rolled at spawn; empty only when spawned during Collapse.
+- Kill/assist XP, Expedition Progress and mission progress are the
+  same for Bootstrap and Reinforcement origins, granted once.
+- Instability: reinforcement points regardless of tier; none during
+  Collapse, which rejects every source.
+- PopulationOrigin restores through CopyStateFrom (Host Migration).
+
+Note for reviewers: PopulationBudget caps living reinforcements only,
+so pacing limits the reward rate, not the per-raid total.
+
+Tests:
+- PlayMode CollapseReinforcementRewardBaselinePlayModeTests (7): XP,
+  assist, progress parity, mission source, once-only, origin restore.
+- PlayMode CollapseReinforcementSpawnBaselinePlayModeTests (7): loot
+  gate per phase, encounter loot, instability per phase.
+
+Docs: DungeonPressureArchitecture.md §5.2 Reinforcement Rewards; ODD
+tracker odd/tasks/task-376-collapse-reinforcement-rewards.md.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+odd/tasks/task-376-collapse-reinforcement-rewards.md
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- message-term → Inventory &amp; Loot: Loot
+- message-term → Networking &amp; Sessions: Host Migration
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0d67576e8d1ea7e3c64ebf326671a3d59f184feb
+
+[0d67576e8d1ea7e3c64ebf326671a3d59f184feb](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0d67576e8d1ea7e3c64ebf326671a3d59f184feb)
+
+Date: 2026-12-11T07:50:36-03:00 · Classification: Bug Fixes (explicit) · Systems: Audio, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(tests): load the Wwise General SoundBank for PlayMode tests
+```
+
+#### Original body
+
+```text
+PlayMode test scenes do not contain WwiseGlobal, so the "General"
+SoundBank its AkBank loads was never present after the Wwise audio
+migration. Every test that killed or damaged an enemy logged Wwise
+"Event ID not found" errors (ENEMY_DAMAGE_TAKEN, ENEMY_DEATH) and
+failed on unexpected error logs.
+
+A global NUnit [SetUpFixture] now loads the bank once per PlayMode run
+through the reference-counted AkBankManager (as the prefab does) and
+unloads it on teardown. It does nothing when the sound engine is not
+initialized and is guarded by UNITY_EDITOR && UNITY_INCLUDE_TESTS so it
+never compiles into player builds (PlayMode tests have no asmdef).
+
+Verified: KillExperienceSourcePlayModeTests 16/16 (was 5/16); full
+PlayMode run has no remaining Wwise failures; player script compile
+for StandaloneWindows64 succeeds.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs
+Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Audio: Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs
+- path → Audio: Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs.meta
+- message-term → Audio: audio
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs.meta
+- scope → Tests: tests
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 5c1b2bf3ff9f922665ccfc204f33b7079c38c4dc
+
+[5c1b2bf3ff9f922665ccfc204f33b7079c38c4dc](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5c1b2bf3ff9f922665ccfc204f33b7079c38c4dc)
+
+Date: 2026-12-11T07:49:54-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Networking & Sessions, UI, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(commerce): clear buy-back only on expedition start or session end
+```
+
+#### Original body
+
+```text
+GD Doc 23 §8.3 says the shared buy-back history survives closing the
+merchant UI and is cleared on starting an expedition or ending the
+session (TASK-384, decision D1). Renewing the Town ticket used to wipe
+it on the backend and in Unity, so players lost their history while
+staying in Town.
+
+- Backend: the buy-back epoch is now the login session. `authenticate`
+  exposes the access token `sid` (refresh family) as `req.sessionId`;
+  `issueTownTicket(accountId, sessionId)` resets `inventory.buyback` to
+  `{ sessionEpoch: sid, entries: [] }` only when the stored epoch
+  differs (atomic `$ne` update). A same-login renewal writes nothing;
+  the first ticket of a new login starts empty. Tokens without `sid`
+  keep the legacy unconditional reset.
+- Unity: `RemoteInventoryService.SavePendingReservationAsync` empties
+  the injected `BuybackLedger` once after a successful save (the
+  backend already empties it there and its response carries no
+  buy-back); a failed save keeps it. `HubSessionLauncher` no longer
+  clears the ledger on ticket renewal (scene-wide search removed).
+- Known limitation: two simultaneous logins of one account alternate
+  the epoch.
+
+Tests:
+- session.ticket.test.js: same sid keeps entries/epoch, new sid
+  clears, no sid resets, same-session renewal leaves the document
+  untouched, 404 with and without sid.
+- integration/shop.buyback.test.js: login-session epoch expiry, HTTP
+  register/refresh/login sid flow, legacy token reset, reservation
+  save empties entries and refund/rollback/loss clear do not restore.
+- EditMode BuybackLedgerLifetimeReservationTests: save success (incl.
+  after retry) clears once; rejected, unreachable, admission mark,
+  refund and loss clear keep the ledger.
+- EditMode TownMerchantTradeSessionTests: history kept across merchant
+  close/reopen and switching between the three Town merchants.
+
+Docs: CommerceArchitecture.md buy-back lifetime; ODD tracker
+odd/tasks/task-384-buyback-clear.md.
+
+Player-Fixed: Items you sold stay available to buy back while you remain in Town; the list now only empties when you start an expedition or log out.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/LoginFlowController.cs
+Project Grimhold/Assets/Scripts/Networking/HubSessionLauncher.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs
+Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+backend/src/middleware/authenticate.js
+backend/src/routes/character.routes.js
+backend/src/services/SessionTicketService.js
+backend/tests/integration/shop.buyback.test.js
+backend/tests/session.ticket.test.js
+odd/tasks/task-384-buyback-clear.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HubSessionLauncher.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs
+- path → Networking &amp; Sessions: backend/src/services/SessionTicketService.js
+- path → Networking &amp; Sessions: backend/tests/session.ticket.test.js
+- message-term → UI: UI
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/LoginFlowController.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs
+- path → Persistence &amp; Backend: backend/src/middleware/authenticate.js
+- path → Persistence &amp; Backend: backend/src/routes/character.routes.js
+- path → Persistence &amp; Backend: backend/src/services/SessionTicketService.js
+- path → Persistence &amp; Backend: backend/tests/integration/shop.buyback.test.js
+- path → Persistence &amp; Backend: backend/tests/session.ticket.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs
+- path → Tests: backend/tests/integration/shop.buyback.test.js
+- path → Tests: backend/tests/session.ticket.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 509ba6b9787ad9d5bc9294624b72be1fb4888297
 

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1555,
-  "canonicalEntries": 1552,
+  "rawCommits": 1558,
+  "canonicalEntries": 1555,
   "before": {
+    "Tests": 72,
+    "Bug Fixes": 272,
     "Features": 601,
-    "Bug Fixes": 270,
-    "Tests": 71,
     "Documentation": 162,
     "Other Changes": 398,
     "Performance": 2,
@@ -13,9 +13,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Tests": 77,
+    "Bug Fixes": 288,
     "Features": 745,
-    "Bug Fixes": 286,
-    "Tests": 76,
     "Documentation": 180,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
@@ -25,28 +25,28 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Inventory & Loot": 625,
-    "Networking & Sessions": 450,
-    "World & Visibility": 261,
-    "Build & Tooling": 831,
-    "Documentation": 535,
-    "Tests": 1002,
+    "Inventory & Loot": 627,
+    "Networking & Sessions": 452,
+    "World & Visibility": 262,
+    "Documentation": 537,
+    "Tests": 1005,
+    "Audio": 84,
+    "UI": 415,
+    "Persistence & Backend": 397,
+    "Build & Tooling": 832,
     "Combat": 529,
     "Movement": 130,
     "Art & Animation": 313,
-    "Persistence & Backend": 396,
-    "UI": 414,
     "Extraction": 226,
     "Input": 40,
-    "Audio": 83,
     "Unassigned": 64,
     "Abilities": 178
   },
   "canonical": {
     "sections": {
+      "Tests": 77,
+      "Bug Fixes": 287,
       "Features": 744,
-      "Bug Fixes": 285,
-      "Tests": 76,
       "Documentation": 180,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
@@ -55,20 +55,20 @@
       "Refactoring": 30
     },
     "systems": {
-      "Inventory & Loot": 625,
-      "Networking & Sessions": 450,
-      "World & Visibility": 259,
-      "Build & Tooling": 829,
-      "Documentation": 533,
-      "Tests": 1000,
+      "Inventory & Loot": 627,
+      "Networking & Sessions": 452,
+      "World & Visibility": 260,
+      "Documentation": 535,
+      "Tests": 1003,
+      "Audio": 84,
+      "UI": 414,
+      "Persistence & Backend": 397,
+      "Build & Tooling": 830,
       "Combat": 527,
       "Movement": 130,
       "Art & Animation": 310,
-      "Persistence & Backend": 396,
-      "UI": 413,
       "Extraction": 226,
       "Input": 40,
-      "Audio": 83,
       "Unassigned": 64,
       "Abilities": 176
     }
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 678,
-      "canonicalEntries": 678
+      "originalCommits": 681,
+      "canonicalEntries": 681
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,342 @@
     }
   ],
   "commits": [
+    {
+      "sha": "ecececcfb94b075b53b2c6c8ed66398fc750547a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ecececcfb94b075b53b2c6c8ed66398fc750547a",
+      "subject": "test(enemies): lock reinforcement reward baseline (TASK-376)",
+      "body": "Game Design decision (TASK-376, D1): reinforcements keep the same\ndefeat rewards as encounter enemies; pacing and population budgets\nare the intended limit. This commit records that baseline in tests\nand architecture instead of changing behavior.\n\nBaseline per enemy origin:\n- Loot rolled at spawn; empty only when spawned during Collapse.\n- Kill/assist XP, Expedition Progress and mission progress are the\n  same for Bootstrap and Reinforcement origins, granted once.\n- Instability: reinforcement points regardless of tier; none during\n  Collapse, which rejects every source.\n- PopulationOrigin restores through CopyStateFrom (Host Migration).\n\nNote for reviewers: PopulationBudget caps living reinforcements only,\nso pacing limits the reward rate, not the per-raid total.\n\nTests:\n- PlayMode CollapseReinforcementRewardBaselinePlayModeTests (7): XP,\n  assist, progress parity, mission source, once-only, origin restore.\n- PlayMode CollapseReinforcementSpawnBaselinePlayModeTests (7): loot\n  gate per phase, encounter loot, instability per phase.\n\nDocs: DungeonPressureArchitecture.md §5.2 Reinforcement Rewards; ODD\ntracker odd/tasks/task-376-collapse-reinforcement-rewards.md.\n",
+      "date": "2026-12-11T07:50:36-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+        "odd/tasks/task-376-collapse-reinforcement-rewards.md"
+      ],
+      "originalType": "test",
+      "originalScope": "enemies",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "0d67576e8d1ea7e3c64ebf326671a3d59f184feb",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0d67576e8d1ea7e3c64ebf326671a3d59f184feb",
+      "subject": "fix(tests): load the Wwise General SoundBank for PlayMode tests",
+      "body": "PlayMode test scenes do not contain WwiseGlobal, so the \"General\"\nSoundBank its AkBank loads was never present after the Wwise audio\nmigration. Every test that killed or damaged an enemy logged Wwise\n\"Event ID not found\" errors (ENEMY_DAMAGE_TAKEN, ENEMY_DEATH) and\nfailed on unexpected error logs.\n\nA global NUnit [SetUpFixture] now loads the bank once per PlayMode run\nthrough the reference-counted AkBankManager (as the prefab does) and\nunloads it on teardown. It does nothing when the sound engine is not\ninitialized and is guarded by UNITY_EDITOR && UNITY_INCLUDE_TESTS so it\nnever compiles into player builds (PlayMode tests have no asmdef).\n\nVerified: KillExperienceSourcePlayModeTests 16/16 (was 5/16); full\nPlayMode run has no remaining Wwise failures; player script compile\nfor StandaloneWindows64 succeeds.\n",
+      "date": "2026-12-11T07:50:36-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs.meta"
+      ],
+      "originalType": "fix",
+      "originalScope": "tests",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Audio",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/WwiseGeneralSoundBankSetUpFixture.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "scope",
+          "value": "tests",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "5c1b2bf3ff9f922665ccfc204f33b7079c38c4dc",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5c1b2bf3ff9f922665ccfc204f33b7079c38c4dc",
+      "subject": "fix(commerce): clear buy-back only on expedition start or session end",
+      "body": "GD Doc 23 §8.3 says the shared buy-back history survives closing the\nmerchant UI and is cleared on starting an expedition or ending the\nsession (TASK-384, decision D1). Renewing the Town ticket used to wipe\nit on the backend and in Unity, so players lost their history while\nstaying in Town.\n\n- Backend: the buy-back epoch is now the login session. `authenticate`\n  exposes the access token `sid` (refresh family) as `req.sessionId`;\n  `issueTownTicket(accountId, sessionId)` resets `inventory.buyback` to\n  `{ sessionEpoch: sid, entries: [] }` only when the stored epoch\n  differs (atomic `$ne` update). A same-login renewal writes nothing;\n  the first ticket of a new login starts empty. Tokens without `sid`\n  keep the legacy unconditional reset.\n- Unity: `RemoteInventoryService.SavePendingReservationAsync` empties\n  the injected `BuybackLedger` once after a successful save (the\n  backend already empties it there and its response carries no\n  buy-back); a failed save keeps it. `HubSessionLauncher` no longer\n  clears the ledger on ticket renewal (scene-wide search removed).\n- Known limitation: two simultaneous logins of one account alternate\n  the epoch.\n\nTests:\n- session.ticket.test.js: same sid keeps entries/epoch, new sid\n  clears, no sid resets, same-session renewal leaves the document\n  untouched, 404 with and without sid.\n- integration/shop.buyback.test.js: login-session epoch expiry, HTTP\n  register/refresh/login sid flow, legacy token reset, reservation\n  save empties entries and refund/rollback/loss clear do not restore.\n- EditMode BuybackLedgerLifetimeReservationTests: save success (incl.\n  after retry) clears once; rejected, unreachable, admission mark,\n  refund and loss clear keep the ledger.\n- EditMode TownMerchantTradeSessionTests: history kept across merchant\n  close/reopen and switching between the three Town merchants.\n\nDocs: CommerceArchitecture.md buy-back lifetime; ODD tracker\nodd/tasks/task-384-buyback-clear.md.\n\nPlayer-Fixed: Items you sold stay available to buy back while you remain in Town; the list now only empties when you start an expedition or log out.\n",
+      "date": "2026-12-11T07:49:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Backend/LoginFlowController.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HubSessionLauncher.cs",
+        "Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs",
+        "Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs",
+        "Project Grimhold/Docs/Architecture/CommerceArchitecture.md",
+        "backend/src/middleware/authenticate.js",
+        "backend/src/routes/character.routes.js",
+        "backend/src/services/SessionTicketService.js",
+        "backend/tests/integration/shop.buyback.test.js",
+        "backend/tests/session.ticket.test.js",
+        "odd/tasks/task-384-buyback-clear.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "commerce",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HubSessionLauncher.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/SessionTicketService.js",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/session.ticket.test.js",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "UI",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/LoginFlowController.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/middleware/authenticate.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/character.routes.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/SessionTicketService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.buyback.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/session.ticket.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/CommerceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/BuybackLedgerLifetimeReservationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LoopbackBackendServer.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.buyback.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/session.ticket.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "509ba6b9787ad9d5bc9294624b72be1fb4888297",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/509ba6b9787ad9d5bc9294624b72be1fb4888297",
