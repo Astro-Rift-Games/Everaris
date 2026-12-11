@@ -52,6 +52,24 @@ namespace ProjectGrimhold.Gameplay.Visibility
         [Range(0f, 1f)] public float LightInnerRatio = 0.35f;
         [Tooltip("Light intensity that clears at full strength; a lit torch is 1.2.")]
         [Min(0.01f)] public float LightReferenceIntensity = 1.2f;
+        [Tooltip("How much a light tints the fog around it with its own colour (warm near fire, violet for magic). Zero keeps the fog colour unchanged.")]
+        [Range(0f, 1f)] public float LightTintStrength = 0.6f;
+        [Tooltip("Brightness of the lit mist left in the tinted fog, modulated by the fog noise. Zero disables the glow.")]
+        [Range(0f, 1f)] public float LightTintGlow = 0.3f;
+
+        [Header("Impulses")]
+        [Tooltip("Overall strength of the short fog pulses from attacks, impacts and magic. Zero disables them.")]
+        [Range(0f, 1f)] public float ImpulseStrength = 1f;
+        [Tooltip("Seconds a pulse lasts.")]
+        [Min(0.05f)] public float ImpulseDuration = 0.7f;
+        [Tooltip("World units per second the pulse ring expands.")]
+        [Min(0f)] public float ImpulseSpeed = 9f;
+        [Tooltip("World width of the pulse ring.")]
+        [Min(0.05f)] public float ImpulseWidth = 0.7f;
+        [Tooltip("World units the ring pushes the fog noise outward.")]
+        [Min(0f)] public float ImpulseDisplacement = 0.6f;
+        [Tooltip("How much a pulse thins the fog, relative to the vision clear.")]
+        [Range(0f, 1f)] public float ImpulseClearStrength = 0.9f;
 
         private void OnValidate()
         {
@@ -74,6 +92,14 @@ namespace ProjectGrimhold.Gameplay.Visibility
             LightClearStrength = Mathf.Clamp01(LightClearStrength);
             LightInnerRatio = Mathf.Clamp01(LightInnerRatio);
             LightReferenceIntensity = Mathf.Max(0.01f, LightReferenceIntensity);
+            LightTintStrength = Mathf.Clamp01(LightTintStrength);
+            LightTintGlow = Mathf.Clamp01(LightTintGlow);
+            ImpulseStrength = Mathf.Clamp01(ImpulseStrength);
+            ImpulseDuration = Mathf.Max(0.05f, ImpulseDuration);
+            ImpulseSpeed = Mathf.Max(0f, ImpulseSpeed);
+            ImpulseWidth = Mathf.Max(0.05f, ImpulseWidth);
+            ImpulseDisplacement = Mathf.Max(0f, ImpulseDisplacement);
+            ImpulseClearStrength = Mathf.Clamp01(ImpulseClearStrength);
         }
     }
 }

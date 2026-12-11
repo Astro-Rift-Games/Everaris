@@ -1,3 +1,4 @@
+using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -21,15 +22,22 @@ public sealed class ParticleDrivenLight2D : MonoBehaviour
     /// <summary>Assigns the dependencies and restarts the fade from dark, keeping the light's current intensity as its peak.</summary>
     public void Configure(Light2D light, ParticleSystem particles, float fadeInSeconds, float fadeOutSeconds)
     {
+        FogLightSourceRegistry.Unregister(_light);
         _light = light;
         _particles = particles;
         _fadeInSeconds = Mathf.Max(0f, fadeInSeconds);
         _fadeOutSeconds = Mathf.Max(0f, fadeOutSeconds);
         _initialized = false;
         Initialize();
+        if (isActiveAndEnabled) FogLightSourceRegistry.Register(_light);
     }
 
     private void Awake() => Initialize();
+
+    // The vision fog reads registered lights; it only reacts to those the local viewer can see.
+    private void OnEnable() => FogLightSourceRegistry.Register(_light);
+
+    private void OnDisable() => FogLightSourceRegistry.Unregister(_light);
 
     private void LateUpdate() => Advance(Time.deltaTime);
 

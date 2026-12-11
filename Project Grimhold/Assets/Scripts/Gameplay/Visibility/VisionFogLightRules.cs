@@ -17,9 +17,23 @@ namespace ProjectGrimhold.Gameplay.Visibility
         /// zeroes the remaining slots and returns how many were written. Allocation-free.
         /// </summary>
         public static int Select(IReadOnlyList<FogLightSource> sources, Rect view, Vector2 origin,
-            float referenceIntensity, Vector4[] output)
+            float referenceIntensity, Vector4[] output) =>
+            Select(sources, view, origin, referenceIntensity, output, null);
+
+        /// <summary>
+        /// Same as the overload without tints, and also writes each selected light's tint as (r, g, b, 1) to the same
+        /// slot of <paramref name="colors"/> (zeroed for unused slots). <paramref name="colors"/> must be null or as
+        /// long as <paramref name="output"/>. Allocation-free.
+        /// </summary>
+        public static int Select(IReadOnlyList<FogLightSource> sources, Rect view, Vector2 origin,
+            float referenceIntensity, Vector4[] output, Vector4[] colors)
         {
             int capacity = output.Length;
+            if (colors != null && colors.Length != capacity)
+            {
+                throw new System.ArgumentException("Tint slots must match the light slots.", nameof(colors));
+            }
+
             int count = 0;
             float reference = Mathf.Max(0.01f, referenceIntensity);
             for (int i = 0; i < sources.Count; i++)
@@ -47,15 +61,28 @@ namespace ProjectGrimhold.Gameplay.Visibility
                 for (int j = last; j > slot; j--)
                 {
                     output[j] = output[j - 1];
+                    if (colors != null)
+                    {
+                        colors[j] = colors[j - 1];
+                    }
                 }
 
                 output[slot] = new Vector4(source.Position.x, source.Position.y, source.Radius, strength);
+                if (colors != null)
+                {
+                    colors[slot] = new Vector4(source.Color.r, source.Color.g, source.Color.b, 1f);
+                }
+
                 count = Mathf.Min(count + 1, capacity);
             }
 
             for (int i = count; i < capacity; i++)
             {
                 output[i] = Vector4.zero;
+                if (colors != null)
+                {
+                    colors[i] = Vector4.zero;
+                }
             }
 
             return count;

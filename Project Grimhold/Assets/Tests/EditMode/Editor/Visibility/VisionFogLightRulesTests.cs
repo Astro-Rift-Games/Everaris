@@ -69,5 +69,115 @@ namespace Tests.EditMode.Visibility
             Assert.That(output[1], Is.EqualTo(Vector4.zero));
             Assert.That(output[2], Is.EqualTo(Vector4.zero));
         }
+
+        private static FogLightSource Tinted(float x, Color color, float visibility = 1f) =>
+            new FogLightSource(new Vector2(x, 0f), 5f, 1.2f, visibility, color);
+
+        [Test]
+        public void Select_WritesEachLightsTintToTheSameSlotAsItsPosition()
+        {
+            var output = new Vector4[3];
+            var colors = new Vector4[3];
+            FogLightSource[] sources = { Tinted(6f, Color.blue), Tinted(1f, Color.red), Tinted(3f, Color.green) };
+
+            int count = VisionFogLightRules.Select(sources, View, Vector2.zero, 1.2f, output, colors);
+
+            Assert.That(count, Is.EqualTo(3));
+            Assert.That(output[0].x, Is.EqualTo(1f));
+            Assert.That(colors[0], Is.EqualTo(new Vector4(1f, 0f, 0f, 1f)));
+            Assert.That(output[1].x, Is.EqualTo(3f));
+            Assert.That(colors[1], Is.EqualTo(new Vector4(0f, 1f, 0f, 1f)));
+            Assert.That(output[2].x, Is.EqualTo(6f));
+            Assert.That(colors[2], Is.EqualTo(new Vector4(0f, 0f, 1f, 1f)));
+        }
+
+        [Test]
+        public void Select_HiddenLightWritesNeitherPositionNorTint()
+        {
+            var output = new Vector4[2];
+            var colors = new Vector4[2];
+            FogLightSource[] sources = { Tinted(1f, Color.red, visibility: 0f), Tinted(2f, Color.blue) };
+
+            int count = VisionFogLightRules.Select(sources, View, Vector2.zero, 1.2f, output, colors);
+
+            Assert.That(count, Is.EqualTo(1));
+            Assert.That(output[0].x, Is.EqualTo(2f));
+            Assert.That(colors[0], Is.EqualTo(new Vector4(0f, 0f, 1f, 1f)));
+            Assert.That(output[1], Is.EqualTo(Vector4.zero));
+            Assert.That(colors[1], Is.EqualTo(Vector4.zero));
+        }
+
+        [Test]
+        public void Select_ClearsTintSlotsLeftFromThePreviousFrame()
+        {
+            var output = new Vector4[3];
+            var colors = new Vector4[3];
+            VisionFogLightRules.Select(new[] { Tinted(0f, Color.red), Tinted(1f, Color.red), Tinted(2f, Color.red) },
+                View, Vector2.zero, 1.2f, output, colors);
+
+            int count = VisionFogLightRules.Select(new[] { Tinted(0f, Color.blue) }, View, Vector2.zero, 1.2f, output, colors);
+
+            Assert.That(count, Is.EqualTo(1));
+            Assert.That(colors[0], Is.EqualTo(new Vector4(0f, 0f, 1f, 1f)));
+            Assert.That(colors[1], Is.EqualTo(Vector4.zero));
+            Assert.That(colors[2], Is.EqualTo(Vector4.zero));
+        }
+
+        [Test]
+        public void Select_OverCapacity_KeepsTheNearestLightsWithTheirOwnTints()
+        {
+            var output = new Vector4[2];
+            var colors = new Vector4[2];
+            FogLightSource[] sources = { Tinted(8f, Color.blue), Tinted(-1f, Color.red), Tinted(3f, Color.green), Tinted(9f, Color.blue) };
+
+            int count = VisionFogLightRules.Select(sources, View, Vector2.zero, 1.2f, output, colors);
+
+            Assert.That(count, Is.EqualTo(2));
+            Assert.That(output[0].x, Is.EqualTo(-1f));
+            Assert.That(colors[0], Is.EqualTo(new Vector4(1f, 0f, 0f, 1f)));
+            Assert.That(output[1].x, Is.EqualTo(3f));
+            Assert.That(colors[1], Is.EqualTo(new Vector4(0f, 1f, 0f, 1f)));
+        }
+
+        [Test]
+        public void Select_FullShaderCapacity_NeverWritesPastSixteenLights()
+        {
+            var output = new Vector4[VisionFogLightRules.MaxLights];
+            var colors = new Vector4[VisionFogLightRules.MaxLights];
+            var sources = new FogLightSource[VisionFogLightRules.MaxLights + 4];
+            for (int i = 0; i < sources.Length; i++)
+            {
+                sources[i] = Tinted(i * 0.25f, Color.red);
+            }
+
+            int count = VisionFogLightRules.Select(sources, View, Vector2.zero, 1.2f, output, colors);
+
+            Assert.That(count, Is.EqualTo(VisionFogLightRules.MaxLights));
+            Assert.That(output[VisionFogLightRules.MaxLights - 1].x, Is.EqualTo((VisionFogLightRules.MaxLights - 1) * 0.25f));
+        }
+
+        [Test]
+        public void Select_TintSlotsOfAnotherLength_AreRejected()
+        {
+            Assert.Throws<System.ArgumentException>(() => VisionFogLightRules.Select(
+                new[] { Tinted(0f, Color.red) }, View, Vector2.zero, 1.2f, new Vector4[3], new Vector4[2]));
+        }
+
+        [Test]
+        public void Select_WithoutTintSlots_BehavesAsBefore()
+        {
+            var output = new Vector4[2];
+
+            int count = VisionFogLightRules.Select(new[] { Tinted(1f, Color.red) }, View, Vector2.zero, 1.2f, output);
+
+            Assert.That(count, Is.EqualTo(1));
+            Assert.That(output[0], Is.EqualTo(new Vector4(1f, 0f, 5f, 1f)));
+        }
+
+        [Test]
+        public void FogLightSource_WithoutAColour_IsWhite()
+        {
+            Assert.That(Light(0f, 0f).Color, Is.EqualTo(Color.white));
+        }
     }
 }

@@ -1,3 +1,4 @@
+using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
 
 /// <summary>
@@ -25,6 +26,9 @@ public sealed class ProjectileImpactParticlePresenter : MonoBehaviour
     public void BeginFlight(DamageType damageType) => _damageType = damageType;
     public void PresentImpact(Vector2 position, bool isGeometryImpact)
     {
+        // One local fog pulse per resolved impact, whichever particles play; this is the only fog hook for
+        // projectile impacts (the visual profile presenter listens to the same event and must not add a second).
+        FogImpulses.Emit(position, 1f);
         if (_visual == null) _visual = GetComponent<ProjectileVisualProfilePresenter>();
         if (_impactParticles == null || (_visual != null && _visual.HasImpactOverride)) return;
         Color? tint = _tintPalette != null && _tintPalette.TryGetTint(_damageType, out Color color) ? color : (Color?)null;

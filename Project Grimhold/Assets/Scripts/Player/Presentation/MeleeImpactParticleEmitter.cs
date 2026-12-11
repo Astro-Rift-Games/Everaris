@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -35,6 +36,8 @@ public sealed class MeleeImpactParticleEmitter : IDisposable
             if (colorOverride.HasValue) parameters.startColor = colorOverride.Value;
             instance.Emit(parameters, 1);
         }
+        // One local fog pulse per confirmed impact; the visibility gate keeps a hidden hit from moving the fog.
+        FogImpulses.Emit(hitPoint, 0.6f);
         return true;
     }
 

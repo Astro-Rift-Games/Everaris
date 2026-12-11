@@ -1,3 +1,4 @@
+using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
 
 /// <summary>
@@ -217,6 +218,9 @@ public sealed class DamageFeedbackPresenter : MonoBehaviour
     private void TriggerFeedback()
     {
         if (_meleePlayback != null && _meleePlayback.AbsorbsHealthFeedback(_meleeMergeWindowSeconds)) return;
+        // One local fog pulse per received hit (a melee hit absorbed above already pulsed at its impact). Only the
+        // local player's own received hit skips the visibility gate; another victim must be visible (Doc 24 section 5).
+        FogImpulses.Emit(_characterBase.transform.position, 0.8f, IsLocalPlayerVictim());
         CancelAndRestore();
         _genericStartedAt = Time.time;
         _isFeedbackActive = true;
@@ -225,6 +229,11 @@ public sealed class DamageFeedbackPresenter : MonoBehaviour
         // Apply initial frame of feedback immediately
         UpdateFeedback();
     }
+
+    // Guarded like PlayerScreenDamageSource: Fusion is only read once the network object is valid.
+    private bool IsLocalPlayerVictim() =>
+        _characterBase is PlayerCharacter && _characterBase.Object != null && _characterBase.Object.IsValid &&
+        _characterBase.HasInputAuthority;
 
     private void UpdateFeedback()
     {

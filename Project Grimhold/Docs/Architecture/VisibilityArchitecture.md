@@ -234,6 +234,107 @@ decides entity visibility, which stays owned by `EntityVisibilitySystem`.
 `VisionFogRules` holds the pure presentation logic: facing smoothing, the
 clear-strength fade and the camera coverage.
 
+### Fog light reaction
+
+The fog reacts to light, not only to the vision shape. This is presentation
+only: nothing here is networked, authoritative or published on an event bus.
+
+- **What feeds the fog.** Two sources, both capped at
+  `VisionFogLightRules.MaxLights` (16, nearest to the viewer first, matching
+  `MAX_FOG_LIGHTS` in the shader): the dungeon light props
+  (`DungeonLightPropRegistry`, unchanged) and plain `Light2D` sources in
+  `FogLightSourceRegistry`. The first registered source is
+  `ParticleDrivenLight2D`, so the magic VFX lights (windup charge, release
+  bursts, projectile trail, impact, fizzle) thin the fog while they glow.
+- **Registry lifecycle.** It mirrors `DungeonLightPropRegistry`: a source
+  registers in `OnEnable`, unregisters in `OnDisable`, and destroyed entries are
+  pruned. There are no scene-wide searches and no prefab changes; a new source
+  type opts in by registering its `Light2D`. Only lit, enabled point lights are
+  read.
+- **Tint.** Each light carries its own colour (the `Light2D.color`, converted to
+  the shader's colour space by `FogLightSource.ShaderColor`) to a parallel
+  `_FogLightColors` array. The shader mixes the fog colour toward the weighted
+  light tints by `_LightTintStrength` and adds a small noise-modulated lit-mist
+  glow scaled by `_LightTintGlow`, so fire reads warm and magic reads violet.
+  `LightTintStrength` 0 gives exactly the previous look. The tinted colour is
+  capped at 1.0 per channel because the project Bloom threshold is 1.05 and the
+  fog must never bloom.
+- **Visibility rule (Game Design Doc 24, section 5).** "No se revela
+  automáticamente al atacante por ejecutar acciones o causar daño; se conserva
+  el feedback del impacto recibido." A registered source counts only when its
+  world position is visible to the local viewer
+  (`VisionQuery.IsPointVisible(position, null, requiresCone: true)`, the rule
+  dynamic entities follow), so a hidden source never moves the fog. Own actions
+  start inside the viewer's near radius and pass that rule; received-hit
+  feedback stays allowed. Props keep their existing `VisibilityAlpha`.
+- **Configuration.** `VisionFogSettings.LightTintStrength` (default 0.6) and
+  `LightTintGlow` (default 0.3). Existing defaults are unchanged; an existing
+  settings asset takes these defaults until it is re-saved in the Editor.
+- **Tests.** EditMode `VisionFogLightRulesTests` cover the tint slots alongside
+  position and strength, hidden lights, cleared slots and the 16-light cap;
+  `FogLightSourceRegistryTests` cover the registry lifecycle, that a hidden
+  source contributes nothing and the `ParticleDrivenLight2D` registration. The
+  look needs manual Play Mode review.
+
+### Fog impulses
+
+Attacks, impacts and magic also push the fog with short radial impulses: for
+about 0.7 s an expanding ring thins the fog and displaces its noise. This is
+presentation only, local to the viewer: nothing here is networked,
+authoritative or published on an event bus, and it never advances simulation.
+
+- **What emits.** Presentation code calls `FogImpulses.Emit(worldPosition,
+  power, alwaysAllow)` once per event, never per frame:
+
+  | Event | Call site | Power |
+  | --- | --- | --- |
+  | Confirmed melee impact | `MeleeImpactParticleEmitter.Emit` | 0.6 at the hit point |
+  | Projectile and magic impact (character or geometry) | `ProjectileImpactParticlePresenter.PresentImpact` | 1.0 at the impact |
+  | Attack and magic release | `PlayerAttackVfxPresenter.PresentAttack` (not on a resumed presentation) | 0.5 at the attack origin |
+  | Received hit (not already pulsed by a confirmed melee impact) | `DamageFeedbackPresenter.TriggerFeedback` | 0.8 at the victim |
+
+  `ProjectileVisualProfilePresenter` listens to the same impact event and adds
+  no pulse of its own, so one impact gives one pulse.
+- **Single sink.** `FogImpulses` holds one `IFogImpulseSink` (not a list, not a
+  bus). `VisionFogPresenter` registers in `OnEnable` and unregisters in
+  `OnDisable`, like `FogLightSourceRegistry`; `Unregister` only clears the same
+  sink, and `Emit` is a no-op when none is registered (main menu). `Clear` is
+  test-only.
+- **Visibility rule (Doc 24, section 5).** `TryEnqueue` accepts an impulse only
+  where the local viewer can see (`VisionQuery.IsPointVisible(position, null,
+  requiresCone: true)`, the same gate as registered lights) and rejects it when
+  no viewer query exists yet, so a hidden attacker or victim never moves the
+  fog. There are two exceptions, both passing `alwaysAllow: true`: the local
+  player's own received hit (`HasInputAuthority` on a valid `PlayerCharacter`
+  object, so the "impacto recibido" feedback is kept) and the local player's
+  own attack (`HasInputAuthority` of the attack presenter). A position that
+  could reveal a hidden attacker is never allowed through.
+- **Rules and cap.** `FogImpulseRules` is pure and allocation-free: a fixed
+  store of `MaxImpulses` (8, matching `MAX_FOG_IMPULSES` in the shader) slots
+  `(x, y, age, power)`; `Add` clamps power to 0..1.5 and replaces the oldest
+  when full; `Advance` ages the impulses once per frame in
+  `VisionFogPresenter.LateUpdate` (`Time.deltaTime`) and drops the expired;
+  `Write` fills the shader array and zeroes the unused slots. The age is
+  computed on the CPU, so the shader does not depend on `_Time` matching game
+  time.
+- **Shader.** For each live impulse the ring radius is `age * _ImpulseSpeed`
+  and the envelope `power * (1 - age / _ImpulseDuration)`; a Gaussian ring of
+  width `_ImpulseWidth` plus a faint inner clearing thins the fog
+  (`_ImpulseClearStrength`), and the noise sample position is pushed outward by
+  `_ImpulseDisplacement`. The displacement moves the two existing noise
+  evaluations, so it adds no noise cost. With no live impulse, or
+  `ImpulseStrength` 0, the output is unchanged.
+- **Configuration.** `VisionFogSettings`: `ImpulseStrength` (0..1, default 1; 0
+  disables and also scales clear and displacement), `ImpulseDuration` (0.7 s),
+  `ImpulseSpeed` (9 world units/s), `ImpulseWidth` (0.7), `ImpulseDisplacement`
+  (0.6) and `ImpulseClearStrength` (0.9). An existing settings asset takes
+  these defaults until it is re-saved in the Editor.
+- **Tests.** EditMode `FogImpulseRulesTests` (add, age, expire, the cap
+  replacing the oldest, power clamp, `Write` layout and zeroed tail) and
+  `FogImpulsesTests` (no-op without a sink, forwarding, register and
+  unregister, `Clear`). The visibility gate in `TryEnqueue`, the hooks and the
+  look need manual Play Mode review.
+
 ### Possible improvements
 
 These are not implemented. They are listed so the prototype can grow
