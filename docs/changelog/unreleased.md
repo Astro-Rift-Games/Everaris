@@ -4,18 +4,18 @@
 
 Release: Unreleased
 
-676 original commits; 676 canonical entries.
+677 original commits; 677 canonical entries.
 
 ## Canonical classification
 
-284 features; 191 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
+284 features; 192 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 59 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 194 | 122 | 5 | 2 | 58 | 7 |
+| Build & Tooling | 194 | 123 | 5 | 2 | 58 | 7 |
 | Combat | 117 | 55 | 2 | 0 | 36 | 3 |
 | Documentation | 87 | 66 | 1 | 0 | 35 | 2 |
 | Extraction | 45 | 41 | 2 | 0 | 14 | 5 |
@@ -24,12 +24,60 @@ Release: Unreleased
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 98 | 67 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 91 | 85 | 2 | 1 | 28 | 4 |
-| Tests | 237 | 164 | 5 | 2 | 67 | 4 |
+| Tests | 237 | 165 | 5 | 2 | 67 | 4 |
 | UI | 72 | 40 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 82 | 38 | 2 | 0 | 12 | 16 |
 
 ## Original commit records
+
+### b2528ce8044fdd4c3d11449c62ce3c89c6d7b741
+
+[b2528ce8044fdd4c3d11449c62ce3c89c6d7b741](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b2528ce8044fdd4c3d11449c62ce3c89c6d7b741)
+
+Date: 2026-12-11T00:02:17-03:00 · Classification: Bug Fixes (explicit) · Systems: Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(changelog): check out the workflows the PR job tests read
+```
+
+#### Original body
+
+```text
+The pull-request job of the Changelog workflow sparse-checked out only
+tools/changelog and docs/changelog, but the generator test "developer
+writer checkout includes every generated archive path" reads
+.github/workflows/changelog.yml to guard the writer job's checkout. npm
+test therefore failed with ENOENT on every pull request to New-Testing,
+and the strict player-notes lint step after it never ran. Push runs skip
+this job, so the failure went unnoticed.
+
+Add .github/workflows to that job's sparse checkout. Verified locally
+with a clone restricted to the job's paths: 231/232 before, 232/232
+after, and the strict preview lint now runs.
+```
+
+#### Changed paths
+
+```text
+.github/workflows/changelog.yml
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Build &amp; Tooling: .github/workflows/changelog.yml
+- scope → Build &amp; Tooling: changelog
+- message-term → Build &amp; Tooling: changelog
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### e9129b6945787a3d8038c3815edd94d8f14c91bb
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1553,
-  "canonicalEntries": 1550,
+  "rawCommits": 1554,
+  "canonicalEntries": 1551,
   "before": {
+    "Bug Fixes": 270,
     "Features": 600,
-    "Bug Fixes": 269,
     "Tests": 71,
     "Documentation": 162,
     "Other Changes": 398,
@@ -13,8 +13,8 @@
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 286,
     "Features": 744,
-    "Bug Fixes": 285,
     "Tests": 76,
     "Documentation": 180,
     "Other Changes": 197,
@@ -25,14 +25,14 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Build & Tooling": 830,
+    "Tests": 1001,
     "Combat": 529,
     "Movement": 130,
     "Inventory & Loot": 624,
     "Networking & Sessions": 449,
     "Art & Animation": 313,
-    "Build & Tooling": 829,
     "Documentation": 534,
-    "Tests": 1000,
     "Persistence & Backend": 396,
     "UI": 414,
     "Extraction": 226,
@@ -44,8 +44,8 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 285,
       "Features": 743,
-      "Bug Fixes": 284,
       "Tests": 76,
       "Documentation": 180,
       "Other Changes": 196,
@@ -55,14 +55,14 @@
       "Refactoring": 30
     },
     "systems": {
+      "Build & Tooling": 828,
+      "Tests": 999,
       "Combat": 527,
       "Movement": 130,
       "Inventory & Loot": 624,
       "Networking & Sessions": 449,
       "Art & Animation": 310,
-      "Build & Tooling": 827,
       "Documentation": 532,
-      "Tests": 998,
       "Persistence & Backend": 396,
       "UI": 413,
       "Extraction": 226,
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 676,
-      "canonicalEntries": 676
+      "originalCommits": 677,
+      "canonicalEntries": 677
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,57 @@
     }
   ],
   "commits": [
+    {
+      "sha": "b2528ce8044fdd4c3d11449c62ce3c89c6d7b741",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b2528ce8044fdd4c3d11449c62ce3c89c6d7b741",
+      "subject": "fix(changelog): check out the workflows the PR job tests read",
+      "body": "The pull-request job of the Changelog workflow sparse-checked out only\ntools/changelog and docs/changelog, but the generator test \"developer\nwriter checkout includes every generated archive path\" reads\n.github/workflows/changelog.yml to guard the writer job's checkout. npm\ntest therefore failed with ENOENT on every pull request to New-Testing,\nand the strict player-notes lint step after it never ran. Push runs skip\nthis job, so the failure went unnoticed.\n\nAdd .github/workflows to that job's sparse checkout. Verified locally\nwith a clone restricted to the job's paths: 231/232 before, 232/232\nafter, and the strict preview lint now runs.\n",
+      "date": "2026-12-11T00:02:17-03:00",
+      "files": [
+        ".github/workflows/changelog.yml"
+      ],
+      "originalType": "fix",
+      "originalScope": "changelog",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": ".github/workflows/changelog.yml",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "changelog",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "message-term",
+          "value": "changelog",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "e9129b6945787a3d8038c3815edd94d8f14c91bb",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e9129b6945787a3d8038c3815edd94d8f14c91bb",
