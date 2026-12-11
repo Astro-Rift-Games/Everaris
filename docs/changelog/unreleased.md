@@ -4,32 +4,139 @@
 
 Release: Unreleased
 
-677 original commits; 677 canonical entries.
+678 original commits; 678 canonical entries.
 
 ## Canonical classification
 
-284 features; 192 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
+285 features; 192 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 59 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 194 | 123 | 5 | 2 | 58 | 7 |
+| Build & Tooling | 195 | 123 | 5 | 2 | 58 | 7 |
 | Combat | 117 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 87 | 66 | 1 | 0 | 35 | 2 |
+| Documentation | 88 | 66 | 1 | 0 | 35 | 2 |
 | Extraction | 45 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 154 | 100 | 4 | 2 | 42 | 6 |
+| Inventory & Loot | 155 | 100 | 4 | 2 | 42 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 98 | 67 | 0 | 0 | 26 | 2 |
+| Networking & Sessions | 99 | 67 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 91 | 85 | 2 | 1 | 28 | 4 |
-| Tests | 237 | 165 | 5 | 2 | 67 | 4 |
+| Tests | 238 | 165 | 5 | 2 | 67 | 4 |
 | UI | 72 | 40 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 82 | 38 | 2 | 0 | 12 | 16 |
+| World & Visibility | 83 | 38 | 2 | 0 | 12 | 16 |
 
 ## Original commit records
+
+### 509ba6b9787ad9d5bc9294624b72be1fb4888297
+
+[509ba6b9787ad9d5bc9294624b72be1fb4888297](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/509ba6b9787ad9d5bc9294624b72be1fb4888297)
+
+Date: 2026-12-11T01:28:14-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Networking & Sessions, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(enemies): spend each enemy's real threat cost on reinforcements (TASK-375)
+```
+
+#### Original body
+
+```text
+Collapse reinforcement waves now plan their composition up front with the
+threat cost each enemy type is configured with, instead of a fixed cost of
+1. The director spawns exactly the planned enemies, so the threat the plan
+expects to consume is the threat the population tracker discounts.
+
+Enemy spawn candidates were resolved in InitializeForRunner, before
+StartGame gives the runner its prefab table, so every enemy fell back to
+'enemy', weight 45, cost 1 and any environment. They now resolve on first
+use after StartGame, which also applies the Specter's configured cost 2,
+weight 10 and Catacombs restriction to room Encounters.
+
+Contracts to verify:
+- The discounted pool is the phase policy's PopulationBudget minus the
+  summed threat of living Reinforcement-origin enemies; MaxGlobalEnemies
+  stays a headcount cap. Game Design confirmation of this budget is
+  pending.
+- EnemyCharacter replicates ThreatCost (set before spawn, restored by the
+  state copy); the tracker registers it. Enemy word pin 1584 -> 1585.
+- A candidate without a defined cost (invalid or unloadable prefab) logs
+  an error and is never planned as a reinforcement; a wave with no
+  affordable candidate reports NoAffordableCandidate.
+- Pacing (intervals, minimum time between spawns, per-attempt cap) and
+  the rejection order are unchanged.
+
+Tests:
+- ReinforcementSpawnPlannerTests: eight ported tests with unchanged
+  expectations plus cost-2 halving, mixed costs, exact and insufficient
+  budget, configured cost change, environment and undefined cost.
+- EnemySpawnIntegrationTests: undefined cost on a missing prefab.
+- ReinforcementThreatCostPlayModeTests: tracker matches the plan,
+  unaffordable wave spawns nothing, production resolution after
+  StartGame.
+
+Docs: DungeonPressureArchitecture.md (Stage 5/6), ODD tracker
+odd/tasks/task-375-reinforcement-threat-cost.md.
+
+Player-Fixed: The Catacombs Specter now appears as rarely as intended and only in the Catacombs.
+Player-Balanced: Collapse reinforcement waves that include a Specter now bring fewer enemies, since a Specter counts as a bigger threat.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs
+Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs
+Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+odd/tasks/task-375-reinforcement-threat-cost.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- message-term → World &amp; Visibility: Catacombs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### b2528ce8044fdd4c3d11449c62ce3c89c6d7b741
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1554,
-  "canonicalEntries": 1551,
+  "rawCommits": 1555,
+  "canonicalEntries": 1552,
   "before": {
+    "Features": 601,
     "Bug Fixes": 270,
-    "Features": 600,
     "Tests": 71,
     "Documentation": 162,
     "Other Changes": 398,
@@ -13,8 +13,8 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 745,
     "Bug Fixes": 286,
-    "Features": 744,
     "Tests": 76,
     "Documentation": 180,
     "Other Changes": 197,
@@ -25,18 +25,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Build & Tooling": 830,
-    "Tests": 1001,
+    "Inventory & Loot": 625,
+    "Networking & Sessions": 450,
+    "World & Visibility": 261,
+    "Build & Tooling": 831,
+    "Documentation": 535,
+    "Tests": 1002,
     "Combat": 529,
     "Movement": 130,
-    "Inventory & Loot": 624,
-    "Networking & Sessions": 449,
     "Art & Animation": 313,
-    "Documentation": 534,
     "Persistence & Backend": 396,
     "UI": 414,
     "Extraction": 226,
-    "World & Visibility": 260,
     "Input": 40,
     "Audio": 83,
     "Unassigned": 64,
@@ -44,8 +44,8 @@
   },
   "canonical": {
     "sections": {
+      "Features": 744,
       "Bug Fixes": 285,
-      "Features": 743,
       "Tests": 76,
       "Documentation": 180,
       "Other Changes": 196,
@@ -55,18 +55,18 @@
       "Refactoring": 30
     },
     "systems": {
-      "Build & Tooling": 828,
-      "Tests": 999,
+      "Inventory & Loot": 625,
+      "Networking & Sessions": 450,
+      "World & Visibility": 259,
+      "Build & Tooling": 829,
+      "Documentation": 533,
+      "Tests": 1000,
       "Combat": 527,
       "Movement": 130,
-      "Inventory & Loot": 624,
-      "Networking & Sessions": 449,
       "Art & Animation": 310,
-      "Documentation": 532,
       "Persistence & Backend": 396,
       "UI": 413,
       "Extraction": 226,
-      "World & Visibility": 258,
       "Input": 40,
       "Audio": 83,
       "Unassigned": 64,
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 677,
-      "canonicalEntries": 677
+      "originalCommits": 678,
+      "canonicalEntries": 678
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,165 @@
     }
   ],
   "commits": [
+    {
+      "sha": "509ba6b9787ad9d5bc9294624b72be1fb4888297",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/509ba6b9787ad9d5bc9294624b72be1fb4888297",
+      "subject": "feat(enemies): spend each enemy's real threat cost on reinforcements (TASK-375)",
+      "body": "Collapse reinforcement waves now plan their composition up front with the\nthreat cost each enemy type is configured with, instead of a fixed cost of\n1. The director spawns exactly the planned enemies, so the threat the plan\nexpects to consume is the threat the population tracker discounts.\n\nEnemy spawn candidates were resolved in InitializeForRunner, before\nStartGame gives the runner its prefab table, so every enemy fell back to\n'enemy', weight 45, cost 1 and any environment. They now resolve on first\nuse after StartGame, which also applies the Specter's configured cost 2,\nweight 10 and Catacombs restriction to room Encounters.\n\nContracts to verify:\n- The discounted pool is the phase policy's PopulationBudget minus the\n  summed threat of living Reinforcement-origin enemies; MaxGlobalEnemies\n  stays a headcount cap. Game Design confirmation of this budget is\n  pending.\n- EnemyCharacter replicates ThreatCost (set before spawn, restored by the\n  state copy); the tracker registers it. Enemy word pin 1584 -> 1585.\n- A candidate without a defined cost (invalid or unloadable prefab) logs\n  an error and is never planned as a reinforcement; a wave with no\n  affordable candidate reports NoAffordableCandidate.\n- Pacing (intervals, minimum time between spawns, per-attempt cap) and\n  the rejection order are unchanged.\n\nTests:\n- ReinforcementSpawnPlannerTests: eight ported tests with unchanged\n  expectations plus cost-2 halving, mixed costs, exact and insufficient\n  budget, configured cost change, environment and undefined cost.\n- EnemySpawnIntegrationTests: undefined cost on a missing prefab.\n- ReinforcementThreatCostPlayModeTests: tracker matches the plan,\n  unaffordable wave spawns nothing, production resolution after\n  StartGame.\n\nDocs: DungeonPressureArchitecture.md (Stage 5/6), ODD tracker\nodd/tasks/task-375-reinforcement-threat-cost.md.\n\nPlayer-Fixed: The Catacombs Specter now appears as rarely as intended and only in the Catacombs.\nPlayer-Balanced: Collapse reinforcement waves that include a Specter now bring fewer enemies, since a Specter counts as a bigger threat.\n",
+      "date": "2026-12-11T01:28:14-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+        "odd/tasks/task-375-reinforcement-threat-cost.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "enemies",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ReinforcementSpawnPlannerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "b2528ce8044fdd4c3d11449c62ce3c89c6d7b741",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b2528ce8044fdd4c3d11449c62ce3c89c6d7b741",
