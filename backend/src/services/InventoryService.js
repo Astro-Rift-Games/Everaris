@@ -1911,7 +1911,9 @@ class InventoryService {
     lootId = normalizeLootId(lootId);
     // Gems are sold only through the cart (`shopTrade`), which enforces the week and the weekly stock per player (TASK-350 S6).
     if (isGemLootId(lootId)) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${lootId}' is not offered in the shop.` };
-    
+    // Necklaces are sold only as the weekly Arcanist offer, stock 1 per player (Doc 23 section 5.4.1); this path checks neither.
+    if (getEquipmentTemplate(lootId)?.category === 'Necklace') throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${lootId}' is not offered in the shop.` };
+
     // 1. Idempotency check with strict payload binding:
     // If already applied with identical intent, return immediately.
     // If transactionId was reused with a different intent, reject as conflict.

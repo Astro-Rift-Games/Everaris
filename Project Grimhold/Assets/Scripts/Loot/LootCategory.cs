@@ -19,6 +19,9 @@ public enum LootCategory
     Boots = 9,
     Shield = 10,
 
+    // Accesorio pasivo de slot independiente (Doc 09 §18.1). Se añade al final de la numeración: 11 sigue ocupado por el alias Quest.
+    Necklace = 12,
+
     // Aliases heredados para compatibilidad
     [System.Obsolete("Usar Resource en su lugar.")]
     Material = 1,

@@ -43,6 +43,8 @@ test('the schema constant is 5 and the piece table of gemSockets maps every equi
   assert.deepEqual({ ...sockets.PIECE_KIND_BY_CATEGORY },
     { Weapon: 'weapon', Shield: 'shield', Armor: 'chest', Helmet: 'helmet', Gloves: 'gloves', Boots: 'boots' });
   for (const template of Object.values(EQUIPMENT_TEMPLATES)) {
+    // The necklace is equipment without a socket piece kind until US-95 T6 (TASK-368 S7) adds `necklace` to the piece table.
+    if (template.category === 'Necklace') { assert.equal(sockets.pieceKindOfCategory('Necklace'), null); continue; }
     assert.ok(sockets.PIECE_KINDS.includes(sockets.pieceKindOfCategory(template.category)), template.category);
   }
   assert.equal(sockets.pieceKindOfCategory('Resource'), null);

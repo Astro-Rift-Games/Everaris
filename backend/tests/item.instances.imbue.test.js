@@ -167,7 +167,8 @@ test('every elemental gem of the catalog gives its element for the fixed Gold (o
 
 test('isImbuablePiece (S6): physical and magic weapons, shields and armor; never a training weapon or anything that is not equipment', () => {
   for (const lootId of Object.keys(EQUIPMENT_TEMPLATES)) {
-    assert.equal(isImbuablePiece(lootId), !TRAINING.includes(lootId), lootId);
+    // A necklace takes the defensive imbuing only from US-95 T7 (TASK-369), which flips this expectation with its eligibility rule.
+    assert.equal(isImbuablePiece(lootId), !TRAINING.includes(lootId) && EQUIPMENT_TEMPLATES[lootId].category !== 'Necklace', lootId);
   }
   for (const lootId of MAGIC) assert.equal(isImbuablePiece(lootId), true, `${lootId} is imbuable at the Blacksmith`);
   for (const lootId of ['GEM_FIRE_GEM', 'RES_WITHERED_BONE', 'unknown_item', '', undefined, null]) assert.equal(isImbuablePiece(lootId), false);

@@ -176,10 +176,15 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
         return true;
     }
 
+    /// <summary>
+    /// Every item kept as an individual unit with identity: weapons, shields, armor pieces and, since US-95, necklaces. A necklace
+    /// is equipment but never an <see cref="IsArmorPiece"/>, so no armor upgrade level applies to it.
+    /// </summary>
     public static bool IsEquipment(LootDefinition definition) => definition != null &&
         (definition.Category == LootCategory.Weapon || definition.Category == LootCategory.Shield ||
          definition.Category == LootCategory.Helmet || definition.Category == LootCategory.Armor ||
-         definition.Category == LootCategory.Gloves || definition.Category == LootCategory.Boots);
+         definition.Category == LootCategory.Gloves || definition.Category == LootCategory.Boots ||
+         definition.Category == LootCategory.Necklace);
 
     public static EquipmentInstance PlainCache(LootDefinition definition)
     {

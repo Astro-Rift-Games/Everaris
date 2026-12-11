@@ -226,8 +226,8 @@ router.post('/me/inventory/shop/buyback', inventoryProtocol, shopBuybackValidato
 });
 
 // PUT /character/me/inventory/prepared-equipment
-// Replaces all six equipment slot assignments atomically.
-// Body: { weaponSlot1?, weaponSlot2?, helmet?, armor?, gloves?, boots? }
+// Replaces every equipment slot assignment (EQUIPMENT_SLOTS) atomically: a slot the body omits is emptied.
+// Body: { weaponSlot1?, weaponSlot2?, offHand1?, offHand2?, helmet?, armor?, gloves?, boots?, necklace?, expectedRevision }
 router.put('/me/inventory/prepared-equipment', inventoryProtocol, preparedEquipmentValidator, async (req, res, next) => {
   try {
     // Build the slots object from EQUIPMENT_SLOTS so new slots are covered automatically.

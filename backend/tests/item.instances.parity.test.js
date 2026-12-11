@@ -6,7 +6,7 @@ const path = require('node:path');
 const catalog = require('../src/config/shopCatalog');
 const root = path.resolve(__dirname, '../../Project Grimhold/Assets/Scriptable Objects/Loot');
 const attributes = ['vitality', 'resistance', 'strength', 'dexterity', 'intelligence', 'luck'];
-const categories = { 5: 'Weapon', 6: 'Helmet', 7: 'Armor', 8: 'Gloves', 9: 'Boots', 10: 'Shield' };
+const categories = { 5: 'Weapon', 6: 'Helmet', 7: 'Armor', 8: 'Gloves', 9: 'Boots', 10: 'Shield', 12: 'Necklace' };
 // Serialized values of Unity's GemType / GemSize enums (Player/Equipment/GemType.cs, GemSize.cs); family derives from the type.
 const gemTypes = { 1: 'SWIFTNESS', 2: 'FORTITUDE', 3: 'PHYSICAL_PROTECTION', 4: 'MAGIC_PROTECTION', 5: 'GUARDIAN', 6: 'ENERGY', 7: 'MANA', 8: 'AGILITY', 9: 'FOCUS',
   20: 'FIRE', 21: 'ICE', 22: 'LIGHTNING', 23: 'TOXIC', 30: 'STABILITY', 31: 'HEALING', 32: 'RECOVERY' };

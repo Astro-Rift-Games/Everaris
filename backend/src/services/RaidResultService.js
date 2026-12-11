@@ -68,8 +68,7 @@ function areItemsEquivalent(existingItems, incomingItems) {
 function areEquipmentEquivalent(existingEq, incomingEq) {
   const normA = normalizePreparedEquipment(existingEq || {});
   const normB = normalizePreparedEquipment(incomingEq || {});
-  const slots = ['weaponSlot1', 'weaponSlot2', 'offHand1', 'helmet', 'armor', 'gloves', 'boots', 'offHand2'];
-  for (const slot of slots) {
+  for (const slot of EQUIPMENT_SLOTS) {
     if ((normA[slot] || '') !== (normB[slot] || '')) return false;
   }
   return true;

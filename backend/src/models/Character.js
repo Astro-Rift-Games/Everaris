@@ -211,4 +211,20 @@ characterSchema.path('inventory.inventorySchemaVersion').validate(function (vers
   return !(version >= 3) || validInventory(this.inventory);
 }, 'INVALID_INVENTORY');
 
+// A slot missing from a stored document is defaulted while its embedded equipment is cast, which can happen before a
+// later-stored inventorySchemaVersion is applied; the slot then receives the legacy '' default inside a v3+ inventory
+// (US-95: profiles saved before the necklace slot). '' is never a valid v3+ slot value, so it reads as the empty slot.
+function readEmptySlotsAsNull(equipment) {
+  if (!equipment) return;
+  for (const slot of EQUIPMENT_SLOTS) {
+    if (equipment[slot] === '') equipment[slot] = null;
+  }
+}
+
+characterSchema.post('init', function () {
+  if (!(this.inventory?.inventorySchemaVersion >= 3)) return;
+  readEmptySlotsAsNull(this.inventory.preparedEquipment);
+  readEmptySlotsAsNull(this.inventory.pendingReservation?.preparedEquipment);
+});
+
 module.exports = mongoose.model('Character', characterSchema);

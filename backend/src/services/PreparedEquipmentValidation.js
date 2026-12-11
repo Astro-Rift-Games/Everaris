@@ -14,7 +14,8 @@ const SLOT_ALLOWED_CATEGORIES = Object.freeze({
   helmet: Object.freeze(['Helmet']),
   armor: Object.freeze(['Armor']),
   gloves: Object.freeze(['Gloves']),
-  boots: Object.freeze(['Boots'])
+  boots: Object.freeze(['Boots']),
+  necklace: Object.freeze(['Necklace'])
 });
 
 const PREPARED_WEAPON_REQUIRED_MESSAGE =

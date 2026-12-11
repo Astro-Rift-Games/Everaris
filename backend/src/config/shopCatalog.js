@@ -32,7 +32,9 @@ const BUYBACK_ELIGIBLE_IDS = Object.freeze([
   'light_armor_chain_mail_armor', 'light_armor_chain_mail_trousers', 'light_armor_gloves', 'light_armor_open_sallet',
   'arming_sword', 'great_hammer', 'compound_bow', 'light_crossbow', 'long_bow', 'long_sword',
   'magic_cinquedea', 'magic_staff', 'magic_sword', 'magic_wand', 'rapier', 'rondel_dagger',
-  'shield', 'spell_book', 'zweihander', 'training_short_sword', 'training_dagger', 'training_wand'
+  'shield', 'spell_book', 'zweihander', 'training_short_sword', 'training_dagger', 'training_wand',
+  // LootCategory 12 (US-95): equipment appended after the categories above.
+  'vitality_necklace', 'endurance_necklace', 'arcane_necklace', 'protection_necklace', 'mystic_necklace'
 ]);
 
 // Unity LootDefinitions are the source; parity tests check both references and values.
@@ -42,6 +44,8 @@ const weapon = (naturalAttribute, sellValue = 0) => Object.freeze({
 const armor = (category, sellValue = 5) => Object.freeze({
   category, sellValue
 });
+// Necklaces (Doc 09 section 18.1, US-95): one plain template per bonus, ObjectValue and sell value 60, no upgrade levels.
+const necklace = (sellValue = 60) => Object.freeze({ category: 'Necklace', sellValue });
 const EQUIPMENT_TEMPLATES = Object.freeze({
   arming_sword: weapon('strength', 60),
   great_hammer: weapon('strength', 110),
@@ -84,7 +88,12 @@ const EQUIPMENT_TEMPLATES = Object.freeze({
   light_armor_chain_mail_armor: armor('Armor', 130),
   light_armor_chain_mail_trousers: armor('Boots', 65),
   light_armor_gloves: armor('Gloves', 50),
-  light_armor_open_sallet: armor('Helmet', 75)
+  light_armor_open_sallet: armor('Helmet', 75),
+  vitality_necklace: necklace(),
+  endurance_necklace: necklace(),
+  arcane_necklace: necklace(),
+  protection_necklace: necklace(),
+  mystic_necklace: necklace()
 });
 // Gem definitions (TASK-343 S1, TASK-362): 9 conventional types in four sizes, plus 4 elemental and 3 special
 // types that exist only as `GEM` (43 in all). Ids are GEM_<TYPE>_<SIZE>. The sell and object values come from config/gemEconomy.js
@@ -233,7 +242,13 @@ const BUY_CATALOG = Object.freeze({
   fire_mage_hood: { buyPrice: 120, isFree: false },
   fire_mage_garb: { buyPrice: 200, isFree: false },
   fire_mage_gloves: { buyPrice: 80, isFree: false },
-  fire_mage_trousers: { buyPrice: 110, isFree: false }
+  fire_mage_trousers: { buyPrice: 110, isFree: false },
+  // Necklaces (US-95, Doc 23 section 5.4.1): priced here for the weekly Arcanist offer only; `shopBuy` never sells them.
+  vitality_necklace: { buyPrice: 120, isFree: false },
+  endurance_necklace: { buyPrice: 120, isFree: false },
+  arcane_necklace: { buyPrice: 120, isFree: false },
+  protection_necklace: { buyPrice: 120, isFree: false },
+  mystic_necklace: { buyPrice: 120, isFree: false }
 });
 
 /**
@@ -323,6 +338,11 @@ const SELL_CATALOG = Object.freeze({
   light_armor_chain_mail_trousers: { sellValue: 65 },
   light_armor_gloves: { sellValue: 50 },
   light_armor_open_sallet: { sellValue: 75 },
+  vitality_necklace: { sellValue: 60 },
+  endurance_necklace: { sellValue: 60 },
+  arcane_necklace: { sellValue: 60 },
+  protection_necklace: { sellValue: 60 },
+  mystic_necklace: { sellValue: 60 },
   coins: { sellValue: 1 },
   gold_coin: { sellValue: 1 },
   // GD-14 master list resources

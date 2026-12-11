@@ -10,7 +10,22 @@ public static class EquipmentStatisticsCalculator
         out EquipmentStatisticsModifiers modifiers,
         out EquipmentStatisticsCalculationFailure failure) =>
         TryCalculate(new ArmorPieceStatistics(helmet), new ArmorPieceStatistics(armor), new ArmorPieceStatistics(gloves),
-            new ArmorPieceStatistics(boots), out modifiers, out failure);
+            new ArmorPieceStatistics(boots), null, out modifiers, out failure);
+
+    /// <summary>
+    /// Plain (+0) armor pieces plus the equipped necklace (US-95, Doc 09 §18.1). A null <paramref name="necklace"/> gives the
+    /// same result as the overload without it.
+    /// </summary>
+    public static bool TryCalculate(
+        ArmorDefinition helmet,
+        ArmorDefinition armor,
+        ArmorDefinition gloves,
+        ArmorDefinition boots,
+        NecklaceDefinition necklace,
+        out EquipmentStatisticsModifiers modifiers,
+        out EquipmentStatisticsCalculationFailure failure) =>
+        TryCalculate(new ArmorPieceStatistics(helmet), new ArmorPieceStatistics(armor), new ArmorPieceStatistics(gloves),
+            new ArmorPieceStatistics(boots), necklace, out modifiers, out failure);
 
     /// <summary>Upgraded pieces contribute floor(base × (1 + bonus)) defense each (Doc 23 §9.2).</summary>
     public static bool TryCalculate(
@@ -18,6 +33,21 @@ public static class EquipmentStatisticsCalculator
         in ArmorPieceStatistics armor,
         in ArmorPieceStatistics gloves,
         in ArmorPieceStatistics boots,
+        out EquipmentStatisticsModifiers modifiers,
+        out EquipmentStatisticsCalculationFailure failure) =>
+        TryCalculate(helmet, armor, gloves, boots, null, out modifiers, out failure);
+
+    /// <summary>
+    /// Upgraded armor pieces plus the equipped necklace. The necklace passes no upgrade level, so its bonus is always its exact
+    /// amount (Doc 09 §28.5: no +1/+2/+3 and no scaling). An invalid necklace definition fails the whole calculation with
+    /// <see cref="EquipmentStatisticsCalculationFailure.InvalidArmorDefinition"/>.
+    /// </summary>
+    public static bool TryCalculate(
+        in ArmorPieceStatistics helmet,
+        in ArmorPieceStatistics armor,
+        in ArmorPieceStatistics gloves,
+        in ArmorPieceStatistics boots,
+        NecklaceDefinition necklace,
         out EquipmentStatisticsModifiers modifiers,
         out EquipmentStatisticsCalculationFailure failure)
     {
@@ -38,7 +68,9 @@ public static class EquipmentStatisticsCalculator
             !TryAccumulate(gloves, ref physicalDefense, ref magicalDefense,
                 ref maximumHealthModifier, ref maximumStaminaModifier, ref maximumManaModifier, ref knockbackResistance, out failure) ||
             !TryAccumulate(boots, ref physicalDefense, ref magicalDefense,
-                ref maximumHealthModifier, ref maximumStaminaModifier, ref maximumManaModifier, ref knockbackResistance, out failure))
+                ref maximumHealthModifier, ref maximumStaminaModifier, ref maximumManaModifier, ref knockbackResistance, out failure) ||
+            !TryAccumulate(necklace, ref physicalDefense, ref magicalDefense,
+                ref maximumHealthModifier, ref maximumStaminaModifier, ref maximumManaModifier, out failure))
         {
             return false;
         }
@@ -127,6 +159,50 @@ public static class EquipmentStatisticsCalculator
                 break;
             case MaximumResourceType.Mana:
                 maximumManaModifier += resourceModifier.Amount;
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>The necklace adds its exact amount to the one statistic it names; it has no level, scaling or knockback resistance.</summary>
+    private static bool TryAccumulate(
+        NecklaceDefinition necklace,
+        ref long physicalDefense,
+        ref long magicalDefense,
+        ref long maximumHealthModifier,
+        ref long maximumStaminaModifier,
+        ref long maximumManaModifier,
+        out EquipmentStatisticsCalculationFailure failure)
+    {
+        failure = EquipmentStatisticsCalculationFailure.None;
+        if (necklace == null)
+        {
+            return true;
+        }
+
+        if (!necklace.TryValidate(out _))
+        {
+            failure = EquipmentStatisticsCalculationFailure.InvalidArmorDefinition;
+            return false;
+        }
+
+        switch (necklace.BonusType)
+        {
+            case NecklaceBonusType.MaximumHealth:
+                maximumHealthModifier += necklace.Amount;
+                break;
+            case NecklaceBonusType.MaximumStamina:
+                maximumStaminaModifier += necklace.Amount;
+                break;
+            case NecklaceBonusType.MaximumMana:
+                maximumManaModifier += necklace.Amount;
+                break;
+            case NecklaceBonusType.PhysicalDefense:
+                physicalDefense += necklace.Amount;
+                break;
+            case NecklaceBonusType.MagicalDefense:
+                magicalDefense += necklace.Amount;
                 break;
         }
 

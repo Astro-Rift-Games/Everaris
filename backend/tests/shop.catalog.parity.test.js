@@ -40,11 +40,13 @@ test('shop catalogs mirror every Unity LootDefinition price and eligibility', t 
     // stays classified but cannot create a buyback entry because shopSell rejects it.
     const category = Number(text.match(/^\s*_category:\s*(\d+)\s*$/m)?.[1]);
     const sellValue = Number(text.match(/^\s*_sellValuePerUnit:\s*(\d+)\s*$/m)?.[1] || 0);
-    if (category >= 5 && category <= 10) eligibleIds.add(id);
+    // LootCategory 5..10 are weapons, armor and shields; 12 is the Necklace (US-95), equipment appended after the other categories.
+    const isEquipmentCategory = (category >= 5 && category <= 10) || category === 12;
+    if (isEquipmentCategory) eligibleIds.add(id);
     const isSpecialBuyback = ['CON_EXPLOSIVE_BOMB', 'CON_SMOKE_BOMB', 'CON_THROWING_DAGGER', 'CON_SELF_REVIVE'].includes(id);
-    const isEquipmentBuyback = category >= 5 && category <= 10 && sellValue > 0;
+    const isEquipmentBuyback = isEquipmentCategory && sellValue > 0;
     assert.equal(isBuybackEligible(id), isEquipmentBuyback || isSpecialBuyback, `${id} v3`);
-    assert.equal(isBuybackEligible(id, 2), category >= 5 && category <= 10, `${id} v2`);
+    assert.equal(isBuybackEligible(id, 2), isEquipmentCategory, `${id} v2`);
     for (const [field, catalog, price] of [
       ['_buyValuePerUnit', BUY_CATALOG, 'buyPrice'],
       ['_sellValuePerUnit', SELL_CATALOG, 'sellValue']

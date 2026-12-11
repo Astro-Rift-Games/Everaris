@@ -126,6 +126,10 @@ public sealed class LootDefinition : ScriptableObject
     private ArmorDefinition _armorDefinition;
 
     [SerializeField]
+    [Tooltip("Required when this loot is a necklace (Doc 09 §18.1): its single passive bonus. Rejected for every other category.")]
+    private NecklaceDefinition _necklaceDefinition;
+
+    [SerializeField]
     [Tooltip("Optional gem type and size when this loot is a gem. Only socketable gems can be installed in a weapon gem socket.")]
     private GemDefinition _gemDefinition;
 
@@ -173,6 +177,7 @@ public sealed class LootDefinition : ScriptableObject
     public WeaponDefinition WeaponDefinition => _weaponDefinition;
     public ShieldDefinition ShieldDefinition => _shieldDefinition;
     public ArmorDefinition ArmorDefinition => _armorDefinition;
+    public NecklaceDefinition NecklaceDefinition => _necklaceDefinition;
     public GemDefinition GemDefinition => _gemDefinition;
 
     /// <summary>
@@ -325,6 +330,26 @@ public sealed class LootDefinition : ScriptableObject
         if (_quickSlotCompatible && _consumableDefinition == null && !_canBeUsed && _category != LootCategory.Utility)
         {
             error = $"Loot definition '{_id}' is Quick Slot compatible but has neither ConsumableDefinition nor CanBeUsed enabled.";
+            return false;
+        }
+
+        if (_category == LootCategory.Necklace)
+        {
+            if (_necklaceDefinition == null)
+            {
+                error = $"Loot definition '{_id}' is a Necklace but has no NecklaceDefinition.";
+                return false;
+            }
+
+            if (!_necklaceDefinition.TryValidate(out string necklaceError))
+            {
+                error = $"Loot definition '{_id}' has an invalid NecklaceDefinition: {necklaceError}";
+                return false;
+            }
+        }
+        else if (_necklaceDefinition != null)
+        {
+            error = $"Loot definition '{_id}' has a NecklaceDefinition but its category is {_category}.";
             return false;
         }
 
@@ -494,8 +519,10 @@ public sealed class LootDefinition : ScriptableObject
         category == LootCategory.Gloves ||
         category == LootCategory.Boots;
 
+    // A necklace is equipment (one unit, never stacked) but not an armor piece: it has no armor level and no visual definition.
     private static bool IsEquipmentCategory(LootCategory category) =>
         category == LootCategory.Weapon ||
         category == LootCategory.Shield ||
+        category == LootCategory.Necklace ||
         IsArmorCategory(category);
 }

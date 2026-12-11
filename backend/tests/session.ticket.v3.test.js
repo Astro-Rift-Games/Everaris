@@ -52,7 +52,8 @@ describe('Raid admission ticket for a v3 inventory', () => {
       armor: null,
       gloves: null,
       boots: null,
-      offHand2: null
+      offHand2: null,
+      necklace: null
     });
     instanceIdRef.value = (await Character.findOne({ accountId })).inventory.pendingReservation.preparedEquipment.weaponSlot1.instance.instanceId;
     const verified = SessionTicketService.verifyRaidAdmissionTicket(result.ticket, '123456');

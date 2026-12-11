@@ -10,6 +10,7 @@ namespace Tests.EditMode.Equipment
     {
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         private readonly List<ArmorDefinition> _created = new();
+        private readonly List<NecklaceDefinition> _createdNecklaces = new();
 
         [TearDown]
         public void TearDown()
@@ -20,6 +21,13 @@ namespace Tests.EditMode.Equipment
             }
 
             _created.Clear();
+
+            for (int index = 0; index < _createdNecklaces.Count; index++)
+            {
+                Object.DestroyImmediate(_createdNecklaces[index]);
+            }
+
+            _createdNecklaces.Clear();
         }
 
         [Test]
@@ -142,6 +150,121 @@ namespace Tests.EditMode.Equipment
 
             Assert.That(failure, Is.EqualTo(
                 EquipmentStatisticsCalculationFailure.MaximumManaModifierOverflow));
+        }
+
+        // US-95 / TASK-368 T2 (S2): the necklace is one more passive source, never upgraded -----------------------------
+
+        [TestCase(NecklaceBonusType.MaximumHealth, 15)]
+        [TestCase(NecklaceBonusType.MaximumStamina, 15)]
+        [TestCase(NecklaceBonusType.MaximumMana, 15)]
+        [TestCase(NecklaceBonusType.PhysicalDefense, 10)]
+        [TestCase(NecklaceBonusType.MagicalDefense, 10)]
+        public void Necklace_AddsExactlyItsBonusToTheFourPieceResult_WhateverTheArmorLevels(NecklaceBonusType type, int amount)
+        {
+            // Upgraded pieces make the baseline non-trivial: a level wrongly applied to the necklace would show in the delta.
+            var helmet = new ArmorPieceStatistics(CreateArmor(16, 4, MaximumResourceType.Health, 5), 1);
+            var armor = new ArmorPieceStatistics(CreateArmor(26, 6, MaximumResourceType.Stamina, 8), 2);
+            var gloves = new ArmorPieceStatistics(CreateArmor(10, 2, MaximumResourceType.Mana, 3), 3);
+            var boots = new ArmorPieceStatistics(CreateArmor(13, 3, MaximumResourceType.Health, 4), 0);
+            NecklaceDefinition necklace = CreateNecklace(type, amount);
+
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                helmet, armor, gloves, boots, out EquipmentStatisticsModifiers baseline, out _), Is.True);
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                helmet, armor, gloves, boots, necklace,
+                out EquipmentStatisticsModifiers withNecklace,
+                out EquipmentStatisticsCalculationFailure failure), Is.True);
+
+            Assert.That(failure, Is.EqualTo(EquipmentStatisticsCalculationFailure.None));
+            Assert.That(EquipmentStatisticsModifiers.TryCreate(
+                baseline.PhysicalDefense + (type == NecklaceBonusType.PhysicalDefense ? amount : 0),
+                baseline.MagicalDefense + (type == NecklaceBonusType.MagicalDefense ? amount : 0),
+                baseline.MaximumHealthModifier + (type == NecklaceBonusType.MaximumHealth ? amount : 0),
+                baseline.MaximumStaminaModifier + (type == NecklaceBonusType.MaximumStamina ? amount : 0),
+                baseline.MaximumManaModifier + (type == NecklaceBonusType.MaximumMana ? amount : 0),
+                out EquipmentStatisticsModifiers expected,
+                baseline.KnockbackResistance), Is.True);
+            Assert.That(withNecklace, Is.EqualTo(expected));
+            Assert.That(withNecklace, Is.Not.EqualTo(baseline), "The necklace must change the result.");
+        }
+
+        [Test]
+        public void Necklace_AloneOnPlainPieceOverload_GivesExactlyItsBonus()
+        {
+            NecklaceDefinition necklace = CreateNecklace(NecklaceBonusType.PhysicalDefense, 10);
+
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                null, null, null, null, necklace, out EquipmentStatisticsModifiers modifiers, out _), Is.True);
+
+            Assert.That(modifiers.PhysicalDefense, Is.EqualTo(10));
+            Assert.That(modifiers.MagicalDefense, Is.Zero);
+            Assert.That(modifiers.MaximumHealthModifier, Is.Zero);
+            Assert.That(modifiers.MaximumStaminaModifier, Is.Zero);
+            Assert.That(modifiers.MaximumManaModifier, Is.Zero);
+            Assert.That(modifiers.KnockbackResistance, Is.Zero);
+        }
+
+        [Test]
+        public void NullNecklace_GivesTheSameResultAsTheExistingOverloads()
+        {
+            ArmorDefinition helmet = CreateArmor(1, 2, MaximumResourceType.Health, 10);
+            ArmorDefinition armor = CreateArmor(3, 4, MaximumResourceType.Stamina, 20);
+            ArmorDefinition gloves = CreateArmor(5, 6, MaximumResourceType.Mana, 30);
+            ArmorDefinition boots = CreateArmor(7, 8, MaximumResourceType.Health, 40);
+
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                helmet, armor, gloves, boots, out EquipmentStatisticsModifiers legacy, out _), Is.True);
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                helmet, armor, gloves, boots, (NecklaceDefinition)null,
+                out EquipmentStatisticsModifiers plain, out EquipmentStatisticsCalculationFailure plainFailure), Is.True);
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                new ArmorPieceStatistics(helmet), new ArmorPieceStatistics(armor), new ArmorPieceStatistics(gloves),
+                new ArmorPieceStatistics(boots), (NecklaceDefinition)null,
+                out EquipmentStatisticsModifiers instance, out _), Is.True);
+
+            Assert.That(plainFailure, Is.EqualTo(EquipmentStatisticsCalculationFailure.None));
+            Assert.That(plain, Is.EqualTo(legacy));
+            Assert.That(instance, Is.EqualTo(legacy));
+        }
+
+        [TestCase(NecklaceBonusType.None, 15)]
+        [TestCase((NecklaceBonusType)99, 15)]
+        [TestCase(NecklaceBonusType.MaximumHealth, 0)]
+        [TestCase(NecklaceBonusType.MaximumHealth, -5)]
+        public void InvalidNecklace_FailsTheCalculation_WithoutPartialModifiers(NecklaceBonusType type, int amount)
+        {
+            ArmorDefinition helmet = CreateArmor(1, 2, MaximumResourceType.Health, 10);
+            NecklaceDefinition necklace = CreateNecklace(type, amount);
+
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                helmet, null, null, null, necklace,
+                out EquipmentStatisticsModifiers modifiers,
+                out EquipmentStatisticsCalculationFailure failure), Is.False);
+
+            Assert.That(failure, Is.Not.EqualTo(EquipmentStatisticsCalculationFailure.None));
+            Assert.That(modifiers, Is.EqualTo(default(EquipmentStatisticsModifiers)));
+        }
+
+        [Test]
+        public void Necklace_OverflowingTheTotal_FailsExplicitly()
+        {
+            ArmorDefinition helmet = CreateArmor(1, 1, MaximumResourceType.Health, int.MaxValue);
+            NecklaceDefinition necklace = CreateNecklace(NecklaceBonusType.MaximumHealth, 1);
+
+            Assert.That(EquipmentStatisticsCalculator.TryCalculate(
+                helmet, null, null, null, necklace,
+                out _, out EquipmentStatisticsCalculationFailure failure), Is.False);
+
+            Assert.That(failure, Is.EqualTo(EquipmentStatisticsCalculationFailure.MaximumHealthModifierOverflow));
+        }
+
+        private NecklaceDefinition CreateNecklace(NecklaceBonusType type, int amount)
+        {
+            NecklaceDefinition definition = ScriptableObject.CreateInstance<NecklaceDefinition>();
+            _createdNecklaces.Add(definition);
+            SetField(definition, "_bonusType", type);
+            SetField(definition, "_amount", amount);
+            return definition;
         }
 
         private ArmorDefinition CreateArmor(
