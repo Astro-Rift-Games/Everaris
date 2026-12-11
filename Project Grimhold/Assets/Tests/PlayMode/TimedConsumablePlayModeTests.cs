@@ -58,6 +58,31 @@ namespace Tests.PlayMode.Consumables
         }
 
         [UnityTest]
+        public IEnumerator RemainingSeconds_CountsDownTheReplicatedTimerAndEndsWithIt()
+        {
+            yield return Begin();
+            var player = SpawnAvatar(1, Vector3.zero);
+            var consume = player.GetComponent<PlayerConsumableNetworkController>();
+            var loot = player.GetComponent<PlayerLootReceiver>();
+            yield return InSimulation(() => { AddPotions(loot); Damage(player, 20); });
+            Assert.That(consume.TryGetConsumptionRemainingSeconds(out _), Is.False, "Idle");
+
+            Assert.That(consume.TryRequestConsume(Potion), Is.True);
+            yield return WaitFor(() => consume.IsConsuming);
+            Assert.That(consume.TryGetConsumingDefinition(out var definition), Is.True);
+            float duration = definition.ConsumableDefinition.ConsumptionDurationSeconds;
+            Assert.That(consume.TryGetConsumptionRemainingSeconds(out float first), Is.True);
+            Assert.That(first, Is.GreaterThan(duration * 0.75f).And.LessThanOrEqualTo(duration + 0.1f), "Starts near the duration");
+
+            yield return WaitTicks(10);
+            Assert.That(consume.TryGetConsumptionRemainingSeconds(out float later), Is.True);
+            Assert.That(later, Is.LessThan(first), "Counts down on the render timeline");
+
+            yield return WaitFor(() => !consume.IsConsuming);
+            Assert.That(consume.TryGetConsumptionRemainingSeconds(out _), Is.False, "Ends with the timer");
+        }
+
+        [UnityTest]
         public IEnumerator PositiveDamage_CancelsWithoutHealingOrSpending()
         {
             yield return Begin();

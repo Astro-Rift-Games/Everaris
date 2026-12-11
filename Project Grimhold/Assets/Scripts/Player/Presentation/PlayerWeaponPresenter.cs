@@ -375,8 +375,10 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
     {
         if (_presentedConsumable != null)
         {
-            Sprite consumableSprite = _presentedConsumable.WorldSprite;
-            SetRendererSprite(_mainHandRenderer, consumableSprite);
+            // The Drink animation moves an empty hand; other consumables keep showing their item.
+            bool drinks = _presentedConsumable.ConsumableDefinition != null &&
+                _presentedConsumable.ConsumableDefinition.UseAnimation == ConsumableUseAnimation.Drink;
+            SetRendererSprite(_mainHandRenderer, drinks ? null : _presentedConsumable.WorldSprite);
             return;
         }
         float attackSeconds = 0f;

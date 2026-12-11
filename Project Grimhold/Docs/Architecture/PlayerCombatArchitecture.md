@@ -859,9 +859,32 @@ The combat system coordinates gameplay state with the visual presentation layer 
 
 `IPlayerPresentationState` exposes attack performed/resumed events and their presentation clock;
 alive, Downed and consumption state; equipment readability, catalog/slot lookups and active hands;
-aim readability, directions, stance timing and Input Authority; shield defense and the consuming
-item. Locomotion remains on `IMovementState`, and armor visuals on `IEquipmentVisualSource`.
-It is a read-only presentation boundary, not a simulation or equipment authority.
+aim readability, directions, stance timing and Input Authority; shield defense, the consuming
+item and the seconds left on its replicated timer. Locomotion remains on `IMovementState`, and armor
+visuals on `IEquipmentVisualSource`. It is a read-only presentation boundary, not a simulation or
+equipment authority.
+
+### Consumable use presentation
+
+`ConsumableDefinition.UseAnimation` opts an item into a body animation (`None` by default; Health and
+Mana Potion use `Drink`). Other users of the consumption timer, such as the Arcane Detector and
+deployable installs, keep locomotion. `PlayerConsumableNetworkController.TryGetConsumptionRemainingSeconds`
+reads the remaining time of the replicated `ConsumptionTimer` on the render timeline (local for State
+Authority, remote otherwise), like the aim stance clock; no presentation state is networked.
+
+While a `Drink` item is consumed, `PlayerAnimatorView` seeks the code-driven `RightHand.Consume` state
+every frame at the phase given by `ConsumableUseAnimationTiming`: raise and lower keep their authored
+speed, the sip segment loops in between, and the lower ends exactly when the timer does. Deriving the
+phase from replicated state is meant to give proxies, late joiners and a restored Host the same pose;
+this is verified on a single runner only, and Host/Client, proxy and Host Migration presentation
+remain pending manual validation. The seek runs after attack and stance
+presentation, which consumption already gates. Completion, interruption by damage or any loss of the
+timer hands the layer back to locomotion through `ResumeMainHandLocomotion`. The six directional
+`Consume_Drink_*` clips key only `RightHandPivot/RightHand` (position and the direction's resting hand
+sprite). The Drink animation moves an empty hand: `PlayerWeaponPresenter` shows no held item while a
+`Drink` consumable is used, whereas consumables without the opt-in keep showing their world sprite in the
+main hand. The clips, state and potion opt-in are authored by `ConsumableDrinkComposition` (Editor menu
+`Grimhold/Author consumable drink animation`).
 
 `NetworkPlayerPresentationState` is the default runtime adapter: it delegates 1:1 to the existing
 controllers, preserving their network-validity guards, clocks and event payloads rather than

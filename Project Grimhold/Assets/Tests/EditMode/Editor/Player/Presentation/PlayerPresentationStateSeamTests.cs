@@ -83,6 +83,9 @@ namespace Tests.EditMode.Player.Presentation
                 Assert.That(actual, Is.SameAs(expected), "Catalog resolution must not acquire an Object validity guard");
                 Assert.That(state.TryGetConsumingDefinition(out actual), Is.EqualTo(consumables.TryGetConsumingDefinition(out expected)));
                 Assert.That(actual, Is.SameAs(expected));
+                Assert.That(state.TryGetConsumptionRemainingSeconds(out seconds),
+                    Is.EqualTo(consumables.TryGetConsumptionRemainingSeconds(out expectedSeconds)));
+                Assert.That(seconds, Is.EqualTo(expectedSeconds));
 
                 RaiseControllerEvent(combat, nameof(IPlayerPresentationState.AttackPerformed), payload);
                 Assert.That(performed, Is.EqualTo(1));
