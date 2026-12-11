@@ -187,6 +187,8 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
 
     private BackendConfiguration _backendConfig;
     private LocalProfileStore _store;
+    /// <summary>Application-owned buy-back history; emptied when the backend accepts an expedition reservation.</summary>
+    private BuybackLedger _buybackLedger;
     private readonly RemoteInventoryMutationGate _mutationLock = new RemoteInventoryMutationGate();
 
     /// <summary>Shared with Town writers outside this service (training weapon) so their revision reads serialize too.</summary>
@@ -195,9 +197,10 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
     // Use property getter for token to avoid caching it when not authenticated
     private string AuthToken => ApplicationAuthContext.Instance?.Token;
 
-    public void Initialize(LocalProfilePersistenceConfiguration localConfig, LocalProfileStore store)
+    public void Initialize(LocalProfilePersistenceConfiguration localConfig, LocalProfileStore store, BuybackLedger buybackLedger = null)
     {
         _store = store;
+        _buybackLedger = buybackLedger;
         _backendConfig = BackendConfigurationProvider.ResolveOrDefault();
         Debug.Log($"[{nameof(RemoteInventoryService)}] Active BackendConfiguration: {_backendConfig.BaseUrl}");
     }
@@ -352,16 +355,26 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
     }
 
     /// <summary>
-    /// Persists the active raid reservation.
+    /// Persists the active raid reservation. Accepting it starts the expedition (GD Doc 23 §8.3, TASK-384): the backend
+    /// empties its buy-back history and its response carries none, so the local ledger is emptied once the save has
+    /// succeeded, after the retries and outside the mutation gate. A failed save keeps the ledger; a launch that fails
+    /// after acceptance does not bring the history back.
     /// </summary>
-    public Task<(bool success, BackendError error)> SavePendingReservationAsync(PendingLoadoutReservation reservation)
+    public async Task<(bool success, BackendError error)> SavePendingReservationAsync(PendingLoadoutReservation reservation)
     {
         if (string.IsNullOrEmpty(AuthToken))
         {
             Debug.LogError($"[{nameof(RemoteInventoryService)}] SavePendingReservationAsync: Not authenticated.");
-            return Task.FromResult((false, new BackendError { error = "UNAUTHORIZED", message = "Not authenticated" }));
+            return (false, new BackendError { error = "UNAUTHORIZED", message = "Not authenticated" });
         }
 
+        var outcome = await SaveReservationWithRetryAsync(reservation);
+        if (outcome.success) _buybackLedger?.Clear();
+        return outcome;
+    }
+
+    private Task<(bool success, BackendError error)> SaveReservationWithRetryAsync(PendingLoadoutReservation reservation)
+    {
         return RemoteIdempotentRetryPolicy.ExecuteWithRetryAsync(async () =>
         {
             await _mutationLock.WaitAsync();

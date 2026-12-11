@@ -48,7 +48,7 @@ The backend is the sole authority for commerce catalog generation, individual st
 - **Individual Player Stock (Doc 23 §5.2 & §8.2):** Stock is tracked and consumed individually per player per weekly cycle in the backend (resetting automatically at Monday 00:00 UTC), not shared in a competitive pool across players in the Town instance.
 - **Atomic Mixed Cart Transaction:** `POST /character/me/inventory/shop/trade` (and `/api/commerce/transaction`) accepts a unified cart containing purchases, sales (with demand awareness) and buybacks. Validates final Gold >= 0, final slot capacity (accounting for sold and bought items), current player stock, and catalog freshness (rejecting with `ROTATION_EXPIRED` if the weekly cycle rotated while the cart was open, requiring client re-confirmation).
 - **Weekly Demand on Every NPC Sale (Doc 23 §7):** Single sales (`POST /character/me/inventory/shop/sell`) and cart sales share one server-side pricing path, so an item in the current week's demand pays `floor(ObjectValue * 1.2)` by either route and its buyback price derives from that paid value. The current Unity Town client only sells through the cart.
-- **Shared Buyback (FIFO 16, Doc 23 §8.3):** A single 16-entry FIFO list per player shared between General Merchant, Blacksmith, and Arcanist. Retains exact instance attributes (InstanceID, scalings, sockets, gems, armor `upgradeLevel`) and special consumable stacks. Cleared on raid start (`TownRaidQueue`) or logout.
+- **Shared Buyback (FIFO 16, Doc 23 §8.3):** A single 16-entry FIFO list per player shared between General Merchant, Blacksmith, and Arcanist. Retains exact instance attributes (InstanceID, scalings, sockets, gems, armor `upgradeLevel`) and special consumable stacks. Cleared when the expedition reservation is accepted or when the login session ends; see **Buy-back** → Lifetime.
 - **MaxTransportable = 1 Enforcement (Doc 23 §8.2):** The player is allowed to store multiple units of restricted utilities (Rune Compass, Arcane Detector, Self-Revive) in their Town Stash. The raid admission system (`TownRaidQueue` / `RaidAdmissionValidator`) strictly blocks entry if the outbound inventory exceeds `MaxTransportable = 1`.
 - **Supersedes FIX-24 (#694):** The legacy universal BUY_CATALOG and Fusion-replicated stock reservation are replaced by authoritative backend individual weekly stock and weekly rotation.
 
@@ -347,8 +347,23 @@ single authoritative 16-entry FIFO list per player:
   the instance ObjectValue including upgrade bonuses (`ItemInstanceArchitecture.md` §4.3; sale-price part in TASK-302 T3).
 - **Capacity:** At most **16 entries**, FIFO eviction (the 17th entry displaces the oldest). Partial buyback
   consumes units of the selected entry; purchasing all units removes the entry.
-- **Lifetime:** The buyback history persists between opening and closing the merchant UI. It is explicitly cleared
-  upon launching an expedition into a Dungeon (`TownRaidQueue`) or upon logging out / session termination.
+- **Lifetime (TASK-384):** Doc 23 §8.3: "Cerrar UI no borra historial; iniciar expedición o finalizar sesión sí."
+  The history survives closing and reopening any merchant UI and moving between the three Town merchants.
+  It is cleared at exactly two moments:
+  - **Expedition start:** the backend accepts the pending reservation. `savePendingReservation` empties
+    `inventory.buyback.entries`. Unity clears its local `BuybackLedger` when that save succeeds and keeps it when the save fails. The clear lives in
+    `RemoteInventoryService.SavePendingReservationAsync`, once after the retries; the ledger is injected by
+    `ApplicationStashServiceBootstrapper`. Admission marks, pre-start refunds and loss clears leave the ledger untouched.
+    A launch that fails after the reservation does not restore the history: refunding or clearing the reservation leaves it empty.
+  - **Session end:** logout, closing the game, or losing the session because the backend rejects it (401).
+    The buy-back epoch is the login session: the access token's `sid`, the refresh family id, which stays the same
+    across refreshes and is new on every login. `issueTownTicket` resets `inventory.buyback` to
+    `{ sessionEpoch: sid, entries: [] }` only when the stored epoch differs. A Town ticket issued at the next login
+    therefore starts empty, while renewing a Town ticket inside the same login keeps the history.
+    Unity clears the ledger on logout (`ResetForLogout`) and discards the login-time list. Refresh tokens are memory-only,
+    so every app start goes through login. A token without `sid` keeps the legacy unconditional reset.
+  - **Known limitation:** two simultaneous logins of the same account alternate the epoch. Each Town ticket issued
+    by one session clears the history of the other.
 - **Unified Mixed Cart Integration:** Buyback lines can be submitted alongside normal purchases and sales in a
   single atomic transaction. Sales within the cart generate gold that immediately funds purchases or buybacks in the
   same ticket, provided final gold >= 0 and final slot capacity is sufficient.

@@ -33,10 +33,12 @@ async function authenticate(req, res, next) {
       });
     }
 
-    // Inject accountId, token, and jti into request for downstream handlers
+    // Inject accountId, token, jti and (when present) sessionId into request for downstream handlers
     req.accountId = decoded.sub;
     req.token = token;
     req.jti = decoded.jti || null;
+    // Login session (refresh family); absent on tokens issued before FIX-34.
+    if (decoded.sid) req.sessionId = decoded.sid;
     next();
   } catch (err) {
     if (err && err.statusCode) {

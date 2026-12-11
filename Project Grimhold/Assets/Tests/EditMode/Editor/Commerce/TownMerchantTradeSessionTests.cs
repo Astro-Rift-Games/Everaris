@@ -259,6 +259,93 @@ public class TownMerchantTradeSessionTests
         }
     }
 
+    // --- Buy-back lifetime (TASK-384: GD Doc 23 §8.3 "Cerrar UI no borra historial") ---
+
+    private BuybackLedger SeedSharedLedger()
+    {
+        var ledger = new BuybackLedger();
+        ledger.Replace(new Grimhold.Backend.BuybackData { entries = new[]
+        {
+            new Grimhold.Backend.BuybackEntryData { entryId = "sale-hat", lootId = Hat.Value, amount = 2, unitPrice = 8 },
+            new Grimhold.Backend.BuybackEntryData { entryId = "sale-bone", lootId = Bone.Value, amount = 3, unitPrice = 2 }
+        }});
+        return ledger;
+    }
+
+    /// <summary>Opens a merchant UI of the given type over the application-owned ledger, closing the previous one.</summary>
+    private void OpenMerchantOver(BuybackLedger ledger, TownMerchantType merchantType, FakeBuybackService service)
+    {
+        _session.Dispose();
+        _endpoint.MerchantType = merchantType;
+        _session = new TownMerchantTradeSession(Profile, _endpoint, _profile, _profile,
+            () => _profile.Currency, _presented.Add, () => _now, Timeout,
+            buybackLedger: ledger, buybackService: service);
+        _session.TradeCompleted += _results.Add;
+    }
+
+    private static void AssertSeededEntries(BuybackLedger ledger)
+    {
+        Assert.That(ledger.Entries.Select(e => (e.EntryId, e.LootId, e.Amount, e.UnitPrice)),
+            Is.EqualTo(new[] { ("sale-hat", Hat, 2, 8L), ("sale-bone", Bone, 3, 2L) }));
+    }
+
+    private void AssertBuybackRowsShown(TownMerchantType merchantType)
+    {
+        Assert.That(View.MerchantType, Is.EqualTo(merchantType));
+        var rows = View.MerchantRows.Where(r => r.IsBuyback).ToList();
+        Assert.That(rows.Select(r => (r.LootId, r.Available, r.UnitPrice)),
+            Is.EqualTo(new[] { (Hat, 2, 8L), (Bone, 3, 2L) }),
+            $"The {merchantType} UI must list the preserved history.");
+    }
+
+    [Test]
+    public void BuybackLedgerLifetime_ClosingAndReopeningAMerchant_PreservesTheHistory()
+    {
+        var ledger = SeedSharedLedger();
+        int changed = 0;
+        ledger.Changed += () => changed++;
+        var service = new FakeBuybackService();
+        OpenMerchantOver(ledger, TownMerchantType.General, service);
+        Assert.That(_session.SetBuyback("sale-hat", 1), Is.True, "A pending draft must not leak into the history either.");
+
+        _session.Dispose();
+        AssertSeededEntries(ledger);
+        OpenMerchantOver(ledger, TownMerchantType.General, service);
+        _session.Dispose();
+        OpenMerchantOver(ledger, TownMerchantType.General, service);
+
+        AssertSeededEntries(ledger);
+        AssertBuybackRowsShown(TownMerchantType.General);
+        Assert.That(View.HasDraft, Is.False, "Reopening starts a fresh draft; only the history persists.");
+        Assert.That(changed, Is.Zero, "Closing or opening a merchant UI never replaces or clears the ledger.");
+    }
+
+    [Test]
+    public void BuybackLedgerLifetime_SwitchingBetweenTheThreeTownMerchants_PreservesTheHistory()
+    {
+        var ledger = SeedSharedLedger();
+        int changed = 0;
+        ledger.Changed += () => changed++;
+        var service = new FakeBuybackService();
+        var route = new[]
+        {
+            TownMerchantType.General, TownMerchantType.Blacksmith, TownMerchantType.Arcanist,
+            TownMerchantType.Blacksmith, TownMerchantType.General, TownMerchantType.Arcanist
+        };
+        Assert.That(route.Distinct().Count(), Is.EqualTo(Enum.GetValues(typeof(TownMerchantType)).Length),
+            "The route must visit every Town merchant.");
+
+        foreach (TownMerchantType merchant in route)
+        {
+            OpenMerchantOver(ledger, merchant, service);
+
+            AssertSeededEntries(ledger);
+            AssertBuybackRowsShown(merchant);
+        }
+
+        Assert.That(changed, Is.Zero, "Moving between merchants never replaces or clears the ledger.");
+    }
+
     // --- Draft and preview ---
 
     [Test]

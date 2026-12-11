@@ -201,7 +201,7 @@ public static class ApplicationStashServiceBootstrapper
         
         // Add RemoteInventoryService to handle backend operations
         var remoteInventoryService = contextObject.AddComponent<RemoteInventoryService>();
-        remoteInventoryService.Initialize(_configuration, store);
+        remoteInventoryService.Initialize(_configuration, store, _context.BuybackLedger);
         if (orphanRollback.HasValue)
         {
             _ = ClearOrphanedReservationAsync(remoteInventoryService, orphanRollback.Value, orphanReservationId);

@@ -73,14 +73,31 @@ class SessionTicketService {
 
   /**
    * Issues a signed Town Session Ticket for the account's character.
+   *
+   * The buy-back epoch is the login session: `sessionId` is the access token `sid` (refresh family),
+   * stable across refreshes and new on every login. Renewing the ticket inside the same login keeps the
+   * history; the first ticket of a new login empties it (TASK-384). Without a `sessionId` (legacy token
+   * without `sid`) there is nothing to compare with, so the history is reset on every call.
+   * @param {*} accountId
+   * @param {string} [sessionId] access token `sid`
    * @throws 404 if no character exists.
    */
-  static async issueTownTicket(accountId) {
+  static async issueTownTicket(accountId, sessionId) {
     // Epoch changes do not alter owned items/currency and need not bump revision.
     // Trading guards the epoch as well as revision, so an in-flight sale cannot revive old entries.
-    const character = await Character.findOneAndUpdate({ accountId }, {
-      $set: { 'inventory.buyback': { sessionEpoch: crypto.randomUUID(), entries: [] } }
-    }, { returnDocument: 'after' });
+    let character;
+    if (sessionId) {
+      // Atomic: only a different stored epoch is reset, so a same-session renewal writes nothing.
+      character = await Character.findOneAndUpdate(
+        { accountId, 'inventory.buyback.sessionEpoch': { $ne: sessionId } },
+        { $set: { 'inventory.buyback': { sessionEpoch: sessionId, entries: [] } } },
+        { returnDocument: 'after' }
+      ) || await Character.findOne({ accountId });
+    } else {
+      character = await Character.findOneAndUpdate({ accountId }, {
+        $set: { 'inventory.buyback': { sessionEpoch: crypto.randomUUID(), entries: [] } }
+      }, { returnDocument: 'after' });
+    }
     if (!character) {
       throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
     }

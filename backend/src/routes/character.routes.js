@@ -70,7 +70,7 @@ const SessionTicketService = require('../services/SessionTicketService');
 // Issues a verified Town Session Ticket for the authenticated account's character.
 router.post('/me/session-ticket/town', async (req, res, next) => {
   try {
-    const result = await SessionTicketService.issueTownTicket(req.accountId);
+    const result = await SessionTicketService.issueTownTicket(req.accountId, req.sessionId);
     res.json(result);
   } catch (err) {
     next(err);

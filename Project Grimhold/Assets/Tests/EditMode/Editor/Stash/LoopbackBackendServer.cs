@@ -142,7 +142,7 @@ internal sealed class RemoteServiceFixture : IDisposable
     private readonly GameObject _authObject = new GameObject("RefundFixtureAuth");
     private readonly BackendConfiguration _config;
 
-    public RemoteServiceFixture(string baseUrl, LocalProfileStore store)
+    public RemoteServiceFixture(string baseUrl, LocalProfileStore store, BuybackLedger buybackLedger = null)
     {
         _config = ScriptableObject.CreateInstance<BackendConfiguration>();
         _config.BaseUrl = baseUrl;
@@ -153,6 +153,9 @@ internal sealed class RemoteServiceFixture : IDisposable
             typeof(ApplicationAuthContext).GetMethod("Awake", Private).Invoke(auth, null);
         auth.Initialize("test-token", new CharacterData { characterId = "test-profile", name = "Test" }, default);
         Service = Root.AddComponent<RemoteInventoryService>();
+        // Production composition binds the ledger through Initialize, which also resolves the backend config;
+        // the loopback config below must therefore be set afterwards.
+        if (buybackLedger != null) Service.Initialize(null, store, buybackLedger);
         typeof(RemoteInventoryService).GetField("_backendConfig", Private).SetValue(Service, _config);
         typeof(RemoteInventoryService).GetField("_store", Private).SetValue(Service, store);
         Delays = new List<int>();

@@ -150,6 +150,67 @@ describe('SessionTicketService (US-59 / SEC-59.1)', () => {
   });
 
   // -------------------------------------------------------------------------
+  // TASK-384: the buy-back epoch is the login session (access token `sid`), not the ticket
+  // -------------------------------------------------------------------------
+  describe('Town ticket buy-back epoch (TASK-384)', () => {
+    const buybackEntry = (entryId) => ({ entryId, lootId: 'placeholder_helmet', amount: 1, unitPrice: 128 });
+    const readBuyback = async () => (await Character.findOne({ accountId }).lean()).inventory.buyback;
+    const seedBuyback = (sessionEpoch, entries) =>
+      Character.updateOne({ accountId }, { $set: { 'inventory.buyback': { sessionEpoch, entries } } });
+
+    test('renewal inside the same login session keeps the entries and the epoch', async () => {
+      await seedBuyback('stale', [buybackEntry('stale-entry')]);
+      await SessionTicketService.issueTownTicket(accountId, 'session-A');
+      assert.deepEqual(await readBuyback(), { sessionEpoch: 'session-A', entries: [] },
+        'the first ticket of a login session starts its history empty');
+
+      await seedBuyback('session-A', [buybackEntry('sold-1'), buybackEntry('sold-2')]);
+      const renewal = await SessionTicketService.issueTownTicket(accountId, 'session-A');
+
+      const buyback = await readBuyback();
+      assert.equal(buyback.sessionEpoch, 'session-A');
+      assert.deepEqual(buyback.entries.map(e => e.entryId), ['sold-1', 'sold-2']);
+      assert.ok(renewal.ticket, 'the ticket is still issued');
+      assert.equal(renewal.characterId, characterId);
+      assert.equal(SessionTicketService.verifyTownTicket(renewal.ticket).valid, true);
+    });
+
+    test('a ticket of a different login session clears the entries and adopts that session as epoch', async () => {
+      await seedBuyback('session-A', [buybackEntry('sold-1')]);
+      await SessionTicketService.issueTownTicket(accountId, 'session-B');
+      assert.deepEqual(await readBuyback(), { sessionEpoch: 'session-B', entries: [] });
+    });
+
+    test('a ticket without sid (legacy token) still resets the history unconditionally', async () => {
+      await seedBuyback('session-A', [buybackEntry('sold-1')]);
+      await SessionTicketService.issueTownTicket(accountId);
+      const buyback = await readBuyback();
+      assert.deepEqual(buyback.entries, []);
+      assert.ok(buyback.sessionEpoch && buyback.sessionEpoch !== 'session-A', 'a fresh random epoch is written');
+
+      // Legacy callers reset even when nothing differs, because there is no session to compare with.
+      await seedBuyback(buyback.sessionEpoch, [buybackEntry('sold-2')]);
+      await SessionTicketService.issueTownTicket(accountId);
+      assert.deepEqual((await readBuyback()).entries, []);
+    });
+
+    test('a same-session renewal does not touch revision or other inventory state', async () => {
+      await seedBuyback('session-A', [buybackEntry('sold-1')]);
+      const before = await Character.findOne({ accountId }).lean();
+      await SessionTicketService.issueTownTicket(accountId, 'session-A');
+      assert.deepEqual(await Character.findOne({ accountId }).lean(), before);
+    });
+
+    test('still rejects with CHARACTER_NOT_FOUND when the account has no character', async () => {
+      for (const sid of [undefined, 'session-A']) {
+        await assert.rejects(
+          SessionTicketService.issueTownTicket(new mongoose.Types.ObjectId(), sid),
+          e => e.statusCode === 404 && e.errorCode === 'CHARACTER_NOT_FOUND');
+      }
+    });
+  });
+
+  // -------------------------------------------------------------------------
   // Authoritative Raid Admission Ticket
   // -------------------------------------------------------------------------
   describe('Authoritative Raid Admission Ticket', () => {

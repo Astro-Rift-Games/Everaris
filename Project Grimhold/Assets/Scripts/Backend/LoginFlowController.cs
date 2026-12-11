@@ -329,8 +329,8 @@ public sealed class LoginFlowController : MonoBehaviour
                 return LoginHydrationFailureClassifier.ClassifyHydrationFailure(ticketError, "town session");
             }
 
-            // Ticket issuance starts a new, empty buy-back epoch on the backend, so the list read
-            // by the earlier inventory GET belongs to the previous Town session.
+            // A new login session starts a new, empty buy-back epoch on the backend, so the list read
+            // by the earlier inventory GET belongs to the previous login session.
             invData.buyback = default;
         }
 

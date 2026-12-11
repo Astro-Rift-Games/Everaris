@@ -7,6 +7,8 @@ const testDb = require('./testDb');
 const Character = require('../../src/models/Character');
 const InventoryService = require('../../src/services/InventoryService');
 const SessionTicketService = require('../../src/services/SessionTicketService');
+const jwt = require('jsonwebtoken');
+const env = require('../../src/config/env');
 
 // placeholder_helmet: SELL_CATALOG sellValue 85 (Doc 23 §6.2); the buyback unitPrice is ceil(1.5 x 85) = 128 (Doc 23 §8.3).
 const HELMET_SELL = 85;
@@ -59,7 +61,7 @@ test('merchant buyback atomic persistence and HTTP contract', async t => {
     const sale = await InventoryService.shopSell(accountId, lootId, 1, 0, 0, `sell-${lootId}`);
     assert.deepEqual(sale.buyback.entries, []);
   });
-  await t.test('FIFO cap, account isolation and Town epoch expiry', async () => {
+  await t.test('FIFO cap, account isolation and login-session epoch expiry', async () => {
     await reset();
     const soldIds = [];
     for (let i = 0; i < 17; i++) {
@@ -72,11 +74,92 @@ test('merchant buyback atomic persistence and HTTP contract', async t => {
     const entryId = saved.inventory.buyback.entries[0].entryId;
     const other = await Character.create({ accountId: new (require('mongoose').Types.ObjectId)(), name: 'Other' });
     await assert.rejects(InventoryService.shopBuyback(other.accountId, entryId, 1, 0, 'foreign'), e => e.errorCode === 'BUYBACK_ENTRY_NOT_FOUND');
-    await SessionTicketService.issueTownTicket(accountId);
+    // TASK-384/D1: renewing the Town ticket inside the same login session is not "finalizar sesión".
+    await SessionTicketService.issueTownTicket(accountId, 'epoch');
+    const renewed = await Character.findOne({ accountId });
+    assert.equal(renewed.inventory.buyback.sessionEpoch, 'epoch');
+    assert.deepEqual(renewed.inventory.buyback.entries.map(e => e.entryId), soldIds.slice(1));
+    assert.equal(renewed.revision, 17);
+    // A new login session (new sid) expires the whole history.
+    await SessionTicketService.issueTownTicket(accountId, 'next-login-session');
     const fresh = await Character.findOne({ accountId });
-    assert.notEqual(fresh.inventory.buyback.sessionEpoch, 'epoch');
+    assert.equal(fresh.inventory.buyback.sessionEpoch, 'next-login-session');
+    assert.deepEqual(fresh.inventory.buyback.entries, []);
     assert.equal(fresh.revision, 17);
     await assert.rejects(InventoryService.shopBuyback(accountId, entryId, 1, 17, 'expired'), e => e.errorCode === 'BUYBACK_ENTRY_NOT_FOUND');
+  });
+  await t.test('Town ticket route binds the epoch to the token sid: refresh and renewal keep, a new login clears', async () => {
+    await reset();
+    const sidOf = accessToken => jwt.decode(accessToken).sid;
+    const ticket = bearer => request(app).post('/character/me/session-ticket/town').set('Authorization', `Bearer ${bearer}`);
+    const storedBuyback = async () => (await Character.findOne({ accountId }).lean()).inventory.buyback;
+    const firstSid = sidOf(token);
+    assert.ok(firstSid, 'access tokens carry the refresh family id as sid');
+
+    assert.equal((await ticket(token)).status, 200);
+    assert.deepEqual(await storedBuyback(), { sessionEpoch: firstSid, entries: [] });
+    const sale = await post('sell', { transactionId: 'sid-sale', lootId: 'placeholder_helmet', amount: 1, expectedRevision: 0 });
+    assert.equal(sale.status, 200);
+    const entryId = sale.body.buyback.entries[0].entryId;
+
+    // Ticket renewal inside the same login keeps the history.
+    assert.equal((await ticket(token)).status, 200);
+    let stored = await storedBuyback();
+    assert.equal(stored.sessionEpoch, firstSid);
+    assert.deepEqual(stored.entries.map(e => e.entryId), [entryId]);
+
+    // A silent refresh issues a new access token of the same family, so it is still the same session.
+    const refreshed = await request(app).post('/auth/refresh').send({ refreshToken: registered.body.refreshToken });
+    assert.equal(refreshed.status, 200);
+    assert.notEqual(refreshed.body.token, token);
+    assert.equal(sidOf(refreshed.body.token), firstSid);
+    assert.equal((await ticket(refreshed.body.token)).status, 200);
+    stored = await storedBuyback();
+    assert.deepEqual(stored.entries.map(e => e.entryId), [entryId]);
+
+    // A new login is a new session: its first Town ticket clears the history and adopts the new sid.
+    const relogin = await request(app).post('/auth/login').send({ username: 'buyback123', password: 'password123' });
+    assert.equal(relogin.status, 200);
+    const secondSid = sidOf(relogin.body.token);
+    assert.notEqual(secondSid, firstSid);
+    assert.equal((await ticket(relogin.body.token)).status, 200);
+    assert.deepEqual(await storedBuyback(), { sessionEpoch: secondSid, entries: [] });
+  });
+  await t.test('Town ticket route with a legacy token without sid keeps the unconditional reset', async () => {
+    await reset();
+    await Character.updateOne({ accountId }, { $set: { 'inventory.buyback': { sessionEpoch: 'legacy-epoch',
+      entries: [{ entryId: 'e1', lootId: 'placeholder_helmet', amount: 1, unitPrice: 128 }] } } });
+    const legacyToken = jwt.sign({ sub: accountId.toString() }, env.jwtSecret);
+    assert.equal((await request(app).post('/character/me/session-ticket/town').set('Authorization', `Bearer ${legacyToken}`)).status, 200);
+    const stored = (await Character.findOne({ accountId }).lean()).inventory.buyback;
+    assert.deepEqual(stored.entries, []);
+    assert.notEqual(stored.sessionEpoch, 'legacy-epoch');
+  });
+  // TASK-384/S2 + D1: starting an expedition (the backend accepting the reservation) ends the history,
+  // and nothing that later undoes the reservation (refund, rollback, loss) may bring it back.
+  for (const [name, undo] of [
+    ['refund', () => InventoryService.refundPendingReservation(accountId, 'expedition-1')],
+    ['rollback clear', () => InventoryService.clearPendingReservation(accountId, { rollback: true })],
+    ['loss clear', () => InventoryService.clearPendingReservation(accountId)]
+  ]) await t.test(`accepted reservation empties the history and ${name} does not restore it`, async () => {
+    await reset();
+    await Character.updateOne({ accountId }, { $set: { 'inventory.preparedEquipment.weaponSlot1': 'arming_sword' } });
+    const sale = await InventoryService.shopSell(accountId, 'placeholder_helmet', 2, 0, 0, `exp-sale-${name}`);
+    assert.equal(sale.buyback.entries.length, 1);
+    const epochBefore = (await Character.findOne({ accountId }).lean()).inventory.buyback.sessionEpoch;
+
+    const reserved = await InventoryService.savePendingReservation(accountId, 'expedition-1');
+    assert.equal(reserved.pendingReservation.reservationId, 'expedition-1');
+    let saved = await Character.findOne({ accountId }).lean();
+    assert.deepEqual(saved.inventory.buyback.entries, [], 'the reservation save empties the history');
+    assert.equal(saved.inventory.buyback.sessionEpoch, epochBefore, 'the epoch is not the clearing mechanism');
+
+    await undo();
+    saved = await Character.findOne({ accountId }).lean();
+    assert.equal(saved.inventory.pendingReservation, null, 'the reservation is closed');
+    assert.deepEqual(saved.inventory.buyback.entries, [], `${name} must not restore the history`);
+    await assert.rejects(InventoryService.shopBuyback(accountId, sale.buyback.entries[0].entryId, 1, saved.revision, `late-${name}`),
+      e => e.errorCode === 'BUYBACK_ENTRY_NOT_FOUND');
   });
   await t.test('reservation created between read and write blocks debit atomically', async () => {
     await reset();
