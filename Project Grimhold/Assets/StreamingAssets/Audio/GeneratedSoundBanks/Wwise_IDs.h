@@ -23,6 +23,9 @@ namespace AK
         static const AkUniqueID BOW_CHARGE = 2260571858U;
         static const AkUniqueID BOW_NEWARROW = 1816003667U;
         static const AkUniqueID BOW_RELEASE = 3821338389U;
+        static const AkUniqueID DESTRUCTIBLE_BREAK = 2267473127U;
+        static const AkUniqueID DESTRUCTIBLE_DAMAGE = 3632218329U;
+        static const AkUniqueID DESTRUCTIBLE_WARNING = 1702559286U;
         static const AkUniqueID ENEMY_ATTACK = 1781417190U;
         static const AkUniqueID ENEMY_DAMAGE_IMMUNE = 2322772043U;
         static const AkUniqueID ENEMY_DAMAGE_TAKEN = 1678451289U;
@@ -30,6 +33,11 @@ namespace AK
         static const AkUniqueID ENEMY_STEP = 3434276988U;
         static const AkUniqueID EQUIP_WEAPON_MAIN = 563264786U;
         static const AkUniqueID EQUIP_WEAPON_OFF = 1790517804U;
+        static const AkUniqueID OPEN_COFFIN = 2710052903U;
+        static const AkUniqueID PLAYER_STEP = 3461836331U;
+        static const AkUniqueID SHIELDATTACKBLOCKED = 603880810U;
+        static const AkUniqueID SKELETON_ATTACKCHARGE = 1107606179U;
+        static const AkUniqueID SKELETON_ATTACKTHROW = 3606714829U;
         static const AkUniqueID START = 1281810935U;
         static const AkUniqueID WEAPON_CHARGE_MAIN = 827222036U;
         static const AkUniqueID WEAPON_CHARGE_OFF = 2811640634U;
@@ -54,6 +62,18 @@ namespace AK
 
     namespace SWITCHES
     {
+        namespace DESTRUCTIBLETYPE
+        {
+            static const AkUniqueID GROUP = 526754303U;
+
+            namespace SWITCH
+            {
+                static const AkUniqueID BREAKABLE_FLOOR = 2736592221U;
+                static const AkUniqueID CERAMIC_JAR = 322749345U;
+                static const AkUniqueID WOOD_CRATE = 1778046662U;
+            } // namespace SWITCH
+        } // namespace DESTRUCTIBLETYPE
+
         namespace ENEMYTYPE
         {
             static const AkUniqueID GROUP = 3807720919U;
@@ -84,6 +104,7 @@ namespace AK
                 static const AkUniqueID PLATE = 282449107U;
                 static const AkUniqueID SHIELD = 1161967626U;
                 static const AkUniqueID STONE = 1216965916U;
+                static const AkUniqueID WALL = 2108779961U;
                 static const AkUniqueID WOOD = 2058049674U;
             } // namespace SWITCH
         } // namespace MATERIAL
@@ -133,6 +154,23 @@ namespace AK
                 static const AkUniqueID TRAINING_WAND = 760439952U;
             } // namespace SWITCH
         } // namespace WEAPONOFF
+
+        namespace XXXWEAPONMAIN
+        {
+            static const AkUniqueID GROUP = 2494897972U;
+
+            namespace SWITCH
+            {
+                static const AkUniqueID ARCO = 3652584302U;
+                static const AkUniqueID BALLESTA = 1843482499U;
+                static const AkUniqueID CORTELIGERO = 243844910U;
+                static const AkUniqueID CORTEMEDIO = 2759381980U;
+                static const AkUniqueID ESPADASHIBRIDAS = 1199884518U;
+                static const AkUniqueID IMPACTOCONTUNDENTE = 3889876249U;
+                static const AkUniqueID LIBRO = 2068852883U;
+                static const AkUniqueID VARITACETROBASTON = 1629260340U;
+            } // namespace SWITCH
+        } // namespace XXXWEAPONMAIN
 
     } // namespace SWITCHES
 

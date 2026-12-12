@@ -188,6 +188,32 @@
     ],
     "SwitchGroups": [
      {
+      "Id": "526754303",
+      "Name": "DestructibleType",
+      "ObjectPath": "\\Switches\\Default Work Unit\\DestructibleType",
+      "GUID": "{D650E0EF-98DE-4570-8E62-D0377F50283A}",
+      "Switches": [
+       {
+        "Id": "322749345",
+        "Name": "ceramic_jar",
+        "ObjectPath": "\\Switches\\Default Work Unit\\DestructibleType\\ceramic_jar",
+        "GUID": "{0472737E-DCE8-4CB2-A7C8-99852941A0CC}"
+       },
+       {
+        "Id": "1778046662",
+        "Name": "wood_crate",
+        "ObjectPath": "\\Switches\\Default Work Unit\\DestructibleType\\wood_crate",
+        "GUID": "{C21B0F6B-003E-4C1B-A12A-A3953B7DF49F}"
+       },
+       {
+        "Id": "2736592221",
+        "Name": "breakable_floor",
+        "ObjectPath": "\\Switches\\Default Work Unit\\DestructibleType\\breakable_floor",
+        "GUID": "{302955D8-9B6E-4FE4-8E25-07215F1933A8}"
+       }
+      ]
+     },
+     {
       "Id": "959059962",
       "Name": "WeaponMain",
       "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain",
@@ -316,6 +342,70 @@
         "Name": "magic_cinquedea",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\magic_cinquedea",
         "GUID": "{53FCC47E-8569-4A93-93DD-BAEB6363919D}",
+        "Color": "10"
+       }
+      ]
+     },
+     {
+      "Id": "2494897972",
+      "Name": "xxxWeaponMain",
+      "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain",
+      "GUID": "{6D1B01FA-2098-4514-A128-719FA06093AF}",
+      "Switches": [
+       {
+        "Id": "243844910",
+        "Name": "CorteLigero",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\CorteLigero",
+        "GUID": "{B56B6EC3-6830-4C98-81A2-4A00753B4D4D}",
+        "Color": "10"
+       },
+       {
+        "Id": "1199884518",
+        "Name": "EspadasHibridas",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\EspadasHibridas",
+        "GUID": "{C5D25455-76F2-4686-89B1-8261DDF91225}",
+        "Color": "10"
+       },
+       {
+        "Id": "1629260340",
+        "Name": "VaritaCetroBaston",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\VaritaCetroBaston",
+        "GUID": "{A689F933-B876-4970-9D9E-C3D5E8618E69}",
+        "Color": "4"
+       },
+       {
+        "Id": "1843482499",
+        "Name": "Ballesta",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\Ballesta",
+        "GUID": "{A21B0AAC-6DA8-4441-92F5-BDBDE81BB80E}",
+        "Color": "4"
+       },
+       {
+        "Id": "2068852883",
+        "Name": "Libro",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\Libro",
+        "GUID": "{57E725A5-2647-45E1-BB8C-74E441E20348}",
+        "Color": "4"
+       },
+       {
+        "Id": "2759381980",
+        "Name": "CorteMedio",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\CorteMedio",
+        "GUID": "{D3447643-199C-43CD-BFBA-4958E0C06921}",
+        "Color": "10"
+       },
+       {
+        "Id": "3652584302",
+        "Name": "Arco",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\Arco",
+        "GUID": "{497DC1B2-CE72-40C1-B42F-C86DBFEDBA89}",
+        "Color": "4"
+       },
+       {
+        "Id": "3889876249",
+        "Name": "ImpactoContundente",
+        "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain\\ImpactoContundente",
+        "GUID": "{66AD0873-8CC4-43FE-96C1-FE4900FA606C}",
         "Color": "10"
        }
       ]
@@ -484,6 +574,12 @@
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Wood",
         "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}",
         "Color": "2"
+       },
+       {
+        "Id": "2108779961",
+        "Name": "Wall",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Wall",
+        "GUID": "{33E764B7-0A5C-42D8-9BA1-DA8E2BE5689D}"
        },
        {
         "Id": "2185786256",
@@ -1002,6 +1098,6 @@
     ]
    }
   ],
-  "FileHash": "{3C205EBD-5F5C-93A1-266F-4341C1E2124E}"
+  "FileHash": "{96CA4CA4-777B-62D5-718D-6B224BC63F15}"
  }
 }
