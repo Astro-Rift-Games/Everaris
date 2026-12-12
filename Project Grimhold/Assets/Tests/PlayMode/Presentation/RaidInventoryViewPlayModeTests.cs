@@ -183,8 +183,9 @@ namespace Tests.PlayMode.Presentation
             var slots = (RaidInventorySlotView[])typeof(RaidInventoryView)
                 .GetField("_equipmentSlotViews", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_view);
             var colors = new Color[slots.Length];
-            // The ninth slot (the Necklace, US-95) has no authored cell yet: its entry is null and is skipped everywhere below.
-            Assert.That(slots[EquipmentSlotRules.AllSlots.Length - 1], Is.Null);
+            // The ninth slot is the Necklace (US-95): it has its own authored cell and belongs to no weapon set, so it is skipped below.
+            Assert.That(slots[EquipmentSlotRules.AllSlots.Length - 1], Is.Not.Null);
+            Assert.That(slots[EquipmentSlotRules.AllSlots.Length - 1].name, Is.EqualTo("Necklace"));
             for (int i = 0; i < slots.Length; i++)
                 if (slots[i] != null) colors[i] = ((Image)typeof(RaidInventorySlotView).GetField("_background", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(slots[i])).color;
             _view.PresentEquipmentSlots(data, WeaponSetSlot.SetB, true);
@@ -591,6 +592,79 @@ namespace Tests.PlayMode.Presentation
 
             Assert.That(requestedSlot, Is.EqualTo(EquipmentSlot.Helmet));
             Assert.That(requestedAnchor, Is.SameAs(helmet.transform));
+        }
+
+        // US-95 T8 (S15): the necklace cell supports the same gestures as an armor cell, each tagged with the Necklace slot.
+        [UnityTest]
+        public IEnumerator NecklaceCell_ShowsTheEquippedNecklace_AndForwardsContextDragAndDropWithTheNecklaceSlot()
+        {
+            _instance.SetActive(true);
+            _view.SetScreenVisible(true);
+            _view.SetEquipmentPanelVisible(true);
+            LootDefinition necklace = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/VitalityNecklace.asset");
+            Assert.That(necklace, Is.Not.Null);
+            var slots = new List<RaidInventorySlotData>();
+            for (int index = 0; index < EquipmentSlotRules.AllSlots.Length; index++)
+                slots.Add(index == 8 ? RaidInventorySlotData.Create(new LootEntry(necklace.LootId, 1), necklace, null) : RaidInventorySlotData.Empty);
+
+            _view.PresentEquipmentSlots(slots, WeaponSetSlot.None, true);
+            yield return null;
+
+            RaidInventorySlotView cell = System.Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == "Necklace");
+            Assert.That(cell, Is.Not.Null);
+            Assert.That(cell.IsOccupied, Is.True);
+            Assert.That(cell.LootId, Is.EqualTo(necklace.LootId));
+
+            EquipmentSlot contextSlot = EquipmentSlot.None;
+            RectTransform contextAnchor = null;
+            _view.EquipmentContextRequested += (slot, anchor) => { contextSlot = slot; contextAnchor = anchor; };
+            DragPayload? dragged = null;
+            _view.DragStarted += payload => dragged = payload;
+            DragSlotLocation dropLocation = DragSlotLocation.None;
+            EquipmentSlot dropSlot = EquipmentSlot.None;
+            _view.DropReceived += (location, slot) => { dropLocation = location; dropSlot = slot; };
+
+            cell.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
+            Assert.That(contextSlot, Is.EqualTo(EquipmentSlot.Necklace));
+            Assert.That(contextAnchor, Is.SameAs(cell.transform), "the menu anchors to the visible rectangle");
+
+            cell.OnBeginDrag(new PointerEventData(null) { button = PointerEventData.InputButton.Left });
+            Assert.That(dragged.HasValue, Is.True);
+            Assert.That(dragged.Value.Source, Is.EqualTo(DragSlotLocation.Equipment));
+            Assert.That(dragged.Value.EquipmentSlot, Is.EqualTo(EquipmentSlot.Necklace));
+            Assert.That(dragged.Value.LootId, Is.EqualTo(necklace.LootId));
+
+            cell.OnDrop(null);
+            Assert.That(dropLocation, Is.EqualTo(DragSlotLocation.Equipment));
+            Assert.That(dropSlot, Is.EqualTo(EquipmentSlot.Necklace), "a drop on the cell targets the necklace slot");
+
+            cell.OnPointerEnter(new PointerEventData(null));
+            Assert.That(_view.TooltipView.IsOpen, Is.True);
+            Assert.That(_view.TooltipView.TitleText.text, Does.Contain("Collar de Vitalidad"));
+            Assert.That(_view.TooltipView.SubtitleText.text, Is.EqualTo("Collar"));
+            Assert.That(_view.TooltipView.PropertiesText.text, Does.Contain("+15 Vida máxima"));
+        }
+
+        [UnityTest]
+        public IEnumerator EmptyNecklaceCell_ShowsItsFrameAndAnEmptyStateTooltipNamedCollar()
+        {
+            _instance.SetActive(true);
+            _view.SetScreenVisible(true);
+            _view.SetEquipmentPanelVisible(true);
+            var slots = new List<RaidInventorySlotData>();
+            for (int index = 0; index < EquipmentSlotRules.AllSlots.Length; index++) slots.Add(RaidInventorySlotData.Empty);
+
+            _view.PresentEquipmentSlots(slots, WeaponSetSlot.None, true);
+            yield return null;
+
+            RaidInventorySlotView cell = System.Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == "Necklace");
+            Assert.That(cell, Is.Not.Null);
+            Assert.That(cell.IsOccupied, Is.False);
+            Assert.That(cell.GetComponent<Image>().enabled, Is.True, "the frame is drawn");
+            Assert.That(cell.GetComponent<Image>().sprite.name, Is.EqualTo("slot_empty"));
+            cell.OnPointerEnter(new PointerEventData(null));
+            Assert.That(_view.TooltipView.IsOpen, Is.True);
+            Assert.That(_view.TooltipView.TitleText.text, Is.EqualTo("Collar"));
         }
 
         [UnityTest]

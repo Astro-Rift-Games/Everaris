@@ -12,7 +12,7 @@ public static class RaidResultsLootSummaryBuilder
 {
     /// <summary>
     /// Most entries a summary can hold: every entry is a non-equipment type or one equipment piece, and each occupies one of
-    /// the 30 physical Raid inventory slots or one of the eight equipment slots. It is the capacity of the replicated
+    /// the 30 physical Raid inventory slots or one of the nine equipment slots. It is the capacity of the replicated
     /// <c>ResultsLootAmounts</c> dictionary and bounds the expansion of an equipment amount into pieces.
     /// </summary>
     public const int MaximumEntries = PlayerExtractionLootSaver.MaximumSnapshotEntries;

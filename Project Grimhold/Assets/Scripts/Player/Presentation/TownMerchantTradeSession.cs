@@ -505,7 +505,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         return _endpoint.GetAvailableStock(lootId);
     }
 
-    private const string GemOffersUnavailableNotice = "No se pudieron cargar las gemas del Arcanista. Cierra el mercader y vuelve a abrirlo para reintentar.";
+    private const string GemOffersUnavailableNotice = "No se pudieron cargar las ofertas del Arcanista. Cierra el mercader y vuelve a abrirlo para reintentar.";
 
     /// <summary>
     /// Reports the real outcome of a pending trade this session no longer uses: persisted when the

@@ -28,22 +28,22 @@ public sealed class TownLootEquipContextActionProvider : ILootContextActionProvi
 
         if (context.Definition.Category == LootCategory.Shield)
         {
-            Add(actions, SetAOffId, "Equipar en Set A / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
-            Add(actions, SetBOffId, "Equipar en Set B / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
+            Add(actions, SetAOffId, EquipmentSlotLabels.EquipAction(EquipmentSlot.WeaponSetAOffHand), context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
+            Add(actions, SetBOffId, EquipmentSlotLabels.EquipAction(EquipmentSlot.WeaponSetBOffHand), context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
             return;
         }
 
         if (context.Definition.Category != LootCategory.Weapon)
         {
             EquipmentSlot fixedSlot = EquipmentSlotRules.ResolveFixedSlot(context.Definition.Category);
-            Add(actions, FixedSlotId, $"Equipar en {fixedSlot}", context.Entry.LootId, fixedSlot);
+            Add(actions, FixedSlotId, EquipmentSlotLabels.EquipAction(fixedSlot), context.Entry.LootId, fixedSlot);
             return;
         }
 
-        Add(actions, SetAMainId, "Equipar en Set A / Mano principal", context.Entry.LootId, EquipmentSlot.WeaponSetAMainHand);
-        Add(actions, SetAOffId, "Equipar en Set A / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
-        Add(actions, SetBMainId, "Equipar en Set B / Mano principal", context.Entry.LootId, EquipmentSlot.WeaponSetBMainHand);
-        Add(actions, SetBOffId, "Equipar en Set B / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
+        Add(actions, SetAMainId, EquipmentSlotLabels.EquipAction(EquipmentSlot.WeaponSetAMainHand), context.Entry.LootId, EquipmentSlot.WeaponSetAMainHand);
+        Add(actions, SetAOffId, EquipmentSlotLabels.EquipAction(EquipmentSlot.WeaponSetAOffHand), context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
+        Add(actions, SetBMainId, EquipmentSlotLabels.EquipAction(EquipmentSlot.WeaponSetBMainHand), context.Entry.LootId, EquipmentSlot.WeaponSetBMainHand);
+        Add(actions, SetBOffId, EquipmentSlotLabels.EquipAction(EquipmentSlot.WeaponSetBOffHand), context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
     }
 
     public bool TryExecute(

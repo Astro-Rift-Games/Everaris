@@ -110,8 +110,9 @@ namespace Tests.EditMode.Presentation
         public void CharacterSheetIndicatorsHideForOccupiedEntriesWithoutIcons()
         {
             var views = Clone("Assets/Prefabs/TownAttributeAssignmentView.prefab").GetComponentsInChildren<TownEquipmentSlotView>(true);
-            Assert.That(views.Length, Is.EqualTo(8));
-            foreach (var view in views)
+            Assert.That(views.Length, Is.EqualTo(9));
+            // The necklace has no category glyph (no art exists for it): NecklaceCells_HaveNoCategoryGlyph_AndShowTheFrameOnlyWhileEmpty.
+            foreach (var view in views.Where(v => v.Slot != EquipmentSlot.Necklace))
             {
                 Sprite category = Category(view, "_emptyCategory", view.Slot);
                 Image icon = Field<Image>(view, "_icon");
@@ -127,6 +128,33 @@ namespace Tests.EditMode.Presentation
                 view.PresentEmpty();
                 Assert.That(icon.sprite, Is.SameAs(category));
             }
+        }
+
+        // US-95 T8: the category atlas holds the six glyphs above; a necklace glyph is art that does not exist yet. Until it does, the
+        // empty necklace cell shows its frame only (the tooltip still names it "Collar"), and an equipped necklace shows its icon.
+        [TestCase("Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab")]
+        [TestCase("Assets/Prefabs/UI/StashInventory.prefab")]
+        public void NecklaceCells_HaveNoCategoryGlyph_AndShowTheFrameOnlyWhileEmpty(string path)
+        {
+            GameObject root = Clone(path);
+            var view = root.GetComponentsInChildren<RaidInventorySlotView>(true).Single(v => v.name == "Necklace");
+            var icon = Field<Image>(view, "_icon");
+            Assert.That(new SerializedObject(view).FindProperty("_emptyCategory._sprite").objectReferenceValue, Is.Null,
+                "a helmet glyph must not be inherited by the necklace cell");
+
+            view.PresentEquipmentSlot(EquipmentSlot.Necklace, RaidInventorySlotData.Empty, false, false);
+            Assert.That(icon.enabled, Is.False);
+            Sprite itemSprite = ItemSprite();
+            var item = RaidInventorySlotData.Create(new LootEntry(new LootId("item"), 1), null, itemSprite);
+            view.PresentEquipmentSlot(EquipmentSlot.Necklace, item, false, true);
+            Assert.That(icon.enabled, Is.True);
+            Assert.That(icon.sprite, Is.SameAs(itemSprite));
+            view.PresentEquipmentSlot(EquipmentSlot.Necklace, RaidInventorySlotData.Empty, false, false);
+            Assert.That(icon.enabled, Is.False);
+
+            var sheet = Clone("Assets/Prefabs/TownAttributeAssignmentView.prefab").GetComponentsInChildren<TownEquipmentSlotView>(true)
+                .Single(v => v.Slot == EquipmentSlot.Necklace);
+            Assert.That(new SerializedObject(sheet).FindProperty("_emptyCategory._sprite").objectReferenceValue, Is.Null);
         }
 
         [TestCase("Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab")]

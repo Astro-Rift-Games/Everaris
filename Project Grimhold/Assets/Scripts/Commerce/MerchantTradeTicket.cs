@@ -54,6 +54,30 @@ public sealed class MerchantTradeTicket
         }
     }
 
+    /// <summary>
+    /// True when the ticket buys or buys back a gem or a necklace: the units the backend issues as unique instances from its weekly
+    /// offers, which need a free slot each and a unit still on offer. A gem is recognised by its id; a necklace needs
+    /// <paramref name="catalog"/> to resolve the category (the five necklaces are ordinary loot definitions, not an id range). Selling
+    /// never counts: it frees a slot and needs no offer.
+    /// </summary>
+    public bool HasBackendInventoryLines(LootDefinitionCatalog catalog)
+    {
+        foreach (MerchantPricedTradeLine line in Purchases)
+            if (IsBackendInventoryUnit(line.LootId, catalog)) return true;
+        foreach (MerchantPricedBuybackLine line in Buybacks)
+            if (IsBackendInventoryUnit(line.LootId, catalog)) return true;
+        return false;
+    }
+
+    /// <summary>A gem or a necklace (see <see cref="HasBackendInventoryLines"/>).</summary>
+    public static bool IsBackendInventoryUnit(LootId lootId, LootDefinitionCatalog catalog)
+    {
+        if (!lootId.IsValid) return false;
+        if (MerchantGemShopRules.IsGem(lootId)) return true;
+        return catalog != null && catalog.TryGet(lootId.Value, out LootDefinition definition) &&
+               definition != null && definition.Category == LootCategory.Necklace;
+    }
+
     public bool IsEmpty => Purchases.Count == 0 && Sales.Count == 0 && Buybacks.Count == 0;
     public int LineCount => Purchases.Count + Sales.Count + Buybacks.Count;
 

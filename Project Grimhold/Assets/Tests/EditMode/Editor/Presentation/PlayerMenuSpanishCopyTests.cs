@@ -182,7 +182,8 @@ namespace Tests.EditMode.Presentation
                 { EquipmentSlot.WeaponSetAMainHand, "Set A / Mano principal" },
                 { EquipmentSlot.WeaponSetAOffHand, "Set A / Mano secundaria" },
                 { EquipmentSlot.WeaponSetBMainHand, "Set B / Mano principal" },
-                { EquipmentSlot.WeaponSetBOffHand, "Set B / Mano secundaria" }
+                { EquipmentSlot.WeaponSetBOffHand, "Set B / Mano secundaria" },
+                { EquipmentSlot.Necklace, "Collar" }
             }));
         }
 
@@ -379,13 +380,19 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void RaidHostedInventory_KeepsTheScreenSpacing()
+        public void RaidHostedInventory_DocksTheColumn_AndOnlyTheTownTabKeepsTheSpreadRow()
         {
-            float RowSpacing(string path) => Load(path).GetComponentsInChildren<HorizontalLayoutGroup>(true)
-                .Single(group => group.name == "PanelsRow").spacing;
+            // US-95 T8 unit 2 (replaces RaidHostedInventory_KeepsTheScreenSpacing, which pinned the Raid host to the shared row
+            // spacing): the Raid host no longer uses the row at all. It switches the row's layout group off and docks the panels
+            // as one right-hand column (RaidInventoryColumnLayoutTests measures it); the spread row, with the shared spacing,
+            // is now the Town tab's arrangement alone.
+            HorizontalLayoutGroup Row(string path) => Load(path).GetComponentsInChildren<HorizontalLayoutGroup>(true)
+                .Single(group => group.name == "PanelsRow");
 
-            Assert.That(RowSpacing(GameplayHudPrefab), Is.EqualTo(RowSpacing(InventoryPrefab)),
-                "The Raid hosting must keep the shared inventory screen spacing; only the Town tab spreads the panels.");
+            Assert.That(Row(GameplayHudPrefab).enabled, Is.False, "The Raid host docks the column by hand, not through the row.");
+            Assert.That(Row(SocialPlayerPrefab).enabled, Is.True, "Only the Town tab spreads the panels.");
+            Assert.That(Row(SocialPlayerPrefab).spacing, Is.EqualTo(Row(InventoryPrefab).spacing),
+                "The Town hosting keeps the shared inventory screen spacing.");
         }
     }
 }

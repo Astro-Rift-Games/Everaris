@@ -137,13 +137,30 @@ public static class MerchantTradeFeedback
         MerchantTransactionResult.NoResponse => "Sin respuesta del comerciante; puedes reintentar",
         MerchantTransactionResult.RotationExpired => "La rotación semanal ha cambiado. Por favor reconfirma tu carrito.",
         MerchantTransactionResult.StockExhausted =>
-            $"Se agotó el stock semanal de {SingleWeeklyGemInCart(viewModel) ?? (viewModel is { IsAvailable: true } && viewModel.MerchantType != TownMerchantType.Arcanist ? "un objeto" : "una gema")}; revisa tu carrito",
-        MerchantTransactionResult.InventoryFull => "Inventario lleno: libera espacio en el Inventario para recibir las gemas.",
+            $"Se agotó el stock semanal de {SingleWeeklyGemInCart(viewModel) ?? (CartHasNecklace(viewModel) || viewModel is { IsAvailable: true } && viewModel.MerchantType != TownMerchantType.Arcanist ? "un objeto" : "una gema")}; revisa tu carrito",
+        MerchantTransactionResult.InventoryFull => CartHasNecklace(viewModel)
+            ? "Inventario lleno: libera espacio en el Inventario para recibir los objetos."
+            : "Inventario lleno: libera espacio en el Inventario para recibir las gemas.",
         MerchantTransactionResult.MigrationRequired =>
             "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.",
-        MerchantTransactionResult.ItemNotOffered => "Una gema del carrito ya no está en oferta; revisa tu carrito",
+        MerchantTransactionResult.ItemNotOffered => CartHasNecklace(viewModel)
+            ? "Un objeto del carrito ya no está en oferta; revisa tu carrito"
+            : "Una gema del carrito ya no está en oferta; revisa tu carrito",
         _ => string.Empty
     };
+
+    /// <summary>
+    /// True when a merchant row of the cart (a purchase or a buy-back) is a necklace. The Arcanist's weekly offers are gems and one
+    /// necklace: a cart that holds a necklace, alone or beside gems, is explained with "objeto" and never with "gema". A gem-only cart,
+    /// and a result described without a view, keep the gem wording.
+    /// </summary>
+    private static bool CartHasNecklace(MerchantShopViewModel viewModel)
+    {
+        if (viewModel == null) return false;
+        foreach (MerchantShopRowViewModel row in viewModel.MerchantRows)
+            if (row.DraftAmount > 0 && row.Definition != null && row.Definition.Category == LootCategory.Necklace) return true;
+        return false;
+    }
 
     private static string WithItem(string message, string item) =>
         string.IsNullOrEmpty(item) ? message : $"{message}: {item}";

@@ -172,6 +172,7 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
     {
         Unregister();
         _commandCount = 0;
+        _occupant.Receiver?.NotifyAltarRitualEnded();
         _occupant = default;
         _pendingEvents.Clear();
     }
@@ -212,8 +213,12 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
     public bool TryRequestRitual(NetworkObject avatar, in SocketAltarRitualRequest request)
     {
         if (!IsReady || avatar == null || !avatar.IsValid) return false;
+        int expectedRevision = request.ExpectedInventoryRevision >= 0
+            ? request.ExpectedInventoryRevision
+            : (avatar.TryGetComponent(out PlayerLootReceiver receiver) ? receiver.Revision : -1);
         RpcInvokeInfo result = RPC_RequestRitual(avatar.Id, request.TargetIsEquipped,
-            request.TargetIsEquipped ? (int)request.EquippedSlot : request.TargetSlot, (int)request.Payment, request.SacrificeSlot);
+            request.TargetIsEquipped ? (int)request.EquippedSlot : request.TargetSlot, (int)request.Payment, request.SacrificeSlot,
+            expectedRevision);
         return result.SendMessageResult == RpcSendMessageResult.Sent ||
             HasStateAuthority && result.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
     }
@@ -232,14 +237,15 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority, InvokeLocal = true, HostMode = RpcHostMode.SourceIsHostPlayer, Channel = RpcChannel.Reliable)]
     private RpcInvokeInfo RPC_RequestRitual(NetworkId avatarId, bool targetIsEquipped, int targetSlot, int payment, int sacrificeSlot,
-        RpcInfo info = default)
+        int expectedInventoryRevision, RpcInfo info = default)
     {
         if (!HasStateAuthority || Runner == null) return default;
         // A Host that raises the RPC itself may arrive without a source: that is its own local player.
         PlayerRef source = info.Source.IsNone ? Runner.LocalPlayer : info.Source;
         if (!Runner.TryFindObject(avatarId, out NetworkObject avatar) || avatar == null ||
             !SocketAltarRitualRules.IsAvatarOfSender(avatar.InputAuthority, source) ||
-            !SocketAltarRitualRequest.TryCreate(targetIsEquipped, targetSlot, payment, sacrificeSlot, out SocketAltarRitualRequest request))
+            !SocketAltarRitualRequest.TryCreate(targetIsEquipped, targetSlot, payment, sacrificeSlot,
+                out SocketAltarRitualRequest request, expectedInventoryRevision))
         {
             Reject(source, SocketAltarOutcomeReason.RuleRejected, SocketAltarFailure.InvalidRequest);
             return default;
@@ -351,6 +357,12 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
             return;
         }
 
+        if (request.ExpectedInventoryRevision < 0 || request.ExpectedInventoryRevision != requester.Receiver.Revision)
+        {
+            Reject(player, SocketAltarOutcomeReason.RuleRejected, SocketAltarFailure.InvalidRequest);
+            return;
+        }
+
         SocketAltarFailure failure = Resolve(requester, request, out ResolvedRitual resolved);
         if (failure != SocketAltarFailure.None)
         {
@@ -360,6 +372,7 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
 
         // Accepted: from here the Altar is held, whatever the panel does. Nothing is consumed until the timer expires.
         _occupant = requester;
+        requester.Receiver.NotifyAltarRitualStarted();
         _ritualStartedHere = true;
         OccupantAvatarId = avatar.Id;
         OccupantPlayer = player;
@@ -434,6 +447,7 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
 
     private void ReleaseReservation()
     {
+        _occupant.Receiver?.NotifyAltarRitualEnded();
         OccupantAvatarId = default;
         OccupantPlayer = PlayerRef.None;
         RitualTimer = TickTimer.None;

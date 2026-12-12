@@ -154,6 +154,47 @@ namespace Tests.PlayMode.Presentation
             Assert.That(_view.ContextMenu.CurrentAnchor, Is.SameAs(helmet));
         }
 
+        // US-95 T8 unit 2 (D5, V4): the header counter is occupied cells over the source slot capacity in Town too.
+        [Test]
+        public void TownCounter_ShowsOccupiedOverCapacity_AndFollowsPlacementMovesAndRemovals()
+        {
+            _presenter.BindTown(_source, _source, _source, _reader);
+            InvokePresenter("OnInventoryToggleRequested");
+            TMPro.TMP_Text counter = _view.PlayerPanel.SlotCountText;
+            Assert.That(counter, Is.Not.Null);
+            Assert.That(counter.text, Is.EqualTo("0 / 30"), "empty backpack");
+
+            _source.Items.Add(new StashItem(new LootId("rapier"), 1, 0));
+            _source.Items.Add(new StashItem(new LootId("arming_sword"), 1, 7));
+            _source.Items.Add(new StashItem(new LootId("magic_wand"), 1, 12));
+            _source.PublishChange();
+            Assert.That(counter.text, Is.EqualTo("3 / 30"), "partly filled");
+
+            _source.Items[1] = new StashItem(new LootId("arming_sword"), 1, 21);
+            _source.PublishChange();
+            Assert.That(counter.text, Is.EqualTo("3 / 30"), "moving a stack between cells keeps the count");
+
+            _source.Items.RemoveAt(0);
+            _source.PublishChange();
+            Assert.That(counter.text, Is.EqualTo("2 / 30"), "an item left the backpack (equip, sale or transfer)");
+
+            _source.Items.Clear();
+            for (int slot = 0; slot < _source.SlotCapacity; slot++) _source.Items.Add(new StashItem(new LootId("rapier"), 1, slot));
+            _source.PublishChange();
+            Assert.That(counter.text, Is.EqualTo("30 / 30"), "full backpack");
+        }
+
+        [Test]
+        public void TownCounter_DenominatorFollowsTheSourceSlotCapacity()
+        {
+            _source.SlotCapacity = 20;
+            _source.Items.Add(new StashItem(new LootId("rapier"), 1, 4));
+            _presenter.BindTown(_source, _source, _source, _reader);
+            InvokePresenter("OnInventoryToggleRequested");
+
+            Assert.That(_view.PlayerPanel.SlotCountText.text, Is.EqualTo("1 / 20"));
+        }
+
         private void InvokeReader(string methodName)
         {
             MethodInfo method = typeof(PlayerInputReader).GetMethod(
@@ -210,7 +251,8 @@ namespace Tests.PlayMode.Presentation
             ITownEquipmentMutationEndpoint
         {
             private Action _changed;
-            public int SlotCapacity => LocalProfileSnapshot.MaxLoadoutSlots;
+            public int SlotCapacity { get; set; } = LocalProfileSnapshot.MaxLoadoutSlots;
+            public List<StashItem> Items { get; } = new List<StashItem>();
             public int Revision { get; private set; }
             public int SubscriberCount { get; private set; }
             public bool CanMutate { get; set; } = true;
@@ -233,7 +275,9 @@ namespace Tests.PlayMode.Presentation
 
             public bool TryGetLootContent(out IReadOnlyList<LootEntry> content)
             {
-                content = Array.Empty<LootEntry>();
+                var entries = new List<LootEntry>();
+                foreach (StashItem item in Items) entries.Add(new LootEntry(item.LootId, item.Amount));
+                content = new TownInventoryProjection(entries, new List<StashItem>(Items));
                 return true;
             }
 

@@ -255,8 +255,7 @@ Reservation items retain exact Town entries and instances, including prepared Eq
 shaped as `null | { lootId, instance }`. Admission preserves per-unit weapon modifiers but never
 transports backend instance IDs; Raid partitions entries under the
 [Player Inventory rules](LootInteractionArchitecture.md#player-physical-inventory) and
-[Item Instances §§4.3, 6.3](ItemInstanceArchitecture.md#63-raid-transport). Raid Sort stays disabled
-and exact Raid positions never enter the cache/backend. Extraction sends
+[Item Instances §§4.3, 6.3](ItemInstanceArchitecture.md#63-raid-transport). Authoritative Raid Sort (`PlayerLootReceiver.TryRequestSort`) uses the shared `StashDisplayOrder` comparator on State Authority and commits in one `WriteSlots` pass, while exact Raid positions still never enter the cache or backend. Extraction sends
 `{ lootId, amount, modifiers? }`, keeps equipment units separate and places the result into fresh
 Loadout slots rather than restoring Raid addresses.
 D1 supersedes the compact/no-hole exception; Game Design doc 16 reconciliation (G2) remains an
@@ -469,8 +468,8 @@ does not imply cross-process durability.
 ## Domain and authority boundaries
 
 Stash and loadout transfers, prepared Equipment assignments, loadout reservations and extraction
-receipt application are complete aggregate transactions. `PreparedEquipmentLoadout` covers eight
-slots: Set A and Set B each own Main Hand and Off Hand, plus Helmet, Armor, Gloves and Boots.
+receipt application are complete aggregate transactions. `PreparedEquipmentLoadout` covers nine
+slots: Set A and Set B each own Main Hand and Off Hand, plus Helmet, Armor, Gloves, Boots and Necklace.
 Inventory and prepared Equipment are mutually exclusive ownership locations. Equip moves one
 `{ lootId, instance }` unit from Inventory to its Equipment slot, while Unequip moves it back;
 identity and modifiers remain attached
@@ -539,12 +538,12 @@ all-or-nothing. This describes the schema-4 migration; new saves write schema 13
 this legacy ownership repair ([Item Instances §6.1](ItemInstanceArchitecture.md#61-local-persistence)).
 
 TASK-330 originally kept this migration local. The current prepared-Equipment adapter sends all
-eight slots: `weaponSlot1` / `weaponSlot2` map to Set A / B Main Hand, `offHand1` / `offHand2`
-map to their Off Hands, alongside Helmet, Armor, Gloves and Boots. The Stash flow above submits
-that projected eight-slot value before its local ownership commit. Reservation transport and
+nine slots: `weaponSlot1` / `weaponSlot2` map to Set A / B Main Hand, `offHand1` / `offHand2`
+map to their Off Hands, alongside Helmet, Armor, Gloves, Boots and `necklace`. The Stash flow above submits
+that projected nine-slot value before its local ownership commit. Reservation transport and
 recovery have their own contracts and are not changed by U5.
 
-This structure does not yet implement shield defence, Dual Wield attacks or accessories.
+This structure does not yet implement shield defence, Dual Wield attacks or rings.
 Those behaviors require their own rules without adding a competing Equipment source of truth.
 
 Quick Slots (TASK-214) are a local-only part of the same profile aggregate. Schema version 9 adds
@@ -604,7 +603,7 @@ already pending, without changing ownership. Raid never grants an automatic weap
 ### Loadout reservation boundary
 
 `TryCreateLoadoutReservation` requires at least one valid prepared weapon and atomically moves
-the complete local Inventory plus its eight separately owned prepared assignments into `PendingLoadoutReservation`
+the complete local Inventory plus its nine separately owned prepared assignments into `PendingLoadoutReservation`
 before the Town queue ACK. The active Town Loadout and its assignments are then empty and cannot
 ambiguously reference units already reserved for Raid. The requirement stays enforced here as a
 domain invariant even though preparation already guaranteed it. While a reservation is pending the
@@ -626,7 +625,7 @@ ascending order and immediately falls back to the lowest free address on collisi
 reserve later original addresses first. Local rollback replaces prepared Equipment after validation.
 Unity's Town mutation block normally keeps Loadout/Equipment empty, but these collision semantics
 are not identical to the backend and must not be described as full parity.
-After participant, avatar and exact `Inventory + the eight Equipment slots`
+After participant, avatar and exact `Inventory + the nine Equipment slots`
 ownership are observed, confirmation consumes the local reservation. On restart, login hydration restores
 backend reservation data; bootstrap retries pending extraction or rolls back an orphaned reservation
 through the existing paths.
@@ -835,9 +834,9 @@ character can extract each `raidId` once (durable extraction receipts), so ids o
 distinct; a reused code already makes that character's later extraction of the same `raidId` rejected, a pre-existing
 limitation outside this change (follow-up). CON_E_006 compares ids of a single character only.
 
-**Schema 7 and protocol 7.** `inventorySchemaVersion: 7`, header `X-Grimhold-Inventory-Protocol: 7`, gated by
+**Schema 7 and protocol 7 / protocol 8 (US-95).** `inventorySchemaVersion: 7`, header `X-Grimhold-Inventory-Protocol: 7` (and **8** for US-95 Necklace support), gated by
 `INVENTORY_PROVENANCE_PROTOCOL_GATE` (needs `INVENTORY_IMBUE_PROTOCOL_GATE`, hence the sockets and gem gates; the flag
-alone changes nothing). With the gate on, a client below protocol 7 gets `426 CLIENT_UPGRADE_REQUIRED` on every
+alone changes nothing) and `INVENTORY_NECKLACE_PROTOCOL_GATE` (default off; implies provenance gate, requires protocol 8 while keeping backend schema at 7 — no schema 8 migration). With the active gate on, a client below the required protocol gets `426 CLIENT_UPGRADE_REQUIRED` on every
 inventory, reservation, extraction and result route, and only schema 7 documents are served (`409
 INVENTORY_MIGRATION_REQUIRED` otherwise), so an older client can never write an inventory that would lose
 provenance. New characters start at schema 7 under the gate. The v6 to v7 migration is
@@ -939,9 +938,8 @@ expedition): units only ever lose eligibility. No unit is lost and the extractio
   wire is read once, at hydration (`ApplicationStashServiceBootstrapper.TryNormalizeItems`, schema 7 stackables only; equipment and
   gems get none), and every comparison afterwards is exact (`MissionProgressEngine.IsDungeonOrigin`, `ProfileInventoryRules`). Anything
   that is not a `dungeon` with a non-empty expedition of at most 64 characters is `Town`. `Town` and the legacy empty origin are one merge
-  key (`ProfileInventoryRules.CanMerge`), so a hydrated stack and a cached one never take two slots. `MaxInventorySchemaVersion` and the
-  protocol header (`InventoryProtocol.Version`) are 7; local save schema 18 already stores `origin` and `expeditionId` per item, so no
-  local save bump was needed.
+  key (`ProfileInventoryRules.CanMerge`), so a hydrated stack and a cached one never take two slots. `MaxInventorySchemaVersion` stays 7 and the
+  protocol header (`InventoryProtocol.Version`) is `"8"` (US-95); local save schema is **20** (US-95 adds `necklace` to prepared equipment and reservations; v19 files load cleanly with an empty necklace and re-save as 20).
 - **DTOs.** `InventoryItemData` and `BuybackEntryData` carry `origin` and `expeditionId`, and so does the admission ticket item
   (`LootEntryDto`). Unknown fields are tolerated by the decoders (the signature covers the whole payload).
 - **Outgoing.** The published result (`InventoryRequestJson.ResultItems`) carries provenance on schema 7 stackables only; commit bodies

@@ -96,6 +96,9 @@ public sealed class RaidInventoryView : MonoBehaviour
     [SerializeField]
     private RaidInventorySlotView _bootsView;
 
+    [SerializeField]
+    private RaidInventorySlotView _necklaceView;
+
     [Header("Quick Slots (authored in the prefab, never created at runtime)")]
     [SerializeField]
     private RaidInventorySlotView _quickSlot1View;
@@ -128,7 +131,7 @@ public sealed class RaidInventoryView : MonoBehaviour
     }
 
     /// <summary>
-    /// The eight serialized views in <see cref="EquipmentSlotRules.AllSlots"/>
+    /// The nine serialized views in <see cref="EquipmentSlotRules.AllSlots"/>
     /// order. Built once from the named fields so the Inspector mapping cannot be mis-ordered.
     /// </summary>
     private RaidInventorySlotView[] _equipmentSlotViews;
@@ -336,8 +339,8 @@ public sealed class RaidInventoryView : MonoBehaviour
     }
 
     /// <summary>
-    /// Projects the eight Equipment slots. Both hands carry their Set's active state;
-    /// the armor slots show occupancy and offer the unequip intention.
+    /// Projects the nine Equipment slots. Both hands carry their Set's active state;
+    /// the armor slots and necklace show occupancy and offer the unequip intention.
     /// </summary>
     public void PresentEquipmentSlots(
         IReadOnlyList<RaidInventorySlotData> slotData,
@@ -390,8 +393,8 @@ public sealed class RaidInventoryView : MonoBehaviour
     }
 
     /// <summary>
-    /// Binds the serialized Equipment views once. Nothing is instantiated: the panel and its eight
-    /// slots are authored in the prefab so the layout stays fully editable in the Inspector (the ninth, the Necklace, has no cell yet).
+    /// Binds the serialized Equipment views once. Nothing is instantiated: the panel and its nine
+    /// slots are authored in the prefab so the layout stays fully editable in the Inspector.
     /// </summary>
     private bool EnsureEquipmentSlotViews()
     {
@@ -400,15 +403,13 @@ public sealed class RaidInventoryView : MonoBehaviour
             return true;
         }
 
-        // One entry per slot of EquipmentSlotRules.AllSlots. The Necklace is the ninth slot and has no authored cell yet (the layout
-        // is decided with the inventory redesign): its entry stays null, so it is neither shown in another slot's cell nor reported as
-        // a missing view, and the eight authored cells keep their slot.
+        // One entry per slot of EquipmentSlotRules.AllSlots, in that order: the Necklace is the ninth slot.
         var views = new RaidInventorySlotView[]
         {
             _weaponSetAMainHandView, _weaponSetBMainHandView, _helmetView,
             _armorView, _glovesView, _bootsView,
             _weaponSetAOffHandView, _weaponSetBOffHandView,
-            null
+            _necklaceView
         };
 
         EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
@@ -422,7 +423,7 @@ public sealed class RaidInventoryView : MonoBehaviour
         {
             if (views[index] == null)
             {
-                if (slots[index] != EquipmentSlot.Necklace) ReportMissingEquipmentViews(slots[index]);
+                ReportMissingEquipmentViews(slots[index]);
                 continue;
             }
 

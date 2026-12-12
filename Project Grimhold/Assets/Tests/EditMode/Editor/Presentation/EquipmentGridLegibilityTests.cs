@@ -97,7 +97,7 @@ namespace Tests.EditMode.Presentation
             LootDefinition sword = Definition("sword-test", "Espada de prueba");
             RaidInventorySlotData data = RaidInventorySlotData.Create(new LootEntry(sword.LootId, 1), sword, null);
             RaidInventorySlotView[] views = Cells(root).Select(c => c.GetComponent<RaidInventorySlotView>()).ToArray();
-            Assert.That(views, Has.Length.EqualTo(8));
+            Assert.That(views, Has.Length.EqualTo(9));
             foreach (RaidInventorySlotView view in views)
             {
                 var so = new SerializedObject(view);
@@ -119,7 +119,7 @@ namespace Tests.EditMode.Presentation
         {
             GameObject root = Instance(AttributesPrefab);
             Transform[] cells = Cells(root).ToArray();
-            Assert.That(cells, Has.Length.EqualTo(8));
+            Assert.That(cells, Has.Length.EqualTo(9));
             foreach (Transform cell in cells)
             {
                 Assert.That(cell.Find("SlotLabel").gameObject.activeSelf, Is.False, cell.name + " slot name is hidden");
@@ -248,11 +248,15 @@ namespace Tests.EditMode.Presentation
         private static RaidInventorySlotView EquipmentCell(GameObject root, string cellName) =>
             Cells(root).Single(c => c.name == cellName).GetComponent<RaidInventorySlotView>();
 
-        /// <summary>The eight slot cells of the equipment grid, in grid order (spacers excluded).</summary>
+        /// <summary>
+        /// The nine slot cells of the equipment grid, in grid order (spacers excluded). The necklace cell is narrower than its grid
+        /// cell, so it sits inside a bare grid-driven wrapper that carries no Graphic: the cell itself is the wrapper's child.
+        /// </summary>
         private static IEnumerable<Transform> Cells(GameObject root)
         {
             Transform grid = root.GetComponentsInChildren<GridLayoutGroup>(true).First(g => g.name == "EquipmentGrid").transform;
-            return grid.Cast<Transform>().Where(t => !t.name.StartsWith("Spacer"));
+            return grid.Cast<Transform>().Where(t => !t.name.StartsWith("Spacer"))
+                .Select(t => t.GetComponent<Graphic>() != null ? t : t.GetChild(0));
         }
 
         private static Image Background(RaidInventoryView view, string viewField)

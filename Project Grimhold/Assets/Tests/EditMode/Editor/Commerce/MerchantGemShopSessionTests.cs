@@ -163,7 +163,7 @@ public sealed class MerchantGemShopSessionTests
 
         Assert.That(View.IsAvailable, Is.True);
         Assert.That(View.MerchantRows.Select(r => r.LootId.Value), Is.EqualTo(new[] { Wand }));
-        Assert.That(View.Notice, Is.EqualTo("No se pudieron cargar las gemas del Arcanista. Cierra el mercader y vuelve a abrirlo para reintentar."));
+        Assert.That(View.Notice, Is.EqualTo("No se pudieron cargar las ofertas del Arcanista. Cierra el mercader y vuelve a abrirlo para reintentar."));
         Assert.That(_session.AddPurchase(new LootId(Wand), 1), Is.True, "the rest of the shop keeps working");
         Assert.That(View.CanConfirm, Is.True);
     }

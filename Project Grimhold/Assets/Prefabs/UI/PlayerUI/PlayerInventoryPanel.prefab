@@ -261,6 +261,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &7777942121512391809
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -446,6 +447,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &6083613937192629726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -631,6 +633,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &6622881092832814478
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -953,6 +956,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &69572218837075763
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1637,6 +1641,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &4662617883564264707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1822,6 +1827,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &8858212273827083683
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2356,6 +2362,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &3630080452491055009
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2616,6 +2623,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &3460009053777218653
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2938,6 +2946,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &3918563927543025522
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3123,6 +3132,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &6454373695896335989
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3217,10 +3227,10 @@ RectTransform:
   m_Father: {fileID: 8825330589382469968}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -25}
-  m_SizeDelta: {x: -49.999996, y: 64}
-  m_Pivot: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 25, y: -25}
+  m_SizeDelta: {x: 160, y: 36}
+  m_Pivot: {x: 0, y: 1}
 --- !u!222 &7410014959482559909
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3283,7 +3293,7 @@ MonoBehaviour:
   m_fontSizeMin: 14
   m_fontSizeMax: 24
   m_fontStyle: 16
-  m_HorizontalAlignment: 2
+  m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -3657,6 +3667,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &4303758293513239670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3979,6 +3990,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &4326250298158320571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5361,6 +5373,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &4063145234308013201
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6244,6 +6257,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &176760183444083391
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7326,6 +7340,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &8593511766301242766
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7997,6 +8012,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &3984431475767287777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8182,6 +8198,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &7635542663614633570
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8367,6 +8384,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &8358684302213334022
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8552,6 +8570,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &5457242324300863756
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8920,6 +8939,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6829063818684302945}
+  - {fileID: 2043804699469622036}
   - {fileID: 2487697437706482274}
   - {fileID: 272842861275351}
   - {fileID: 3973394386276735339}
@@ -9015,6 +9035,7 @@ MonoBehaviour:
   - {fileID: 814246110402432629}
   - {fileID: 6131165037407877136}
   _totalValueText: {fileID: 5826541886660458565}
+  _slotCountText: {fileID: 2234123121887533659}
   _unavailableRoot: {fileID: 3967688120721349673}
   _emptyRoot: {fileID: 0}
   _placeholderIcon: {fileID: 21300000, guid: 3968ca9e97ed44feac69874b87f09c5c, type: 3}
@@ -9168,6 +9189,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &6158913760365015770
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9353,6 +9375,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &4300422271705764024
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9667,6 +9690,143 @@ MonoBehaviour:
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
   m_ActiveFontFeatures: 
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &5326375099318429193
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2043804699469622036}
+  - component: {fileID: 4610594591736093314}
+  - component: {fileID: 2234123121887533659}
+  m_Layer: 0
+  m_Name: SlotCount
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2043804699469622036
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5326375099318429193}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8825330589382469968}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 195, y: -25}
+  m_SizeDelta: {x: 110, y: 36}
+  m_Pivot: {x: 0, y: 1}
+--- !u!222 &4610594591736093314
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5326375099318429193}
+  m_CullTransparentMesh: 1
+--- !u!114 &2234123121887533659
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5326375099318429193}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: 0 / 30
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 121e096b1ca62004bacb6f9f411c8a8a, type: 2}
+  m_sharedMaterial: {fileID: -8925093947729885429, guid: 121e096b1ca62004bacb6f9f411c8a8a, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 0.804, g: 0.631, b: 0.376, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 22
+  m_fontSizeBase: 22
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 1
+  m_VerticalAlignment: 4096
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -10298,6 +10458,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &7486887245891381428
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12913,6 +13074,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &9056016118117025898
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13734,6 +13896,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &7387865722181124778
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14056,6 +14219,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &8923642057853386308
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14740,6 +14904,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &6393230053525249029
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15152,6 +15317,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &5868576760963870113
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15748,6 +15914,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &3727175899849280375
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16008,6 +16175,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &2803135803527524810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16480,6 +16648,7 @@ MonoBehaviour:
   _enhancementEffectsPrefab: {fileID: 8819718980055882424, guid: f01a9db279b633f48a6c8af8192adc5d, type: 3}
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
+  _enhancementEffects: {fileID: 0}
 --- !u!114 &6395380084647959177
 MonoBehaviour:
   m_ObjectHideFlags: 0

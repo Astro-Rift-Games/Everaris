@@ -123,6 +123,53 @@ namespace Tests.PlayMode.Presentation.Enhancement
             Assert.That(helmetView.EnhancementBadge, Is.Null, "an empty slot never created anything");
         }
 
+        // US-95 T8 (S15): the necklace cell is a paperdoll cell like the others: equipping the necklace from the backpack shows its icon in
+        // the necklace cell, with the same socket, gem and imbue badges, and no other cell reacts.
+        [UnityTest]
+        public IEnumerator EquippedNecklace_ShowsItsImbueAndSocket_InTheNecklaceCell_AndInNoOtherCell()
+        {
+            yield return BeginRaid();
+            LootDefinition necklace = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/VitalityNecklace.asset");
+            LootDefinition gem = AssetDatabase.LoadAssetAtPath<LootDefinition>(FortitudeGemPath);
+            Assert.That(necklace, Is.Not.Null);
+            Assert.That(gem, Is.Not.Null);
+            _catalog = EquipmentTestContent.CreateCatalog(necklace, gem);
+            EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
+            EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
+            SetField(_presenter, "_lootCatalog", _catalog);
+            Assert.That(WeaponGemSocket.TryCreateOccupied(gem.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Necklace, new[] { socket }, out GemSocketSet sockets, out error), Is.True, error);
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Necklace, sockets, 0, new EquipmentImbue(ImbueElement.Ice), _catalog,
+                out EquipmentUnitNetworkData record, out error), Is.True, error);
+            Assert.That(RaidParticipantId.TryCreate(2, out RaidParticipantId owner), Is.True);
+            Assert.That(RaidLootOrigin.TryCreatePlayer(owner, out RaidLootOrigin origin), Is.True);
+            yield return Tick(() => Assert.That(_receiver.TryReceiveEquipmentUnit(necklace.LootId, origin, record,
+                out LootTransferFailureReason failure), Is.True, failure.ToString()));
+            Invoke(_presenter, "RefreshPlayerPanel");
+
+            EquipmentOperationResult result = EquipmentOperationResult.None;
+            _equipment.EquipRequestResolved += observed => result = observed;
+            yield return Tick(() => Assert.That(_equipment.TryRequestEquip(necklace.LootId, EquipmentSlot.Necklace, 0, _receiver.Revision), Is.True));
+            yield return WaitFor(() => result != EquipmentOperationResult.None);
+            Assert.That(result, Is.EqualTo(EquipmentOperationResult.Succeeded));
+            Invoke(_presenter, "RefreshEquipmentSlots");
+
+            var necklaceView = (RaidInventorySlotView)GetField(_view, "_necklaceView");
+            Assert.That(necklaceView, Is.Not.Null);
+            Assert.That(necklaceView.IsOccupied, Is.True);
+            Assert.That(necklaceView.LootId, Is.EqualTo(necklace.LootId));
+            ItemEnhancementBadgeView badge = necklaceView.EnhancementBadge;
+            Assert.That(badge, Is.Not.Null);
+            Assert.That(badge.IsShowing, Is.True, "the necklace cell draws the equipped piece's badges");
+            ItemEnhancementFxParams fx = badge.FxImage.GetComponent<ItemEnhancementGlow>().Params;
+            Assert.That(fx.Element, Is.EqualTo(ImbueElement.Ice));
+            Assert.That(fx.GemCount, Is.EqualTo(1));
+            Assert.That(badge.GetCornerImage(0).color, Is.EqualTo(ColorOf(ImbueElement.Ice)));
+            Assert.That(badge.transform.parent, Is.SameAs(necklaceView.transform), "the layers follow the rectangular cell, not the square grid cell");
+            foreach (string field in new[] { "_helmetView", "_armorView", "_glovesView", "_bootsView" })
+                Assert.That(((RaidInventorySlotView)GetField(_view, field)).IsOccupied, Is.False, field);
+        }
+
         private Color ColorOf(ImbueElement element)
         {
             Assert.That(_view.GetComponentInChildren<ItemEnhancementBadgeView>(true).Profile.TryGetImbueColor(element, out Color color), Is.True);

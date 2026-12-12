@@ -1131,7 +1131,7 @@ public static class LocalProfileSaveCodec
     }
 
     /// <summary>
-    /// Reads the eight Equipment assignments. Legacy weapon slots map to each Set's Main Hand.
+    /// Reads the nine Equipment assignments. Legacy weapon slots map to each Set's Main Hand.
     /// </summary>
     private static PreparedEquipmentLoadout ReadPreparedEquipment(
         string weaponSetAMainHand,

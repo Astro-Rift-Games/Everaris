@@ -85,7 +85,8 @@ public sealed class RaidGemSocketSession : IDisposable
 
         RaidGemSocketFailure plan = RaidGemSocketRules.TryPlan(gem, target, record, _catalog, out EquipmentUnitNetworkData installed);
         if (plan != RaidGemSocketFailure.None) return Reject(FailureMessage(plan, ContextFor(gem, target, record)));
-        _request = new RaidGemSocketRequest(gemSlot, targetSlot, gemInventory.CatalogIndex, targetInventory.CatalogIndex, record);
+        _request = new RaidGemSocketRequest(gemSlot, targetSlot, gemInventory.CatalogIndex, targetInventory.CatalogIndex,
+            record, _receiver.Revision);
         _damageTickAtOpen = _receiver.LastDamageTickPlusOne;
         Confirmation = $"¿Engarzar {gem.DisplayName} en {target.DisplayName}? Es permanente.";
         _preview = BuildPreview(gem, target, record, installed);
@@ -261,6 +262,7 @@ public sealed class RaidGemSocketSession : IDisposable
     }
 
     private bool StillPreviewed() =>
+        _receiver.Revision == _request.ExpectedInventoryRevision &&
         TryRead(_request.GemSlot, out LootInventorySlot gem, out _, out _) && gem.CatalogIndex == _request.GemCatalogIndex &&
         TryRead(_request.TargetSlot, out LootInventorySlot target, out _, out EquipmentUnitNetworkData record) &&
         target.CatalogIndex == _request.TargetCatalogIndex && record.Equals(_request.TargetRecord);

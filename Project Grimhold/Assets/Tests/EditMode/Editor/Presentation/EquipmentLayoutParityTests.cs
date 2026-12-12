@@ -53,8 +53,37 @@ namespace Tests.EditMode.Presentation
             List<string> actual = inventory.transform.Cast<Transform>().Select(CellName).ToList();
 
             Assert.That(actual, Is.EqualTo(expected));
-            Assert.That(actual.Count(name => name != "Spacer"), Is.EqualTo(8));
+            Assert.That(actual.Count(name => name != "Spacer"), Is.EqualTo(9), "eight pieces plus the necklace");
+            Assert.That(actual, Is.EqualTo(new[]
+            {
+                "Spacer", "Helmet", "Spacer",
+                "WeaponSetAMainHand", "Necklace", "WeaponSetAOffHand",
+                "Gloves", "Armor", "Boots",
+                "WeaponSetBMainHand", "Spacer", "WeaponSetBOffHand"
+            }), "the necklace takes the empty cell between the Helmet and the Armor; nothing else moves");
         }
+
+        [Test]
+        public void NecklaceCells_AreTheSameWiderThanTallRectangle_InBothGrids()
+        {
+            GridLayoutGroup reference = AttributesGrid(AssetDatabase.LoadAssetAtPath<GameObject>(AttributesPath));
+            GridLayoutGroup inventory = InventoryGrid(AssetDatabase.LoadAssetAtPath<GameObject>(InventoryPath));
+
+            var attributesFrame = (RectTransform)VisibleCell(reference.transform.Find("Slot_Necklace"));
+            var inventoryFrame = (RectTransform)VisibleCell(inventory.transform.Find("Necklace"));
+
+            Assert.That(inventoryFrame.sizeDelta, Is.EqualTo(attributesFrame.sizeDelta));
+            Assert.That(inventoryFrame.sizeDelta.x, Is.GreaterThan(inventoryFrame.sizeDelta.y), "more rectangular than square");
+            Assert.That(inventoryFrame.sizeDelta.x, Is.EqualTo(inventory.cellSize.x));
+            Assert.That(inventoryFrame.sizeDelta.y, Is.LessThan(inventory.cellSize.y));
+        }
+
+        /// <summary>
+        /// The cell that draws the frame: the grid child itself, or, for the necklace, the child of the bare wrapper the grid drives
+        /// to the full cell (the visible frame is narrower than the grid cell).
+        /// </summary>
+        private static Transform VisibleCell(Transform gridChild) =>
+            gridChild.GetComponent<Image>() != null ? gridChild : gridChild.GetChild(0);
 
         [Test]
         public void SlotCells_UseTheSameFrameArtAndIconPlacement()
@@ -72,11 +101,12 @@ namespace Tests.EditMode.Presentation
                     continue;
                 }
 
-                Image frame = cell.GetComponent<Image>();
+                Transform visible = VisibleCell(cell);
+                Image frame = visible.GetComponent<Image>();
                 Assert.That(frame.sprite, Is.SameAs(referenceFrame.sprite), $"{cell.name} frame art");
                 Assert.That(frame.type, Is.EqualTo(referenceFrame.type), $"{cell.name} frame type");
 
-                var icon = (RectTransform)cell.Find("Icon");
+                var icon = (RectTransform)visible.Find("Icon");
                 Assert.That(icon.anchorMin, Is.EqualTo(referenceIcon.anchorMin), $"{cell.name} icon anchorMin");
                 Assert.That(icon.anchorMax, Is.EqualTo(referenceIcon.anchorMax), $"{cell.name} icon anchorMax");
                 Assert.That(icon.offsetMin, Is.EqualTo(referenceIcon.offsetMin), $"{cell.name} icon offsetMin");

@@ -77,7 +77,7 @@ public static class TownCharacterStatisticsLines
 
     private static TownStatLine Weapon(TownWeaponStatistics weapon)
     {
-        string detail = $"{SlotLabel(weapon.Slot)} · {DamageLabel(weapon.DamageType)}";
+        string detail = $"{EquipmentSlotLabels.For(weapon.Slot)} · {DamageLabel(weapon.DamageType)}";
         if (!weapon.EffectiveDamage.Equals(weapon.BaseDamage))
         {
             detail += $" · base {Number(weapon.BaseDamage)}";
@@ -89,15 +89,6 @@ public static class TownCharacterStatisticsLines
             Number(weapon.EffectiveDamage),
             detail);
     }
-
-    private static string SlotLabel(EquipmentSlot slot) => slot switch
-    {
-        EquipmentSlot.WeaponSetAMainHand => "Set A / Mano principal",
-        EquipmentSlot.WeaponSetAOffHand => "Set A / Mano secundaria",
-        EquipmentSlot.WeaponSetBMainHand => "Set B / Mano principal",
-        EquipmentSlot.WeaponSetBOffHand => "Set B / Mano secundaria",
-        _ => slot.ToString()
-    };
 
     private static string DamageLabel(DamageType type) => type switch
     {

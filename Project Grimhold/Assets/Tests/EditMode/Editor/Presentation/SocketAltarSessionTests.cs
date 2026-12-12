@@ -228,6 +228,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(request.TargetSlot, Is.EqualTo(ChestSlot));
             Assert.That(request.Payment, Is.EqualTo(SocketAltarPaymentKind.Materials));
             Assert.That(request.SacrificeSlot, Is.EqualTo(-1));
+            Assert.That(request.ExpectedInventoryRevision, Is.EqualTo(_backpack.Revision));
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Requesting));
         }
 

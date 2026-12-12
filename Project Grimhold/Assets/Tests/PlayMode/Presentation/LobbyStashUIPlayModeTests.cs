@@ -1,6 +1,7 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
 using System;
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using TMPro;
@@ -274,6 +275,82 @@ namespace Tests.PlayMode.Presentation
             previous.onClick.Invoke();
             Assert.That(_stashPanel.SlotCount, Is.EqualTo(16));
             Assert.That(previous.interactable, Is.False);
+        }
+
+        private static LootDefinition NecklaceDefinition()
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/VitalityNecklace.asset");
+            Assert.That(definition, Is.Not.Null);
+            return definition;
+        }
+
+        // US-95 T8 (S15, U3): the Stash shows the prepared necklace in its own cell and releases it through the Necklace slot, like an armor piece.
+        [UnityTest]
+        public IEnumerator StashNecklaceCell_ShowsThePreparedNecklace_AndReleasesItThroughTheNecklaceSlot()
+        {
+            LootDefinition necklace = NecklaceDefinition();
+            var equipment = new RaidInventorySlotData[EquipmentSlotRules.AllSlots.Length];
+            equipment[8] = RaidInventorySlotData.Create(new LootEntry(necklace.LootId, 1), necklace, null);
+            _view.DisplayPreparedEquipment(equipment);
+            yield return null;
+
+            RaidInventorySlotView cell = Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == "Necklace");
+            Assert.That(cell, Is.Not.Null);
+            Assert.That(cell.IsOccupied, Is.True);
+            Assert.That(cell.LootId, Is.EqualTo(necklace.LootId));
+            foreach (string other in new[] { "Helmet", "Armor", "Gloves", "Boots" })
+                Assert.That(Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == other).IsOccupied, Is.False, other);
+
+            var released = new System.Collections.Generic.List<EquipmentSlot>();
+            _view.PreparedEquipmentClearRequested += slot => released.Add(slot);
+            cell.SetInteraction(RaidLootSlotInteractionMode.Transfer, false);
+            cell.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
+            Assert.That(released, Is.EqualTo(new[] { EquipmentSlot.Necklace }));
+
+            DragPayload? dragged = null;
+            _view.DragStarted += payload => dragged = payload;
+            DragSlotLocation dropLocation = DragSlotLocation.None;
+            EquipmentSlot dropSlot = EquipmentSlot.None;
+            _view.DropReceived += (location, slot) => { dropLocation = location; dropSlot = slot; };
+            cell.OnBeginDrag(new PointerEventData(null) { button = PointerEventData.InputButton.Left });
+            cell.OnDrop(null);
+            Assert.That(dragged.HasValue && dragged.Value.EquipmentSlot == EquipmentSlot.Necklace, Is.True);
+            Assert.That((dropLocation, dropSlot), Is.EqualTo((DragSlotLocation.Equipment, EquipmentSlot.Necklace)));
+
+            cell.OnPointerEnter(new PointerEventData(null));
+            Assert.That(_view.TooltipView.TitleText.text, Does.Contain("Collar de Vitalidad"));
+            Assert.That(_view.TooltipView.PropertiesText.text, Does.Contain("+15 Vida máxima"));
+        }
+
+        [UnityTest]
+        public IEnumerator StashNecklaceCell_WhenEmpty_ShowsTheFrameAndAnEmptyTooltipNamedCollar()
+        {
+            _view.DisplayPreparedEquipment(new RaidInventorySlotData[EquipmentSlotRules.AllSlots.Length]);
+            yield return null;
+
+            RaidInventorySlotView cell = Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == "Necklace");
+            Assert.That(cell.IsOccupied, Is.False);
+            cell.OnPointerEnter(new PointerEventData(null));
+            Assert.That(_view.TooltipView.TitleText.text, Is.EqualTo("Collar"));
+        }
+
+        [UnityTest]
+        public IEnumerator StashContextMenu_OfANecklace_OffersOneEnabledEquipActionNamedCollar()
+        {
+            LootDefinition necklace = NecklaceDefinition();
+            _view.DisplayStash(new[] { RaidInventorySlotData.Create(new LootEntry(necklace.LootId, 1), necklace, null) });
+            _view.DisplayLoadout(Array.Empty<RaidInventorySlotData>());
+            yield return null;
+            LootContextActionDescriptor[] offered = null;
+            _view.ContextActionsRequested += (_, __, ___, actions) => offered = actions.ToArray();
+
+            FindOccupiedSlot(_stashPanel).OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
+
+            Assert.That(offered, Is.Not.Null);
+            LootContextActionDescriptor[] equip = offered.Where(action => action.Label.StartsWith("Equipar en")).ToArray();
+            Assert.That(equip.Select(action => action.Label), Is.EqualTo(new[] { "Equipar en Collar" }));
+            Assert.That(equip[0].IsEnabled, Is.True);
+            Assert.That(equip[0].Id.Value, Is.EqualTo("town.equipment.equip-necklace"));
         }
 
         private void OpenContextMenu(RaidLootPanelView panel)

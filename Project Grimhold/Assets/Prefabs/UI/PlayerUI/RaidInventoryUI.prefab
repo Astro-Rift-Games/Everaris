@@ -1181,6 +1181,7 @@ MonoBehaviour:
   _armorView: {fileID: 427169393517633252}
   _glovesView: {fileID: 8251979897664450265}
   _bootsView: {fileID: 4684197776384176093}
+  _necklaceView: {fileID: 6005975842425414176}
   _quickSlot1View: {fileID: 497620729426796821}
   _quickSlot2View: {fileID: 2642470987020143203}
   _quickSlot3View: {fileID: 1326252133552713301}
@@ -3034,6 +3035,17 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 7910055165440304234, guid: ec3cf07e7b5adf449b6a53923dc0e50f, type: 3}
   m_PrefabInstance: {fileID: 2693303517574540820}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &6005975842425414176 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8518851657643002932, guid: ec3cf07e7b5adf449b6a53923dc0e50f, type: 3}
+  m_PrefabInstance: {fileID: 2693303517574540820}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e00ef1d9d314d4dbf3967e163ab7338, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
 --- !u!114 &6683458471128972770 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8764254834038707190, guid: ec3cf07e7b5adf449b6a53923dc0e50f, type: 3}

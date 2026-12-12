@@ -53,6 +53,7 @@ public sealed class LobbyStashUI : MonoBehaviour
     [SerializeField] private RaidInventorySlotView _bootsView;
     [SerializeField] private RaidInventorySlotView _weaponSetAOffHandView;
     [SerializeField] private RaidInventorySlotView _weaponSetBOffHandView;
+    [SerializeField] private RaidInventorySlotView _necklaceView;
 
     [SerializeField] private RaidLootContextMenuView _contextMenu;
     [SerializeField] private EquipmentTooltipView _tooltipView;
@@ -536,18 +537,18 @@ public sealed class LobbyStashUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Binds the serialized Equipment views once. Nothing is instantiated: the panel and its eight
+    /// Binds the serialized Equipment views once. Nothing is instantiated: the panel and its nine
     /// slots are authored in the prefab so the layout stays fully editable in the Inspector.
     /// </summary>
     private void BindEquipmentSlotViews()
     {
-        // One entry per slot of EquipmentSlotRules.AllSlots. The Necklace (ninth) has no authored cell yet, so its entry stays null.
+        // One entry per slot of EquipmentSlotRules.AllSlots, in that order: the Necklace is the ninth slot.
         var views = new RaidInventorySlotView[]
         {
             _weaponSetAMainHandView, _weaponSetBMainHandView, _helmetView,
             _armorView, _glovesView, _bootsView,
             _weaponSetAOffHandView, _weaponSetBOffHandView,
-            null
+            _necklaceView
         };
 
         EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
@@ -563,7 +564,7 @@ public sealed class LobbyStashUI : MonoBehaviour
         {
             if (views[index] == null)
             {
-                if (slots[index] != EquipmentSlot.Necklace) ReportMissingView($"{slots[index]} view");
+                ReportMissingView($"{slots[index]} view");
                 continue;
             }
 
@@ -672,7 +673,7 @@ public sealed class LobbyStashUI : MonoBehaviour
             enabled &= slots[index] != EquipmentSlot.WeaponSetBOffHand || !_setBOffHandBlocked;
             _contextActions.Add(new LootContextActionDescriptor(
                 EquipActionIds[index],
-                $"Equipar en {ResolveSlotLabel(slots[index])}",
+                EquipmentSlotLabels.EquipAction(slots[index]),
                 enabled,
                 null));
         }
@@ -804,20 +805,6 @@ public sealed class LobbyStashUI : MonoBehaviour
 
         return LootCategory.None;
     }
-
-    private static string ResolveSlotLabel(EquipmentSlot slot) => slot switch
-    {
-        EquipmentSlot.WeaponSetAMainHand => "Set A / Mano principal",
-        EquipmentSlot.WeaponSetBMainHand => "Set B / Mano principal",
-        EquipmentSlot.WeaponSetAOffHand => "Set A / Mano secundaria",
-        EquipmentSlot.WeaponSetBOffHand => "Set B / Mano secundaria",
-        EquipmentSlot.Helmet => "Casco",
-        EquipmentSlot.Armor => "Armadura",
-        EquipmentSlot.Gloves => "Guantes",
-        EquipmentSlot.Boots => "Botas",
-        EquipmentSlot.Necklace => "Collar",
-        _ => "Equipment"
-    };
 
     private bool IsWeaponCompatibleWithSlot(LootId lootId, EquipmentSlot slot)
     {

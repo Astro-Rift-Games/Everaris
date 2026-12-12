@@ -237,6 +237,7 @@ namespace Tests.EditMode.Presentation
         [TestCase(LootCategory.Weapon)]
         [TestCase(LootCategory.Shield)]
         [TestCase(LootCategory.Armor)]
+        [TestCase(LootCategory.Necklace)]
         public void Build_MissingFunctionalDefinitionKeepsTitleAndReportsInvalidConfiguration(
             LootCategory category)
         {
@@ -982,6 +983,148 @@ namespace Tests.EditMode.Presentation
             LootDefinition loot = CreateLoot(displayName, LootCategory.Weapon);
             SetPrivateField(loot, "_weaponDefinition", weapon);
             return loot;
+        }
+
+        // ---- US-95 T8 (U4): the necklace tooltip --------------------------------------------------------------------------
+
+        private LootDefinition CreateNecklaceLoot(NecklaceBonusType bonus, int amount)
+        {
+            NecklaceDefinition definition = Create<NecklaceDefinition>();
+            SetPrivateField(definition, "_bonusType", bonus);
+            SetPrivateField(definition, "_amount", amount);
+            LootDefinition loot = CreateLoot("Collar de prueba", LootCategory.Necklace);
+            SetPrivateField(loot, "_necklaceDefinition", definition);
+            return loot;
+        }
+
+        [TestCase(NecklaceBonusType.MaximumHealth, 15, "+15 Vida máxima")]
+        [TestCase(NecklaceBonusType.MaximumStamina, 12, "+12 Stamina máxima")]
+        [TestCase(NecklaceBonusType.MaximumMana, 9, "+9 Mana máximo")]
+        [TestCase(NecklaceBonusType.PhysicalDefense, 10, "+10 Defensa Física")]
+        [TestCase(NecklaceBonusType.MagicalDefense, 7, "+7 Defensa Mágica")]
+        public void Build_Necklace_ShowsItsTypeAndExactlyOneBonusLineWithItsExactAmount(NecklaceBonusType bonus, int amount, string expected)
+        {
+            LootDefinition loot = CreateNecklaceLoot(bonus, amount);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Title, Is.EqualTo("Collar de prueba"));
+            Assert.That(presentation.Details.Subtitle, Is.EqualTo("Collar"));
+            Assert.That(presentation.Body, Is.EqualTo("Bono: " + expected), "one line: no armor defenses, no scaling, no requirements");
+            Assert.That(presentation.Details.Properties, Is.EqualTo(new[] { new EquipmentTooltipProperty("Bono", expected) }));
+        }
+
+        [TestCase("vitality_necklace", "Bono: +15 Vida máxima")]
+        [TestCase("endurance_necklace", "Bono: +15 Stamina máxima")]
+        [TestCase("arcane_necklace", "Bono: +15 Mana máximo")]
+        [TestCase("protection_necklace", "Bono: +10 Defensa Física")]
+        [TestCase("mystic_necklace", "Bono: +10 Defensa Mágica")]
+        public void Build_EachShippedNecklace_ShowsItsDocumentedBonus(string id, string expected)
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>("Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
+            Assert.That(catalog.TryGet(id, out LootDefinition loot), Is.True, id);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Body, Is.EqualTo(expected));
+            Assert.That(presentation.Details.Subtitle, Is.EqualTo("Collar"));
+        }
+
+        [Test]
+        public void Build_NecklaceWithAnInvalidDefinition_DegradesLikeAnInvalidArmorPiece()
+        {
+            LootDefinition loot = CreateNecklaceLoot(NecklaceBonusType.None, 0);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration));
+            Assert.That(presentation.Title, Is.EqualTo("Collar de prueba"));
+            Assert.That(presentation.Body, Is.EqualTo("Estadísticas no disponibles por configuración inválida"));
+            Assert.That(presentation.Details.Subtitle, Is.EqualTo("Collar"));
+        }
+
+        [Test]
+        public void BuildInstance_NecklaceWithASocket_ShowsTheSameSocketLineAsAnArmorPiece()
+        {
+            LootDefinition loot = CreateNecklaceLoot(NecklaceBonusType.MaximumHealth, 15);
+            string definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot).Body;
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Necklace, 1), CreateAttributes(strength: 0, vitality: 0), null);
+
+            Assert.That(presentation.Body, Is.EqualTo(definitionOnly + System.Environment.NewLine + "Ranuras: 1/1 (1 libre)"));
+        }
+
+        [Test]
+        public void BuildInstance_SocketlessImbuedNecklace_ShowsTheDefensiveImbueLine()
+        {
+            LootDefinition loot = CreateNecklaceLoot(NecklaceBonusType.PhysicalDefense, 10);
+            string definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot).Body;
+            var instance = new EquipmentInstance("0123456789abcdef01234567", null, 0, default, new EquipmentImbue(ImbueElement.Fire), GemSocketPieceKind.Necklace);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, instance, CreateAttributes(strength: 0, vitality: 0), null);
+
+            Assert.That(presentation.Body, Is.EqualTo(definitionOnly + System.Environment.NewLine + "Imbución: Fuego (+15% de resistencia a Fuego)"));
+            Assert.That(presentation.Body, Does.Not.Contain("Ranuras"));
+        }
+
+        [Test]
+        public void BuildInstance_NecklaceWithGemAndImbue_AppendsSocketGemEffectAndImbueExactlyAsAnArmorPieceDoes()
+        {
+            LootDefinition mana = CreateConventionalGemLoot(GemType.Mana, GemSize.Perfect);
+            LootDefinitionCatalog catalog = CreateCatalog(mana);
+            LootDefinition necklace = CreateNecklaceLoot(NecklaceBonusType.MaximumMana, 15);
+            LootDefinition helmet = CreateSocketablePiece(LootCategory.Helmet);
+            EquipmentInstance NecklaceUnit() => PieceWithGemAndImbue(GemSocketPieceKind.Necklace, mana.Id, ImbueElement.Ice);
+            EquipmentInstance HelmetUnit() => PieceWithGemAndImbue(GemSocketPieceKind.Helmet, mana.Id, ImbueElement.Ice);
+            CharacterAttributeState attributes = CreateAttributes(strength: 0, vitality: 0);
+
+            EquipmentTooltipPresentation forNecklace = EquipmentTooltipPresentationBuilder.Build(necklace, NecklaceUnit(), attributes, catalog, GemEffectTable.Default);
+            EquipmentTooltipPresentation forHelmet = EquipmentTooltipPresentationBuilder.Build(helmet, HelmetUnit(), attributes, catalog, GemEffectTable.Default);
+
+            string necklaceDefinition = EquipmentTooltipPresentationBuilder.Build(necklace).Body;
+            string helmetDefinition = EquipmentTooltipPresentationBuilder.Build(helmet).Body;
+            string expectedTail = System.Environment.NewLine + "Ranuras: 1/1 (0 libres: Gema Perfecta de Maná)" +
+                System.Environment.NewLine + "Gema Perfecta de Maná: +60 Maná" +
+                System.Environment.NewLine + "Imbución: Hielo (+15% de resistencia a Hielo)";
+            Assert.That(forNecklace.Body, Is.EqualTo(necklaceDefinition + expectedTail));
+            Assert.That(forHelmet.Body, Is.EqualTo(helmetDefinition + expectedTail), "the same tail an armor piece shows");
+            Assert.That(forNecklace.Details.Properties.Skip(1), Is.EqualTo(forHelmet.Details.Properties.Skip(3)),
+                "structured details: after the definition properties, the same lines");
+        }
+
+        [Test]
+        public void BuildInstance_NecklaceWithAnUnresolvableInstalledGem_ReportsInvalidConfigurationLikeArmor()
+        {
+            LootDefinition loot = CreateNecklaceLoot(NecklaceBonusType.MaximumHealth, 15);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Necklace, 1, "GEM_FORTITUDE_FRAGMENT"), CreateAttributes(strength: 0, vitality: 0), null);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration));
+            Assert.That(presentation.Body, Is.EqualTo("Estadísticas no disponibles por configuración inválida"));
+        }
+
+        [Test]
+        public void BuildInstance_ImbuedNecklaceWithAnInvalidDefinition_NeverAppendsLinesToTheInvalidMessage()
+        {
+            LootDefinition loot = CreateNecklaceLoot(NecklaceBonusType.None, 0);
+            var instance = new EquipmentInstance("0123456789abcdef01234567", null, 0, default, new EquipmentImbue(ImbueElement.Fire), GemSocketPieceKind.Necklace);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, instance, CreateAttributes(strength: 0, vitality: 0), null);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration));
+            Assert.That(presentation.Body, Is.EqualTo("Estadísticas no disponibles por configuración inválida"));
+        }
+
+        private static EquipmentInstance PieceWithGemAndImbue(GemSocketPieceKind kind, string gemId, ImbueElement element)
+        {
+            Assert.That(GemSocketSet.TryCreate(kind, new[] { CreateGemSocket(gemId) }, out GemSocketSet set, out string error), Is.True, error);
+            return new EquipmentInstance("0123456789abcdef01234567", null, 0, set, new EquipmentImbue(element), kind);
         }
 
         private LootDefinition CreateLoot(string displayName, LootCategory category)

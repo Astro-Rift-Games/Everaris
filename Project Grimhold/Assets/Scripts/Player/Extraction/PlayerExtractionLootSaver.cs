@@ -21,7 +21,7 @@ public enum ExtractionLootSaveStatus
 /// <summary>
 /// Coordinates the authoritative extraction result with the local player's
 /// durable local Loadout commit. The commit travels as two reliable RPCs, a unit stage
-/// (every equipment unit and the eight slot records) and a commit (the non-equipment
+/// (every equipment unit and the nine slot records) and a commit (the non-equipment
 /// aggregates), that Input Authority pairs on the result sequence (TASK-344 T6a-5).
 ///
 /// State Authority retains the raid snapshot until Input Authority acknowledges

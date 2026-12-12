@@ -102,17 +102,21 @@ namespace Tests.EditMode.Presentation
                 var slots = new[]
                 {
                     new TownEquipmentSlotEntry(EquipmentSlot.Helmet, new LootId("helm"), "Steel Helm", icon),
-                    new TownEquipmentSlotEntry(EquipmentSlot.Boots, default, string.Empty, null)
+                    new TownEquipmentSlotEntry(EquipmentSlot.Boots, default, string.Empty, null),
+                    new TownEquipmentSlotEntry(EquipmentSlot.Necklace, new LootId("vitality_necklace"), "Collar de Vitalidad", icon)
                 };
 
                 _view.PresentStatistics(Create(slots: slots));
 
                 TownEquipmentSlotView[] views = _instance.GetComponentsInChildren<TownEquipmentSlotView>(true);
-                Assert.That(views.Select(v => v.Slot).Distinct().Count(), Is.EqualTo(8), "All eight slots are authored.");
+                Assert.That(views.Select(v => v.Slot).Distinct().Count(), Is.EqualTo(9), "All nine slots are authored: eight pieces and the necklace.");
                 TownEquipmentSlotView helmet = views.Single(v => v.Slot == EquipmentSlot.Helmet);
                 Assert.That(helmet.HasItem, Is.True);
                 Assert.That(helmet.ItemName, Is.EqualTo("Steel Helm"));
                 Assert.That(views.Single(v => v.Slot == EquipmentSlot.Boots).HasItem, Is.False);
+                TownEquipmentSlotView necklace = views.Single(v => v.Slot == EquipmentSlot.Necklace);
+                Assert.That(necklace.HasItem, Is.True);
+                Assert.That(necklace.ItemName, Is.EqualTo("Collar de Vitalidad"));
                 Assert.That(views.Single(v => v.Slot == EquipmentSlot.Armor).HasItem, Is.False,
                     "A slot missing from the presentation is shown empty.");
             }

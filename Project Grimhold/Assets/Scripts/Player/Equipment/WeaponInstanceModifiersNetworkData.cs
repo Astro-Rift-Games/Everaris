@@ -3,7 +3,7 @@ using Fusion;
 
 /// <summary>
 /// The one-word weapon carrier that the container units, ground pickups, the transfer RPC argument and the extraction ints
-/// still store. The player (the Inventory slots and the eight Equipment slots) stores the two-word record since TASK-344 T6a-2,
+/// still store. The player (the Inventory slots and the nine Equipment slots) stores the two-word record since TASK-344 T6a-2 / US-95,
 /// and widens this word into it losslessly. This word is a compact projection of <see cref="EquipmentUnitNetworkData"/>, the
 /// record that owns every encode and decode rule: it only fits a weapon with at most <see cref="MaxCarriedSockets"/> sockets,
 /// no armor level, no elemental imbuing (TASK-348) and no gem 3 to 5, and rejects anything else instead of truncating

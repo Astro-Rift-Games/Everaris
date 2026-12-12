@@ -67,15 +67,17 @@ public readonly struct RaidGemSocketRequest
     public readonly int GemCatalogIndex;
     public readonly int TargetCatalogIndex;
     public readonly EquipmentUnitNetworkData TargetRecord;
+    public readonly int ExpectedInventoryRevision;
 
     public RaidGemSocketRequest(int gemSlot, int targetSlot, int gemCatalogIndex, int targetCatalogIndex,
-        EquipmentUnitNetworkData targetRecord)
+        EquipmentUnitNetworkData targetRecord, int expectedInventoryRevision = -1)
     {
         GemSlot = gemSlot;
         TargetSlot = targetSlot;
         GemCatalogIndex = gemCatalogIndex;
         TargetCatalogIndex = targetCatalogIndex;
         TargetRecord = targetRecord;
+        ExpectedInventoryRevision = expectedInventoryRevision;
     }
 }
 

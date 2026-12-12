@@ -304,7 +304,8 @@ namespace Tests.PlayMode.Scenario
             NetworkObject second = SpawnSecondAvatar();
             yield return StartRitual(BackpackRequest(TargetSlot));
 
-            yield return Execute(() => _altar.SubmitAuthorityRequest(second, PlayerRef.None, BackpackRequest(TargetSlot)));
+            yield return Execute(() => _altar.SubmitAuthorityRequest(second, PlayerRef.None,
+                BackpackRequest(TargetSlot, second.GetComponent<PlayerLootReceiver>().Revision)));
             yield return WaitFor(() => _events.Exists(e => e.Kind == SocketAltarOutcomeKind.Rejected), "the second player never heard the rejection");
 
             SocketAltarOutcomeEvent rejected = _events.Find(e => e.Kind == SocketAltarOutcomeKind.Rejected);
@@ -328,7 +329,8 @@ namespace Tests.PlayMode.Scenario
 
             NetworkObject second = SpawnSecondAvatar();
             _events.Clear();
-            yield return Execute(() => _altar.SubmitAuthorityRequest(second, PlayerRef.None, BackpackRequest(TargetSlot)));
+            yield return Execute(() => _altar.SubmitAuthorityRequest(second, PlayerRef.None,
+                BackpackRequest(TargetSlot, second.GetComponent<PlayerLootReceiver>().Revision)));
             yield return WaitFor(() => _events.Exists(e => e.Kind == SocketAltarOutcomeKind.Rejected), "the second player never heard the rejection");
             Assert.That(_events.Find(e => e.Kind == SocketAltarOutcomeKind.Rejected).Reason, Is.EqualTo(SocketAltarOutcomeReason.Spent));
 
@@ -418,7 +420,8 @@ namespace Tests.PlayMode.Scenario
             {
                 new(Chest, 1, isEquipmentUnit: true), new(Fragment, 2), new(AttunementGem, 1)
             }, participantId, out string e), Is.True, e));
-            yield return Execute(() => _altar.SubmitAuthorityRequest(second, PlayerRef.None, BackpackRequest(0)));
+            yield return Execute(() => _altar.SubmitAuthorityRequest(second, PlayerRef.None,
+                BackpackRequest(0, second.GetComponent<PlayerLootReceiver>().Revision)));
             yield return WaitFor(() => _altar.IsReserved, "the second player never took the reservation");
             Assert.That(_altar.OccupantAvatarId, Is.EqualTo(second.Id));
 
@@ -606,10 +609,13 @@ namespace Tests.PlayMode.Scenario
             }
         }
 
+        private static SocketAltarRitualRequest BackpackRequest(int target, int expectedRevision) =>
+            BackpackRequest(target, SocketAltarPaymentKind.Materials, -1, expectedRevision);
+
         private static SocketAltarRitualRequest BackpackRequest(int target,
-            SocketAltarPaymentKind payment = SocketAltarPaymentKind.Materials, int sacrifice = -1)
+            SocketAltarPaymentKind payment = SocketAltarPaymentKind.Materials, int sacrifice = -1, int expectedRevision = -1)
         {
-            Assert.That(SocketAltarRitualRequest.TryCreate(false, target, (int)payment, sacrifice, out SocketAltarRitualRequest request), Is.True);
+            Assert.That(SocketAltarRitualRequest.TryCreate(false, target, (int)payment, sacrifice, out SocketAltarRitualRequest request, expectedRevision), Is.True);
             return request;
         }
 

@@ -16,8 +16,8 @@ public sealed class SessionCompositionConfigurationTests
 {
     private const int ContainerInventoryAuthoredSlotCount = 30;
     private const int PlayerInventoryAuthoredSlotCount = 30;
-    // 8 equipment slots plus the 4 Quick Slots wired into the Inventory screen.
-    private const int EquipmentAndQuickSlotCount = 12;
+    // 9 equipment slots (the necklace included) plus the 4 Quick Slots wired into the Inventory screen.
+    private const int EquipmentAndQuickSlotCount = 13;
     private const string SocialPlayerPath = "Assets/Prefabs/SocialPlayer.prefab";
     private const string SystemsPath = "Assets/Prefabs/Systems.prefab";
     private const string TownRaidNpcPath = "Assets/Prefabs/TownRaidNpc.prefab";
@@ -372,7 +372,7 @@ public sealed class SessionCompositionConfigurationTests
         {
             "_weaponSetAMainHandView", "_weaponSetBMainHandView", "_helmetView",
             "_armorView", "_glovesView", "_bootsView",
-            "_weaponSetAOffHandView", "_weaponSetBOffHandView"
+            "_weaponSetAOffHandView", "_weaponSetBOffHandView", "_necklaceView"
         };
         for (int index = 0; index < equipmentViewFields.Length; index++)
         {

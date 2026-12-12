@@ -260,7 +260,7 @@ two Clients), which remains a manual check.
 
 ### Equipment unit records and gem sockets (TASK-344 T6a, as built)
 
-**Status: as built — TASK-344 T6a; the `PlayerLootReceiver` and eight-slot rows are built (T6a-2), the container and pickup rows are built (T6a-3), and the state-copy tests are in place (T6a-6, see the blocks below); the real multi-process check stays manual and is not claimed.** The paragraph above is the older one-word contract that these rows supersede. The record, its
+**Status: as built — TASK-344 T6a + US-95 (nine slots, 39 container units); the `PlayerLootReceiver` and nine-slot rows are built (T6a-2 / US-95 T3), the container and pickup rows are built (T6a-3 / US-95 T3), and the state-copy tests are in place (T6a-6 / US-95 T3, see the blocks below); the real multi-process check stays manual and is not claimed.** The paragraph above is the older one-word contract that these rows supersede. The record, its
 layout and every transport point are defined in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a-as-built).
 Gem sockets of every piece, and the armor `upgradeLevel` (word 1 bits 24-25 of the record, decided 2026-12-02), travel inside the
 same networked unit record as the weapon scaling, so they are restored by the same mechanism and the restore rule is
@@ -270,9 +270,9 @@ Networked state that must round-trip through `CopyStateFrom` with sockets intact
 
 | Owner | Networked field | Restore requirement |
 | --- | --- | --- |
-| `PlayerLootReceiver` | `LootModifiers`, 30 records (two words each) | **Built (T6a-2).** `CopyStateFrom` restores the 30 `EquipmentUnitNetworkData` records; `Spawned()` never repacks or re-derives a record from the slots; slot and record stay in lockstep after the copy (`ReceiverCopyStateFrom_PreservesTheRecordOfEveryKindAcrossSpawnedReplay`) |
-| `PlayerWeaponEquipmentNetworkController` | eight slot records (four hand fields plus helmet, armor, gloves, boots) | **Built (T6a-2).** The restore-spawn guard skips every fresh initialization, including the four armor-slot fields; `CopyStateFrom` restores all eight records (`EquipmentCopyStateFrom_PreservesTheRecordOfAllEightSlots`); `EquipmentRevision` and the active weapon set restore with them |
-| `NetworkLootContainer` | `EquipmentUnits`, 38 units (catalog index, origin and record) for every equipment piece, plain ones included, plus the derived per-template counters (aggregate dictionaries) and origin state | **Built (T6a-3).** Written together; the restore spawn does not re-roll, reload initial content or rebuild units from the counters, which are never the source (no equipment stacks, so a unit cannot be reconstructed from a count); `ContainerCopyStateFrom_PreservesEveryUnitOfEveryKind_PlainOnesToo` reads every unit back from the receiver |
+| `PlayerLootReceiver` | `LootModifiers`, 30 records (two words each) | **Built (T6a-2).** `CopyStateFrom` restores the 30 `EquipmentUnitNetworkData` records; `Spawned()` never repacks or re-derives a record from the slots; slot and record stay in lockstep after the copy (`ReceiverCopyStateFrom_PreservesTheRecordOfEveryKindAcrossSpawnedReplay`). Non-networked Raid sort in-flight fields and active Altar ritual tracking are reset in `Spawned()` / `Despawned()` and never persist across migration |
+| `PlayerWeaponEquipmentNetworkController` | nine slot records (four hand fields plus helmet, armor, gloves, boots, necklace) | **Built (T6a-2, widened to nine slots in US-95 T3).** The restore-spawn guard skips every fresh initialization, including the four armor-slot fields and `Necklace`; `CopyStateFrom` restores all nine records (`EquipmentCopyStateFrom_PreservesTheRecordOfAllNineSlots` / `AllEightSlots`); `EquipmentRevision` and the active weapon set restore with them |
+| `NetworkLootContainer` | `EquipmentUnits`, 39 units (catalog index, origin and record; `30 + 9` under US-95 T3) for every equipment piece, plain ones included, plus the derived per-template counters (aggregate dictionaries) and origin state | **Built (T6a-3, widened from 38 to 39 in US-95 T3).** Written together; the restore spawn does not re-roll, reload initial content or rebuild units from the counters, which are never the source (no equipment stacks, so a unit cannot be reconstructed from a count); `ContainerCopyStateFrom_PreservesEveryUnitOfEveryKind_PlainOnesToo` reads every unit back from the receiver |
 | `NetworkLootPickup` | `Modifiers`, one record | **Built (T6a-3).** `Spawned()` leaves the restored record alone (its fresh initialization is skipped on a restore spawn) and `CopyStateFrom` restores it; `PickupCopyStateFrom_PreservesTheRecordOfEveryKind` reads it back. The record is validated against its template when it is next used (a transfer, a pickup interaction), where a record that does not decode is rejected, never truncated |
 
 Requirements:
@@ -291,25 +291,25 @@ Requirements:
 - The bandwidth and word counts of these fields are in Item Instances section 6.4.
 
 **T6a-4 as built (admission).** Admission adds no `[Networked]` field and nothing to restore: it writes the records of the player's
-inventory and the eight slots (already built and restored by the state copy, T6a-2) through `TryInitializeRaidAdmission`, once, on a
+inventory and the nine slots (already built and restored by the state copy, T6a-2 / US-95) through `TryInitializeRaidAdmission`, once, on a
 fresh spawn. The admission token and ticket are not part of the migrated state, and a restore spawn never runs the admission
 initialization. A restored player keeps the records admission wrote; the state-copy tests of T6a-6 read back the same records (see "T6a-6 as built" below).
 
-**T6a-3 as built (container and pickup).** `NetworkLootContainer.EquipmentUnits` (`NetworkArray<ContainerWeaponUnit>`, 38 units of
+**T6a-3 as built (container and pickup).** `NetworkLootContainer.EquipmentUnits` (`NetworkArray<ContainerWeaponUnit>`, originally 38 units, now 39 units under US-95 T3, of
 three words) and `NetworkLootPickup.Modifiers` (`EquipmentUnitNetworkData`, two words) are the new `[Networked]` state; the
 container's `LootInventory` and `FirstAcquisitionEligibleInventory` stay as derived per-template counters and the origin state is
 unchanged. Neither `Spawned()` writes them on a restore spawn (the container's natural-content commit and the pickup's
 `InitializeAuthoritativeState` sit behind `HostMigrationRestoreUtility.IsRestoreSpawn`), and neither owner overrides
 `CopyStateFrom`: the engine copy restores the arrays and the record. The corpse load, the transfer guard and the entry accounting
 do not touch the state copy: the guard compares the observed two-word record with the unit at the address, so a migration that kept
-the unit keeps the guard valid. Measured words: container 1482, enemy 1584, pickup 28, player 2085 (the player prefab carries a
+the unit keeps the guard valid. Measured words (T6a-3 -> US-95 T3): container 1482 -> 1508, enemy 1584 -> 1611, pickup 28 (unchanged), player 2085 -> 2130 (the player prefab carries a
 container of its own). Tests: `LootContainerSocketedUnitsPlayModeTests` (state copy of the container and of the pickup with a
 socketed or leveled unit of every kind and a plain unit); `RaidLootOriginWordCountTests` (the pins). The extraction result of an
 `Extracted` participant is carried by the two-RPC transport of T6a-5 (below).
 
 **T6a-5 as built (extraction).** The extraction transport adds no `[Networked]` field and nothing to restore. The unit stage, the
 commit half and the staged arrays of `PlayerExtractionLootSaver` are plain C# state: State Authority rebuilds them in `Spawned()`
-through `PreparePendingTransaction` from the records of the receiver and the eight slots that T6a-2 restores with `CopyStateFrom`
+through `PreparePendingTransaction` from the records of the receiver and the nine slots restored with `CopyStateFrom`
 (the snapshot lists every equipment unit, plain ones included), and dispatches both RPCs again; Input Authority keeps its two
 incoming buffers locally and discards them on despawn, so a half that was in flight during the migration is simply sent again. A
 migration cannot leave a stage without its commit: pairing never commits a lone half. The real Host plus two Clients check of an
@@ -318,16 +318,16 @@ extraction with socketed pieces stays manual (T7).
 **T6a-6 as built (state-copy tests, limits, manual check).** `EquipmentUnitStateCopyPlayModeTests` copies a second object from the
 first and reads it back, in the pattern of `PlayerLootReceiverWeaponModifiersPlayModeTests`: the 30 backpack units, each with
 template, origin and exact record (sockets of every kind, armor level, plain units), across the copy and two `Spawned()` replays
-of the receiver; the eight slots with template, origin and record of a weapon with 4 and 3 sockets, two shields, Helmet, Armor,
-Gloves and Boots; and a corpse container of 30 plus 8 units. Each test first asserts that its comparison fails on the object that
+of the receiver; the nine slots with template, origin and record of a weapon with 4 and 3 sockets, two shields, Helmet, Armor,
+Gloves, Boots and Necklace (plus imbue states); and a corpse container of 30 plus 9 units (`CorpseContainer_ThirtyDistinctBackpackTemplatesPlusNineDistinctEquipped_GeneratesTheCorpse`). Each test first asserts that its comparison fails on the object that
 was not copied, so it cannot pass by reading the source. They add to the tests named in the table above, which were written with
-T6a-2 and T6a-3 and stay the coverage of the six-unit container, the pickup and the eight slot records alone.
+T6a-2 and T6a-3 and stay the coverage of the six-unit container, the pickup and the slot records alone.
 
-What these tests do not prove, and what remains manual (T7, tracker of TASK-344):
+What these tests do not prove, and what remains manual (T7, tracker of TASK-344 / US-95):
 
 - A single-peer runner is never `IsResume`, so `HostMigrationRestoreUtility.IsRestoreSpawn` is false in every test. The receiver's
   `Spawned()` has no fresh initialization of slots and is replayed for real. The `Spawned()` of the equipment controller, the
-  container and the pickup run their fresh initialization when that guard is false (the controller clears the eight slots, the
+  container and the pickup run their fresh initialization when that guard is false (the controller clears the nine slots, the
   container commits natural content, the pickup initializes its state), so a replay in a single-runner test would test the fresh
   spawn, not the restore; those three are covered by the copy tests (state present before `Spawned()`) and by the guard, and the
   guard is exercised only by the real migration.

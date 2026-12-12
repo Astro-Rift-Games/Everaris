@@ -423,11 +423,11 @@ internal static class ExtractionPayloadBuilder
             return false;
         }
 
-        // A magic or training weapon never carries an imbuing; the record alone cannot tell, the template can.
+        // Ineligible pieces (for example a training weapon) never carry an imbuing; the record alone cannot tell, the template can.
         if (imbue.IsPresent && !GemImbuingRules.IsEligible(definition)) return false;
         try
         {
-            // The kind comes from the template: an imbued shield without sockets is written { imbue }, armor { upgradeLevel, imbue }.
+            // The kind comes from the template: an imbued shield or necklace without sockets is written { imbue }, armor { upgradeLevel, imbue }.
             instance = new EquipmentInstance(null, null, armorLevel, sockets, imbue, sockets.Count > 0 ? null : kind);
             return true;
         }

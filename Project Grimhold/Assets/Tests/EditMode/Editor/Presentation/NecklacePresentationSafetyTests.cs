@@ -11,10 +11,10 @@ using Object = UnityEngine.Object;
 namespace Tests.EditMode.Presentation
 {
     /// <summary>
-    /// US-95 / TASK-368 T3 (K12): the Necklace is a ninth slot with no authored cell yet (task T8 designs it). Every view that walks
-    /// <see cref="EquipmentSlotRules.AllSlots"/> must keep working with eight cells: no error, no exception, no misindexing and
-    /// never the necklace shown in another slot's cell. The authored layout itself (eight cells) is pinned by
-    /// <c>EquipmentLayoutParityTests</c>.
+    /// US-95 / TASK-368 T3 (K12) and T8 (S15): the Necklace is the ninth slot and, since T8, has its own authored cell
+    /// (<c>NecklaceInventoryCellTests</c> pins the layout and the wiring). Every view that walks <see cref="EquipmentSlotRules.AllSlots"/>
+    /// must keep every slot in its own cell: no error, no exception, no misindexing and never the necklace shown in another slot's
+    /// cell (nor another piece in the necklace cell). T3 pinned the same properties with eight cells and a null ninth entry.
     /// </summary>
     public sealed class NecklacePresentationSafetyTests
     {
@@ -53,11 +53,15 @@ namespace Tests.EditMode.Presentation
             return definition;
         }
 
-        private static RaidInventorySlotView Cell(RaidInventoryView view, string field) =>
-            (RaidInventorySlotView)new SerializedObject(view).FindProperty(field).objectReferenceValue;
+        private static RaidInventorySlotView Cell(RaidInventoryView view, string field)
+        {
+            SerializedProperty property = new SerializedObject(view).FindProperty(field);
+            Assert.That(property, Is.Not.Null, field);
+            return (RaidInventorySlotView)property.objectReferenceValue;
+        }
 
         [Test]
-        public void RaidInventoryView_NineSlotsOverEightCells_PresentsTheAuthoredCells_AndNeverShowsTheNecklaceInAnother()
+        public void RaidInventoryView_NineSlotsOverNineCells_PresentsTheNecklaceInItsOwnCell_AndNeverInAnotherOne()
         {
             GameObject root = Instance(InventoryScreenPrefab);
             var view = root.GetComponent<RaidInventoryView>();
@@ -67,7 +71,7 @@ namespace Tests.EditMode.Presentation
             data[System.Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.Necklace)] =
                 RaidInventorySlotData.Create(new LootEntry(necklace.LootId, 1), necklace, null);
 
-            // An error log would fail this test: the view used to refuse every slot when the counts differed.
+            // An error log would fail this test: the view refuses every slot when a cell is missing or the counts differ.
             view.PresentEquipmentSlots(data, WeaponSetSlot.SetA, true);
 
             foreach (string field in EightCellFields)
@@ -78,8 +82,13 @@ namespace Tests.EditMode.Presentation
                 Assert.That(cell.LootId, Is.Not.EqualTo(necklace.LootId), field);
             }
 
+            RaidInventorySlotView necklaceCell = Cell(view, "_necklaceView");
+            Assert.That(necklaceCell, Is.Not.Null);
+            Assert.That(necklaceCell.IsOccupied, Is.True);
+            Assert.That(necklaceCell.LootId, Is.EqualTo(necklace.LootId));
+
             var background = (Image)new SerializedObject(Cell(view, "_weaponSetAMainHandView")).FindProperty("_background").objectReferenceValue;
-            Assert.That(background.sprite.name, Is.EqualTo("slot_active"), "The eight authored cells still present their state.");
+            Assert.That(background.sprite.name, Is.EqualTo("slot_active"), "The eight weapon and armor cells still present their state.");
             Assert.That(view.IsEquipmentDropReserved(EquipmentSlot.Necklace), Is.False);
             view.PresentEquipmentSlots(data, WeaponSetSlot.SetB, false);
         }
@@ -99,10 +108,12 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(Cell(view, "_weaponSetAMainHandView").LootId, Is.EqualTo(piece.LootId), "Slot index 0 is still Set A main hand.");
             Assert.That(Cell(view, "_weaponSetBOffHandView").IsOccupied, Is.False, "Slot index 7 is still Set B off hand, not the necklace.");
+            Assert.That(Cell(view, "_necklaceView").LootId, Is.EqualTo(necklace.LootId), "Slot index 8 is the necklace cell.");
+            Assert.That(Cell(view, "_necklaceView").LootId, Is.Not.EqualTo(piece.LootId));
         }
 
         [Test]
-        public void SlotCell_OnTheNecklaceSlot_ProducesAStateTooltip_WithoutThrowing_Characterization()
+        public void SlotCell_OnTheNecklaceSlot_ProducesAStateTooltipNamedCollar_WithoutThrowing()
         {
             GameObject root = Instance(EquipmentPanelPrefab);
             RaidInventorySlotView helmetCell = root.GetComponentsInChildren<RaidInventorySlotView>(true).First(c => c.name == "Helmet");
@@ -114,7 +125,7 @@ namespace Tests.EditMode.Presentation
             helmetCell.OnPointerEnter(null);
 
             Assert.That(shown.HasValue, Is.True);
-            Assert.That(shown.Value.Title, Is.Not.Empty, "The slot label resolves to something for the ninth slot (it already has a fallback).");
+            Assert.That(shown.Value.Title, Is.EqualTo("Collar"), "the ninth slot has its own name, not the generic fallback.");
         }
 
         [Test]

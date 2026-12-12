@@ -31,7 +31,7 @@ public readonly struct TownCharacterStatisticsPresentation
     /// <summary>Equipped weapons only: shields are excluded and a two-handed weapon appears once.</summary>
     public IReadOnlyList<TownWeaponStatistics> Weapons => _weapons ?? NoWeapons;
 
-    /// <summary>All eight slots: Helmet, Armor, Gloves, Boots, then both Weapon Sets.</summary>
+    /// <summary>All nine slots: Helmet, Armor, Gloves, Boots, both Weapon Sets, and Necklace.</summary>
     public IReadOnlyList<TownEquipmentSlotEntry> Slots => _slots ?? NoSlots;
 
     internal TownCharacterStatisticsPresentation(

@@ -190,7 +190,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         bool isBlocked = false,
         bool isInactiveSet = false)
     {
-        string slotLabel = ResolveSlotLabel(slot);
+        string slotLabel = EquipmentSlotLabels.For(slot);
         if (isBlocked)
         {
             Clear();
@@ -312,19 +312,6 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         float scale = factor / fitted;
         rect.localScale = new Vector3(scale, scale, 1f);
     }
-
-    private static string ResolveSlotLabel(EquipmentSlot slot) => slot switch
-    {
-        EquipmentSlot.WeaponSetAMainHand => "Set A / Mano principal",
-        EquipmentSlot.WeaponSetBMainHand => "Set B / Mano principal",
-        EquipmentSlot.WeaponSetAOffHand => "Set A / Mano secundaria",
-        EquipmentSlot.WeaponSetBOffHand => "Set B / Mano secundaria",
-        EquipmentSlot.Helmet => "Casco",
-        EquipmentSlot.Armor => "Armadura",
-        EquipmentSlot.Gloves => "Guantes",
-        EquipmentSlot.Boots => "Botas",
-        _ => "Equipamiento"
-    };
 
     /// <summary>A state tooltip is built structured: the state text is the whole subtitle, with no sections.</summary>
     private static EquipmentTooltipPresentation StateTooltip(string title, string state) =>

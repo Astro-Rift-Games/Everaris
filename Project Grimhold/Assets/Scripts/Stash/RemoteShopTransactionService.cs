@@ -114,12 +114,12 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
             return StashOperationResult.PersistenceFailed;
         }
         _ = ReconcileSafelyAsync();
-        bool gemBuyback = MerchantGemShopRules.IsGem(request.LootId);
+        bool backendUnitBuyback = MerchantTradeTicket.IsBackendInventoryUnit(request.LootId, _store.LootCatalog);
         return response.error.error switch
         {
             "RESERVATION_PENDING" => StashOperationResult.ReservationPending,
-            "INVENTORY_FULL" when gemBuyback => StashOperationResult.InventoryFull,
-            "INVENTORY_MIGRATION_REQUIRED" when gemBuyback => StashOperationResult.InventoryMigrationRequired,
+            "INVENTORY_FULL" when backendUnitBuyback => StashOperationResult.InventoryFull,
+            "INVENTORY_MIGRATION_REQUIRED" when backendUnitBuyback => StashOperationResult.InventoryMigrationRequired,
             "BUYBACK_ENTRY_NOT_FOUND" or "INSUFFICIENT_BUYBACK_UNITS" or "INSUFFICIENT_FUNDS" or
                 "REVISION_CONFLICT" or "VALIDATION_FAILED" or "TRANSACTION_RETENTION_EXCEEDED" => StashOperationResult.InvalidInventory,
             _ => StashOperationResult.PersistenceFailed
@@ -227,18 +227,18 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
         Debug.LogWarning($"[RemoteShopTransactionService] Backend rejected trade {ticket.TransactionId.Value:N}: " +
                          $"{response.error.error} {response.error.message}");
         _ = ReconcileSafelyAsync();
-        // Space and migration rejections of a trade that buys gems get their own results; any other trade keeps its mapping. A weekly
+        // Space, migration and offer rejections of a trade that buys or buys back gems or necklaces (the units the backend issues from its offers) get their own results; any other trade keeps its mapping. A weekly
         // stock per player limits gems and the General merchant's finite offers alike (TASK-365), so any trade that buys can run out of it.
-        bool gemTrade = ticket.HasGemLines;
+        bool backendUnitTrade = ticket.HasBackendInventoryLines(_store.LootCatalog);
         bool buys = ticket.Purchases.Count > 0;
         return response.error.error switch
         {
             "RESERVATION_PENDING" => StashOperationResult.ReservationPending,
             "ROTATION_EXPIRED" => StashOperationResult.RotationExpired,
             "STOCK_EXHAUSTED" when buys => StashOperationResult.StockExhausted,
-            "INVENTORY_FULL" when gemTrade => StashOperationResult.InventoryFull,
-            "INVENTORY_MIGRATION_REQUIRED" when gemTrade => StashOperationResult.InventoryMigrationRequired,
-            "ITEM_NOT_OFFERED" when gemTrade => StashOperationResult.ItemNotOffered,
+            "INVENTORY_FULL" when backendUnitTrade => StashOperationResult.InventoryFull,
+            "INVENTORY_MIGRATION_REQUIRED" when backendUnitTrade => StashOperationResult.InventoryMigrationRequired,
+            "ITEM_NOT_OFFERED" when backendUnitTrade => StashOperationResult.ItemNotOffered,
             "INSUFFICIENT_FUNDS" or "INSUFFICIENT_ITEMS" or "ITEM_NOT_SELLABLE" or "ITEM_NOT_OFFERED" or
                 "REVISION_CONFLICT" or "VALIDATION_FAILED" or "TRANSACTION_RETENTION_EXCEEDED" => StashOperationResult.InvalidInventory,
             _ => StashOperationResult.PersistenceFailed

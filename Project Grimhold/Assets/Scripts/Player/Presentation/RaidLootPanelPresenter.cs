@@ -34,6 +34,7 @@ public sealed class RaidLootPanelPresenter
         }
 
         int revision = receiver.Revision;
+        int occupied = 0;
         for (int index = 0; index < PlayerLootReceiver.PhysicalSlotCount; index++)
         {
             if (!receiver.TryGetInventorySlot(index, out LootInventorySlot slot))
@@ -53,6 +54,7 @@ public sealed class RaidLootPanelPresenter
                 view.ShowUnavailable();
                 return false;
             }
+            occupied++;
             receiver.TryGetInventorySlotRecord(index, out EquipmentUnitNetworkData modifiers);
             _slotData.Add(RaidInventorySlotData.CreateInventorySlot(
                 new LootEntry(definition.LootId, slot.Quantity), definition, view.PlaceholderIcon,
@@ -64,6 +66,7 @@ public sealed class RaidLootPanelPresenter
         _occupiedEntries = aggregate;
         if (view.Present(_slotData, totalValue, false, interactionMode, selectedLootId, selectedInventorySlotIndex))
         {
+            view.PresentSlotCount(occupied, receiver.SlotCapacity);
             // Deposit gestures exist only in Transfer mode, so only then is non-transferability shown.
             if (interactionMode == RaidLootSlotInteractionMode.Transfer)
                 MarkTransferRestricted(catalog, view);
@@ -317,6 +320,16 @@ public sealed class RaidLootPanelPresenter
             view.ShowUnavailable();
             return false;
         }
+
+        int occupied = 0;
+        for (int i = 0; i < _slotData.Count; i++)
+        {
+            if (_slotData[i].IsOccupied)
+            {
+                occupied++;
+            }
+        }
+        view.PresentSlotCount(occupied, slotCapacity);
 
         return true;
     }

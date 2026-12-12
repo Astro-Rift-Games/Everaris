@@ -13,22 +13,25 @@ public readonly struct SocketAltarRitualRequest
     public readonly SocketAltarPaymentKind Payment;
     /// <summary>Backpack slot of the sacrificed piece; -1 unless <see cref="Payment"/> is <see cref="SocketAltarPaymentKind.Sacrifice"/>.</summary>
     public readonly int SacrificeSlot;
+    public readonly int ExpectedInventoryRevision;
 
     private SocketAltarRitualRequest(bool targetIsEquipped, EquipmentSlot equippedSlot, int targetSlot, SocketAltarPaymentKind payment,
-        int sacrificeSlot)
+        int sacrificeSlot, int expectedInventoryRevision)
     {
         TargetIsEquipped = targetIsEquipped;
         EquippedSlot = equippedSlot;
         TargetSlot = targetSlot;
         Payment = payment;
         SacrificeSlot = sacrificeSlot;
+        ExpectedInventoryRevision = expectedInventoryRevision;
     }
 
     /// <summary>
     /// Builds the request from untrusted wire values. False when the slot is outside the backpack or is not an Equipment slot, the
     /// payment is unknown, or a sacrifice names no backpack slot. A materials payment drops any sacrifice slot it carried.
     /// </summary>
-    public static bool TryCreate(bool targetIsEquipped, int targetSlot, int payment, int sacrificeSlot, out SocketAltarRitualRequest request)
+    public static bool TryCreate(bool targetIsEquipped, int targetSlot, int payment, int sacrificeSlot, out SocketAltarRitualRequest request,
+        int expectedInventoryRevision = -1)
     {
         request = default;
         if (payment != (int)SocketAltarPaymentKind.Materials && payment != (int)SocketAltarPaymentKind.Sacrifice) return false;
@@ -38,12 +41,14 @@ public readonly struct SocketAltarRitualRequest
         if (targetIsEquipped)
         {
             if (!EquipmentSlotRules.IsValidSlotValue(targetSlot) || !EquipmentSlotRules.IsEquipmentSlot((EquipmentSlot)targetSlot)) return false;
-            request = new SocketAltarRitualRequest(true, (EquipmentSlot)targetSlot, -1, (SocketAltarPaymentKind)payment, normalizedSacrifice);
+            request = new SocketAltarRitualRequest(true, (EquipmentSlot)targetSlot, -1, (SocketAltarPaymentKind)payment, normalizedSacrifice,
+                expectedInventoryRevision);
             return true;
         }
 
         if (!IsBackpackSlot(targetSlot)) return false;
-        request = new SocketAltarRitualRequest(false, EquipmentSlot.None, targetSlot, (SocketAltarPaymentKind)payment, normalizedSacrifice);
+        request = new SocketAltarRitualRequest(false, EquipmentSlot.None, targetSlot, (SocketAltarPaymentKind)payment, normalizedSacrifice,
+            expectedInventoryRevision);
         return true;
     }
 

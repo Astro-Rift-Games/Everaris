@@ -192,7 +192,7 @@ public sealed class SocketAltarSession : IDisposable
         int sacrificeSlot = Payment == SocketAltarPaymentKind.Sacrifice ? _sacrificeSlot : -1;
         int targetSlot = target.IsEquipped ? (int)target.EquippedSlot : target.BackpackSlot;
         if (!SocketAltarRitualRequest.TryCreate(target.IsEquipped, targetSlot, (int)Payment, sacrificeSlot,
-                out SocketAltarRitualRequest request) || !_altar.TryRequestRitual(request))
+                out SocketAltarRitualRequest request, _backpack.Revision) || !_altar.TryRequestRitual(request))
         {
             Message = SocketAltarText.RequestNotSent;
             Changed?.Invoke();

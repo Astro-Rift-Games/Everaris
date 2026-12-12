@@ -141,6 +141,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     public override void Spawned()
     {
         // Never initialize or repack slots here: CopyStateFrom owns restore storage.
+        ResetSortState();
         _lastNotifiedLootRevision = LootChangeSequence;
         if (!ValidateDependencies() || !HasStateAuthority) return;
         _registry = Runner.GetComponent<EntityRegistry>();
@@ -161,6 +162,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
             _registry.TryUnregisterLootReceiver(_registeredId, this);
         _isRegistered = false;
         _pendingPresentationEvents.Clear();
+        ResetSortState();
     }
 
     public override void Render()
@@ -878,7 +880,107 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     /// <summary>Raised on Input Authority when State Authority answers a socketing request (None means it was installed).</summary>
     public event Action<RaidGemSocketFailure> GemSocketResolved;
 
+    private uint _sortNextSequence;
+    private uint _sortInFlight;
+    private uint _sortPendingSequence;
+    private uint _sortLastProcessed;
+    private int _sortPendingRevision;
+    private int _activeAltarRitualCount;
+
     public bool HasSocketRequestInFlight => _socketInFlight != 0;
+    public bool HasSortRequestInFlight => _sortInFlight != 0;
+    internal bool HasActiveAltarRitual => _activeAltarRitualCount > 0;
+    internal void NotifyAltarRitualStarted() => _activeAltarRitualCount++;
+    internal void NotifyAltarRitualEnded() => _activeAltarRitualCount = Math.Max(0, _activeAltarRitualCount - 1);
+    public event Action<LootTransferFailureReason> SortResolved;
+
+    private void ResetSortState()
+    {
+        _sortNextSequence = 0;
+        _sortInFlight = 0;
+        _sortPendingSequence = 0;
+        _sortLastProcessed = 0;
+        _sortPendingRevision = -1;
+        _activeAltarRitualCount = 0;
+    }
+
+    private bool CanActForSort()
+    {
+        if (_matchController == null && Runner != null) _matchController = Runner.GetComponent<NetworkMatchController>();
+        return _character != null && _character.IsAlive &&
+            !PlayerDownedGate.IsDowned(_character) &&
+            !PlayerConsumptionGate.IsConsuming(_character) &&
+            !PlayerStunGate.IsStunned(_character) &&
+            !IsExtractionLocked() &&
+            (_matchController == null || _matchController.Phase == NetworkMatchController.MatchPhase.InProgress);
+    }
+
+    /// <summary>
+    /// Input Authority entry: asks State Authority to sort and compact the Raid backpack using the shared
+    /// <see cref="StashDisplayOrder"/> comparator. Nothing changes locally; State Authority validates and commits in one write.
+    /// </summary>
+    public bool TryRequestSort(int expectedInventoryRevision)
+    {
+        if (!HasInputAuthority || HasSortRequestInFlight || HasSocketRequestInFlight || _lootCatalog == null ||
+            expectedInventoryRevision < 0 || !CanActForSort()) return false;
+        uint sequence = unchecked(++_sortNextSequence);
+        if (sequence == 0) sequence = ++_sortNextSequence;
+        _sortInFlight = sequence;
+        RpcInvokeInfo result = RPC_RequestSort(sequence, expectedInventoryRevision);
+        bool accepted = result.SendMessageResult == RpcSendMessageResult.Sent ||
+            HasStateAuthority && result.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
+        if (!accepted)
+        {
+            _sortInFlight = 0;
+            return false;
+        }
+        return true;
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority, InvokeLocal = true, HostMode = RpcHostMode.SourceIsHostPlayer)]
+    private RpcInvokeInfo RPC_RequestSort(uint sequence, int expectedInventoryRevision, RpcInfo info = default)
+    {
+        if (!HasStateAuthority || info.Source != Object.InputAuthority || sequence == 0) return default;
+        if (_sortPendingSequence == sequence) return default;
+        if (sequence <= _sortLastProcessed || _sortPendingSequence != 0)
+        {
+            RPC_ReceiveSortConfirmation(sequence, (int)LootTransferFailureReason.ContainerUnavailable, _sortLastProcessed);
+            return default;
+        }
+
+        _sortPendingSequence = sequence;
+        _sortPendingRevision = expectedInventoryRevision;
+        return default;
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+    private void RPC_ReceiveSortConfirmation(uint sequence, int reason, uint hostLastProcessed)
+    {
+        if (sequence != _sortInFlight) return;
+        _sortInFlight = 0;
+        if (hostLastProcessed > _sortNextSequence) _sortNextSequence = hostLastProcessed;
+        LootTransferFailureReason resolved = Enum.IsDefined(typeof(LootTransferFailureReason), reason)
+            ? (LootTransferFailureReason)reason
+            : LootTransferFailureReason.ContainerUnavailable;
+        SortResolved?.Invoke(resolved);
+    }
+
+    private LootTransferFailureReason ProcessSortRequest(int expectedInventoryRevision)
+    {
+        if (!HasStateAuthority || !CanActForSort()) return LootTransferFailureReason.PlayerUnavailable;
+        if (_lootCatalog == null || _socketPendingSequence != 0 || HasActiveAltarRitual ||
+            expectedInventoryRevision < 0 || expectedInventoryRevision != Revision)
+            return LootTransferFailureReason.ContainerUnavailable;
+
+        Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
+        if (!TryReadState(slots, modifiers)) return LootTransferFailureReason.ContainerUnavailable;
+
+        PlayerReviveGate.InterruptIfReviving(_character);
+        LootTransferFailureReason failure = LootInventoryRules.TrySort(slots, modifiers, _lootCatalog, out bool changed);
+        if (failure == LootTransferFailureReason.None && changed) WriteSlots(slots, modifiers);
+        return failure;
+    }
 
     /// <summary>Socketing requests this peer dispatched (a diagnostic counter: a cancelled or closed preview never raises it).</summary>
     public int SocketRequestsSent { get; private set; }
@@ -901,8 +1003,9 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         if (sequence == 0) sequence = ++_socketNextSequence;
         // In flight BEFORE the send: on the host that is also the client, the answer can come back inside the call itself.
         _socketInFlight = sequence;
+        int expectedRevision = request.ExpectedInventoryRevision >= 0 ? request.ExpectedInventoryRevision : Revision;
         RpcInvokeInfo result = RPC_RequestSocketGem(sequence, request.GemSlot, request.TargetSlot, request.GemCatalogIndex,
-            request.TargetCatalogIndex, request.TargetRecord.Word0, request.TargetRecord.Word1);
+            request.TargetCatalogIndex, request.TargetRecord.Word0, request.TargetRecord.Word1, expectedRevision);
         bool accepted = result.SendMessageResult == RpcSendMessageResult.Sent ||
             HasStateAuthority && result.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
         if (!accepted)
@@ -931,7 +1034,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority, InvokeLocal = true, HostMode = RpcHostMode.SourceIsHostPlayer)]
     private RpcInvokeInfo RPC_RequestSocketGem(uint sequence, int gemSlot, int targetSlot, int gemCatalogIndex,
-        int targetCatalogIndex, int targetWord0, int targetWord1, RpcInfo info = default)
+        int targetCatalogIndex, int targetWord0, int targetWord1, int expectedInventoryRevision, RpcInfo info = default)
     {
         if (!HasStateAuthority || info.Source != Object.InputAuthority || sequence == 0) return default;
         // The same request delivered twice: the first one is queued and will be answered, so the copy is dropped.
@@ -954,18 +1057,29 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
 
         _socketPendingSequence = sequence;
         _socketPending = new RaidGemSocketRequest(gemSlot, targetSlot, gemCatalogIndex, targetCatalogIndex,
-            EquipmentUnitNetworkData.FromWords(targetWord0, targetWord1));
+            EquipmentUnitNetworkData.FromWords(targetWord0, targetWord1), expectedInventoryRevision);
         return default;
     }
 
     public override void FixedUpdateNetwork()
     {
-        if (_socketPendingSequence == 0 || !HasStateAuthority || Runner == null || !Runner.IsForward) return;
-        uint sequence = _socketPendingSequence;
-        RaidGemSocketRequest request = _socketPending;
-        _socketPendingSequence = 0;
-        _socketLastProcessed = sequence;
-        RPC_ReceiveSocketResult(sequence, (int)ProcessSocketRequest(request), sequence);
+        if (!HasStateAuthority || Runner == null || !Runner.IsForward) return;
+        if (_socketPendingSequence != 0)
+        {
+            uint sequence = _socketPendingSequence;
+            RaidGemSocketRequest request = _socketPending;
+            _socketPendingSequence = 0;
+            _socketLastProcessed = sequence;
+            RPC_ReceiveSocketResult(sequence, (int)ProcessSocketRequest(request), sequence);
+        }
+        if (_sortPendingSequence != 0)
+        {
+            uint sortSeq = _sortPendingSequence;
+            int sortRev = _sortPendingRevision;
+            _sortPendingSequence = 0;
+            _sortLastProcessed = sortSeq;
+            RPC_ReceiveSortConfirmation(sortSeq, (int)ProcessSortRequest(sortRev), sortSeq);
+        }
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
@@ -986,6 +1100,8 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     {
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
         Span<EquipmentUnitNetworkData> records = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
+        if (request.ExpectedInventoryRevision < 0 || request.ExpectedInventoryRevision != Revision)
+            return RaidGemSocketFailure.StaleRequest;
         if (!HasStateAuthority || _lootCatalog == null || !TryReadState(slots, records))
             return RaidGemSocketFailure.Unavailable;
         RaidGemSocketFailure failure = RaidGemSocketRules.TryApply(slots, records, request, CaptureSocketActor(), _lootCatalog);

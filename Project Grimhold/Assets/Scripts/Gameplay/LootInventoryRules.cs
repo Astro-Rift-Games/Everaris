@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 /// <summary>
 /// Deterministic physical Inventory rules plus legacy aggregate rules for unmigrated endpoints.
@@ -272,6 +273,94 @@ public static class LootInventoryRules
         // Validated above: both quantities are positive and the identity is valid.
         LootInventorySlot.TryCreate(source.CatalogIndex, source.Quantity - splitAmount, source.Origin, out slots[sourceSlotIndex]);
         LootInventorySlot.TryCreate(source.CatalogIndex, splitAmount, source.Origin, out slots[destinationSlotIndex]);
+        return LootTransferFailureReason.None;
+    }
+
+    private readonly struct SortCandidate
+    {
+        public readonly LootInventorySlot Slot;
+        public readonly EquipmentUnitNetworkData Record;
+        public readonly LootDefinition Definition;
+        public readonly string Id;
+        public readonly int OriginalIndex;
+
+        public SortCandidate(LootInventorySlot slot, EquipmentUnitNetworkData record, LootDefinition definition,
+            string id, int originalIndex)
+        {
+            Slot = slot;
+            Record = record;
+            Definition = definition;
+            Id = id;
+            OriginalIndex = originalIndex;
+        }
+    }
+
+    /// <summary>
+    /// Authoritatively sorts occupied Raid backpack slots using <see cref="StashDisplayOrder.CompareDefinitions"/>
+    /// without merging duplicate stacks, compacting occupied entries to <c>0..n-1</c> and clearing trailing slots.
+    /// Keeps each piece's <see cref="EquipmentUnitNetworkData"/> and <see cref="RaidLootOrigin"/> paired with its slot.
+    /// </summary>
+    public static LootTransferFailureReason TrySort(
+        Span<LootInventorySlot> slots,
+        Span<EquipmentUnitNetworkData> modifiers,
+        LootDefinitionCatalog catalog,
+        out bool changed)
+    {
+        changed = false;
+        if (slots.Length != PhysicalSlotCount || modifiers.Length != PhysicalSlotCount || catalog == null)
+            return LootTransferFailureReason.ContainerUnavailable;
+
+        var list = new SortCandidate[PhysicalSlotCount];
+        int occupiedCount = 0;
+
+        for (int index = 0; index < PhysicalSlotCount; index++)
+        {
+            LootInventorySlot slot = slots[index];
+            if (slot.IsEmpty) continue;
+            if (!slot.IsValid) return LootTransferFailureReason.ContainerUnavailable;
+
+            LootDefinition definition = null;
+            string id = string.Empty;
+            if (catalog.TryGetByIndex(slot.CatalogIndex, out definition) && definition != null)
+                id = definition.LootId.Value;
+            list[occupiedCount++] = new SortCandidate(slot, modifiers[index], definition, id, index);
+        }
+
+        if (occupiedCount > 1)
+        {
+            Array.Sort(list, 0, occupiedCount, Comparer<SortCandidate>.Create((left, right) =>
+                StashDisplayOrder.CompareDefinitions(
+                    left.Definition, left.Id, left.OriginalIndex,
+                    right.Definition, right.Id, right.OriginalIndex)));
+        }
+
+        for (int index = 0; index < PhysicalSlotCount; index++)
+        {
+            LootInventorySlot targetSlot = index < occupiedCount ? list[index].Slot : default;
+            EquipmentUnitNetworkData targetRecord = index < occupiedCount ? list[index].Record : default;
+            if (slots[index] != targetSlot || !modifiers[index].Equals(targetRecord))
+            {
+                changed = true;
+                break;
+            }
+        }
+
+        if (!changed) return LootTransferFailureReason.None;
+
+        for (int index = 0; index < PhysicalSlotCount; index++)
+        {
+            if (index < occupiedCount)
+            {
+                slots[index] = list[index].Slot;
+                modifiers[index] = list[index].Record;
+            }
+            else
+            {
+                slots[index] = default;
+                modifiers[index] = default;
+            }
+        }
+
         return LootTransferFailureReason.None;
     }
 

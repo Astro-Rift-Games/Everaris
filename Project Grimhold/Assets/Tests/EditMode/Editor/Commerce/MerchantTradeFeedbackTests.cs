@@ -218,6 +218,112 @@ public class MerchantTradeFeedbackTests
         }
     }
 
+    // ---- US-95 T8 (U6): a cart with a necklace line is explained with neutral nouns -----------------------------------------------
+    // The Arcanist sells gems and, since the weekly necklace, a necklace. A gem-only cart keeps its exact strings (pinned above); a
+    // cart that holds a necklace line, alone or beside a gem, never says "gema(s)".
+
+    private static readonly LootId GemId = new LootId("GEM_FORTITUDE_FRAGMENT");
+
+    private static LootDefinition ShippedNecklace()
+    {
+        var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>("Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
+        Assert.That(catalog.TryGet("vitality_necklace", out LootDefinition necklace), Is.True);
+        return necklace;
+    }
+
+    private MerchantShopViewModel ArcanistCart(bool necklace, bool gem, bool weekly = true)
+    {
+        var merchant = new List<MerchantShopRowViewModel>();
+        if (necklace)
+        {
+            LootDefinition definition = ShippedNecklace();
+            merchant.Add(new MerchantShopRowViewModel(definition, definition.LootId, true, 120, 1, 1, 120, false, 1, isWeekly: weekly));
+        }
+
+        if (gem) merchant.Add(new MerchantShopRowViewModel(_potion, GemId, true, 50, 3, 1, 50, true, 3, isWeekly: weekly));
+        return new MerchantShopViewModel(true, 500, 500, 0, 0, 0, 1, 1, 10, true, false, false,
+            new MerchantTradeBlock[0], merchant, new List<MerchantShopRowViewModel>(), TownMerchantType.Arcanist);
+    }
+
+    [Test]
+    public void InventoryFull_ForACartWithANecklace_SaysObjectsNotGems()
+    {
+        const string neutral = "Inventario lleno: libera espacio en el Inventario para recibir los objetos.";
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.InventoryFull, ArcanistCart(necklace: true, gem: false)), Is.EqualTo(neutral));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.InventoryFull, ArcanistCart(necklace: true, gem: true)), Is.EqualTo(neutral));
+    }
+
+    [Test]
+    public void ItemNotOffered_ForACartWithANecklace_SaysObjectNotGem()
+    {
+        const string neutral = "Un objeto del carrito ya no está en oferta; revisa tu carrito";
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.ItemNotOffered, ArcanistCart(necklace: true, gem: false)), Is.EqualTo(neutral));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.ItemNotOffered, ArcanistCart(necklace: true, gem: true)), Is.EqualTo(neutral));
+    }
+
+    [Test]
+    public void ACartThatBuysBackANecklace_IsExplainedWithObjectsToo()
+    {
+        // A buy-back row is a merchant row with a draft amount and the necklace definition, like a purchase row.
+        LootDefinition necklace = ShippedNecklace();
+        var buyback = new List<MerchantShopRowViewModel>
+        {
+            new(necklace, necklace.LootId, true, 90, 1, 1, 90, true, 1, buybackEntryId: "entry-1")
+        };
+        var view = new MerchantShopViewModel(true, 500, 410, 0, 0, 0, 1, 1, 10, true, false, false,
+            new MerchantTradeBlock[0], buyback, new List<MerchantShopRowViewModel>(), TownMerchantType.General);
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.InventoryFull, view),
+            Is.EqualTo("Inventario lleno: libera espacio en el Inventario para recibir los objetos."));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.ItemNotOffered, view),
+            Is.EqualTo("Un objeto del carrito ya no está en oferta; revisa tu carrito"));
+    }
+
+    [Test]
+    public void ANecklaceInTheInventoryRows_ThatIsOnlySold_DoesNotChangeTheGemWording()
+    {
+        LootDefinition necklace = ShippedNecklace();
+        var view = new MerchantShopViewModel(true, 500, 560, 0, 60, 60, 1, 0, 10, true, false, false,
+            new MerchantTradeBlock[0], new List<MerchantShopRowViewModel> { new(_potion, GemId, true, 50, 3, 0, 0, true, 3, isWeekly: true) },
+            new List<MerchantShopRowViewModel> { new(necklace, necklace.LootId, false, 60, 1, 1, 60, true, 1) }, TownMerchantType.Arcanist);
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.InventoryFull, view),
+            Is.EqualTo("Inventario lleno: libera espacio en el Inventario para recibir las gemas."));
+    }
+
+    [Test]
+    public void StockExhausted_NamesTheNecklace_WhenItIsTheOnlyWeeklyLineOfTheCart()
+    {
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, ArcanistCart(necklace: true, gem: false)),
+            Is.EqualTo("Se agotó el stock semanal de Collar de Vitalidad; revisa tu carrito"));
+    }
+
+    [Test]
+    public void StockExhausted_WhenSeveralWeeklyLinesAndOneIsANecklace_SaysAnObjectNotAGem()
+    {
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, ArcanistCart(necklace: true, gem: true)),
+            Is.EqualTo("Se agotó el stock semanal de un objeto; revisa tu carrito"));
+    }
+
+    [Test]
+    public void AGemOnlyCartAtTheArcanist_KeepsTheExactGemStrings()
+    {
+        MerchantShopViewModel gems = ArcanistCart(necklace: false, gem: true);
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.InventoryFull, gems),
+            Is.EqualTo("Inventario lleno: libera espacio en el Inventario para recibir las gemas."));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.ItemNotOffered, gems),
+            Is.EqualTo("Una gema del carrito ya no está en oferta; revisa tu carrito"));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, gems),
+            Is.EqualTo("Se agotó el stock semanal de GEM_FORTITUDE_FRAGMENT; revisa tu carrito"));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.InventoryFull),
+            Is.EqualTo("Inventario lleno: libera espacio en el Inventario para recibir las gemas."), "no view: the gem copy");
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.ItemNotOffered, null),
+            Is.EqualTo("Una gema del carrito ya no está en oferta; revisa tu carrito"));
+    }
+
     private MerchantShopViewModel ViewWithWeeklyGems(params LootId[] inCart)
     {
         var merchant = new List<MerchantShopRowViewModel>();

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-/// <summary>One of the eight equipment slots as the character sheet shows it.</summary>
+/// <summary>One of the nine equipment slots as the character sheet shows it.</summary>
 public readonly struct TownEquipmentSlotEntry : IEquatable<TownEquipmentSlotEntry>
 {
     public EquipmentSlot Slot { get; }

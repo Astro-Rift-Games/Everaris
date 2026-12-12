@@ -182,7 +182,7 @@ namespace Tests.EditMode.Presentation
         [TestCase("AttributesEquipment")]
         public void EquipmentPlaceholdersAndTheReservedGlyphFollowTheBoxRule(string kind)
         {
-            foreach (Slot slot in Slots(kind))
+            foreach (Slot slot in Slots(kind).Where(s => s.HasGlyph))
             {
                 slot.PresentEmpty();
                 Assert.That(slot.Icon.enabled, Is.True, $"{kind}:{slot.Name} placeholder is shown");
@@ -218,10 +218,40 @@ namespace Tests.EditMode.Presentation
                     AssertSameIcon(i, a, $"{a.Name} {definition.name}");
                 }
 
+                if (!i.HasGlyph)
+                {
+                    Assert.That(a.HasGlyph, Is.False, a.Name + " has a glyph in the Attributes sheet only");
+                    continue;
+                }
+
                 i.PresentEmpty();
                 a.PresentEmpty();
                 AssertSameIcon(i, a, a.Name + " placeholder");
             }
+        }
+
+        // The necklace has no category glyph (no art for it yet): its box is still 64x64, an item is drawn by the same rule and an
+        // empty cell shows its frame only, in every screen that has the cell.
+        [TestCase("InventoryEquipment")]
+        [TestCase("StashEquipment")]
+        [TestCase("AttributesEquipment")]
+        public void TheNecklaceCellKeepsTheBoxRule_AndShowsNoGlyphWhileEmpty(string kind)
+        {
+            Slot necklace = Slots(kind).Single(s => s.Name.EndsWith("Necklace"));
+            Assert.That(necklace.HasGlyph, Is.False, "no glyph exists for it: the category atlas has exactly six");
+            Assert.That(necklace.AuthoredIcon, Is.EqualTo(new Vector2(Box, Box)));
+            Assert.That(necklace.ItemBox, Is.EqualTo(new Vector2(Box, Box)));
+
+            foreach (LootDefinition definition in new[] { Smallest(), Tallest(), Widest() })
+            {
+                necklace.PresentItem(definition);
+                Vector2 native = definition.Icon.rect.size;
+                Assert.That(necklace.Icon.sprite, Is.SameAs(definition.Icon), $"{kind}:{necklace.Name} shows the item sprite");
+                Assert.That(necklace.Drawn, Is.EqualTo(native * ExpectedFactor(native)).Using(Near), $"{kind}:{necklace.Name} {definition.name}");
+            }
+
+            necklace.PresentEmpty();
+            Assert.That(necklace.Icon.enabled, Is.False, $"{kind}:{necklace.Name} empty shows the frame only");
         }
 
         // L32 root cause: the Icon rect is the box and is never overwritten, so a clone made from a slot that already
@@ -262,7 +292,7 @@ namespace Tests.EditMode.Presentation
         [TestCase("StashEquipment")]
         public void AStyledEquipmentCellKeepsItsBoxAcrossStyledAndUnstyledRepresents(string kind)
         {
-            foreach (Slot slot in Slots(kind))
+            foreach (Slot slot in Slots(kind).Where(s => s.HasGlyph))
             {
                 Vector2 box = slot.ItemBox;
                 LootDefinition tall = Tallest();
@@ -364,7 +394,7 @@ namespace Tests.EditMode.Presentation
                 case "StashGrid": return Views(Stash, v => v.transform.parent.name == "StashSlotsGrid").Select(GridCell);
                 case "QuickSlot": return Views(InventoryScreen, v => v.name.StartsWith("QuickSlot")).Select(QuickCell);
                 case "InventoryEquipment": return Views(EquipmentPanel, v => true).Select(EquipmentCell);
-                case "StashEquipment": return Views(Stash, v => v.transform.parent.name == "EquipmentGrid").Select(EquipmentCell);
+                case "StashEquipment": return Views(Stash, v => v.transform.parent.name == "EquipmentGrid" || v.transform.parent.parent.name == "EquipmentGrid").Select(EquipmentCell);
                 case "AttributesEquipment": return AttributesSlots();
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
             }
@@ -420,7 +450,7 @@ namespace Tests.EditMode.Presentation
             GameObject instance = Object.Instantiate(prefab);
             _owned.Add(instance);
             TownEquipmentSlotView[] views = instance.GetComponentsInChildren<TownEquipmentSlotView>(true);
-            Assert.That(views, Has.Length.EqualTo(8));
+            Assert.That(views, Has.Length.EqualTo(9));
             return views.Select(view => new Slot(view)
             {
                 Presenter = d => view.Present((TownEquipmentSlotEntry)Activator.CreateInstance(
@@ -489,6 +519,9 @@ namespace Tests.EditMode.Presentation
             public Vector2 AuthoredIcon { get; private set; }
             public Vector2? EmptyBox { get; private set; }
             public Vector2? ItemStyleBox { get; private set; }
+
+            /// <summary>True when the cell swaps a category glyph in while empty. The necklace has none yet (no art exists for it).</summary>
+            public bool HasGlyph => EmptyBox.HasValue;
 
             // The box of an item: the authored item style on styled equipment cells, the authored Icon rect elsewhere.
             public Vector2 ItemBox => ItemStyleBox ?? AuthoredIcon;

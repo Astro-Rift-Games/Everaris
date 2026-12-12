@@ -246,7 +246,7 @@ namespace Tests.PlayMode.Presentation
                 Is.EqualTo("Estás abatido: el inventario es de solo lectura."));
             Assert.That(_view.TakeAllButton.interactable, Is.False);
             Assert.That(_view.SortButton.interactable, Is.False);
-            Assert.That(_view.SortButton.gameObject.activeSelf, Is.False, "Raid hides Sort.");
+            Assert.That(_view.SortButton.gameObject.activeSelf, Is.True, "Raid keeps Sort visible even while Downed.");
             _view.ShowTransferFeedback("Late confirmation");
             Assert.That(_view.TransferFeedbackText.text,
                 Is.EqualTo("Estás abatido: el inventario es de solo lectura."));
@@ -254,8 +254,7 @@ namespace Tests.PlayMode.Presentation
             InvokeMethod(_presenter, "ObserveDowned");
             Assert.That(GetPresenterMode(_presenter), Is.EqualTo(mode));
             Assert.That(_view.TransferFeedbackText.text, Is.Empty);
-            Assert.That(_view.SortButton.gameObject.activeSelf, Is.False, "Recovery keeps Raid Sort hidden.");
-            if (mode == 1) Assert.That(_view.SortButton.interactable, Is.False, "Recovery does not enable Raid sorting.");
+            Assert.That(_view.SortButton.gameObject.activeSelf, Is.True, "Raid keeps Sort visible on recovery.");
             downed = true;
             InvokeMethod(_presenter, "ObserveDowned");
             _presenter.SetGameplayMutationsBlocked(true);
@@ -331,7 +330,7 @@ namespace Tests.PlayMode.Presentation
         }
 
         [Test]
-        public void RaidSort_HiddenInPersonalAndContainerModes_DoesNotChangeDisplayOrSource()
+        public void RaidSort_VisibleInPersonalAndContainerModes_AndNeverCreatesALocalDisplayOrder()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
                 "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
@@ -351,14 +350,38 @@ namespace Tests.PlayMode.Presentation
             {
                 SetPresenterMode(_presenter, mode);
                 InvokeMethod(_presenter, "UpdateSortInteractable");
-                Assert.That(typeof(RaidInventoryPresenter).GetProperty("CanSortInventory",
-                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_presenter), Is.False);
+                Assert.That(_view.SortButton.gameObject.activeSelf, Is.True, "Raid shows Sort in Personal and ContainerLoot modes.");
+                // Without a PlayerLootReceiver, CanSortInventory is false and clicking Sort mutates nothing locally.
                 Assert.That(_view.SortButton.interactable, Is.False);
-                Assert.That(_view.SortButton.gameObject.activeSelf, Is.False, "Raid hides Sort in every mode.");
                 InvokeMethod(_presenter, "OnSortRequested");
                 Assert.That(order.Entries, Is.Empty, "Raid sorting may not create a local visual order.");
                 Assert.That(source.Items, Is.EqualTo(before));
             }
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator RaidSort_ClickSendsAuthoritativeSortRequest_AndRefreshesBackpackWithoutLocalDisplayOrder()
+        {
+            yield return BeginPhysicalUi();
+            yield return UiTick(() =>
+            {
+                var loadout = new System.Collections.Generic.List<LootEntry> { new(UiSword, 1), new(Bone, 2) };
+                Assert.That(RaidParticipantId.TryCreate(1, out RaidParticipantId pid), Is.True);
+                Assert.That(_uiReceiver.TryInitializeRaidLoadout(loadout, pid, out string e), Is.True, e);
+            });
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            Assert.That(_view.SortButton.gameObject.activeSelf, Is.True);
+            Assert.That(_view.SortButton.interactable, Is.True);
+
+            int revBefore = _uiReceiver.Revision;
+            _view.SortButton.onClick.Invoke();
+            yield return WaitForUi(() => _uiReceiver.Revision > revBefore && !_uiReceiver.HasSortRequestInFlight);
+
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            RaidInventorySlotView[] slots = PlayerSlots();
+            Assert.That(SlotData(slots[0]).LootId, Is.EqualTo(Bone));
+            Assert.That(SlotData(slots[1]).LootId, Is.EqualTo(UiSword));
+            Assert.That(((RaidInventoryDisplayOrder)GetPresenterField(_presenter, "_displayOrder")).Entries, Is.Empty);
         }
 
         [TestCase(2)]
@@ -754,6 +777,68 @@ namespace Tests.PlayMode.Presentation
             Assert.That(_uiReceiver.TryCalculateTotalValue(out long total), Is.True);
             Assert.That(_view.PlayerPanel.TotalValueText.text, Is.EqualTo($"Valor: {total}"));
             Assert.That(((RaidInventoryDisplayOrder)GetPresenterField(_presenter, "_displayOrder")).Entries, Is.Empty);
+        }
+
+        // US-95 T8 unit 2 (D5): the backpack header shows occupied cells over the receiver's slot capacity, never a literal.
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator RaidCounter_FollowsPickupAndDrop_AndTheReceiverSlotCapacity()
+        {
+            yield return BeginPhysicalUi();
+            TMP_Text counter = _view.PlayerPanel.SlotCountText;
+            Assert.That(counter, Is.Not.Null, "the personal inventory header authors the counter");
+            int capacity = _uiReceiver.SlotCapacity;
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            Assert.That(counter.text, Is.EqualTo($"0 / {capacity}"), "empty backpack");
+
+            LootDefinition bone = Definition(Bone);
+            yield return UiTick(() => GrantUiLoot(Bone, checked(bone.StackMax * 3), RaidLootOrigin.Dungeon));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            Assert.That(counter.text, Is.EqualTo($"3 / {capacity}"), "three full stacks after the pickup");
+
+            yield return UiTick(() => ExtractUiSlot(1, bone.StackMax));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            Assert.That(counter.text, Is.EqualTo($"2 / {capacity}"), "a stack left the backpack (drop or transfer)");
+
+            yield return UiTick(() => GrantUiLoot(Bone, bone.StackMax * 28, RaidLootOrigin.Dungeon));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            Assert.That(counter.text, Is.EqualTo($"30 / {capacity}"), "full backpack");
+
+            yield return UiTick(() => EquipmentTestContent.SetField(_uiReceiver, "_slotCapacity", 24));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            Assert.That(counter.text, Is.EqualTo("30 / 24"), "the denominator follows the inventory's slot capacity");
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator RaidCounter_DropsByOne_WhenABackpackItemIsEquipped()
+        {
+            yield return BeginPhysicalUi();
+            _createdEquipmentContent = true;
+            LootDefinition helmet = EquipmentTestContent.CreateArmorDefinition("physical_ui_helmet", LootCategory.Helmet);
+            _uiCatalog = EquipmentTestContent.CreateCatalog(helmet);
+            EquipmentTestContent.SetField(_uiReceiver, "_lootCatalog", _uiCatalog);
+            var equipment = _uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>();
+            EquipmentTestContent.SetField(equipment, "_lootCatalog", _uiCatalog);
+            SetPresenterField(_presenter, "_lootCatalog", _uiCatalog);
+            yield return UiTick(() =>
+            {
+                GrantUiLoot(helmet.LootId, 1, RaidLootOrigin.Dungeon);
+                GrantUiLoot(helmet.LootId, 1, PlayerOrigin(2));
+            });
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            TMP_Text counter = _view.PlayerPanel.SlotCountText;
+            Assert.That(counter.text, Is.EqualTo($"2 / {_uiReceiver.SlotCapacity}"));
+
+            EquipmentOperationResult result = EquipmentOperationResult.None;
+            equipment.EquipRequestResolved += observed => result = observed;
+            BeginUiDrag(1);
+            yield return UiTick(() => ((RaidInventorySlotView)typeof(RaidInventoryView).GetField("_helmetView",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_view))
+                .OnDrop(new PointerEventData(null) { button = PointerEventData.InputButton.Left }));
+            yield return WaitForUi(() => result != EquipmentOperationResult.None);
+            Assert.That(result, Is.EqualTo(EquipmentOperationResult.Succeeded));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+
+            Assert.That(counter.text, Is.EqualTo($"1 / {_uiReceiver.SlotCapacity}"), "the equipped unit left the backpack");
         }
 
         [UnityTest, Category(PhysicalUiCategory)]

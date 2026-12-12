@@ -542,6 +542,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _consumableController.ConsumeConfirmed += OnConsumeConfirmed;
         _consumableController.ConsumeRejected += OnConsumeRejected;
         _equipmentController.EquipRequestResolved += OnEquipRequestResolved;
+        _lootReceiver.SortResolved += OnRaidSortResolved;
         _view.PlayerPanel.InventorySelectionRequested += OnPlayerInventorySlotSelected;
         _view.ContainerPanel.SelectionRequested += OnContainerSlotSelected;
         _view.ContainerPanel.InventorySelectionRequested += OnContainerUnitSelected;
@@ -641,6 +642,11 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         if (_equipmentController != null)
         {
             _equipmentController.EquipRequestResolved -= OnEquipRequestResolved;
+        }
+
+        if (_lootReceiver != null)
+        {
+            _lootReceiver.SortResolved -= OnRaidSortResolved;
         }
 
         if (_view != null && _view.PlayerPanel != null)
@@ -2102,20 +2108,45 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _gemBinding?.RefreshPanel(_view.PlayerPanel, InventoryList.Loadout);
     }
 
-    private bool CanSortInventory => _isBound && !_isRaidBinding && !MutationsBlocked &&
-        _mode == ScreenMode.Personal && !_sortPending &&
-        _townSortCoordinator != null && _canSortTown != null && _canSortTown();
+    private bool CanSortInventory => _isBound && !MutationsBlocked &&
+        (_isRaidBinding
+            ? (_mode == ScreenMode.Personal || _mode == ScreenMode.ContainerLoot) &&
+              _lootReceiver != null && !_lootReceiver.HasSortRequestInFlight &&
+              !_lootReceiver.HasSocketRequestInFlight && !_takeAllState.IsActive &&
+              (_transferController == null || !_transferController.HasRequestInFlight) &&
+              (_dropController == null || !_dropController.HasRequestInFlight) &&
+              (_splitController == null || !_splitController.HasRequestInFlight) &&
+              (_equipmentController == null || !_equipmentController.HasRequestInFlight)
+            : _mode == ScreenMode.Personal && !_sortPending &&
+              _townSortCoordinator != null && _canSortTown != null && _canSortTown());
 
     private void UpdateSortInteractable()
     {
-        _view?.SetSortVisible(!_isRaidBinding);
+        _view?.SetSortVisible(true);
         _view?.SetSortInteractable(CanSortInventory);
     }
 
     private void OnSortRequested()
     {
         if (!CanSortInventory) return;
+        if (_isRaidBinding)
+        {
+            CancelActiveDrag();
+            HideContextMenu();
+            CloseQuantityDialog();
+            _lootReceiver.TryRequestSort(_lootReceiver.Revision);
+            UpdateSortInteractable();
+            return;
+        }
         _ = SortTownAsync();
+    }
+
+    private void OnRaidSortResolved(LootTransferFailureReason reason)
+    {
+        RefreshPlayerPanel();
+        UpdateSortInteractable();
+        if (reason != LootTransferFailureReason.None)
+            _view?.ShowTransferFeedback("No se pudo ordenar el inventario");
     }
 
     private async System.Threading.Tasks.Task SortTownAsync()

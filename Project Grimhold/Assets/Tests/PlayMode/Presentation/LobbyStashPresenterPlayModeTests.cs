@@ -105,6 +105,55 @@ namespace Tests.PlayMode.Presentation
             }
         }
 
+        // US-95 T8 (S15, U3): the necklace goes through the same real path as an armor piece, with the real context action and the
+        // real drag gesture of the Stash screen, and ends in (and leaves) the necklace cell.
+        [UnityTest]
+        public IEnumerator EquipNecklaceFromRealStashContext_PreparesItInTheNecklaceSlot_AndShowsItInItsCell()
+        {
+            var necklace = new LootId("vitality_necklace");
+            CreateScreen(snapshot => snapshot.Stash.Add(new StashItem(necklace, 1, 0)));
+            yield return null;
+
+            RaidInventorySlotView occupied = FindOccupiedSlot(StashPanel());
+            Assert.That(occupied, Is.Not.Null);
+            occupied.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
+            RaidLootContextMenuView menu = _instance.GetComponentInChildren<RaidLootContextMenuView>(true);
+            Assert.That(menu.IsOpen, Is.True);
+            RaidLootContextActionButton[] offered = Array.FindAll(
+                menu.GetComponentsInChildren<RaidLootContextActionButton>(true), candidate => candidate.gameObject.activeSelf);
+            RaidLootContextActionButton action = Array.Find(offered,
+                candidate => candidate.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Equipar en Collar");
+            Assert.That(action, Is.Not.Null, "the menu offers the necklace destination by its Spanish name");
+            Assert.That(action.GetComponent<Button>().interactable, Is.True);
+            action.GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(_store.GetPreparedEquipment().Necklace, Is.EqualTo(necklace));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:vitality_necklace:1", "equipment" }));
+            Assert.That(_store.GetStash(), Is.Empty);
+            RaidInventorySlotView cell = Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == "Necklace");
+            Assert.That(cell.IsOccupied, Is.True);
+            Assert.That(cell.LootId, Is.EqualTo(necklace));
+        }
+
+        [UnityTest]
+        public IEnumerator UnequipNecklace_DraggingItsCellToTheLoadout_ReturnsItToTheLoadout()
+        {
+            var necklace = new LootId("vitality_necklace");
+            CreateScreen(snapshot => snapshot.PreparedEquipment = new PreparedEquipmentLoadout(default, default).With(EquipmentSlot.Necklace, necklace));
+            yield return null;
+            RaidInventorySlotView cell = Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == "Necklace");
+            Assert.That(cell.IsOccupied, Is.True, "the prepared necklace is shown");
+            RaidInventorySlotView loadoutCell = LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[0];
+
+            Drag(cell, loadoutCell);
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(_store.GetPreparedEquipment().Necklace.IsValid, Is.False);
+            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(necklace, 1, 0) }));
+            Assert.That(Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), c => c.name == "Necklace").IsOccupied, Is.False);
+        }
+
         [UnityTest]
         public IEnumerator MoveAllFromTheStash_ReachesTheBackendThenMovesTheStackAndRefreshesTheView()
         {

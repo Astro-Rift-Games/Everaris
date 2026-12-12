@@ -1,5 +1,5 @@
 /// <summary>
-/// Read-only Equipment view the enhancement overlay needs: the replicated unit records and templates of the eight slots, the
+/// Read-only Equipment view the enhancement overlay needs: the replicated unit records and templates of the nine slots, the
 /// equipment revision and the active Weapon Set. Implementations guard replicated state, so every member is safe to read
 /// before the owning object is spawned.
 /// </summary>

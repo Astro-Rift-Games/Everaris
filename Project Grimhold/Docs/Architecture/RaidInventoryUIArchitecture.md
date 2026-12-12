@@ -23,7 +23,7 @@ Town: IPlayerLoadoutService -> LocalLoadoutInventoryReadSource -> RaidInventoryP
 ```
 
 Raid retains its replicated `PlayerLootReceiver`, container flows, Equipment, context actions and
-authoritative gameplay controllers. Town projects the confirmed application Loadout and the eight
+authoritative gameplay controllers. Town projects the confirmed application Loadout and the nine
 assignments in `PreparedEquipmentLoadout`. Its binding enables the personal panel, Equipment,
 Town-only Equip/Unequip intentions, Tab toggle, Escape close and local gameplay-input suppression.
 Container, Take All, drop, consume and every other Raid mutation remain absent from the Town
@@ -56,8 +56,8 @@ audio configuration skips only sound, never the animation or inventory flow.
 
 The Raid inventory UI replaces the provisional textual loot summary with a local uGUI slot screen and composes the player inventory with an inspected `NetworkLootContainer` in that screen. Right click requests a full-stack transfer in container mode; drag/drop also requests a full stack. Left click does not transfer. A local “Tomar todo” sequence reuses full-stack container withdrawals one at a time. A provider-driven contextual menu exposes the authoritative world-drop transaction documented in `Docs/Architecture/InventoryWorldDropArchitecture.md`. Each network endpoint remains the source of truth for its own snapshot and State Authority remains the only writer.
 
-The personal Raid inventory projects all eight replicated Equipment slots: Main Hand and Off Hand
-for Set A and Set B plus `Helmet`, `Armor`, `Gloves` and `Boots`. All eight views reuse the same serialized
+The personal Raid inventory projects all nine replicated Equipment slots: Main Hand and Off Hand
+for Set A and Set B plus `Helmet`, `Armor`, `Gloves`, `Boots` and `Necklace`. All nine views reuse the same serialized
 slot prefab inside the existing screen and emit only a typed `EquipmentSlot` unequip intention. Only
 the two Main Hand views carry an active state and participate in Set selection; Off Hand views derive
 a non-interactable blocked state while their Set's Main Hand contains a two-handed weapon. Armor views
@@ -65,9 +65,9 @@ show nothing but empty/occupied, the piece's icon and metadata, and the unequip 
 not form a separate Equipment screen or a second inventory. Quick Slot assignment supports the
 Inventory drag documented below; this does not define an Equipment drag operation.
 
-The eight Equipment views are **authored in the prefab and never created at runtime**.
+The nine Equipment views are **authored in the prefab and never created at runtime**.
 `RaidInventoryView` exposes one named serialized field per slot (Set A/B Main Hand and Off Hand,
-plus `_helmetView`, `_armorView`, `_glovesView`, `_bootsView`) and only binds and
+plus `_helmetView`, `_armorView`, `_glovesView`, `_bootsView`, and `_necklaceView`) and only binds and
 drives them; it owns no root transform, no slot prefab and no layout maths. Named fields rather than
 an array keep the Inspector mapping impossible to mis-order, and leaving placement entirely to the
 authored hierarchy keeps the panel's design free to change without touching code. An unassigned view
@@ -83,7 +83,7 @@ PlayerLootReceiver
     -> thirty physical slots, LootChangeSequence and local metadata
     -> RaidInventoryPresenter
     -> RaidLootPanelPresenter.RefreshInventory / RaidInventoryView
-    -> RaidLootPanelView / eight Equipment slot views
+    -> RaidLootPanelView / nine Equipment slot views
     -> RaidInventorySlotView
 ```
 
@@ -243,15 +243,15 @@ fallback behavior.
 
 `RaidInventoryUI.prefab` and `StashInventory.prefab` each author exactly one non-raycast tooltip
 view. Panel slots forward hover intentions through `RaidLootPanelView`; the direct Equipment slots
-bind to the same screen-local view. The tooltip prefers the anchor's right side, then its left, then below and above it,
+bind to the same screen-local view. The tooltip prefers the anchor's right side (or left side first when `_preferCenterSide` is enabled on a right-half anchor such as the Raid column, keeping tooltips opening into open center space), then the opposite horizontal side, then below and above it,
 so it never covers the cell it describes, and clamps to the Canvas. Pointer exit, content replacement, screen close/disable and opening a
 context menu clear it. A physical cell also dismisses its tooltip when its captured revision changes,
 even if its `LootId` stays the same. This local presentation has no networking, mutation or simulation role and is
 shared by Town/Raid Inventory, Equipment, Stash, Loadout and an open container panel.
 
-The view binds an authored stable slot pool and never creates inventory cells at runtime. Normal content refreshes reuse those views. The shared personal Inventory prefab authors 30 slots, matching `LocalProfileSnapshot.MaxLoadoutSlots` in Town and the fixed physical storage length in Raid, even when Raid's occupancy limit is lower. Container projections request their source's gameplay capacity and hide the unused remainder of their authored pool. An insufficient authored pool remains an explicit error; the ContainerLootPanel prefab now authors 38 slots, covering the 30-slot corpse container capacity. A missing icon uses the serialized project placeholder. Legacy aggregate projections can degrade an unresolved definition to raw `LootId`, placeholder and quantity, reporting the integration error once per ID. A physical slot requires a catalog-index-to-ID mapping; an invalid physical snapshot makes that panel unavailable rather than inventing an item identity.
+The view binds an authored stable slot pool and never creates inventory cells at runtime. Normal content refreshes reuse those views. The shared personal Inventory prefab authors 30 slots, matching `LocalProfileSnapshot.MaxLoadoutSlots` in Town and the fixed physical storage length in Raid, even when Raid's occupancy limit is lower. Container projections request their source's gameplay capacity and hide the unused remainder of their authored pool. An insufficient authored pool remains an explicit error; `ContainerLootPanel.prefab` authors 38 base slots (its Raid host instance `LocalGameplayHud.prefab` overrides it with 39 authored slots covering the 30 + 9 corpse container capacity, and `EnsureSlotCount` keeps capacity safe at runtime). The personal header also displays the `SlotCount` indicator (`"{occupied} / {capacity}"` in `RaidLootPanelView.PresentSlotCount` / `ClearSlotCount`). A missing icon uses the serialized project placeholder. Legacy aggregate projections can degrade an unresolved definition to raw `LootId`, placeholder and quantity, reporting the integration error once per ID. A physical slot requires a catalog-index-to-ID mapping; an invalid physical snapshot makes that panel unavailable rather than inventing an item identity.
 
-`PanelsRow` contains reusable sibling panels. Personal mode shows the player panel and the Equipment
+`PanelsRow` contains reusable sibling panels. In the shared prefab / Town tab (`SocialPlayer.prefab`), `PanelsRow` keeps its centered spread row layout; in the Raid host (`LocalGameplayHud.prefab` overrides on nested `RaidInventoryUI`), `PanelsRow` is arranged as a right-docked 592px column (3-column `EquipmentPanel` with `Necklace` at Spacer4, horizontal `QuickSlots`, and `PlayerInventoryPanel` with `RaidInventoryTitle`, `SlotCount`, `"Ordenar"`, and 6×5 grid), while `ContainerLootPanel` (39 slots) docks on the left edge when looting and `TransferFeedback` sits centered. Personal mode shows the player panel and the Equipment
 panel appropriate to the bound context; Town Equipment is mutable only through its explicit local
 capability. Loot mode makes occupied slots in both the player and container panels selectable at
 full capacity, including empty slots and `Contenedor vacío`; empty content does not close the
@@ -400,8 +400,8 @@ Player despawn, runner shutdown, scene unload, or reader replacement therefore c
 
 The Town and Lobby Stash screen (`Assets/Prefabs/UI/StashInventory.prefab`) reuses these same
 views instead of owning a parallel inventory implementation. `LobbyStashUI` drives two
-`RaidLootPanelView` panels — the stash and the loadout — plus the eight Equipment
-`RaidInventorySlotView`s of its eight-slot equipment panel, and it creates nothing at runtime. The panels,
+`RaidLootPanelView` panels — the stash and the loadout — plus the nine Equipment
+`RaidInventorySlotView`s of its nine-slot equipment panel (3-column `372×700` `EquipmentPanel` with the rectangular `114×80` `Necklace` cell at Spacer4), and it creates nothing at runtime. The panels,
 their slot pools, the equipment panel, the screen's `TownStashView` and its Canvas sorting are
 authored in the prefab itself.
 
@@ -472,13 +472,13 @@ excess to Stash or resetting the character, not by adding overflow UI. The exist
 out-of-range physical extent without discarding stored entries; this defensive behavior is not an
 overflow-management flow. Stash keeps its existing slot-range paging described above.
 
-The Stash equipment panel authors the same eight slots as the Raid screen and drives them with the
+The Stash equipment panel authors the same nine slots as the Raid screen and drives them with the
 same `RaidInventorySlotView.PresentEquipmentSlot`. Both panels are `TransferWithContextMenu`, so a
 right click on an owned stack opens the contextual menu. Transfers preserve the captured source
 slot. Equip still emits LootId, EquipmentSlot and the Stash-source flag rather than a selected stack
 address; the coordinator resolves the lowest-slot matching source. `LobbyStashPresenter` preserves
 that list source into the coordinator. Stash-only units can be equipped directly: the Store projects
-final ownership without mutation, the coordinator moves one unit remotely then submits projected eight-slot Equipment,
+final ownership without mutation, the coordinator moves one unit remotely then submits projected nine-slot Equipment,
 and only after both successes applies one atomic local Stash-to-Equipment transaction. Displaced
 units return to Loadout, including both hands and same-ID replacements. Capacity is checked against
 the final occupied-slot Loadout, not the intermediate remote move. The remote pair is nontransactional:
@@ -507,9 +507,9 @@ policy. Stash and Town Loadout persist physical slots with holes and duplicate I
 a hole; reception fills the lowest matching in-capacity stack or lowest free in-capacity slot under
 the [persistence rules](LocalPlayerPersistenceArchitecture.md#stash-capacity-admission). Addressed
 cell moves/merges/swaps may change positions without compacting other entries. Only Sort compacts.
-TASK-227/#613 hides and disables Raid Sort entirely; Raid addresses and holes remain in physical order.
+US-95 T11 enables authoritative Raid backpack Sort in Personal and ContainerLoot modes while keeping Raid addresses physical.
 `StashDisplayOrder` is the shared Sort comparer, not a display projection: category rank Valuable, Material, Quest, Miscellaneous, Weapon,
-Helmet, Armor, Gloves, Boots, Shield, then None/unresolved/unrecognized at one last rank; display
+Helmet, Armor, Gloves, Boots, Shield, Necklace, then None/unresolved/unrecognized at one last rank; display
 name ordinal-ignore-case next, then raw `LootId` ordinal and original slot as the final tie-breaker.
 Blank names fall back to `LootId`; missing icons do not alter a resolved category. Sort preserves
 identity and amount, never merges stacks and never reorders fixed Equipment slots. Town entries
@@ -529,8 +529,7 @@ Stash and Loadout buttons affect only their own lists.
 
 Raid no longer seeds, reconciles or sorts a personal `LootId` display permutation. Its player panel
 reads the receiver's thirty physical slots directly, preserving duplicate IDs, origins and holes.
-The shared Sort control is hidden (inactive) and disabled for every Raid mode, including after Downed recovery. There is
-no new sorting RPC or authoritative rearrangement. Town's comparer, persistent Sort queue and Ready/
+The shared Sort control is visible and enabled in Raid (`Personal` and `ContainerLoot` modes) when the player can act and no backpack/equipment/Altar/gem operation is pending; it is disabled while Downed, extracted, or busy. Input Authority sends `(sequence, expectedRevision)` through `PlayerLootReceiver.TryRequestSort` without client prediction; State Authority validates the revision, actor state, and absence of in-flight gem-socket or active Socket Altar rituals, sorts occupied entries with `StashDisplayOrder` without merging stacks, compacts them to `0..n-1` with unit records and Raid origins in lockstep, and applies one `WriteSlots` commit only if positions changed. Socket Altar (`SocketAltarRitualRequest`) and Raid gem-socket (`RaidGemSocketRequest`) requests carry `ExpectedInventoryRevision` so a concurrent Raid Sort invalidates stale indices safely. Town's comparer, persistent Sort queue and Ready/
 reservation gates remain unchanged. Container panels have no Sort button. Admission/extraction
 stay aggregate at the Raid boundary; extraction placement uses fresh physical Town Loadout slots,
 not Raid positions or an append to a compact Town list.
@@ -619,7 +618,7 @@ No new tooltip system exists. A cell requests a tooltip when it is occupied or w
 | Cell | Tooltip title | Tooltip body |
 |---|---|---|
 | Occupied grid or equipment cell | item name (the normal item tooltip) | item statistics; an unresolved catalog definition shows no name on the cell and no tooltip |
-| Empty Equipment slot | slot name (`Casco`, `Armadura`, `Guantes`, `Botas`, `Set A / Mano principal`, `Set A / Mano secundaria`, `Set B / Mano principal`, `Set B / Mano secundaria`) | `Vacío` |
+| Empty Equipment slot | slot name (`Casco`, `Armadura`, `Guantes`, `Botas`, `Collar`, `Set A / Mano principal`, `Set A / Mano secundaria`, `Set B / Mano principal`, `Set B / Mano secundaria`) | `Vacío` |
 | Reserved Off Hand | slot name | `Reservado por el mismo equipamiento: <item name>` |
 | Bound Quick Slot | item name | `Quick Slot N`, then the item tooltip body |
 | Empty Quick Slot | `Quick Slot N` | `Vacío` |
@@ -655,7 +654,7 @@ Physical-slot UI (TASK-227/#613) has parent-observed Unity compilation and focus
 The Console had 0 errors and 0 warnings after the full UI run. Coverage includes thirty addresses,
 holes and exact origins; duplicate-stack selection; immutable/default metadata; selected-slot
 deposit/drop/equip metadata; stale context/drag dispatch before refresh and cancellation after
-refresh; hidden pooled-button rejection; tooltip revision changes; Raid Sort hidden with Town
+refresh; hidden pooled-button rejection; tooltip revision changes; authoritative Raid Sort with Town
 persistent Sort retained; ID-only physical-cell pulse suppression with legacy container feedback;
 and definition-only PlayerFirst consumption. Repeated bind/disable/enable is exercised with a real
 button confirmation; one confirmation does not establish an exact delegate invocation count.

@@ -17,6 +17,8 @@ public static class EquipmentTooltipPresentationBuilder
     private const string RequirementLabel = "Requisito";
     private const string NoRequirements = "Ninguno";
     private const string GemCategoryLabel = "Categoría";
+    private const string PhysicalDefenseLabel = "Defensa Física";
+    private const string MagicalDefenseLabel = "Defensa Mágica";
     private const string GemEffectLabel = "Efecto";
     private const string GemSecondaryEffectLabel = "Efecto secundario";
     private const string ElementalNoteLabel = "No se engarza";
@@ -134,6 +136,11 @@ public static class EquipmentTooltipPresentationBuilder
             return ComposeArmor(title, definition.ArmorDefinition);
         }
 
+        if (definition.Category == LootCategory.Necklace)
+        {
+            return ComposeNecklace(title, definition.NecklaceDefinition);
+        }
+
         return Composed.NoStatistics(title);
     }
 
@@ -243,11 +250,38 @@ public static class EquipmentTooltipPresentationBuilder
 
         MaximumResourceModifier modifier = armor.MaximumResourceModifier;
         var sheet = new Sheet();
-        sheet.Property("Defensa Física", armor.PhysicalDefense.ToString());
-        sheet.Property("Defensa Mágica", armor.MagicalDefense.ToString());
+        sheet.Property(PhysicalDefenseLabel, armor.PhysicalDefense.ToString());
+        sheet.Property(MagicalDefenseLabel, armor.MagicalDefense.ToString());
         sheet.Property("Bono", FormatResourceBonus(modifier));
         return Composed.Functional(title, sheet);
     }
+
+    /// <summary>
+    /// A necklace shows its one passive bonus (Doc 09 §18.1) on a single "Bono" line, in the words armor uses: the resource bonuses
+    /// read as armor's ("+15 Vida máxima") and the defense bonuses carry the names of its defense lines ("+10 Defensa Física").
+    /// It has no defenses of its own, scaling or requirements, so nothing else is listed.
+    /// </summary>
+    private static Composed ComposeNecklace(string title, NecklaceDefinition necklace)
+    {
+        if (necklace == null || !necklace.TryValidate(out _))
+        {
+            return Composed.Invalid(title);
+        }
+
+        var sheet = new Sheet();
+        sheet.Property("Bono", FormatNecklaceBonus(necklace.BonusType, necklace.Amount));
+        return Composed.Functional(title, sheet);
+    }
+
+    private static string FormatNecklaceBonus(NecklaceBonusType bonus, int amount) => bonus switch
+    {
+        NecklaceBonusType.MaximumHealth => FormatResourceBonus(new MaximumResourceModifier(MaximumResourceType.Health, amount)),
+        NecklaceBonusType.MaximumStamina => FormatResourceBonus(new MaximumResourceModifier(MaximumResourceType.Stamina, amount)),
+        NecklaceBonusType.MaximumMana => FormatResourceBonus(new MaximumResourceModifier(MaximumResourceType.Mana, amount)),
+        NecklaceBonusType.PhysicalDefense => $"+{amount} {PhysicalDefenseLabel}",
+        NecklaceBonusType.MagicalDefense => $"+{amount} {MagicalDefenseLabel}",
+        _ => $"+{amount}"
+    };
 
     private static Composed ComposeShield(string title, ShieldDefinition shield)
     {
@@ -320,6 +354,7 @@ public static class EquipmentTooltipPresentationBuilder
         LootCategory.Armor => "Armadura",
         LootCategory.Gloves => "Guantes",
         LootCategory.Boots => "Botas",
+        LootCategory.Necklace => "Collar",
         LootCategory.Resource => "Recurso",
         LootCategory.Treasure => "Tesoro",
         LootCategory.Consumable => "Consumible",

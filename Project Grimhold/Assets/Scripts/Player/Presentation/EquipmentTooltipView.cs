@@ -47,6 +47,8 @@ public sealed class EquipmentTooltipView : MonoBehaviour
     private Color _primaryColor = new(0.941f, 0.871f, 0.690f, 1f);
     [SerializeField, Tooltip("Space between the tooltip edge and its text, in units on the 4-unit grid.")]
     private Vector2 _padding = new(12f, 12f);
+    [SerializeField, Tooltip("When true, cells on the right half of the canvas try the left side first and cells on the left half try the right side first (used by the right-docked Raid inventory).")]
+    private bool _preferCenterSide;
 
     private readonly Vector3[] _anchorWorldCorners = new Vector3[4];
     private readonly StringBuilder _text = new(160);
@@ -263,7 +265,11 @@ public sealed class EquipmentTooltipView : MonoBehaviour
         }
 
         // 1. Full width.
-        foreach (Side side in new[] { Side.Right, Side.Left, Side.Below, Side.Above })
+        bool preferLeft = _preferCenterSide && anchorBounds.center.x >= canvasBounds.center.x;
+        Side[] fullOrder = preferLeft
+            ? new[] { Side.Left, Side.Right, Side.Below, Side.Above }
+            : new[] { Side.Right, Side.Left, Side.Below, Side.Above };
+        foreach (Side side in fullOrder)
         {
             if (Fits(side, anchorBounds, canvasBounds))
             {

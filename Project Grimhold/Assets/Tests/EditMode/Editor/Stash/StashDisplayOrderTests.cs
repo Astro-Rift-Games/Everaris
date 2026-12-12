@@ -83,6 +83,30 @@ namespace Tests.EditMode.Stash
             finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
         }
 
+        // US-95 T8 (U7): a necklace is equipment. It ranks right after the shield, with the weapon and armor group, and never
+        // sorts among the unranked items (which are ordered by name after every ranked one).
+        [Test]
+        public void SortedCopy_RanksTheNecklaceAfterTheEquipmentPieces_AndBeforeTheUnrankedItems()
+        {
+            var catalog = ScriptableObject.CreateInstance<LootDefinitionCatalog>();
+            _owned.Add(catalog);
+            var definitions = new List<LootDefinition> {
+                Definition("unranked", "aaa", LootCategory.None),
+                Definition("necklace", "zzz", LootCategory.Necklace),
+                Definition("boots", "yyy", LootCategory.Boots),
+                Definition("helmet", "yyy", LootCategory.Helmet),
+                Definition("shield", "yyy", LootCategory.Shield),
+                Definition("weapon", "yyy", LootCategory.Weapon),
+                Definition("food", "yyy", LootCategory.Consumable) };
+            typeof(LootDefinitionCatalog).GetField("_definitions", Private).SetValue(catalog, definitions);
+            var source = definitions.AsEnumerable().Reverse().Select((d, slot) => new StashItem(d.LootId, 1, slot)).ToList();
+
+            var sorted = StashDisplayOrder.SortedCopy(source, catalog);
+
+            Assert.That(sorted.Select(s => s.LootId.Value), Is.EqualTo(
+                new[] { "food", "weapon", "helmet", "boots", "shield", "necklace", "unranked" }));
+        }
+
         [Test]
         public void Project_BlankNameCopyPreservesDefinitionMetadataAndOriginalFactoryBehavior()
         {

@@ -22,6 +22,10 @@ public sealed class RaidLootPanelView : MonoBehaviour
     [SerializeField]
     private TMP_Text _totalValueText;
 
+    [Tooltip("Optional 'occupied / capacity' label of the header. Only the personal inventory authors it.")]
+    [SerializeField]
+    private TMP_Text _slotCountText;
+
     [SerializeField]
     private GameObject _unavailableRoot;
 
@@ -130,6 +134,26 @@ public sealed class RaidLootPanelView : MonoBehaviour
 
     /// <summary>Gets the panel-local total value label for presentation verification.</summary>
     public TMP_Text TotalValueText => _totalValueText;
+
+    /// <summary>Gets the header 'occupied / capacity' label; null on panels that author none.</summary>
+    public TMP_Text SlotCountText => _slotCountText;
+
+    /// <summary>Shows how many cells hold an item out of the inventory slot capacity. No-op without the label.</summary>
+    public void PresentSlotCount(int occupied, int capacity)
+    {
+        if (_slotCountText == null) return;
+        string text = $"{occupied} / {capacity}";
+        if (_slotCountText.text != text) _slotCountText.text = text;
+    }
+
+    /// <summary>Empties the 'occupied / capacity' label while the panel has no valid content.</summary>
+    public void ClearSlotCount()
+    {
+        if (_slotCountText != null && _slotCountText.text.Length > 0)
+        {
+            _slotCountText.text = string.Empty;
+        }
+    }
 
     public void SetVisible(bool visible)
     {
@@ -358,6 +382,7 @@ public sealed class RaidLootPanelView : MonoBehaviour
         }
 
         PresentTotalValue(null);
+        ClearSlotCount();
 
         SetState(_unavailableRoot, false);
         SetState(_emptyRoot, false);

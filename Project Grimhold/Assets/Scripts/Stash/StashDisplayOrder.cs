@@ -11,16 +11,23 @@ public static class StashDisplayOrder
         return copy;
     }
 
-    public static int Compare(StashItem left, StashItem right, LootDefinitionCatalog catalog)
+    public static int Compare(StashItem left, StashItem right, LootDefinitionCatalog catalog) =>
+        CompareDefinitions(Resolve(left, catalog), left.LootId.Value, left.Slot,
+            Resolve(right, catalog), right.LootId.Value, right.Slot);
+
+    /// <summary>
+    /// Shared category/name/id/slot comparator used by Town Stash/Loadout Sort and authoritative Raid Sort.
+    /// </summary>
+    public static int CompareDefinitions(
+        LootDefinition leftDefinition, string leftId, int leftSlot,
+        LootDefinition rightDefinition, string rightId, int rightSlot)
     {
-        LootDefinition leftDefinition = Resolve(left, catalog);
-        LootDefinition rightDefinition = Resolve(right, catalog);
         int order = Rank(leftDefinition).CompareTo(Rank(rightDefinition));
         if (order != 0) return order;
-        order = StringComparer.OrdinalIgnoreCase.Compare(Name(left, leftDefinition), Name(right, rightDefinition));
+        order = StringComparer.OrdinalIgnoreCase.Compare(Name(leftId, leftDefinition), Name(rightId, rightDefinition));
         if (order != 0) return order;
-        order = StringComparer.Ordinal.Compare(left.LootId.Value, right.LootId.Value);
-        return order != 0 ? order : left.Slot.CompareTo(right.Slot);
+        order = StringComparer.Ordinal.Compare(leftId ?? string.Empty, rightId ?? string.Empty);
+        return order != 0 ? order : leftSlot.CompareTo(rightSlot);
     }
 
     private static LootDefinition Resolve(StashItem item, LootDefinitionCatalog catalog)
@@ -32,12 +39,15 @@ public static class StashDisplayOrder
 
     private static int Rank(LootDefinition definition)
     {
+        // The necklace is equipment: it sorts right after the shield, closing the weapon and armor group. Its enum value (12) lies
+        // outside the contiguous Resource..Shield range, so it is ranked explicitly rather than falling in with the unranked items.
+        if (definition != null && definition.Category == LootCategory.Necklace) return (int)LootCategory.Shield + 1;
         int category = definition == null ? 0 : (int)definition.Category;
         return category >= (int)LootCategory.Resource && category <= (int)LootCategory.Shield
             ? category : int.MaxValue;
     }
 
-    private static string Name(StashItem item, LootDefinition definition) =>
+    private static string Name(string id, LootDefinition definition) =>
         definition == null || string.IsNullOrWhiteSpace(definition.DisplayName)
-            ? item.LootId.Value : definition.DisplayName;
+            ? (id ?? string.Empty) : definition.DisplayName;
 }
