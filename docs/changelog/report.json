@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1568,
-  "canonicalEntries": 1565,
+  "rawCommits": 1569,
+  "canonicalEntries": 1566,
   "before": {
-    "Features": 609,
+    "Features": 610,
     "Documentation": 164,
     "Tests": 72,
     "Bug Fixes": 272,
@@ -13,7 +13,7 @@
     "Refactoring": 17
   },
   "after": {
-    "Features": 753,
+    "Features": 754,
     "Documentation": 182,
     "Tests": 77,
     "Bug Fixes": 288,
@@ -25,16 +25,16 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 535,
+    "Combat": 536,
+    "Inventory & Loot": 636,
+    "Networking & Sessions": 458,
+    "UI": 420,
+    "World & Visibility": 267,
+    "Build & Tooling": 841,
+    "Documentation": 541,
+    "Tests": 1014,
     "Extraction": 230,
-    "Inventory & Loot": 635,
-    "Networking & Sessions": 457,
-    "UI": 419,
-    "World & Visibility": 266,
     "Persistence & Backend": 402,
-    "Build & Tooling": 840,
-    "Documentation": 540,
-    "Tests": 1013,
     "Art & Animation": 317,
     "Audio": 84,
     "Movement": 130,
@@ -44,7 +44,7 @@
   },
   "canonical": {
     "sections": {
-      "Features": 752,
+      "Features": 753,
       "Documentation": 182,
       "Tests": 77,
       "Bug Fixes": 287,
@@ -55,16 +55,16 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 533,
+      "Combat": 534,
+      "Inventory & Loot": 636,
+      "Networking & Sessions": 458,
+      "UI": 419,
+      "World & Visibility": 265,
+      "Build & Tooling": 839,
+      "Documentation": 539,
+      "Tests": 1012,
       "Extraction": 230,
-      "Inventory & Loot": 635,
-      "Networking & Sessions": 457,
-      "UI": 418,
-      "World & Visibility": 264,
       "Persistence & Backend": 402,
-      "Build & Tooling": 838,
-      "Documentation": 538,
-      "Tests": 1011,
       "Art & Animation": 314,
       "Audio": 84,
       "Movement": 130,
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 691,
-      "canonicalEntries": 691
+      "originalCommits": 692,
+      "canonicalEntries": 692
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,271 @@
     }
   ],
   "commits": [
+    {
+      "sha": "1a1e5cac0385b5d37a700e927f1e4561e506afcf",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1a1e5cac0385b5d37a700e927f1e4561e506afcf",
+      "subject": "feat(inventory): mirror corpse loot UI and fit chest container height",
+      "body": "Mirror the player inventory layout when looting defeated player\ncorpses and dynamically size world containers to their slot rows.\n\n- Fit world container height in RaidLootPanelView to ceil(slots /\n  columns) rows while preserving authored header and footer chrome,\n  restoring compact height when switching from a corpse to a chest.\n- Pack each corpse unit's EquipmentSlot (4 bits, bits 14..17) inside\n  ContainerWeaponUnit._catalogIndexPlusOneAndOrigin with zero extra\n  Fusion words (NetworkPlayer 2130, LootContainer 1508, NetworkEnemy\n  1611, LootPickup 28), preserving it across defeat snapshots and\n  Host Migration CopyStateFrom while keeping player deposits at\n  EquipmentSlot.None.\n- Author CorpseEquipmentPanel on LocalGameplayHud.prefab above the\n  30-slot corpse backpack with right-click withdrawal, drag-to-equip,\n  backpack deposits, Take All across both panels, and center-opening\n  tooltips, leaving RaidInventoryUI.prefab and Town layout untouched.\n\nTests:\n- Added EditMode CorpseEquipmentSlotAttributionTests (3) and corpse\n  and chest height cases in RaidInventoryColumnLayoutTests (37 total).\n- Added PlayMode CorpseMirroredUiPlayModeTests (6) and extended\n  EquipmentUnitStateCopyPlayModeTests (4 total).\n\nDocs:\n- Updated RaidInventoryUIArchitecture.md, ItemInstanceArchitecture.md\n  and HostMigrationRecoveryArchitecture.md.\n\nPlayer-Improved: Chests and world containers now size to their actual slot rows instead of leaving empty space at the bottom.\nPlayer-Improved: Looting a defeated player now shows their equipped gear above their 30-slot backpack with Take All and direct equip.\n",
+      "date": "2026-12-12T19:07:04-03:00",
+      "files": [
+        "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+        "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TrainingWandWeaponDefinition.asset",
+        "Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+        "Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "odd/tasks/corpse-and-chest-container-ui.md",
+        "odd/tasks/task-384-buyback-clear.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "inventory",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TrainingWandWeaponDefinition.asset",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TrainingWandWeaponDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/corpse-and-chest-container-ui.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "UI",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "2e3f04868c6822148327a1af0f4eaed0ba7da09f",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2e3f04868c6822148327a1af0f4eaed0ba7da09f",

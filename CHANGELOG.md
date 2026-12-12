@@ -146,6 +146,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Imbuing no longer shows levels; existing imbued items keep their element.
 - Items that cannot stack no longer show a quantity in their slot.
 - Redesigned the Raid inventory into a right-docked column with a slot counter, left-docked container panel, and a three-column Stash equipment grid.
+- Chests and world containers now size to their actual slot rows instead of leaving empty space at the bottom.
+- Looting a defeated player now shows their equipped gear above their 30-slot backpack with Take All and direct equip.
 
 ### Fixed
 

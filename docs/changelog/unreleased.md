@@ -4,32 +4,158 @@
 
 Release: Unreleased
 
-691 original commits; 691 canonical entries.
+692 original commits; 692 canonical entries.
 
 ## Canonical classification
 
-293 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
+294 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 203 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 123 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 91 | 67 | 1 | 0 | 36 | 2 |
+| Build & Tooling | 204 | 124 | 5 | 2 | 58 | 7 |
+| Combat | 124 | 55 | 2 | 0 | 36 | 3 |
+| Documentation | 92 | 67 | 1 | 0 | 36 | 2 |
 | Extraction | 49 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 161 | 101 | 4 | 2 | 45 | 6 |
+| Inventory & Loot | 162 | 101 | 4 | 2 | 45 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 104 | 68 | 0 | 0 | 27 | 2 |
+| Networking & Sessions | 105 | 68 | 0 | 0 | 27 | 2 |
 | Persistence & Backend | 96 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 246 | 167 | 5 | 2 | 68 | 4 |
-| UI | 76 | 41 | 2 | 0 | 22 | 9 |
+| Tests | 247 | 167 | 5 | 2 | 68 | 4 |
+| UI | 77 | 41 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 87 | 38 | 2 | 0 | 13 | 16 |
+| World & Visibility | 88 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### 1a1e5cac0385b5d37a700e927f1e4561e506afcf
+
+[1a1e5cac0385b5d37a700e927f1e4561e506afcf](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1a1e5cac0385b5d37a700e927f1e4561e506afcf)
+
+Date: 2026-12-12T19:07:04-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, UI, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(inventory): mirror corpse loot UI and fit chest container height
+```
+
+#### Original body
+
+```text
+Mirror the player inventory layout when looting defeated player
+corpses and dynamically size world containers to their slot rows.
+
+- Fit world container height in RaidLootPanelView to ceil(slots /
+  columns) rows while preserving authored header and footer chrome,
+  restoring compact height when switching from a corpse to a chest.
+- Pack each corpse unit's EquipmentSlot (4 bits, bits 14..17) inside
+  ContainerWeaponUnit._catalogIndexPlusOneAndOrigin with zero extra
+  Fusion words (NetworkPlayer 2130, LootContainer 1508, NetworkEnemy
+  1611, LootPickup 28), preserving it across defeat snapshots and
+  Host Migration CopyStateFrom while keeping player deposits at
+  EquipmentSlot.None.
+- Author CorpseEquipmentPanel on LocalGameplayHud.prefab above the
+  30-slot corpse backpack with right-click withdrawal, drag-to-equip,
+  backpack deposits, Take All across both panels, and center-opening
+  tooltips, leaving RaidInventoryUI.prefab and Town layout untouched.
+
+Tests:
+- Added EditMode CorpseEquipmentSlotAttributionTests (3) and corpse
+  and chest height cases in RaidInventoryColumnLayoutTests (37 total).
+- Added PlayMode CorpseMirroredUiPlayModeTests (6) and extended
+  EquipmentUnitStateCopyPlayModeTests (4 total).
+
+Docs:
+- Updated RaidInventoryUIArchitecture.md, ItemInstanceArchitecture.md
+  and HostMigrationRecoveryArchitecture.md.
+
+Player-Improved: Chests and world containers now size to their actual slot rows instead of leaving empty space at the bottom.
+Player-Improved: Looting a defeated player now shows their equipped gear above their 30-slot backpack with Take All and direct equip.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TrainingWandWeaponDefinition.asset
+Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs
+Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+odd/tasks/corpse-and-chest-container-ui.md
+odd/tasks/task-384-buyback-clear.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TrainingWandWeaponDefinition.asset
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TrainingWandWeaponDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- scope → Inventory &amp; Loot: inventory
+- message-term → Inventory &amp; Loot: inventory
+- message-term → Networking &amp; Sessions: Host Migration
+- path → UI: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs.meta
+- path → UI: odd/tasks/corpse-and-chest-container-ui.md
+- message-term → UI: UI
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseEquipmentSlotAttributionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 2e3f04868c6822148327a1af0f4eaed0ba7da09f
 
