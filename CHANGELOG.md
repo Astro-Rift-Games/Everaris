@@ -68,6 +68,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Drinking a Health or Mana Potion now plays a drinking animation.
 - Gems, elemental imbues, weapon upgrades and armor upgrades now visibly glow on your character's gear, for you and for other players.
 - Gems, elemental imbues and upgrades now show as animated effects on your items in the inventory, stash and loot windows, and socketing a gem plays a short flourish.
+- New Necklace equipment slot with five weekly Arcanist necklaces, defensive elemental imbuing, and Dungeon Altar gem socketing.
+- You can now sort your backpack during Raids using the Sort button.
 
 ### Improved
 
@@ -143,6 +145,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Gem descriptions and tooltips now say which equipment a gem fits, its effect cap and how many sockets are free.
 - Imbuing no longer shows levels; existing imbued items keep their element.
 - Items that cannot stack no longer show a quantity in their slot.
+- Redesigned the Raid inventory into a right-docked column with a slot counter, left-docked container panel, and a three-column Stash equipment grid.
 
 ### Fixed
 

@@ -4,32 +4,310 @@
 
 Release: Unreleased
 
-690 original commits; 690 canonical entries.
+691 original commits; 691 canonical entries.
 
 ## Canonical classification
 
-292 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
+293 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 202 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 122 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 90 | 67 | 1 | 0 | 36 | 2 |
-| Extraction | 48 | 41 | 2 | 0 | 14 | 5 |
+| Build & Tooling | 203 | 124 | 5 | 2 | 58 | 7 |
+| Combat | 123 | 55 | 2 | 0 | 36 | 3 |
+| Documentation | 91 | 67 | 1 | 0 | 36 | 2 |
+| Extraction | 49 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 160 | 101 | 4 | 2 | 45 | 6 |
+| Inventory & Loot | 161 | 101 | 4 | 2 | 45 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 103 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 95 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 245 | 167 | 5 | 2 | 68 | 4 |
-| UI | 75 | 41 | 2 | 0 | 22 | 9 |
+| Networking & Sessions | 104 | 68 | 0 | 0 | 27 | 2 |
+| Persistence & Backend | 96 | 86 | 2 | 1 | 28 | 4 |
+| Tests | 246 | 167 | 5 | 2 | 68 | 4 |
+| UI | 76 | 41 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 86 | 38 | 2 | 0 | 13 | 16 |
+| World & Visibility | 87 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### 2e3f04868c6822148327a1af0f4eaed0ba7da09f
+
+[2e3f04868c6822148327a1af0f4eaed0ba7da09f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2e3f04868c6822148327a1af0f4eaed0ba7da09f)
+
+Date: 2026-12-12T15:53:03-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, UI, World & Visibility, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(inventory): add necklace UI, Raid layout and Raid sort (US-95)
+```
+
+#### Original body
+
+```text
+Complete US-95 (TASK-368, TASK-369) with Necklace UI integration, the
+redesigned Raid/Stash inventory layout, authoritative Raid backpack
+sorting with revision guards, and updated architecture documentation.
+
+UI & layout:
+- Add the Necklace cell at Spacer4 across EquipmentPanel,
+  TownAttributeAssignmentView, RaidInventoryUI, and StashInventory
+  (restored to 372x700 with a 3-column equipment grid).
+- Add EquipmentSlotLabels for shared Spanish slot labels, Necklace
+  tooltips (bonus, sockets, imbue), StashDisplayOrder necklace rank,
+  and necklace-aware Arcanist merchant feedback.
+- Redesign Raid inventory via LocalGameplayHud nested overrides into a
+  right-docked 592px column (Equipment, horizontal QuickSlots, Backpack
+  with "occupied / capacity" counter and visible Sort button), a
+  left-docked 39-slot ContainerLootPanel, and center-opening tooltips.
+- Remove 506 stale LayoutGroup RectTransform overrides on RaidInventoryUI
+  inside NetworkPlayer.prefab so the Raid column renders on screen.
+
+Authoritative Raid sort & contracts:
+- Extract StashDisplayOrder.CompareDefinitions and implement
+  LootInventoryRules.TrySort (compacts 0..n-1 without merging stacks,
+  preserving origins and equipment records in lockstep).
+- Add non-networked State Authority sort request/confirmation flow and
+  active Socket Altar guard on PlayerLootReceiver (0 new [Networked]
+  fields; NetworkPlayer stays pinned at 2130 words).
+- Add and enforce ExpectedInventoryRevision on RaidGemSocketRequest and
+  SocketAltarRitualRequest / NetworkSocketAltar.
+
+Tests & docs:
+- Add EquipmentSlotLabelsTests, NecklaceInventoryCellTests,
+  RaidInventoryColumnLayoutTests (covering LocalGameplayHud,
+  SocialPlayer, and NetworkPlayer), RaidBackpackSortRulesTests, and
+  RaidBackpackSortPlayModeTests; update affected presentation, altar,
+  commerce, and stash suites.
+- Update ItemInstanceArchitecture, HostMigrationRecoveryArchitecture,
+  LocalPlayerPersistenceArchitecture, RaidInventoryUIArchitecture,
+  odd/tasks/us-95-necklace-slot.md, and 10 stale C# comments.
+
+Player-Added: New Necklace equipment slot with five weekly Arcanist necklaces, defensive elemental imbuing, and Dungeon Altar gem socketing.
+Player-Added: You can now sort your backpack during Raids using the Sort button.
+Player-Improved: Redesigned the Raid inventory into a right-docked column with a slot counter, left-docked container panel, and a three-column Stash equipment grid.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Prefabs/TownAttributeAssignmentView.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+Project Grimhold/Assets/Scripts/Commerce/MerchantTradeTicket.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootInventoryRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/IPreparedEquipmentReadSource.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/IEquipmentEnhancementSource.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentSlotLabels.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentSlotLabels.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootEquipContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantTradeFeedback.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsLines.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsPresentation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotEntry.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownLootEquipContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs
+Project Grimhold/Assets/Scripts/Progression/RaidResultsLootSummaryBuilder.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/NetworkSocketAltar.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarRitualRequest.cs
+Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteShopTransactionService.cs
+Project Grimhold/Assets/Scripts/Stash/StashDisplayOrder.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeFeedbackTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentLayoutParityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewStatisticsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashDisplayOrderTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidBackpackSortPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidBackpackSortPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidPaperdollBadgePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashUIPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/TownInventoryPresenterPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarPlayModeTests.cs
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+odd/tasks/us-95-necklace-slot.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootInventoryRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/IPreparedEquipmentReadSource.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentSlotLabels.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentSlotLabels.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootEquipContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/TownLootEquipContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Progression/RaidResultsLootSummaryBuilder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentLayoutParityTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidBackpackSortPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidBackpackSortPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/TownInventoryPresenterPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- scope → Inventory &amp; Loot: inventory
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashUIPlayModeTests.cs
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs
+- path → UI: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+- message-term → UI: UI
+- message-term → World &amp; Visibility: Dungeon
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeFeedbackTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentLayoutParityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewStatisticsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashDisplayOrderTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- message-term → Documentation: documentation
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeFeedbackTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidBackpackSortRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentLayoutParityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentSlotLabelsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklaceInventoryCellTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/NecklacePresentationSafetyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventoryColumnLayoutTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewStatisticsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashDisplayOrderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidBackpackSortPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidBackpackSortPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidPaperdollBadgePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashUIPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/TownInventoryPresenterPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 414de657119a68b1001a6e74614d79bc50f8d5eb
 
