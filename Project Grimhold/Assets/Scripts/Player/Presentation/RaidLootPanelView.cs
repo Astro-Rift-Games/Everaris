@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// Renders one reusable read-only or selectable loot collection with a stable slot pool.
@@ -47,12 +48,20 @@ public sealed class RaidLootPanelView : MonoBehaviour
     [SerializeField, Min(1f)]
     private float _capacityPulseScale = 1.03f;
 
+    [Tooltip("When enabled, EnsureSlotCount resizes the panel vertically to match the active GridLayoutGroup row count.")]
+    [SerializeField]
+    private bool _fitHeightToSlotRows;
+
     /// <summary>The authored slots currently shown, always a prefix of <c>_authoredSlots</c>.</summary>
     private readonly List<RaidInventorySlotView> _slots = new();
     private float _capacityPulseRemaining;
     private Vector3 _basePanelScale = Vector3.one;
     private bool _hasBoundAuthoredSlots;
     private bool _hasReportedSlotShortage;
+    private bool _externalLayoutManaged;
+    private bool _hasCachedVerticalChrome;
+    private float _cachedTopToGrid;
+    private float _cachedBottomBelowGrid;
 
     public event Action<LootId, LootTransferQuantityMode> SelectionRequested;
     public event Action<LootId, RectTransform> ContextRequested;
@@ -67,6 +76,7 @@ public sealed class RaidLootPanelView : MonoBehaviour
     public event Action<DragSlotLocation, EquipmentSlot> DropReceived;
 
     public Sprite PlaceholderIcon => _placeholderIcon;
+    public RectTransform SlotContainer => _slotContainer;
     public int SlotCount => _slots.Count;
 
     /// <summary>The complete slot pool authored in the prefab, shown or hidden but never created.</summary>
@@ -155,6 +165,12 @@ public sealed class RaidLootPanelView : MonoBehaviour
         }
     }
 
+    /// <summary>Suppresses or restores automatic row-height fitting when an outer layout mode (e.g. player corpse) owns this panel.</summary>
+    public void SetExternalLayoutManaged(bool managed)
+    {
+        _externalLayoutManaged = managed;
+    }
+
     public void SetVisible(bool visible)
     {
         UiPanelVisibility.SetVisible(_panelRoot, visible);
@@ -231,7 +247,46 @@ public sealed class RaidLootPanelView : MonoBehaviour
             }
         }
 
+        if (_fitHeightToSlotRows && !_externalLayoutManaged)
+        {
+            FitHeightToSlotRows(slotCount);
+        }
+
         return true;
+    }
+
+    private void FitHeightToSlotRows(int slotCount)
+    {
+        var panelRt = _panelRoot != null ? _panelRoot.transform as RectTransform : transform as RectTransform;
+        if (panelRt == null || _slotContainer == null ||
+            !Mathf.Approximately(panelRt.anchorMin.y, panelRt.anchorMax.y) ||
+            !Mathf.Approximately(_slotContainer.anchorMin.y, _slotContainer.anchorMax.y))
+        {
+            return;
+        }
+
+        GridLayoutGroup grid = _slotContainer.GetComponent<GridLayoutGroup>();
+        if (grid == null)
+        {
+            return;
+        }
+
+        if (!_hasCachedVerticalChrome)
+        {
+            _cachedTopToGrid = Mathf.Max(0f, -_slotContainer.anchoredPosition.y);
+            _cachedBottomBelowGrid = Mathf.Max(0f, panelRt.sizeDelta.y - _cachedTopToGrid - _slotContainer.sizeDelta.y);
+            _hasCachedVerticalChrome = true;
+        }
+
+        int columns = grid.constraint == GridLayoutGroup.Constraint.FixedColumnCount && grid.constraintCount > 0
+            ? grid.constraintCount
+            : 6;
+        int rows = Mathf.Max(1, Mathf.CeilToInt(slotCount / (float)columns));
+        float gridHeight = grid.padding.top + grid.padding.bottom +
+            rows * grid.cellSize.y + Mathf.Max(0, rows - 1) * grid.spacing.y;
+
+        _slotContainer.sizeDelta = new Vector2(_slotContainer.sizeDelta.x, gridHeight);
+        panelRt.sizeDelta = new Vector2(panelRt.sizeDelta.x, _cachedTopToGrid + gridHeight + _cachedBottomBelowGrid);
     }
 
     /// <summary>Subscribes the authored slots exactly once.</summary>

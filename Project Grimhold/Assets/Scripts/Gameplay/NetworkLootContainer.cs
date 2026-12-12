@@ -1169,7 +1169,7 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
             }
 
             if (!RaidLootOriginTransfer.TryCreate(origin.Origin, 1, out RaidLootOriginTransfer single) ||
-                !TryAddEquipmentUnits(catalogIndex, single.WithRecord(unit.Record)))
+                !TryAddEquipmentUnits(catalogIndex, single.WithRecord(unit.Record), unit.EquippedSlot))
             {
                 return false;
             }
@@ -1199,17 +1199,24 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
         }
 
         var counts = new Dictionary<(LootId LootId, RaidLootOrigin Origin), int>();
+        var usedEquippedSlots = new HashSet<EquipmentSlot>();
         for (int index = 0; index < units.Count; index++)
         {
             ExpeditionEquipmentUnit unit = units[index];
             if (!_lootCatalog.TryGet(unit.LootId.Value, out LootDefinition definition) ||
                 !EquipmentInstance.IsEquipment(definition) ||
                 !_lootCatalog.TryGetIndex(unit.LootId, out int unitCatalogIndex) ||
-                !ContainerWeaponUnit.TryCreate(unitCatalogIndex, unit.Origin, unit.Record, out _) ||
+                !ContainerWeaponUnit.TryCreate(unitCatalogIndex, unit.Origin, unit.Record, unit.EquippedSlot, out _) ||
                 !unit.Record.TryValidateFor(definition, _lootCatalog, out _))
             {
                 error = "Equipment units must be equipment pieces carrying a record that decodes for their template and fits " +
                     "a container unit.";
+                return false;
+            }
+
+            if (unit.EquippedSlot != EquipmentSlot.None && !usedEquippedSlots.Add(unit.EquippedSlot))
+            {
+                error = "Equipment units cannot assign more than one unit to the same equipped slot.";
                 return false;
             }
 
@@ -1405,14 +1412,14 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
         for (int index = 0; index < MaxWeaponUnits; index++)
         {
             ContainerWeaponUnit unit = EquipmentUnits[index];
-            if (unit.IsEmpty || unit.Record.IsEmpty) continue;
+            if (unit.IsEmpty || (unit.Record.IsEmpty && unit.EquippedSlot == EquipmentSlot.None)) continue;
             if (!_lootCatalog.TryGetByIndex(unit.CatalogIndex, out LootDefinition definition)) return false;
-            actual.Add(new ExpeditionEquipmentUnit(definition.LootId, unit.Origin, unit.Record));
+            actual.Add(new ExpeditionEquipmentUnit(definition.LootId, unit.Origin, unit.Record, unit.EquippedSlot));
         }
 
         var recorded = new List<ExpeditionEquipmentUnit>();
         for (int index = 0; expected != null && index < expected.Count; index++)
-            if (!expected[index].Record.IsEmpty) recorded.Add(expected[index]);
+            if (!expected[index].Record.IsEmpty || expected[index].EquippedSlot != EquipmentSlot.None) recorded.Add(expected[index]);
 
         if (!ExpeditionEquipmentUnit.SequenceEquivalent(recorded, actual)) return false;
         foreach (KeyValuePair<int, int> pair in LootInventory)
@@ -1596,10 +1603,14 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
     }
 
     /// <summary>Adds one unit per transferred quantity into the lowest free addresses; a record goes to exactly one unit.</summary>
-    private bool TryAddEquipmentUnits(int catalogIndex, RaidLootOriginTransfer transfer)
+    private bool TryAddEquipmentUnits(
+        int catalogIndex,
+        RaidLootOriginTransfer transfer,
+        EquipmentSlot equippedSlot = EquipmentSlot.None)
     {
         if (transfer == null || !transfer.TryGetTotal(out int total) ||
-            (!transfer.Record.IsEmpty && total != 1) || CountEquipmentUnits() > MaxWeaponUnits - total)
+            ((!transfer.Record.IsEmpty || equippedSlot != EquipmentSlot.None) && total != 1) ||
+            CountEquipmentUnits() > MaxWeaponUnits - total)
             return false;
         NetworkArray<ContainerWeaponUnit> units = EquipmentUnits;
         int address = 0;
@@ -1609,7 +1620,7 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
             for (int unitIndex = 0; unitIndex < bucket.Amount; unitIndex++)
             {
                 while (!units[address].IsEmpty) address++;
-                if (!ContainerWeaponUnit.TryCreate(catalogIndex, bucket.Origin, transfer.Record,
+                if (!ContainerWeaponUnit.TryCreate(catalogIndex, bucket.Origin, transfer.Record, equippedSlot,
                         out ContainerWeaponUnit unit)) return false;
                 units.Set(address, unit);
             }

@@ -99,6 +99,37 @@ public sealed class RaidInventoryView : MonoBehaviour
     [SerializeField]
     private RaidInventorySlotView _necklaceView;
 
+    [Header("Corpse Equipment panel & slots (authored on LocalGameplayHud, never created at runtime)")]
+    [SerializeField]
+    private GameObject _corpseEquipmentPanelRoot;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseWeaponSetAMainHandView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseWeaponSetBMainHandView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseWeaponSetAOffHandView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseWeaponSetBOffHandView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseHelmetView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseArmorView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseGlovesView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseBootsView;
+
+    [SerializeField]
+    private RaidInventorySlotView _corpseNecklaceView;
+
     [Header("Quick Slots (authored in the prefab, never created at runtime)")]
     [SerializeField]
     private RaidInventorySlotView _quickSlot1View;
@@ -136,8 +167,20 @@ public sealed class RaidInventoryView : MonoBehaviour
     /// </summary>
     private RaidInventorySlotView[] _equipmentSlotViews;
     private bool _hasReportedMissingEquipmentViews;
+    private RaidInventorySlotView[] _corpseEquipmentSlotViews;
     private RaidInventorySlotView[] _quickSlotViews;
     private bool _hasReportedMissingQuickSlotViews;
+    private bool _isContainerPanelVisible;
+    private bool _isCorpseContainerMode;
+    private bool _hasCapturedContainerLayout;
+    private Vector2 _authoredContainerAnchorMin;
+    private Vector2 _authoredContainerAnchorMax;
+    private Vector2 _authoredContainerPivot;
+    private Vector2 _authoredContainerAnchoredPosition;
+    private Vector2 _authoredContainerSizeDelta;
+    private Vector2 _authoredContainerGridCellSize;
+    private Vector2 _authoredContainerGridSpacing;
+    private Vector2 _authoredContainerGridSizeDelta;
 
     /// <summary>Local-only intention emitted when the enabled take-all control is activated.</summary>
     public event Action TakeAllRequested;
@@ -160,6 +203,7 @@ public sealed class RaidInventoryView : MonoBehaviour
     }
     public event Action<EquipmentSlot> EquipmentUnequipRequested;
     public event Action<EquipmentSlot, RectTransform> EquipmentContextRequested;
+    public event Action<RaidInventorySlotData, LootTransferQuantityMode> CorpseEquipmentUnitSelected;
 
     public event Action<DragPayload> DragStarted;
     public event Action DragUpdated;
@@ -178,6 +222,149 @@ public sealed class RaidInventoryView : MonoBehaviour
     public RectTransform ScreenRootRect => _screenRoot != null ? _screenRoot.transform as RectTransform : null;
     public RaidLootPanelView PlayerPanel => _playerPanel;
     public RaidLootPanelView ContainerPanel => _containerPanel;
+    public GameObject CorpseEquipmentPanelRoot => _corpseEquipmentPanelRoot;
+    public bool HasCorpseEquipmentSlots => EnsureCorpseEquipmentSlotViews();
+
+    public void SetContainerCorpseMode(bool corpseMode)
+    {
+        bool active = corpseMode && _corpseEquipmentPanelRoot != null;
+        _isCorpseContainerMode = active;
+        if (_containerPanel == null)
+        {
+            return;
+        }
+
+        CaptureAuthoredContainerLayout();
+        var containerRt = _containerPanel.transform as RectTransform;
+        RectTransform gridRt = _containerPanel.SlotContainer;
+        GridLayoutGroup grid = gridRt != null ? gridRt.GetComponent<GridLayoutGroup>() : null;
+
+        if (_corpseEquipmentPanelRoot != null)
+        {
+            bool shouldShow = active && (_isContainerPanelVisible || UiPanelVisibility.IsVisible(_containerPanel.gameObject));
+            if (_corpseEquipmentPanelRoot.activeSelf != shouldShow)
+            {
+                _corpseEquipmentPanelRoot.SetActive(shouldShow);
+            }
+        }
+
+        if (active)
+        {
+            _containerPanel.SetExternalLayoutManaged(true);
+            if (containerRt != null)
+            {
+                containerRt.anchorMin = new Vector2(0f, 1f);
+                containerRt.anchorMax = new Vector2(0f, 1f);
+                containerRt.pivot = new Vector2(0f, 1f);
+                containerRt.anchoredPosition = new Vector2(12f, -430f);
+                containerRt.sizeDelta = new Vector2(592f, 634f);
+            }
+            if (grid != null)
+            {
+                grid.cellSize = new Vector2(90f, 90f);
+                grid.spacing = new Vector2(5f, 5f);
+            }
+            if (gridRt != null)
+            {
+                gridRt.sizeDelta = new Vector2(580f, 486f);
+            }
+        }
+        else
+        {
+            if (_hasCapturedContainerLayout)
+            {
+                if (containerRt != null)
+                {
+                    containerRt.anchorMin = _authoredContainerAnchorMin;
+                    containerRt.anchorMax = _authoredContainerAnchorMax;
+                    containerRt.pivot = _authoredContainerPivot;
+                    containerRt.anchoredPosition = _authoredContainerAnchoredPosition;
+                    containerRt.sizeDelta = _authoredContainerSizeDelta;
+                }
+                if (grid != null)
+                {
+                    grid.cellSize = _authoredContainerGridCellSize;
+                    grid.spacing = _authoredContainerGridSpacing;
+                }
+                if (gridRt != null)
+                {
+                    gridRt.sizeDelta = _authoredContainerGridSizeDelta;
+                }
+            }
+            _containerPanel.SetExternalLayoutManaged(false);
+        }
+    }
+
+    public void PresentCorpseEquipmentSlots(
+        IReadOnlyList<RaidInventorySlotData> slotData,
+        bool interactive,
+        bool setAOffHandBlocked = false,
+        bool setBOffHandBlocked = false)
+    {
+        if (slotData == null || !EnsureCorpseEquipmentSlotViews())
+        {
+            return;
+        }
+
+        PresentEquipmentSlotArray(
+            _corpseEquipmentSlotViews,
+            slotData,
+            WeaponSetSlot.None,
+            interactive,
+            setAOffHandBlocked,
+            setBOffHandBlocked,
+            RaidLootSlotInteractionMode.Transfer);
+    }
+
+    public void RefreshCorpseEquipmentInteraction(bool interactive)
+    {
+        if (!EnsureCorpseEquipmentSlotViews())
+        {
+            return;
+        }
+
+        RaidLootSlotInteractionMode mode = interactive
+            ? RaidLootSlotInteractionMode.Transfer
+            : RaidLootSlotInteractionMode.ReadOnly;
+        for (int index = 0; index < _corpseEquipmentSlotViews.Length; index++)
+        {
+            RaidInventorySlotView view = _corpseEquipmentSlotViews[index];
+            if (view != null && view.IsOccupied)
+            {
+                view.SetInteraction(mode, false);
+            }
+        }
+    }
+
+    private void CaptureAuthoredContainerLayout()
+    {
+        if (_hasCapturedContainerLayout || _containerPanel == null)
+        {
+            return;
+        }
+
+        if (_containerPanel.transform is RectTransform containerRt)
+        {
+            _authoredContainerAnchorMin = containerRt.anchorMin;
+            _authoredContainerAnchorMax = containerRt.anchorMax;
+            _authoredContainerPivot = containerRt.pivot;
+            _authoredContainerAnchoredPosition = containerRt.anchoredPosition;
+            _authoredContainerSizeDelta = containerRt.sizeDelta;
+        }
+
+        RectTransform gridRt = _containerPanel.SlotContainer;
+        GridLayoutGroup grid = gridRt != null ? gridRt.GetComponent<GridLayoutGroup>() : null;
+        if (grid != null)
+        {
+            _authoredContainerGridCellSize = grid.cellSize;
+            _authoredContainerGridSpacing = grid.spacing;
+        }
+        if (gridRt != null)
+        {
+            _authoredContainerGridSizeDelta = gridRt.sizeDelta;
+        }
+        _hasCapturedContainerLayout = true;
+    }
 
     /// <summary>Gets the contextual transfer-feedback label for presentation verification.</summary>
     public TMP_Text TransferFeedbackText => _transferFeedbackText;
@@ -203,6 +390,7 @@ public sealed class RaidInventoryView : MonoBehaviour
         if (_containerPanel != null) { _containerPanel.SetDragLocation(DragSlotLocation.Container); _containerPanel.DragStarted += p => DragStarted?.Invoke(p); _containerPanel.DragUpdated += () => DragUpdated?.Invoke(); _containerPanel.DragEnded += b => DragEnded?.Invoke(b); _containerPanel.DropReceived += (loc, targetSlot) => DropReceived?.Invoke(loc, targetSlot); }
         
         EnsureEquipmentSlotViews();
+        EnsureCorpseEquipmentSlotViews();
     }
 
     private void Update()
@@ -243,6 +431,14 @@ public sealed class RaidInventoryView : MonoBehaviour
             }
         }
 
+        if (_corpseEquipmentSlotViews != null)
+        {
+            for (int index = 0; index < _corpseEquipmentSlotViews.Length; index++)
+            {
+                UnbindEquipmentTooltipEvents(_corpseEquipmentSlotViews[index]);
+            }
+        }
+
         if (_quickSlotViews != null)
         {
             for (int index = 0; index < _quickSlotViews.Length; index++)
@@ -263,11 +459,20 @@ public sealed class RaidInventoryView : MonoBehaviour
 
     public void SetContainerPanelVisible(bool visible)
     {
+        _isContainerPanelVisible = visible;
         if (!visible)
         {
             _tooltipView?.Hide();
         }
         _containerPanel?.SetVisible(visible);
+        if (_corpseEquipmentPanelRoot != null)
+        {
+            bool showCorpseEq = visible && _isCorpseContainerMode;
+            if (_corpseEquipmentPanelRoot.activeSelf != showCorpseEq)
+            {
+                _corpseEquipmentPanelRoot.SetActive(showCorpseEq);
+            }
+        }
         if (!visible)
         {
             SetTakeAllInteractable(false);
@@ -306,6 +511,13 @@ public sealed class RaidInventoryView : MonoBehaviour
             for (int index = 0; index < _equipmentSlotViews.Length; index++)
             {
                 _equipmentSlotViews[index]?.Clear();
+            }
+        }
+        if (EnsureCorpseEquipmentSlotViews())
+        {
+            for (int index = 0; index < _corpseEquipmentSlotViews.Length; index++)
+            {
+                _corpseEquipmentSlotViews[index]?.Clear();
             }
         }
         if (EnsureQuickSlotViews())
@@ -354,11 +566,30 @@ public sealed class RaidInventoryView : MonoBehaviour
             return;
         }
 
+        PresentEquipmentSlotArray(
+            _equipmentSlotViews,
+            slotData,
+            activeSlot,
+            canUnequip,
+            setAOffHandBlocked,
+            setBOffHandBlocked,
+            RaidLootSlotInteractionMode.TransferWithContextMenu);
+    }
+
+    private void PresentEquipmentSlotArray(
+        RaidInventorySlotView[] views,
+        IReadOnlyList<RaidInventorySlotData> slotData,
+        WeaponSetSlot activeSlot,
+        bool canUnequip,
+        bool setAOffHandBlocked,
+        bool setBOffHandBlocked,
+        RaidLootSlotInteractionMode occupiedMode)
+    {
         EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
         int count = Mathf.Min(slots.Length, slotData.Count);
         for (int index = 0; index < count; index++)
         {
-            RaidInventorySlotView view = _equipmentSlotViews[index];
+            RaidInventorySlotView view = views[index];
             if (view == null)
             {
                 continue;
@@ -381,8 +612,57 @@ public sealed class RaidInventoryView : MonoBehaviour
                 canUnequip,
                 blocked,
                 activeSlot != WeaponSetSlot.None && EquipmentSlotRules.GetWeaponSet(slot) != WeaponSetSlot.None &&
-                    EquipmentSlotRules.GetWeaponSet(slot) != activeSlot);
+                    EquipmentSlotRules.GetWeaponSet(slot) != activeSlot,
+                occupiedMode);
         }
+    }
+
+    private bool EnsureCorpseEquipmentSlotViews()
+    {
+        if (_corpseEquipmentSlotViews != null)
+        {
+            return true;
+        }
+
+        if (_corpseEquipmentPanelRoot == null)
+        {
+            return false;
+        }
+
+        var views = new RaidInventorySlotView[]
+        {
+            _corpseWeaponSetAMainHandView, _corpseWeaponSetBMainHandView, _corpseHelmetView,
+            _corpseArmorView, _corpseGlovesView, _corpseBootsView,
+            _corpseWeaponSetAOffHandView, _corpseWeaponSetBOffHandView,
+            _corpseNecklaceView
+        };
+
+        EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
+        if (views.Length != slots.Length)
+        {
+            return false;
+        }
+
+        for (int index = 0; index < views.Length; index++)
+        {
+            if (views[index] == null)
+            {
+                return false;
+            }
+        }
+
+        for (int index = 0; index < views.Length; index++)
+        {
+            views[index].SetDragLocation(DragSlotLocation.Container);
+            views[index].InventorySelectionRequested += (data, mode) => CorpseEquipmentUnitSelected?.Invoke(data, mode);
+            views[index].DragStarted += p => DragStarted?.Invoke(p);
+            views[index].DragUpdated += () => DragUpdated?.Invoke();
+            views[index].DragEnded += b => DragEnded?.Invoke(b);
+            BindEquipmentTooltipEvents(views[index]);
+        }
+
+        _corpseEquipmentSlotViews = views;
+        return true;
     }
 
     public bool IsEquipmentDropReserved(EquipmentSlot slot)

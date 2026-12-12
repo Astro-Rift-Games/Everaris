@@ -8,11 +8,15 @@ public sealed class RaidLootPanelPresenter
 {
     private readonly List<LootEntry> _projectedEntries = new();
     private readonly List<RaidInventorySlotData> _slotData = new();
+    private readonly RaidInventorySlotData[] _corpseEquipmentSlots = new RaidInventorySlotData[EquipmentSlotRules.SlotCount];
+    private readonly List<RaidInventorySlotData> _takeAllSlots = new();
     private readonly HashSet<LootId> _reportedMissingDefinitions = new();
     private IReadOnlyList<LootEntry> _occupiedEntries;
 
     public IReadOnlyList<LootEntry> OccupiedEntries => _occupiedEntries;
     public IReadOnlyList<RaidInventorySlotData> Slots => _slotData;
+    public IReadOnlyList<RaidInventorySlotData> CorpseEquipmentSlots => _corpseEquipmentSlots;
+    public IReadOnlyList<RaidInventorySlotData> TakeAllSlots => _takeAllSlots;
 
     /// <summary>Raid alone projects stable physical addresses; aggregate reads serve feedback/value only.</summary>
     public bool RefreshInventory(
@@ -182,8 +186,39 @@ public sealed class RaidLootPanelPresenter
         CharacterAttributeState? attributes, Object logContext,
         System.Func<LootDefinition, EquipmentInstance, GemEffectTable> resolveGemEffects = null)
     {
+        bool ignoredA = false;
+        bool ignoredB = false;
+        return RefreshContainerCore(
+            container, catalog, view, showEmptyState, interactionMode, selectedLootId,
+            attributes, logContext, routeEquippedToCorpseSlots: false,
+            out ignoredA, out ignoredB, resolveGemEffects);
+    }
+
+    public bool RefreshCorpseContainer(
+        NetworkLootContainer container, LootDefinitionCatalog catalog, RaidLootPanelView view,
+        bool showEmptyState, RaidLootSlotInteractionMode interactionMode, LootId selectedLootId,
+        CharacterAttributeState? attributes, Object logContext,
+        out bool setAOffHandBlocked, out bool setBOffHandBlocked,
+        System.Func<LootDefinition, EquipmentInstance, GemEffectTable> resolveGemEffects = null) =>
+        RefreshContainerCore(
+            container, catalog, view, showEmptyState, interactionMode, selectedLootId,
+            attributes, logContext, routeEquippedToCorpseSlots: true,
+            out setAOffHandBlocked, out setBOffHandBlocked, resolveGemEffects);
+
+    private bool RefreshContainerCore(
+        NetworkLootContainer container, LootDefinitionCatalog catalog, RaidLootPanelView view,
+        bool showEmptyState, RaidLootSlotInteractionMode interactionMode, LootId selectedLootId,
+        CharacterAttributeState? attributes, Object logContext,
+        bool routeEquippedToCorpseSlots,
+        out bool setAOffHandBlocked, out bool setBOffHandBlocked,
+        System.Func<LootDefinition, EquipmentInstance, GemEffectTable> resolveGemEffects)
+    {
         _slotData.Clear();
+        System.Array.Clear(_corpseEquipmentSlots, 0, _corpseEquipmentSlots.Length);
+        _takeAllSlots.Clear();
         _occupiedEntries = null;
+        setAOffHandBlocked = false;
+        setBOffHandBlocked = false;
         if (container == null || catalog == null || view == null ||
             !view.EnsureSlotCount(container.SlotCapacity) ||
             !container.TryGetLootContent(out IReadOnlyList<LootEntry> content))
@@ -214,14 +249,41 @@ public sealed class RaidLootPanelPresenter
             {
                 if (!container.TryGetWeaponUnit(unitIndex, out ContainerWeaponUnit unit) || unit.IsEmpty ||
                     unit.CatalogIndex != catalogIndex) continue;
-                _slotData.Add(RaidInventorySlotData.CreateContainerUnit(definition, view.PlaceholderIcon,
-                    unitIndex, unit.Record, attributes, catalog));
+
+                RaidInventorySlotData slotData = RaidInventorySlotData.CreateContainerUnit(
+                    definition, view.PlaceholderIcon, unitIndex, unit.Record, attributes, catalog);
+
+                if (routeEquippedToCorpseSlots && unit.EquippedSlot != EquipmentSlot.None)
+                {
+                    int eqIndex = System.Array.IndexOf(EquipmentSlotRules.AllSlots, unit.EquippedSlot);
+                    if (eqIndex < 0 || eqIndex >= _corpseEquipmentSlots.Length || _corpseEquipmentSlots[eqIndex].IsOccupied)
+                    {
+                        _slotData.Clear();
+                        System.Array.Clear(_corpseEquipmentSlots, 0, _corpseEquipmentSlots.Length);
+                        view.ShowUnavailable();
+                        return false;
+                    }
+
+                    _corpseEquipmentSlots[eqIndex] = slotData;
+                    if (definition.Category == LootCategory.Weapon && definition.WeaponDefinition != null &&
+                        definition.WeaponDefinition.Handedness == WeaponHandedness.TwoHanded)
+                    {
+                        if (unit.EquippedSlot == EquipmentSlot.WeaponSetAMainHand) setAOffHandBlocked = true;
+                        else if (unit.EquippedSlot == EquipmentSlot.WeaponSetBMainHand) setBOffHandBlocked = true;
+                    }
+                }
+                else
+                {
+                    _slotData.Add(slotData);
+                }
+
                 units++;
             }
 
             if (units != entry.Amount)
             {
                 _slotData.Clear();
+                System.Array.Clear(_corpseEquipmentSlots, 0, _corpseEquipmentSlots.Length);
                 view.ShowUnavailable();
                 return false;
             }
@@ -230,14 +292,28 @@ public sealed class RaidLootPanelPresenter
         if (_slotData.Count > container.SlotCapacity)
         {
             _slotData.Clear();
+            System.Array.Clear(_corpseEquipmentSlots, 0, _corpseEquipmentSlots.Length);
             view.ShowUnavailable();
             return false;
         }
 
         while (_slotData.Count < container.SlotCapacity) _slotData.Add(RaidInventorySlotData.Empty);
+        if (routeEquippedToCorpseSlots)
+        {
+            for (int i = 0; i < _corpseEquipmentSlots.Length; i++)
+            {
+                if (_corpseEquipmentSlots[i].IsOccupied) _takeAllSlots.Add(_corpseEquipmentSlots[i]);
+            }
+        }
+        for (int i = 0; i < _slotData.Count; i++)
+        {
+            if (_slotData[i].IsOccupied) _takeAllSlots.Add(_slotData[i]);
+        }
+
         _occupiedEntries = content;
         if (!view.Present(_slotData, null, showEmptyState && content.Count == 0, interactionMode, selectedLootId))
         {
+            _takeAllSlots.Clear();
             view.ShowUnavailable();
             return false;
         }
@@ -339,6 +415,8 @@ public sealed class RaidLootPanelPresenter
         _occupiedEntries = null;
         _projectedEntries.Clear();
         _slotData.Clear();
+        System.Array.Clear(_corpseEquipmentSlots, 0, _corpseEquipmentSlots.Length);
+        _takeAllSlots.Clear();
         _reportedMissingDefinitions.Clear();
     }
 }

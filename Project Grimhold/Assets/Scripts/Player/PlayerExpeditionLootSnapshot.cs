@@ -361,7 +361,7 @@ public sealed class PlayerExpeditionLootSnapshot
                 return false;
             }
 
-            units.Add(new ExpeditionEquipmentUnit(loot.LootId, origin, record));
+            units.Add(new ExpeditionEquipmentUnit(loot.LootId, origin, record, equipmentSlot));
         }
 
         return true;
@@ -400,7 +400,7 @@ public sealed class PlayerExpeditionLootSnapshot
         {
             ExpeditionEquipmentUnit unit = equipmentUnits[index];
             if (catalog == null || !catalog.TryGetIndex(unit.LootId, out int catalogIndex) ||
-                !ContainerWeaponUnit.TryCreate(catalogIndex, unit.Origin, unit.Record, out _))
+                !ContainerWeaponUnit.TryCreate(catalogIndex, unit.Origin, unit.Record, unit.EquippedSlot, out _))
                 return $"The corpse container cannot carry the unit '{unit.LootId.Value}' (catalog index or origin out of range).";
         }
 

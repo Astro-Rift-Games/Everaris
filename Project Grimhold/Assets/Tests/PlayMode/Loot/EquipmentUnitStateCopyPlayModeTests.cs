@@ -252,6 +252,7 @@ namespace Tests.PlayMode.Loot
             });
 
             Assert.That(ReadUnits(restored), Is.EquivalentTo(expected), "Every unit keeps its template, origin and exact record.");
+            int[] originalEquippedCounts = new int[EquipmentSlotRules.SlotCount];
             for (int index = 0; index < NetworkLootContainer.MaxWeaponUnits; index++)
             {
                 Assert.That(corpse.TryGetWeaponUnit(index, out ContainerWeaponUnit original), Is.True);
@@ -259,7 +260,15 @@ namespace Tests.PlayMode.Loot
                 Assert.That(copy.CatalogIndex, Is.EqualTo(original.CatalogIndex), $"Template of unit {index}.");
                 Assert.That(copy.Origin, Is.EqualTo(original.Origin), $"Origin of unit {index}.");
                 Assert.That(copy.Record, Is.EqualTo(original.Record), $"Record of unit {index}.");
+                Assert.That(copy.EquippedSlot, Is.EqualTo(original.EquippedSlot), $"EquippedSlot of unit {index}.");
+                if (original.EquippedSlot != EquipmentSlot.None)
+                {
+                    int slotIdx = Array.IndexOf(EquipmentSlotRules.AllSlots, original.EquippedSlot);
+                    Assert.That(slotIdx, Is.GreaterThanOrEqualTo(0));
+                    originalEquippedCounts[slotIdx]++;
+                }
             }
+            Assert.That(originalEquippedCounts, Has.All.EqualTo(1), "Each of the 9 equipped slots is attributed once in the corpse container.");
             foreach (var piece in EveryKind)
                 Assert.That(restored.GetLootAmount(piece.Id), Is.EqualTo(corpse.GetLootAmount(piece.Id)), piece.Id.Value);
         }

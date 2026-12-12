@@ -12,12 +12,17 @@ public struct ContainerWeaponUnit : INetworkStruct, IEquatable<ContainerWeaponUn
 {
     private const int OriginBits = 5;
     private const int OriginMask = (1 << OriginBits) - 1;
+    private const int CatalogIndexPlusOneBits = 9;
+    private const int CatalogIndexPlusOneMask = (1 << CatalogIndexPlusOneBits) - 1;
+    private const int EquippedSlotShift = OriginBits + CatalogIndexPlusOneBits;
+    private const int EquippedSlotMask = 0xF;
 
     private int _catalogIndexPlusOneAndOrigin;
     private EquipmentUnitNetworkData _record;
 
     public bool IsEmpty => _catalogIndexPlusOneAndOrigin == 0;
-    public int CatalogIndex => IsEmpty ? -1 : (_catalogIndexPlusOneAndOrigin >> OriginBits) - 1;
+    public int CatalogIndex => IsEmpty ? -1 : ((_catalogIndexPlusOneAndOrigin >> OriginBits) & CatalogIndexPlusOneMask) - 1;
+    public EquipmentSlot EquippedSlot => IsEmpty ? EquipmentSlot.None : (EquipmentSlot)((_catalogIndexPlusOneAndOrigin >> EquippedSlotShift) & EquippedSlotMask);
 
     /// <summary>The exact record of this unit: sockets, weapon scaling and armor level. Zero for a plain unit.</summary>
     public EquipmentUnitNetworkData Record => _record;
@@ -43,14 +48,23 @@ public struct ContainerWeaponUnit : INetworkStruct, IEquatable<ContainerWeaponUn
     }
 
     public static bool TryCreate(int catalogIndex, RaidLootOrigin origin,
-        EquipmentUnitNetworkData record, out ContainerWeaponUnit unit)
+        EquipmentUnitNetworkData record, out ContainerWeaponUnit unit) =>
+        TryCreate(catalogIndex, origin, record, EquipmentSlot.None, out unit);
+
+    public static bool TryCreate(int catalogIndex, RaidLootOrigin origin,
+        EquipmentUnitNetworkData record, EquipmentSlot equippedSlot, out ContainerWeaponUnit unit)
     {
         unit = default;
         if (catalogIndex < 0 || catalogIndex >= RaidLootOriginPackedBuffer.MaximumCatalogEntries || !origin.IsValid)
             return false;
+        if (equippedSlot != EquipmentSlot.None && !EquipmentSlotRules.IsValidSlotValue((int)equippedSlot))
+            return false;
         int originSlot = origin.IsDungeon ? 0 : origin.PlayerParticipantId.Value;
         if (originSlot > OriginMask) return false;
-        unit._catalogIndexPlusOneAndOrigin = ((catalogIndex + 1) << OriginBits) | originSlot;
+        unit._catalogIndexPlusOneAndOrigin =
+            (((int)equippedSlot & EquippedSlotMask) << EquippedSlotShift) |
+            ((catalogIndex + 1) << OriginBits) |
+            originSlot;
         unit._record = record;
         return true;
     }

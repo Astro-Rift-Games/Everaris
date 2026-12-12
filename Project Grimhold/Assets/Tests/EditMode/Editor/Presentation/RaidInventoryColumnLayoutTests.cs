@@ -555,6 +555,200 @@ namespace Tests.EditMode.Presentation
             Assert.That(container.xMin - host.Screen.xMin, Is.InRange(0f, DockMargin), "container docked to the left edge");
             Assert.That(Overlap(container, column), Is.False, "container and right column must not overlap");
         }
+
+        // ---- T1: Dynamic chest/enemy container height ------------------------------------------------------------------
+
+        [Test]
+        public void RaidHost_WhileLootingAChest_ContainerShrinksToOneRow_WithoutExcessEmptySpace()
+        {
+            Host host = Open(GameplayHud, looting: true, containerSlots: 6);
+            Rect container = host.Of(host.Container);
+
+            Assert.That(container.height, Is.InRange(220f, 280f), "6-slot chest shrinks to a single 6-cell row");
+            Assert.That(container.xMin - host.Screen.xMin, Is.InRange(0f, DockMargin), "docked to the left edge");
+            Assert.That(container.center.y, Is.EqualTo(host.Screen.center.y).Within(1f), "vertically centred");
+            Assert.That(Inside(host.Screen, container), Is.True);
+            Assert.That(Overlap(container, host.Column), Is.False);
+
+            RaidInventorySlotView[] cells = Enumerable.Range(0, host.View.ContainerPanel.AuthoredSlotCount)
+                .Select(i => host.View.ContainerPanel.GetAuthoredSlot(i)).Where(c => c.gameObject.activeSelf).ToArray();
+            Assert.That(cells, Has.Length.EqualTo(6));
+            foreach (RaidInventorySlotView cell in cells)
+                Assert.That(Inside(container, host.Of(cell.transform)), Is.True, cell.name);
+
+            Rect header = host.Of(host.Container.Find("ContainerHeader"));
+            Rect takeAll = host.Of(host.View.TakeAllButton.transform);
+            Rect cellUnion = Union(cells.Select(c => host.Of(c.transform)).ToArray());
+            Assert.That(Inside(container, header), Is.True);
+            Assert.That(Inside(container, takeAll), Is.True);
+            Assert.That(Overlap(takeAll, cellUnion), Is.False, "Tomar todo stays clear of the single row");
+            Assert.That(Overlap(header, cellUnion), Is.False, "header stays clear of the single row");
+        }
+
+        [Test]
+        public void RaidHost_WhileLootingDifferentCapacities_ContainerHeightScalesWithRowCount()
+        {
+            Host h6Host = Open(GameplayHud, looting: true, containerSlots: 6);
+            float h6 = h6Host.Of(h6Host.Container).height;
+
+            Host h12Host = Open(GameplayHud, looting: true, containerSlots: 12);
+            float h12 = h12Host.Of(h12Host.Container).height;
+
+            Host h30Host = Open(GameplayHud, looting: true, containerSlots: 30);
+            float h30 = h30Host.Of(h30Host.Container).height;
+
+            Host h39Host = Open(GameplayHud, looting: true, containerSlots: 39);
+            float h39 = h39Host.Of(h39Host.Container).height;
+
+            Assert.That(h6, Is.LessThan(h12 - 50f), "2 rows taller than 1 row");
+            Assert.That(h12, Is.LessThan(h30 - 200f), "5 rows taller than 2 rows");
+            Assert.That(h30, Is.LessThan(h39 - 100f), "7 rows taller than 5 rows");
+            Assert.That(h39, Is.LessThanOrEqualTo(885f), "39 slots never exceed authored 880+epsilon height");
+
+            foreach (Host host in new[] { h6Host, h12Host, h30Host, h39Host })
+            {
+                Rect container = host.Of(host.Container);
+                RaidInventorySlotView[] cells = Enumerable.Range(0, host.View.ContainerPanel.AuthoredSlotCount)
+                    .Select(i => host.View.ContainerPanel.GetAuthoredSlot(i)).Where(c => c.gameObject.activeSelf).ToArray();
+                Rect cellUnion = Union(cells.Select(c => host.Of(c.transform)).ToArray());
+                Rect takeAll = host.Of(host.View.TakeAllButton.transform);
+                Assert.That(Inside(container, cellUnion), Is.True);
+                Assert.That(Inside(container, takeAll), Is.True);
+                Assert.That(Overlap(takeAll, cellUnion), Is.False);
+            }
+        }
+
+        [Test]
+        public void NetworkPlayer_WhileLootingAChest_ContainerShrinksToOneRow()
+        {
+            Host host = Open(NetworkPlayer, looting: true, containerSlots: 6);
+            Rect container = host.Of(host.Container);
+
+            Assert.That(container.height, Is.InRange(220f, 280f));
+            Assert.That(Inside(host.Screen, container), Is.True);
+            Assert.That(container.xMin - host.Screen.xMin, Is.InRange(0f, DockMargin));
+            Assert.That(Overlap(container, host.Column), Is.False);
+        }
+
+        // ---- T3: Mirrored corpse left column (CorpseEquipmentPanel + 30-slot ContainerLootPanel) --------------------
+
+        private static readonly string[] CorpseEquipmentFields =
+        {
+            "_corpseHelmetView", "_corpseNecklaceView", "_corpseArmorView",
+            "_corpseWeaponSetAMainHandView", "_corpseWeaponSetAOffHandView",
+            "_corpseGlovesView", "_corpseBootsView",
+            "_corpseWeaponSetBMainHandView", "_corpseWeaponSetBOffHandView"
+        };
+
+        private static RectTransform CorpseEquipmentRect(Host host)
+        {
+            Assert.That(host.View.CorpseEquipmentPanelRoot, Is.Not.Null, "CorpseEquipmentPanelRoot must be wired.");
+            return (RectTransform)host.View.CorpseEquipmentPanelRoot.transform;
+        }
+
+        private static RaidInventorySlotView[] CorpseEquipmentCells(Host host) =>
+            CorpseEquipmentFields.Select(f => host.Cell(f)).ToArray();
+
+        [Test]
+        public void RaidHost_WhileLootingAPlayerCorpse_ShowsCorpseEquipmentAboveThirtySlotBackpack_OnLeftColumn()
+        {
+            Host host = Open(GameplayHud, looting: true, containerSlots: 30);
+            host.View.SetContainerCorpseMode(true);
+            Assert.That(host.View.ContainerPanel.EnsureSlotCount(30), Is.True);
+            host.Layout();
+
+            RectTransform corpseEquipmentRt = CorpseEquipmentRect(host);
+            Assert.That(corpseEquipmentRt.gameObject.activeInHierarchy, Is.True, "corpse equipment must appear in corpse mode");
+            Assert.That(host.View.HasCorpseEquipmentSlots, Is.True);
+
+            Rect corpseEquipment = host.Of(corpseEquipmentRt);
+            Rect backpack = host.Of(host.Container);
+
+            Assert.That(corpseEquipment.xMin - host.Screen.xMin, Is.InRange(0f, DockMargin), "corpse equipment docked left");
+            Assert.That(backpack.xMin, Is.EqualTo(corpseEquipment.xMin).Within(1f), "corpse backpack aligns to same left edge");
+            Assert.That(backpack.width, Is.EqualTo(corpseEquipment.width).Within(1f), "both left panels share the same width");
+            Assert.That(corpseEquipment.width, Is.EqualTo(592f).Within(1f), "mirrors player column width");
+            Assert.That(corpseEquipment.yMin, Is.GreaterThanOrEqualTo(backpack.yMax - Eps), "corpse equipment sits cleanly above corpse backpack");
+            Assert.That(Inside(host.Screen, corpseEquipment), Is.True, $"corpse equipment {corpseEquipment} stays on screen");
+            Assert.That(Inside(host.Screen, backpack), Is.True, $"corpse backpack {backpack} stays on screen");
+            Assert.That(Overlap(corpseEquipment, backpack), Is.False, "corpse equipment and backpack never overlap");
+            Assert.That(Overlap(corpseEquipment, host.Column), Is.False, "never overlaps right player column");
+            Assert.That(Overlap(backpack, host.Column), Is.False, "never overlaps right player column");
+
+            RaidInventorySlotView[] eqCells = CorpseEquipmentCells(host);
+            Assert.That(eqCells, Has.Length.EqualTo(9));
+            foreach (RaidInventorySlotView cell in eqCells)
+            {
+                Rect cellRect = host.Of(cell.transform);
+                Assert.That(Inside(host.Screen, cellRect), Is.True, cell.name);
+                Assert.That(Inside(corpseEquipment, cellRect), Is.True, cell.name);
+            }
+
+            Rect helmet = host.Of(host.Cell("_corpseHelmetView").transform);
+            Rect armor = host.Of(host.Cell("_corpseArmorView").transform);
+            Rect necklace = host.Of(host.Cell("_corpseNecklaceView").transform);
+            Rect necklaceWrapper = host.Of(host.Cell("_corpseNecklaceView").transform.parent);
+            Assert.That(necklaceWrapper.center.x, Is.EqualTo(helmet.center.x).Within(Eps));
+            Assert.That(necklaceWrapper.center.x, Is.EqualTo(armor.center.x).Within(Eps));
+            Assert.That(necklaceWrapper.center.y, Is.LessThan(helmet.center.y));
+            Assert.That(necklaceWrapper.center.y, Is.GreaterThan(armor.center.y));
+            Assert.That(necklace.width, Is.GreaterThan(necklace.height), "corpse necklace frame keeps wide rectangle");
+
+            RaidInventorySlotView[] bagCells = Enumerable.Range(0, host.View.ContainerPanel.AuthoredSlotCount)
+                .Select(i => host.View.ContainerPanel.GetAuthoredSlot(i)).Where(c => c.gameObject.activeSelf).ToArray();
+            Assert.That(bagCells, Has.Length.EqualTo(30), "corpse backpack displays all 30 slots");
+            Rect bagUnion = Union(bagCells.Select(c => host.Of(c.transform)).ToArray());
+            Assert.That(Inside(backpack, bagUnion), Is.True);
+            Rect takeAll = host.Of(host.View.TakeAllButton.transform);
+            Assert.That(Inside(backpack, takeAll), Is.True);
+            Assert.That(Overlap(takeAll, bagUnion), Is.False);
+        }
+
+        [Test]
+        public void NetworkPlayer_WhileLootingAPlayerCorpse_ShowsCorpseEquipmentAboveBackpack_OnScreen()
+        {
+            Host host = Open(NetworkPlayer, looting: true, containerSlots: 30);
+            host.View.SetContainerCorpseMode(true);
+            Assert.That(host.View.ContainerPanel.EnsureSlotCount(30), Is.True);
+            host.Layout();
+
+            Rect corpseEquipment = host.Of(CorpseEquipmentRect(host));
+            Rect backpack = host.Of(host.Container);
+            Assert.That(host.View.CorpseEquipmentPanelRoot.activeInHierarchy, Is.True);
+            Assert.That(corpseEquipment.yMin, Is.GreaterThanOrEqualTo(backpack.yMax - Eps));
+            Assert.That(Inside(host.Screen, corpseEquipment), Is.True);
+            Assert.That(Inside(host.Screen, backpack), Is.True);
+            Assert.That(Overlap(corpseEquipment, host.Column), Is.False);
+            Assert.That(Overlap(backpack, host.Column), Is.False);
+        }
+
+        [Test]
+        public void RaidHost_SwitchingFromCorpseToChest_HidesCorpseEquipment_AndShrinksContainerToChestRows()
+        {
+            Host host = Open(GameplayHud, looting: true, containerSlots: 30);
+            host.View.SetContainerCorpseMode(true);
+            Assert.That(host.View.ContainerPanel.EnsureSlotCount(30), Is.True);
+            host.Layout();
+            Assert.That(CorpseEquipmentRect(host).gameObject.activeInHierarchy, Is.True);
+
+            host.View.SetContainerCorpseMode(false);
+            Assert.That(host.View.ContainerPanel.EnsureSlotCount(6), Is.True);
+            host.Layout();
+
+            Assert.That(host.View.CorpseEquipmentPanelRoot.activeSelf, Is.False, "chest mode hides corpse equipment");
+            Rect chest = host.Of(host.Container);
+            Assert.That(chest.width, Is.EqualTo(660f).Within(1f), "restores authored chest width");
+            Assert.That(chest.height, Is.InRange(220f, 280f), "shrinks to 1 row for 6-slot chest");
+            Assert.That(chest.center.y, Is.EqualTo(host.Screen.center.y).Within(1f), "restores vertical centering");
+            Assert.That(Inside(host.Screen, chest), Is.True);
+            RaidInventorySlotView[] cells = Enumerable.Range(0, host.View.ContainerPanel.AuthoredSlotCount)
+                .Select(i => host.View.ContainerPanel.GetAuthoredSlot(i)).Where(c => c.gameObject.activeSelf).ToArray();
+            Assert.That(cells, Has.Length.EqualTo(6));
+            Rect cellUnion = Union(cells.Select(c => host.Of(c.transform)).ToArray());
+            Assert.That(Inside(chest, cellUnion), Is.True);
+            Assert.That(Overlap(host.Of(host.View.TakeAllButton.transform), cellUnion), Is.False);
+            Assert.That(Overlap(host.Of(host.Container.Find("ContainerHeader")), cellUnion), Is.False);
+        }
     }
 }
 #endif

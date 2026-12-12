@@ -1281,6 +1281,7 @@ A word is 4 bytes. Sockets change only on loot, equip and socketing events, whic
   Each of the new tests first asserts that its comparison fails on the object that has not been copied yet.
 - *Final pins (`RaidLootOriginWordCountTests`).* Historical T6a-6 words: `NetworkPlayer` 2085, `LootContainer` 1482, `NetworkEnemy` 1584, `LootPickup` 28; current US-95 measured words: `NetworkPlayer` **2130**, `LootContainer` **1508**, `NetworkEnemy` **1611**, `LootPickup` **28**, `NetworkRaidParticipant` **576** (`EquipmentUnitNetworkData` 2 words, `ContainerWeaponUnit` 3 words). The
   four prefab totals are equality pins; the test comments cite the source of each value.
+- *Corpse `EquipmentSlot` attribution (as built, 0 extra Fusion words).* `ContainerWeaponUnit` bit-packs `EquippedSlot` (`EquipmentSlotRules.IsValidSlotValue`, 4 bits, bits `14..17`) into `_catalogIndexPlusOneAndOrigin` alongside the 5-bit origin (`0..31`) and 9-bit `catalogIndex + 1` (`1..256`), leaving all prefab word counts unchanged (`2130/1508/1611/28`). `ExpeditionEquipmentUnit` and `PlayerExpeditionLootSnapshot` preserve each equipped slot on defeat, while backpack units and player deposits into a corpse always carry `EquipmentSlot.None`.
 - *Worst-case admission ticket (US-95 T3).* Thirty backpack units plus nine equipped pieces: 14,084 bytes ticket / 9,163 bytes token against the 16,384 `MaxPayloadBytes` limit (40 entries still refused).
 
 #### Dungeon socketing from the backpack (TASK-344 T6b as built)

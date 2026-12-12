@@ -18,7 +18,7 @@ MonoBehaviour:
   _attackReleaseSeconds: 0.35
   _usesReload: 0
   _reloadSeconds: 0
-  _range: 5
+  _range: 20
   _aimStanceDrawSeconds: 0.45
   _aimedReleaseSeconds: 0.1
   _aimStanceDrawnClipSeconds: 0.44
@@ -30,6 +30,7 @@ MonoBehaviour:
   _staminaCost: 10
   _damageType: 1
   _knockbackForce: 0
+  _wearsBreakableFloorAsHeavyAttack: 0
   _handedness: 0
   _primaryAttack: {fileID: 11400000, guid: 9b6a0e7f48c668340b0959ba0ec24663, type: 2}
   _naturalScalingAttribute: 4

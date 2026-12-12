@@ -546,6 +546,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view.PlayerPanel.InventorySelectionRequested += OnPlayerInventorySlotSelected;
         _view.ContainerPanel.SelectionRequested += OnContainerSlotSelected;
         _view.ContainerPanel.InventorySelectionRequested += OnContainerUnitSelected;
+        _view.CorpseEquipmentUnitSelected += OnContainerUnitSelected;
         _view.TakeAllRequested += OnTakeAllRequested;
         _isSubscribed = true;
     }
@@ -662,6 +663,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
         if (_view != null)
         {
+            _view.CorpseEquipmentUnitSelected -= OnContainerUnitSelected;
             _view.TakeAllRequested -= OnTakeAllRequested;
         }
 
@@ -827,6 +829,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _mode = ScreenMode.ContainerLoot;
         ObserveDowned();
         _view.SetDownedReadOnly(_downedReadOnly);
+        bool isCorpse = _container != null && _container.SupportsFullPlayerInventory && _view.HasCorpseEquipmentSlots;
+        _view.SetContainerCorpseMode(isCorpse);
         RefreshPlayerPanel();
         RefreshContainerPanel();
         EnsureInputSuppression();
@@ -1725,7 +1729,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         if (MutationsBlocked || _mode != ScreenMode.ContainerLoot || _container == null ||
             _transferController == null || _transferController.HasRequestInFlight ||
             _takeAllState.IsActive ||
-            !_takeAllState.TryBegin(_containerPanelPresenter.Slots))
+            !_takeAllState.TryBegin(_containerPanelPresenter.TakeAllSlots))
         {
             RefreshTransferInteraction();
             return;
@@ -2214,16 +2218,45 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
         _observedContainerLootSequence = _container.LootChangeSequence;
         bool interactive = !MutationsBlocked && !_transferController.HasRequestInFlight && !_takeAllState.IsActive;
-        bool refreshed = _containerPanelPresenter.RefreshContainer(
-            _container,
-            _lootCatalog,
-            _view.ContainerPanel,
-            true,
-            interactive ? RaidLootSlotInteractionMode.Transfer : RaidLootSlotInteractionMode.ReadOnly,
-            _containerSelection.SelectedLootId,
-            ReadRaidAttributes(),
-            this,
-            ResolveGemEffects);
+        RaidLootSlotInteractionMode mode = interactive ? RaidLootSlotInteractionMode.Transfer : RaidLootSlotInteractionMode.ReadOnly;
+        bool isCorpse = _container.SupportsFullPlayerInventory && _view.HasCorpseEquipmentSlots;
+        bool refreshed;
+        if (isCorpse)
+        {
+            refreshed = _containerPanelPresenter.RefreshCorpseContainer(
+                _container,
+                _lootCatalog,
+                _view.ContainerPanel,
+                true,
+                mode,
+                _containerSelection.SelectedLootId,
+                ReadRaidAttributes(),
+                this,
+                out bool setAOffHandBlocked,
+                out bool setBOffHandBlocked,
+                ResolveGemEffects);
+            if (refreshed)
+            {
+                _view.PresentCorpseEquipmentSlots(
+                    _containerPanelPresenter.CorpseEquipmentSlots,
+                    interactive,
+                    setAOffHandBlocked,
+                    setBOffHandBlocked);
+            }
+        }
+        else
+        {
+            refreshed = _containerPanelPresenter.RefreshContainer(
+                _container,
+                _lootCatalog,
+                _view.ContainerPanel,
+                true,
+                mode,
+                _containerSelection.SelectedLootId,
+                ReadRaidAttributes(),
+                this,
+                ResolveGemEffects);
+        }
 
         if (!refreshed)
         {
@@ -2271,6 +2304,10 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
                 ? RaidLootSlotInteractionMode.Transfer
                 : RaidLootSlotInteractionMode.ReadOnly,
             _containerSelection.SelectedLootId);
+        if (_container != null && _container.SupportsFullPlayerInventory && _view.HasCorpseEquipmentSlots)
+        {
+            _view.RefreshCorpseEquipmentInteraction(interactive);
+        }
         _view.SetTakeAllInteractable(
             interactive && HasTransferableEntries(_containerPanelPresenter.OccupiedEntries));
         _gemBinding?.RefreshPanel(_view.PlayerPanel, InventoryList.Loadout);
@@ -2358,6 +2395,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _containerSelection.Clear();
         _containerPanelPresenter.Clear();
         _view?.ContainerPanel?.ClearContent();
+        _view?.SetContainerCorpseMode(false);
         _containerNetworkId = default;
         _pendingChestOpening = null;
         _containerNetworkObject = null;

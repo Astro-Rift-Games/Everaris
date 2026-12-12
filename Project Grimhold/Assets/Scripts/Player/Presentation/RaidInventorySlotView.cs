@@ -188,7 +188,8 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         bool isActive,
         bool canUnequip,
         bool isBlocked = false,
-        bool isInactiveSet = false)
+        bool isInactiveSet = false,
+        RaidLootSlotInteractionMode occupiedMode = RaidLootSlotInteractionMode.TransferWithContextMenu)
     {
         string slotLabel = EquipmentSlotLabels.For(slot);
         if (isBlocked)
@@ -226,7 +227,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         if (_amountText != null) _amountText.text = string.Empty;
         // The active weapon set is drawn selected, but nobody picked the cell: no enhancement highlight (hover aside).
         ApplyInteraction(
-            canUnequip ? RaidLootSlotInteractionMode.TransferWithContextMenu : RaidLootSlotInteractionMode.ReadOnly,
+            canUnequip ? occupiedMode : RaidLootSlotInteractionMode.ReadOnly,
             isActive, picked: false);
         SetWeaponSetVisual(isActive, isInactiveSet);
     }
