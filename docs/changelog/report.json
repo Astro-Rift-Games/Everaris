@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1569,
-  "canonicalEntries": 1566,
+  "rawCommits": 1570,
+  "canonicalEntries": 1567,
   "before": {
+    "Other Changes": 399,
     "Features": 610,
     "Documentation": 164,
     "Tests": 72,
     "Bug Fixes": 272,
-    "Other Changes": 398,
     "Performance": 2,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
-    "Features": 754,
+    "Features": 755,
     "Documentation": 182,
     "Tests": 77,
     "Bug Fixes": 288,
@@ -25,7 +25,8 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 536,
+    "Combat": 537,
+    "Audio": 85,
     "Inventory & Loot": 636,
     "Networking & Sessions": 458,
     "UI": 420,
@@ -36,7 +37,6 @@
     "Extraction": 230,
     "Persistence & Backend": 402,
     "Art & Animation": 317,
-    "Audio": 84,
     "Movement": 130,
     "Input": 40,
     "Unassigned": 64,
@@ -44,7 +44,7 @@
   },
   "canonical": {
     "sections": {
-      "Features": 753,
+      "Features": 754,
       "Documentation": 182,
       "Tests": 77,
       "Bug Fixes": 287,
@@ -55,7 +55,8 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 534,
+      "Combat": 535,
+      "Audio": 85,
       "Inventory & Loot": 636,
       "Networking & Sessions": 458,
       "UI": 419,
@@ -66,7 +67,6 @@
       "Extraction": 230,
       "Persistence & Backend": 402,
       "Art & Animation": 314,
-      "Audio": 84,
       "Movement": 130,
       "Input": 40,
       "Unassigned": 64,
@@ -77949,6 +77949,95 @@
   ],
   "examples": [
     {
+      "sha": "80ec979f7eb205135d2becce34d3e7c18319e410",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/80ec979f7eb205135d2becce34d3e7c18319e410",
+      "subject": "add combat sounds",
+      "body": "",
+      "date": "2026-12-12T19:55:56-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add combat sounds",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "c984401508fe50165f506d9ddfa19f5af7e53cc0",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c984401508fe50165f506d9ddfa19f5af7e53cc0",
       "subject": "add audio - slime",
@@ -79250,247 +79339,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
-    },
-    {
-      "sha": "6305da4770409c95174a833f790004c0b65bc11c",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6305da4770409c95174a833f790004c0b65bc11c",
-      "subject": "Update tests for current persistence contracts",
-      "body": "Aligns EditMode tests with current logging, profile-specific persistence paths, schema versions, mission rewards, equipment slots, prefab composition, and backend category naming.\n",
-      "date": "2026-10-20T15:37:09-03:00",
-      "files": [
-        "Project Grimhold/Assets/Tests/EditMode/Backend/BackendErrorUtilityTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/CurrencyPersistenceEditModeTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AttackBehaviorPreservationConfigurationTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/Physics2DAttackTargetQueryTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/PlayerCombatNetworkControllerConfigurationTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUIBoundaryTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/LocalProfilePersistenceEditModeTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Missions/MissionPersistenceTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/PlayerExtractionLootSaverTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Stash/HydrateSnapshotTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Stash/RemoteIdempotentRetryPolicyTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Stash/RemoteOperationPolicyTests.cs"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Tests",
-      "confidence": "inferred",
-      "systems": [
-        "Combat",
-        "Abilities",
-        "Extraction",
-        "Inventory & Loot",
-        "Persistence & Backend",
-        "Art & Animation",
-        "Build & Tooling",
-        "Tests"
-      ],
-      "evidence": [
-        {
-          "source": "artifact-paths",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Backend/BackendErrorUtilityTests.cs, Project Grimhold/Assets/Tests/EditMode/CurrencyPersistenceEditModeTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AttackBehaviorPreservationConfigurationTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Combat/Physics2DAttackTargetQueryTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Combat/PlayerCombatNetworkControllerConfigurationTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUIBoundaryTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs, Project Grimhold/Assets/Tests/EditMode/LocalProfilePersistenceEditModeTests.cs, Project Grimhold/Assets/Tests/EditMode/Missions/MissionPersistenceTests.cs, Project Grimhold/Assets/Tests/EditMode/PlayerExtractionLootSaverTests.cs, Project Grimhold/Assets/Tests/EditMode/Stash/HydrateSnapshotTests.cs, Project Grimhold/Assets/Tests/EditMode/Stash/RemoteIdempotentRetryPolicyTests.cs, Project Grimhold/Assets/Tests/EditMode/Stash/RemoteOperationPolicyTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AttackBehaviorPreservationConfigurationTests.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/Physics2DAttackTargetQueryTests.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/PlayerCombatNetworkControllerConfigurationTests.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Backend/BackendErrorUtilityTests.cs",
-          "supports": "Abilities"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/PlayerExtractionLootSaverTests.cs",
-          "supports": "Extraction"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/PlayerExtractionLootSaverTests.cs",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "message-term",
-          "value": "equipment",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Backend/BackendErrorUtilityTests.cs",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/CurrencyPersistenceEditModeTests.cs",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/LocalProfilePersistenceEditModeTests.cs",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Missions/MissionPersistenceTests.cs",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "message-term",
-          "value": "persistence",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AttackBehaviorPreservationConfigurationTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/Physics2DAttackTargetQueryTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/PlayerCombatNetworkControllerConfigurationTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUIBoundaryTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Backend/BackendErrorUtilityTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/CurrencyPersistenceEditModeTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AttackBehaviorPreservationConfigurationTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/Physics2DAttackTargetQueryTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/PlayerCombatNetworkControllerConfigurationTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUIBoundaryTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/LocalProfilePersistenceEditModeTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Missions/MissionPersistenceTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/PlayerExtractionLootSaverTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Stash/HydrateSnapshotTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Stash/RemoteIdempotentRetryPolicyTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Stash/RemoteOperationPolicyTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "message-term",
-          "value": "tests",
-          "supports": "Tests"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": true
     }
   ],
   "periods": [
@@ -79499,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 692,
-      "canonicalEntries": 692
+      "originalCommits": 693,
+      "canonicalEntries": 693
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79392,95 @@
     }
   ],
   "commits": [
+    {
+      "sha": "80ec979f7eb205135d2becce34d3e7c18319e410",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/80ec979f7eb205135d2becce34d3e7c18319e410",
+      "subject": "add combat sounds",
+      "body": "",
+      "date": "2026-12-12T19:55:56-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add combat sounds",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "1a1e5cac0385b5d37a700e927f1e4561e506afcf",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1a1e5cac0385b5d37a700e927f1e4561e506afcf",

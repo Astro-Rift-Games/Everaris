@@ -4,19 +4,19 @@
 
 Release: Unreleased
 
-692 original commits; 692 canonical entries.
+693 original commits; 693 canonical entries.
 
 ## Canonical classification
 
-294 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
+295 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
-| Audio | 30 | 6 | 0 | 0 | 8 | 10 |
+| Audio | 31 | 6 | 0 | 0 | 8 | 10 |
 | Build & Tooling | 204 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 124 | 55 | 2 | 0 | 36 | 3 |
+| Combat | 125 | 55 | 2 | 0 | 36 | 3 |
 | Documentation | 92 | 67 | 1 | 0 | 36 | 2 |
 | Extraction | 49 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
@@ -30,6 +30,58 @@ Release: Unreleased
 | World & Visibility | 88 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### 80ec979f7eb205135d2becce34d3e7c18319e410
+
+[80ec979f7eb205135d2becce34d3e7c18319e410](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/80ec979f7eb205135d2becce34d3e7c18319e410)
+
+Date: 2026-12-12T19:55:56-03:00 · Classification: Features (inferred) · Systems: Combat, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add combat sounds
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- subject-action → Features: add combat sounds
+- message-term → Combat: combat
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 1a1e5cac0385b5d37a700e927f1e4561e506afcf
 
