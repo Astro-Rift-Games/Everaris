@@ -62,7 +62,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
     /// </summary>
     public DamageResult Resolve(in DamageRequest request)
     {
-        // 1. Validate self-damage
+        // 1. Validate self-damage and finite non-negative amount
         if (request.AttackerId == request.TargetId)
         {
             return CompleteResolution(request, new DamageResult(
@@ -72,6 +72,18 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 0f,
                 false,
                 DamageFailureReason.SelfDamageRejected
+            ));
+        }
+
+        if (!DamageImpactRules.IsValidDamageAmount(request.Amount))
+        {
+            return CompleteResolution(request, new DamageResult(
+                request.TargetId,
+                false,
+                0f,
+                0f,
+                false,
+                DamageFailureReason.InvalidAmount
             ));
         }
 
@@ -163,11 +175,11 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
         // 4. Delegate damage application and handle authority validation within IDamageable
         DamageResult result = target.ApplyDamage(resolvedRequest);
 
-        // 5. Apply knockback to the target if the damage was successfully applied.
+        // 5. Apply knockback to the target when the impact is valid for secondary effects
+        //    (including zero-effective-damage hits that passed integral checks, Doc 18 §4.2).
         //    IKnockbackReceiver is implemented by CharacterBase, which delegates to
         //    the movement motor. Breakables do not implement IKnockbackReceiver.
-        if ((result.IsApplied || (resolvedRequest.Amount == 0f &&
-                result.FailureReason == DamageFailureReason.InvalidAmount)) &&
+        if (DamageImpactRules.IsValidImpactForSecondaryEffects(resolvedRequest.Amount, in result) &&
             request.KnockbackForce > 0f &&
             target is IKnockbackReceiver knockbackReceiver)
         {

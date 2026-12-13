@@ -174,10 +174,10 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
             return;
         }
 
-        if (_character == null || !_character.IsAlive || (PlayerDownedGate.IsDowned(_character) ||
-            PlayerConsumptionGate.IsConsuming(_character) || PlayerStunGate.IsStunned(_character) ||
-            PlayerElevationActionGate.IsActionBlocked(_character)) ||
-            (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) ||
+        bool hasActiveAbility = _abilityRuntime != null && _abilityRuntime.HasActiveExecution;
+        if (_character == null || !_character.IsAlive || PlayerDownedGate.IsDowned(_character) ||
+            !CombatActionCompatibilityRules.CanStartWorldInteraction(hasActiveAbility, PlayerConsumptionGate.IsConsuming(_character)) ||
+            PlayerStunGate.IsStunned(_character) || PlayerElevationActionGate.IsActionBlocked(_character) ||
             (_extractionController != null && _extractionController.State == ExtractionState.Extracted))
         {
             RecordInteractionResult(default, Runner.Tick, InteractionResult.Rejected(InteractionFailureReason.InteractorUnavailable));

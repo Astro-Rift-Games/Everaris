@@ -55,6 +55,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
     private PlayerLootReceiver _lootReceiver;
     private NetworkMatchController _matchController;
     private PlayerAbilityRuntimeNetworkController _abilityRuntime;
+    private PlayerInteractionNetworkController _interaction;
     private PlayerCombatNetworkController _combat;
     private PlayerExtractionController _extraction;
     private IMovementState _movementState;
@@ -188,6 +189,18 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         if (PlayerStunGate.IsStunned(_character) || PlayerElevationActionGate.IsActionBlocked(_character))
         {
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.Stunned));
+            return false;
+        }
+        if (_abilityRuntime != null && _abilityRuntime.HasActiveExecution)
+        {
+            _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.AbilityInProgress));
+            return false;
+        }
+        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool hasAltarRitual = _lootReceiver != null && _lootReceiver.HasActiveAltarRitual;
+        if (isLockpicking || hasAltarRitual)
+        {
+            _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.TargetUnavailable));
             return false;
         }
         if (HasRequestInFlight || IsConsuming)
@@ -526,6 +539,9 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         if (PlayerDownedGate.IsDowned(_character)) return ConsumableFailureReason.Downed;
         if (PlayerStunGate.IsStunned(_character)) return ConsumableFailureReason.Stunned;
         if (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) return ConsumableFailureReason.AbilityInProgress;
+        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool hasAltarRitual = _lootReceiver != null && _lootReceiver.HasActiveAltarRitual;
+        if (isLockpicking || hasAltarRitual) return ConsumableFailureReason.TargetUnavailable;
         if (IsConsuming) return ConsumableFailureReason.ConsumptionInProgress;
         if (_extraction != null && _extraction.State == ExtractionState.Extracted) return ConsumableFailureReason.TargetUnavailable;
         if (_combat != null && (_combat.IsExecutingWeaponAttack || _combat.HasPendingAttackRelease))
@@ -885,6 +901,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         _character = _characterSource != null ? _characterSource as ICharacter : GetComponent<ICharacter>();
         _lootReceiver = GetComponent<PlayerLootReceiver>();
         _abilityRuntime = GetComponent<PlayerAbilityRuntimeNetworkController>();
+        _interaction = GetComponent<PlayerInteractionNetworkController>();
         _combat = GetComponent<PlayerCombatNetworkController>();
         _extraction = GetComponent<PlayerExtractionController>();
         _movementState = GetComponent<IMovementState>();

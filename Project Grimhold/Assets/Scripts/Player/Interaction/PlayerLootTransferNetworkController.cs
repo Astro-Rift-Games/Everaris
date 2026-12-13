@@ -34,6 +34,8 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
     private EntityRegistry _registry;
     private PlayerExtractionController _extractionController;
     private NetworkMatchController _matchController;
+    private PlayerAbilityRuntimeNetworkController _abilityRuntime;
+    private PlayerInteractionNetworkController _interaction;
     private bool _dependenciesValid;
 
     private readonly LootTransferClientRequestState _clientRequest = new();
@@ -149,9 +151,13 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         EntityId playerId = _character?.Id ?? default;
         bool playerIsSource = sourceId == playerId;
         bool playerIsDestination = destinationId == playerId;
+        bool hasActiveAbility = _abilityRuntime != null && _abilityRuntime.HasActiveExecution;
+        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
         if (!HasInputAuthority || !_dependenciesValid || !IsGameplayPhaseActive() ||
-            (PlayerDownedGate.IsDowned(_character) || PlayerConsumptionGate.IsConsuming(_character) ||
-                PlayerStunGate.IsStunned(_character)) || sourceId.Value == 0 ||
+            PlayerDownedGate.IsDowned(_character) ||
+            !CombatActionCompatibilityRules.CanStartLootOperation(
+                hasActiveAbility, PlayerConsumptionGate.IsConsuming(_character), isLockpicking) ||
+            PlayerStunGate.IsStunned(_character) || sourceId.Value == 0 ||
             destinationId.Value == 0 || sourceId == destinationId ||
             playerIsSource == playerIsDestination ||
             (sourceInventorySlotIndex != -1 && !playerIsSource) ||
@@ -479,8 +485,12 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         EntityId playerId = _character?.Id ?? default;
         int tick = Runner.Tick;
 
-        if ((PlayerDownedGate.IsDowned(_character) || PlayerConsumptionGate.IsConsuming(_character) ||
-            PlayerStunGate.IsStunned(_character)) ||
+        bool hasActiveAbility = _abilityRuntime != null && _abilityRuntime.HasActiveExecution;
+        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        if (PlayerDownedGate.IsDowned(_character) ||
+            !CombatActionCompatibilityRules.CanStartLootOperation(
+                hasActiveAbility, PlayerConsumptionGate.IsConsuming(_character), isLockpicking) ||
+            PlayerStunGate.IsStunned(_character) ||
             (_extractionController != null && _extractionController.State == ExtractionState.Extracted))
         {
             return RejectedConfirmation(identity, tick, LootTransferFailureReason.PlayerUnavailable);
@@ -654,6 +664,8 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
     {
         _character = _characterSource != null ? _characterSource as ICharacter : GetComponent<ICharacter>();
         _lootReceiver = GetComponent<PlayerLootReceiver>();
+        _abilityRuntime = GetComponent<PlayerAbilityRuntimeNetworkController>();
+        _interaction = GetComponent<PlayerInteractionNetworkController>();
         _query = _querySource != null ? _querySource as IInteractionTargetQuery : GetComponent<IInteractionTargetQuery>();
         if (_interactionOrigin == null)
         {

@@ -33,7 +33,7 @@ public sealed class Physics2DAttackTargetQuery : NetworkBehaviour, IAttackTarget
 
     private void Awake()
     {
-        _colliderBuffer = new Collider2D[_colliderBufferSize];
+        _colliderBuffer = new Collider2D[Mathf.Max(1, _colliderBufferSize)];
     }
 
     public override void Spawned()
@@ -66,11 +66,11 @@ public sealed class Physics2DAttackTargetQuery : NetworkBehaviour, IAttackTarget
         filter.SetLayerMask(query.TargetLayerMask);
         filter.useTriggers = true; // Allow trigger colliders based on configuration
 
-        int hitCount = Physics2D.OverlapCircle(
+        int hitCount = Physics2DOverlapUtility.OverlapCircleAllNonAlloc(
             attackCenter,
             query.Radius,
             filter,
-            _colliderBuffer
+            ref _colliderBuffer
         );
 
         _candidates.Clear();

@@ -23,15 +23,15 @@ internal static class AbilityImpact
 
     /// <summary>
     /// Same application as the overload above, also reporting the resolver's <see cref="DamageResult"/>.
-    /// <paramref name="result"/> is <c>default</c> (nothing applied) when the resolver was not invoked: no damage
-    /// and no knockback, or a missing resolver.
+    /// <paramref name="hasSecondaryEffects"/> ensures hits with secondary effects (such as Stun) still
+    /// route through the resolver when damage and knockback are zero so integral validation runs.
     /// </summary>
     public static bool TryApply(IDamageResolver resolver, EntityId casterId, EntityId targetId, IDamageable target,
         float damage, DamageType damageType, float knockbackForce, Vector2 direction, Vector2 hitPoint,
-        int tick, Object owner, out DamageResult result)
+        int tick, Object owner, out DamageResult result, bool hasSecondaryEffects = false)
     {
         result = default;
-        if (UsesDamagePipeline(damage) || knockbackForce > 0f)
+        if (UsesDamagePipeline(damage) || knockbackForce > 0f || hasSecondaryEffects)
         {
             if (resolver == null)
             {

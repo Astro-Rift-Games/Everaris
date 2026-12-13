@@ -12,6 +12,8 @@ public sealed class PlayerLootSplitNetworkController : NetworkBehaviour
     private ICharacter _character;
     private PlayerExtractionController _extraction;
     private NetworkMatchController _match;
+    private PlayerAbilityRuntimeNetworkController _abilityRuntime;
+    private PlayerInteractionNetworkController _interaction;
     private bool _dependenciesValid;
     private uint _sequence;
     private uint _inFlight;
@@ -31,6 +33,8 @@ public sealed class PlayerLootSplitNetworkController : NetworkBehaviour
         _receiver = GetComponent<PlayerLootReceiver>();
         _character = GetComponent<ICharacter>();
         _extraction = GetComponent<PlayerExtractionController>();
+        _abilityRuntime = GetComponent<PlayerAbilityRuntimeNetworkController>();
+        _interaction = GetComponent<PlayerInteractionNetworkController>();
         _match = Runner.GetComponent<NetworkMatchController>();
         _dependenciesValid = _receiver != null && _character != null && _extraction != null;
         if (!_dependenciesValid)
@@ -58,7 +62,11 @@ public sealed class PlayerLootSplitNetworkController : NetworkBehaviour
         hasStateAuthority && invokeInfo.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
 
     private bool CanAct() => _dependenciesValid && _character.IsAlive &&
-        !PlayerDownedGate.IsDowned(_character) && !PlayerConsumptionGate.IsConsuming(_character) &&
+        !PlayerDownedGate.IsDowned(_character) &&
+        CombatActionCompatibilityRules.CanStartLootOperation(
+            _abilityRuntime != null && _abilityRuntime.HasActiveExecution,
+            PlayerConsumptionGate.IsConsuming(_character),
+            _interaction != null && _interaction.IsLockpicking) &&
         !PlayerStunGate.IsStunned(_character) &&
         _extraction.State != ExtractionState.Extracted &&
         (_match == null || _match.Phase == NetworkMatchController.MatchPhase.InProgress);

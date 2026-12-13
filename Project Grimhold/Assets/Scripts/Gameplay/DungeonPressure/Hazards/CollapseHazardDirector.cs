@@ -856,7 +856,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
                 environmentalHazardId: hazardId);
 
             DamageResult result = _damageResolver.Resolve(in request);
-            if (knockbackForce > 0f && (result.IsApplied || damage == 0f))
+            if (knockbackForce > 0f && DamageImpactRules.IsValidImpactForSecondaryEffects(damage, in result))
             {
                 _envKnockbackProtection.RecordEnvironmentalKnockbackApplied(targetId, currentTick);
             }
@@ -878,7 +878,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
     {
         _contactFilter.SetLayerMask(_config.TargetLayerMask);
         _processedTargets.Clear();
-        return Physics2D.OverlapCircle(center, radius, _contactFilter, _colliderBuffer);
+        return Physics2DOverlapUtility.OverlapCircleAllNonAlloc(center, radius, _contactFilter, ref _colliderBuffer);
     }
 
     private bool TryResolveTarget(Collider2D col, out EntityId targetId, out IDamageable damageable)

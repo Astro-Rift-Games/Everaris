@@ -158,10 +158,11 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator Charge_ZeroDamagePush_DoesNotStunTheEnemy()
+        public IEnumerator Charge_ZeroDamagePush_StillStunsTheEnemy()
         {
             yield return Begin(distance: 8f, speed: 8f, damage: 0f);
             var enemy = SpawnEnemy(new Vector2(2f, 0f));
+            float health = enemy.Health;
             var stun = enemy.GetComponent<EnemyStunNetworkEffect>();
             Assert.That(stun, Is.Not.Null, "Enemy prefabs must compose Stun.");
             yield return SetAim(Vector2.right);
@@ -170,14 +171,15 @@ namespace Tests.PlayMode.Abilities
             yield return WaitForCompletion();
             yield return WaitTicks();
 
+            Assert.That(enemy.Health, Is.EqualTo(health));
             Assert.That(Knockback(enemy), Is.EqualTo(new Vector2(KnockbackForce, 0f)).Using(new Vector2EqualityComparer(0.01f)),
                 "The push itself is still applied.");
-            Assert.That(stun.IsActive, Is.False, "A push without effective damage never stuns.");
-            Assert.That(stun.RemainingSeconds, Is.Zero);
+            Assert.That(stun.IsActive, Is.True, "Doc 11 §14.1 & Doc 18 §4.2: zero-damage charge still stuns a valid enemy.");
+            Assert.That(stun.RemainingSeconds, Is.InRange(0.75f, 1f));
         }
 
         [UnityTest]
-        public IEnumerator Charge_PhysicalDamageMitigatedToZero_DoesNotStunTheEnemy()
+        public IEnumerator Charge_PhysicalDamageMitigatedToZero_StillStunsTheEnemy()
         {
             yield return Begin(distance: 8f, speed: 8f);
             var specter = SpawnIncorporealSpecter(new Vector2(2f, 0f));
@@ -193,8 +195,28 @@ namespace Tests.PlayMode.Abilities
 
             Assert.That(Position.x, Is.LessThan(2f), "The charge still stops at the specter.");
             Assert.That(specter.Health, Is.EqualTo(health), "Incorporeal states mitigate physical damage to zero.");
-            Assert.That(stun.IsActive, Is.False, "Damage mitigated to zero never stuns.");
-            Assert.That(stun.RemainingSeconds, Is.Zero);
+            Assert.That(stun.IsActive, Is.True, "Doc 18 §4.2: impact mitigated to zero still applies Stun when not individually blocked.");
+            Assert.That(stun.RemainingSeconds, Is.InRange(0.75f, 1f));
+        }
+
+        [UnityTest]
+        public IEnumerator Charge_ZeroDamageAndZeroKnockback_StillStunsValidEnemy()
+        {
+            yield return Begin(distance: 8f, speed: 8f, damage: 0f);
+            SetField(_avatar.GetComponent<ChargeAbilityBehaviour>(), "_knockbackForce", 0f);
+            var enemy = SpawnEnemy(new Vector2(2f, 0f));
+            float health = enemy.Health;
+            var stun = enemy.GetComponent<EnemyStunNetworkEffect>();
+            Assert.That(stun, Is.Not.Null);
+            yield return SetAim(Vector2.right);
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(enemy.Health, Is.EqualTo(health));
+            Assert.That(Knockback(enemy), Is.EqualTo(Vector2.zero));
+            Assert.That(stun.IsActive, Is.True, "Zero-damage zero-knockback charge must still route through resolver and apply Stun.");
         }
 
         [UnityTest]

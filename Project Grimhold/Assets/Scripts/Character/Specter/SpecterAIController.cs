@@ -58,7 +58,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         // Host-only runtime tracking
         public EntityId CurrentTargetId { get; private set; }
         private readonly SpecterHateList _hateList = new();
-        private readonly Collider2D[] _scanHits = new Collider2D[16];
+        private Collider2D[] _scanHits = new Collider2D[16];
         private Collider2D[] _allColliders;
         private float _resolvedObstacleClearanceRadius = SpecterRules.DefaultObstacleClearanceRadius;
         private TickTimer _scanTimer;
@@ -450,11 +450,11 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
             ElevationBand specterBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
             ElevationConfig elevationConfig = _elevationController != null ? _elevationController.Config : null;
 
-            int count = Physics2D.OverlapCircleNonAlloc(
+            int count = Physics2DOverlapUtility.OverlapCircleAllNonAlloc(
                 AttackTargetPosition,
                 SpecterRules.DetonationRadius,
-                _scanHits,
-                _playerLayer);
+                _playerLayer.value,
+                ref _scanHits);
 
             if (count == 0) return;
 
@@ -486,6 +486,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                     }
                 }
             }
+            System.Array.Clear(_scanHits, 0, count);
 
             bool LinecastWallCheck(Vector2 from, Vector2 to)
             {

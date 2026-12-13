@@ -46,7 +46,7 @@ public sealed class ChargeStunRulesTests
         Assert.That(ChargeStunRules.IsEffectiveDamage(inconsistent), Is.False);
     }
 
-    // ---- Stun decision -------------------------------------------------------------------
+    // ---- Stun decision (Doc 11 §14.1, Doc 18 §4.2) --------------------------------------
 
     [Test]
     public void ShouldApplyStun_EffectiveDamageOnSurvivingTarget_IsTrue()
@@ -55,12 +55,25 @@ public sealed class ChargeStunRulesTests
     }
 
     [Test]
-    public void ShouldApplyStun_DamageMitigatedToZero_IsFalse()
+    public void ShouldApplyStun_DamageMitigatedToZero_OnSurvivingTarget_IsTrue()
     {
-        Assert.That(ChargeStunRules.ShouldApplyStun(StunSeconds, Applied(0f), targetIsAlive: true), Is.False);
+        Assert.That(ChargeStunRules.ShouldApplyStun(StunSeconds, Applied(0f), targetIsAlive: true), Is.True);
     }
 
-    [TestCase(DamageFailureReason.InvalidAmount)] // Push-only impact: zero base damage with knockback.
+    [Test]
+    public void ShouldApplyStun_ZeroBaseDamageImpact_OnSurvivingTarget_IsTrue()
+    {
+        Assert.That(ChargeStunRules.ShouldApplyStun(StunSeconds, 0f, Rejected(DamageFailureReason.InvalidAmount),
+            targetIsAlive: true), Is.True);
+    }
+
+    [Test]
+    public void ShouldApplyStun_NegativeBaseDamageRejected_IsFalse()
+    {
+        Assert.That(ChargeStunRules.ShouldApplyStun(StunSeconds, -1f, Rejected(DamageFailureReason.InvalidAmount),
+            targetIsAlive: true), Is.False);
+    }
+
     [TestCase(DamageFailureReason.FriendlyFireBlocked)]
     [TestCase(DamageFailureReason.TargetUnavailable)] // Immune target (CanReceiveDamage is false).
     [TestCase(DamageFailureReason.RejectedByTarget)]
@@ -68,7 +81,7 @@ public sealed class ChargeStunRulesTests
     [TestCase(DamageFailureReason.TargetDead)]
     [TestCase(DamageFailureReason.SelfDamageRejected)]
     [TestCase(DamageFailureReason.MissingAuthority)]
-    public void ShouldApplyStun_DamageRejectedByTheResolver_IsFalse(DamageFailureReason reason)
+    public void ShouldApplyStun_IntegralRejectionByTheResolver_IsFalse(DamageFailureReason reason)
     {
         Assert.That(ChargeStunRules.ShouldApplyStun(StunSeconds, Rejected(reason), targetIsAlive: true), Is.False);
     }

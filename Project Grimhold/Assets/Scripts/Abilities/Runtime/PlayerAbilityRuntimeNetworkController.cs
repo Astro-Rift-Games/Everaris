@@ -27,6 +27,8 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
     private NetworkSpawnManager _spawnManager;
     private PlayerCombatNetworkController _combat;
     private PlayerWeaponEquipmentNetworkController _equipment;
+    private PlayerInteractionNetworkController _interaction;
+    private PlayerLootReceiver _lootReceiver;
     private bool _spawned;
     private bool _restoreSpawn;
     private bool _ended;
@@ -61,6 +63,8 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         _spawnManager = Runner.GetComponent<NetworkSpawnManager>();
         _combat = GetComponent<PlayerCombatNetworkController>();
         _equipment = GetComponent<PlayerWeaponEquipmentNetworkController>();
+        _interaction = GetComponent<PlayerInteractionNetworkController>();
+        _lootReceiver = GetComponent<PlayerLootReceiver>();
         _ended = false;
         _invalid = false;
         ClearLocalBinding();
@@ -484,8 +488,12 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
 
     private AbilityActivationFailure TryStartExecutionCore(UniversalAbilitySlot slot)
     {
+        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool hasAltarRitual = _lootReceiver != null && _lootReceiver.HasActiveAltarRitual;
         if (!TryBuildContext(slot, out var context) || !_playerCharacter.IsAlive ||
-            (PlayerDownedGate.IsDowned(_playerCharacter) || PlayerConsumptionGate.IsConsuming(_playerCharacter) ||
+            (PlayerDownedGate.IsDowned(_playerCharacter) ||
+             !CombatActionCompatibilityRules.CanStartAbility(
+                 PlayerConsumptionGate.IsConsuming(_playerCharacter), isLockpicking, hasAltarRitual) ||
              PlayerStunGate.IsStunned(_playerCharacter) || PlayerElevationActionGate.IsActionBlocked(_playerCharacter))) return AbilityActivationFailure.PlayerUnavailable;
         var match = _spawnManager != null ? _spawnManager.MatchController : null;
         if (match != null && match.Phase != NetworkMatchController.MatchPhase.InProgress)

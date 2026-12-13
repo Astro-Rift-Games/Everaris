@@ -12,7 +12,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class AbilityAreaTargetFinder : MonoBehaviour
 {
-    // The existing query reads at most its collider buffer size (64) and silently drops the rest.
+    // Area queries have no target cap; Physics2DAttackTargetQuery grows its overlap buffer on saturation.
     private const int UnlimitedTargets = int.MaxValue;
     private static readonly Func<EntityId, IDamageable, bool> ValidEnemy = AbilityTargetPredicate.IsValidEnemy;
     private static readonly Func<PlayerCharacter, IDamageable, bool> ValidEnemyOfPlayer = AbilityTargetPredicate.IsValidEnemy;

@@ -248,13 +248,15 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
 
         // 1. Build the target query (with normalized direction). Reach starts at the swing origin, but line of
         // sight starts at the attacker's body: the hand can poke into a wall or closed door, the body cannot.
+        // Pass UnlimitedTargets so invalid targets (e.g., allies blocked by Friendly Fire) do not
+        // consume a MaximumTargets slot before DamageResolver validates target eligibility.
         AttackTargetQuery targetQuery = new AttackTargetQuery(
             request.AttackerId,
             request.Origin,
             request.Direction.normalized,
             parameters.Range - _config.Radius,
             _config.Radius,
-            _config.MaximumTargets,
+            int.MaxValue,
             _config.TargetLayerMask.value,
             transform.position,
             WorldOcclusion.Mask
@@ -335,13 +337,15 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
                     elementalElement: parameters.ImbueElement
                 );
 
-                // We do not depend on the Resolve result to decide if the attack was executed
-                _damageResolver.Resolve(in damageRequest);
-
-                targetsCount++;
-                if (targetsCount >= _config.MaximumTargets)
+                // Only valid resolved impacts (including valid zero-damage impacts) count toward MaximumTargets.
+                DamageResult resolveResult = _damageResolver.Resolve(in damageRequest);
+                if (DamageImpactRules.IsValidImpactForSecondaryEffects(damage, in resolveResult))
                 {
-                    break;
+                    targetsCount++;
+                    if (targetsCount >= _config.MaximumTargets)
+                    {
+                        break;
+                    }
                 }
             }
         }

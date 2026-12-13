@@ -112,6 +112,19 @@ public sealed class AbilityImpactTests
     }
 
     [Test]
+    public void TryApplyWithResult_ZeroDamageAndZeroKnockback_WithSecondaryEffects_StillResolves()
+    {
+        var expected = new DamageResult(Target, false, 0f, 100f, false, DamageFailureReason.InvalidAmount);
+        var resolver = new RecordingResolver(expected);
+
+        Assert.That(AbilityImpact.TryApply(resolver, Caster, Target, null, 0f, DamageType.Physical, 0f, Direction,
+            HitPoint, Tick, _owner, out DamageResult actual, hasSecondaryEffects: true), Is.True);
+        Assert.That(resolver.Requests, Has.Count.EqualTo(1));
+        AssertRequest(resolver.Requests[0], 0f, DamageType.Physical, 0f);
+        AssertSameResult(actual, expected);
+    }
+
+    [Test]
     public void TryApply_MissingResolver_FailsAndLogs()
     {
         LogAssert.Expect(LogType.Error, $"GameObject requires an {nameof(IDamageResolver)} on the caster to apply damage.");

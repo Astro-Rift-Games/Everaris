@@ -7,8 +7,9 @@ using UnityEngine;
 /// which it damages and pushes through the existing damage pipeline. It never passes through an enemy.
 /// The movement controller owns the displacement; this behavior only starts it, watches it and ends it.
 /// A confirmed rival player is a valid enemy (never a teammate, an unaffiliated player or the caster, whatever the
-/// Friendly Fire setting; Doc 11 §14.1, Doc 15 §7.4). The surviving creature or rival receives configurable Stun only after an impact that dealt effective damage
-/// (see <see cref="ChargeStunRules"/>); a push-only or fully mitigated hit never stuns, and zero disables it.
+/// Friendly Fire setting; Doc 11 §14.1, Doc 15 §7.4). The surviving creature or rival receives configurable Stun
+/// after any valid impact (including zero-damage or fully mitigated impacts unless blocked by integral checks or
+/// individual Stun immunity; see <see cref="ChargeStunRules"/>), and zero disables it.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
@@ -191,10 +192,11 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
             floorIdx, band, hitPoint, 0.75f, BreakableFloorWearSource.GroundImpactAbility);
 
         if (!AbilityImpact.TryApply(_damageResolver, context.Character.Id, candidate.Id, target, _damage, _damageType,
-                _knockbackForce, direction, hitPoint, context.Runner.Tick.Raw, this, out DamageResult impact))
+                _knockbackForce, direction, hitPoint, context.Runner.Tick.Raw, this, out DamageResult impact,
+                hasSecondaryEffects: _stunSeconds > 0f))
             return;
         if (target is Component targetComponent && target is ICharacter character &&
-            ChargeStunRules.ShouldApplyStun(_stunSeconds, impact, character.IsAlive))
+            ChargeStunRules.ShouldApplyStun(_stunSeconds, _damage, impact, character.IsAlive))
             TryApplyStun(context.Character, targetComponent, context.Runner.Tick.Raw);
     }
 

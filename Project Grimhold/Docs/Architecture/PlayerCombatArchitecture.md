@@ -345,10 +345,10 @@ replicated read model consumed by the six-direction shield presentation.
 
 ### 4. Melee Attack Strategy (`MeleeAttack` & `MeleeAttackConfig`)
 Executes instant damage detection in a localized area:
-* Reads radius, maximum targets and target mask from `MeleeAttackConfig`.
+* Reads radius, maximum targets and target mask from `MeleeAttackConfig`, querying candidates through `Physics2DAttackTargetQuery` (`int.MaxValue` candidate pass with dynamic overlap growth via `Physics2DOverlapUtility`) and counting only valid resolved impacts (`DamageImpactRules.IsValidImpactForSecondaryEffects`) toward `MaximumTargets` (US-98 / TASK-374), so blocked allies or invalid entities never consume target slots.
 * Receives damage, type, interval, effective range and knockback (original PE) through `AttackExecutionParameters`.
 * Converts effective weapon range into the query's circle-center offset as `Range - Radius` and rejects `Range < Radius`.
-* Passes damage requests directly to the centralized `IDamageResolver`.
+* Passes damage requests directly to the centralized `IDamageResolver`, which applies secondary effects (Knockback) for valid zero-effective-damage or armor-mitigated-to-zero impacts while blocking integral rejections and negative/non-finite damage amounts (`DamageImpactRules`).
 
 ### 5. Ranged Attack Strategy (`RangedAttack` & `RangedAttackConfig`)
 Generates physical projectiles that traverse the world:

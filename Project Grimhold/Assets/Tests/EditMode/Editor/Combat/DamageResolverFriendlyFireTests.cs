@@ -209,6 +209,83 @@ namespace Tests.EditMode.Combat
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
+        [Test]
+        public void ZeroDamagePush_OnAllyWithFriendlyFireDisabled_BlocksKnockback()
+        {
+            var root = new GameObject("Resolver");
+            var attackerObject = new GameObject("Attacker");
+            var targetObject = new GameObject("Target");
+            try
+            {
+                var registry = root.AddComponent<EntityRegistry>();
+                var resolver = root.AddComponent<DamageResolver>();
+                SetRegistry(resolver, registry);
+                var attacker = attackerObject.AddComponent<PlayerCharacter>();
+                var target = targetObject.AddComponent<PlayerCharacter>();
+                var entities = (System.Collections.Generic.Dictionary<EntityId, IDamageable>)
+                    typeof(EntityRegistry).GetField("_entities", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(registry);
+                entities.Add(new EntityId(11), attacker);
+                entities.Add(new EntityId(22), target);
+                resolver.AreInitialTeammates = (_, _) => true;
+                resolver.FriendlyFireEnabled = () => false;
+
+                var request = new DamageRequest(new EntityId(11), new EntityId(22), 0f, DamageType.TrueDamage,
+                    Vector2.right, Vector2.zero, 1, 2f);
+                DamageResult result = resolver.Resolve(request);
+                Assert.That(result.IsApplied, Is.False);
+                Assert.That(result.FailureReason, Is.EqualTo(DamageFailureReason.FriendlyFireBlocked));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(targetObject);
+                UnityEngine.Object.DestroyImmediate(attackerObject);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void NegativeDamagePush_DoesNotApplyKnockback()
+        {
+            var root = new GameObject("Resolver");
+            try
+            {
+                var registry = root.AddComponent<EntityRegistry>();
+                var resolver = root.AddComponent<DamageResolver>();
+                SetRegistry(resolver, registry);
+                var target = new Target();
+                registry.TryRegisterEntity(target.Id, target, Array.Empty<Collider2D>());
+                var request = new DamageRequest(new EntityId(11), target.Id, -5f, DamageType.TrueDamage,
+                    Vector2.right, Vector2.zero, 1, 2f);
+                DamageResult result = resolver.Resolve(request);
+                Assert.That(result.IsApplied, Is.False);
+                Assert.That(result.FailureReason, Is.EqualTo(DamageFailureReason.InvalidAmount));
+                Assert.That(target.KnockbackCount, Is.Zero);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void MitigatedToZeroDamage_OnValidEnemy_StillAppliesKnockback()
+        {
+            var root = new GameObject("Resolver");
+            try
+            {
+                var registry = root.AddComponent<EntityRegistry>();
+                var resolver = root.AddComponent<DamageResolver>();
+                SetRegistry(resolver, registry);
+                var target = new ZeroMitigatedTarget();
+                registry.TryRegisterEntity(target.Id, target, Array.Empty<Collider2D>());
+                var request = new DamageRequest(new EntityId(11), target.Id, 10f, DamageType.Physical,
+                    Vector2.right, Vector2.zero, 1, 2f);
+                DamageResult result = resolver.Resolve(request);
+                Assert.That(result.IsApplied, Is.True);
+                Assert.That(result.AppliedDamage, Is.Zero);
+                Assert.That(target.KnockbackCount, Is.EqualTo(1));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
         private static DamageRequest Request(int attackerId) => new DamageRequest(
             new EntityId(attackerId), new EntityId(22), 10f, DamageType.TrueDamage,
             Vector2.right, Vector2.zero, 1, 2f);
@@ -231,6 +308,21 @@ namespace Tests.EditMode.Combat
                     ? new DamageResult(Id, false, 0f, 10f, false, DamageFailureReason.InvalidAmount)
                     : new DamageResult(Id, true, request.Amount, 10f, false, DamageFailureReason.None);
             }
+            public KnockbackDecision ReceiveKnockback(in KnockbackRequest request)
+            {
+                KnockbackCount++;
+                return default;
+            }
+        }
+
+        private sealed class ZeroMitigatedTarget : IDamageable, IKnockbackReceiver
+        {
+            public EntityId Id => new EntityId(22);
+            public bool CanReceiveDamage => true;
+            public bool IsKnockbackEligible => true;
+            public int KnockbackCount { get; private set; }
+            public DamageResult ApplyDamage(in DamageRequest request) =>
+                new DamageResult(Id, true, 0f, 10f, false, DamageFailureReason.None);
             public KnockbackDecision ReceiveKnockback(in KnockbackRequest request)
             {
                 KnockbackCount++;

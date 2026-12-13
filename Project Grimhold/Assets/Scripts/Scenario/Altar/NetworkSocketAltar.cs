@@ -68,6 +68,8 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
         public PlayerLootReceiver Receiver;
         public PlayerWeaponEquipmentNetworkController Equipment;
         public IInteractionTargetQuery Query;
+        public PlayerAbilityRuntimeNetworkController AbilityRuntime;
+        public PlayerInteractionNetworkController Interaction;
     }
 
     private struct QueuedCommand
@@ -349,6 +351,15 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
             return;
         }
 
+        if (!CombatActionCompatibilityRules.CanStartAltarRitual(
+                requester.AbilityRuntime != null && requester.AbilityRuntime.HasActiveExecution,
+                PlayerConsumptionGate.IsConsuming(requester.Character),
+                requester.Interaction != null && requester.Interaction.IsLockpicking))
+        {
+            Reject(player, SocketAltarOutcomeReason.RuleRejected, SocketAltarFailure.InvalidRequest);
+            return;
+        }
+
         SocketAltarOutcomeReason reason = SocketAltarRitualRules.EvaluateRequest(IsSpent, IsReserved,
             Snapshot(requester, player, 0, ritualRunning: false));
         if (reason != SocketAltarOutcomeReason.None)
@@ -527,7 +538,9 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
             Character = character,
             Receiver = receiver,
             Equipment = avatar.GetComponent<PlayerWeaponEquipmentNetworkController>(),
-            Query = query
+            Query = query,
+            AbilityRuntime = avatar.GetComponent<PlayerAbilityRuntimeNetworkController>(),
+            Interaction = avatar.GetComponent<PlayerInteractionNetworkController>()
         };
         return true;
     }
