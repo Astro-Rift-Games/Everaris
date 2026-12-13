@@ -4,32 +4,220 @@
 
 Release: Unreleased
 
-693 original commits; 693 canonical entries.
+694 original commits; 694 canonical entries.
 
 ## Canonical classification
 
-295 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
+296 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
+| Abilities | 40 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 204 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 125 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 92 | 67 | 1 | 0 | 36 | 2 |
+| Build & Tooling | 205 | 124 | 5 | 2 | 58 | 7 |
+| Combat | 126 | 55 | 2 | 0 | 36 | 3 |
+| Documentation | 93 | 67 | 1 | 0 | 36 | 2 |
 | Extraction | 49 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 162 | 101 | 4 | 2 | 45 | 6 |
+| Inventory & Loot | 163 | 101 | 4 | 2 | 45 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 105 | 68 | 0 | 0 | 27 | 2 |
 | Persistence & Backend | 96 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 247 | 167 | 5 | 2 | 68 | 4 |
+| Tests | 248 | 167 | 5 | 2 | 68 | 4 |
 | UI | 77 | 41 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 88 | 38 | 2 | 0 | 13 | 16 |
+| World & Visibility | 89 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### ce8255f8ffd404634d723757bf20862e916d17f8
+
+[ce8255f8ffd404634d723757bf20862e916d17f8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce8255f8ffd404634d723757bf20862e916d17f8)
+
+Date: 2026-12-12T23:21:52-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Inventory & Loot, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(combat): close action exclusivity and area impact rules (US-98)
+```
+
+#### Original body
+
+```text
+Close the MVP combat action cycle and impact resolution rules for US-98
+(TASK-373 and TASK-374, Docs 17 and 18).
+
+Action exclusivity (TASK-373):
+- Add CombatActionCompatibilityRules and wire mutual exclusion across
+  PlayerAbilityRuntimeNetworkController,
+  PlayerConsumableNetworkController,
+  PlayerInteractionNetworkController, Raid loot operations
+  (Transfer/Drop/Split) and NetworkSocketAltar.
+- Reject conflicting requests during active abilities, consumables,
+  lockpicking or Socket Altar rituals without canceling the active
+  action, queuing inputs or spending resources/cooldowns, while
+  preserving independent world effects and Doc 13 revive rules.
+
+Area impacts, melee slots and zero-damage effects (TASK-374):
+- Add Physics2DOverlapUtility (grow-on-saturation non-alloc overlap up
+  to 16384) and wire it into Physics2DAttackTargetQuery,
+  SpecterAIController and CollapseHazardDirector to prevent silent
+  truncation in dense groups or displacement by invalid targets.
+- Update MeleeAttack so only valid resolved impacts count toward
+  MaximumTargets.
+- Add DamageImpactRules and update DamageResolver, AbilityImpact,
+  ChargeStunRules, ChargeAbilityBehaviour, MeleeAttack and
+  CollapseHazardDirector so valid zero-damage or fully mitigated hits
+  apply non-blocked secondary effects (knockback and stun), while
+  integral rejections and negative/non-finite amounts remain blocked.
+
+Tests and docs:
+- Add EditMode suites CombatActionCompatibilityRulesTests,
+  AreaTargetCapAndMeleeSlotTests and DamageImpactRulesTests, and extend
+  AbilityImpactTests, ChargeStunRulesTests and
+  DamageResolverFriendlyFireTests.
+- Add PlayMode suites CombatActionExclusivityPlayModeTests,
+  AreaUnlimitedTargetsPlayModeTests and
+  ZeroDamageImpactEffectsPlayModeTests, and update
+  ChargeAbilityPlayModeTests.
+- Update AbilitySystemArchitecture.md, PlayerCombatArchitecture.md and
+  odd/tasks/us-98-combat-action-cycle.md.
+
+Player-Improved: Abilities, consumables, lockpicking, looting and Socket Altar rituals no longer cancel or overlap each other in a Raid.
+Player-Fixed: Area attacks, bombs and hazards now hit every valid target in range without dropping enemies in dense groups or behind blocked allies.
+Player-Fixed: Melee attacks no longer waste target hits on blocked teammates, and valid zero-damage impacts now apply knockback and stun as intended.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityImpact.cs
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeStunRules.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAreaTargetFinder.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs
+Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs
+Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs.meta
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs
+Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs
+Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/NetworkSocketAltar.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs
+Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+odd/tasks/us-98-combat-action-cycle.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs.meta
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Combat: odd/tasks/us-98-combat-action-cycle.md
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityImpact.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeStunRules.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAreaTargetFinder.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs.meta
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+- path → Abilities: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- message-term → Abilities: abilities
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+- message-term → Inventory &amp; Loot: loot
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 80ec979f7eb205135d2becce34d3e7c18319e410
 

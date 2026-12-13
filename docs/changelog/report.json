@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1570,
-  "canonicalEntries": 1567,
+  "rawCommits": 1571,
+  "canonicalEntries": 1568,
   "before": {
+    "Features": 611,
     "Other Changes": 399,
-    "Features": 610,
     "Documentation": 164,
     "Tests": 72,
     "Bug Fixes": 272,
@@ -13,7 +13,7 @@
     "Refactoring": 17
   },
   "after": {
-    "Features": 755,
+    "Features": 756,
     "Documentation": 182,
     "Tests": 77,
     "Bug Fixes": 288,
@@ -25,26 +25,26 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 537,
+    "Combat": 538,
+    "Abilities": 179,
+    "Inventory & Loot": 637,
+    "World & Visibility": 268,
+    "Build & Tooling": 842,
+    "Documentation": 542,
+    "Tests": 1015,
     "Audio": 85,
-    "Inventory & Loot": 636,
     "Networking & Sessions": 458,
     "UI": 420,
-    "World & Visibility": 267,
-    "Build & Tooling": 841,
-    "Documentation": 541,
-    "Tests": 1014,
     "Extraction": 230,
     "Persistence & Backend": 402,
     "Art & Animation": 317,
     "Movement": 130,
     "Input": 40,
-    "Unassigned": 64,
-    "Abilities": 178
+    "Unassigned": 64
   },
   "canonical": {
     "sections": {
-      "Features": 754,
+      "Features": 755,
       "Documentation": 182,
       "Tests": 77,
       "Bug Fixes": 287,
@@ -55,22 +55,22 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 535,
+      "Combat": 536,
+      "Abilities": 177,
+      "Inventory & Loot": 637,
+      "World & Visibility": 266,
+      "Build & Tooling": 840,
+      "Documentation": 540,
+      "Tests": 1013,
       "Audio": 85,
-      "Inventory & Loot": 636,
       "Networking & Sessions": 458,
       "UI": 419,
-      "World & Visibility": 265,
-      "Build & Tooling": 839,
-      "Documentation": 539,
-      "Tests": 1012,
       "Extraction": 230,
       "Persistence & Backend": 402,
       "Art & Animation": 314,
       "Movement": 130,
       "Input": 40,
-      "Unassigned": 64,
-      "Abilities": 176
+      "Unassigned": 64
     }
   },
   "unknownEntries": [
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 693,
-      "canonicalEntries": 693
+      "originalCommits": 694,
+      "canonicalEntries": 694
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,447 @@
     }
   ],
   "commits": [
+    {
+      "sha": "ce8255f8ffd404634d723757bf20862e916d17f8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce8255f8ffd404634d723757bf20862e916d17f8",
+      "subject": "feat(combat): close action exclusivity and area impact rules (US-98)",
+      "body": "Close the MVP combat action cycle and impact resolution rules for US-98\n(TASK-373 and TASK-374, Docs 17 and 18).\n\nAction exclusivity (TASK-373):\n- Add CombatActionCompatibilityRules and wire mutual exclusion across\n  PlayerAbilityRuntimeNetworkController,\n  PlayerConsumableNetworkController,\n  PlayerInteractionNetworkController, Raid loot operations\n  (Transfer/Drop/Split) and NetworkSocketAltar.\n- Reject conflicting requests during active abilities, consumables,\n  lockpicking or Socket Altar rituals without canceling the active\n  action, queuing inputs or spending resources/cooldowns, while\n  preserving independent world effects and Doc 13 revive rules.\n\nArea impacts, melee slots and zero-damage effects (TASK-374):\n- Add Physics2DOverlapUtility (grow-on-saturation non-alloc overlap up\n  to 16384) and wire it into Physics2DAttackTargetQuery,\n  SpecterAIController and CollapseHazardDirector to prevent silent\n  truncation in dense groups or displacement by invalid targets.\n- Update MeleeAttack so only valid resolved impacts count toward\n  MaximumTargets.\n- Add DamageImpactRules and update DamageResolver, AbilityImpact,\n  ChargeStunRules, ChargeAbilityBehaviour, MeleeAttack and\n  CollapseHazardDirector so valid zero-damage or fully mitigated hits\n  apply non-blocked secondary effects (knockback and stun), while\n  integral rejections and negative/non-finite amounts remain blocked.\n\nTests and docs:\n- Add EditMode suites CombatActionCompatibilityRulesTests,\n  AreaTargetCapAndMeleeSlotTests and DamageImpactRulesTests, and extend\n  AbilityImpactTests, ChargeStunRulesTests and\n  DamageResolverFriendlyFireTests.\n- Add PlayMode suites CombatActionExclusivityPlayModeTests,\n  AreaUnlimitedTargetsPlayModeTests and\n  ZeroDamageImpactEffectsPlayModeTests, and update\n  ChargeAbilityPlayModeTests.\n- Update AbilitySystemArchitecture.md, PlayerCombatArchitecture.md and\n  odd/tasks/us-98-combat-action-cycle.md.\n\nPlayer-Improved: Abilities, consumables, lockpicking, looting and Socket Altar rituals no longer cancel or overlap each other in a Raid.\nPlayer-Fixed: Area attacks, bombs and hazards now hit every valid target in range without dropping enemies in dense groups or behind blocked allies.\nPlayer-Fixed: Melee attacks no longer waste target hits on blocked teammates, and valid zero-damage impacts now apply knockback and stun as intended.\n",
+      "date": "2026-12-12T23:21:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityImpact.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeStunRules.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAreaTargetFinder.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs",
+        "Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs",
+        "Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs",
+        "Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs",
+        "Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs",
+        "Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Altar/NetworkSocketAltar.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+        "odd/tasks/us-98-combat-action-cycle.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "combat",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Inventory & Loot",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageImpactRules.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/us-98-combat-action-cycle.md",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityImpact.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeStunRules.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAreaTargetFinder.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/Physics2DOverlapUtility.cs.meta",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "abilities",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/CombatActionCompatibilityRules.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityImpactTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/ChargeStunRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/AreaTargetCapAndMeleeSlotTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatActionCompatibilityRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageImpactRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/DamageResolverFriendlyFireTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/AreaUnlimitedTargetsPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ZeroDamageImpactEffectsPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "80ec979f7eb205135d2becce34d3e7c18319e410",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/80ec979f7eb205135d2becce34d3e7c18319e410",

@@ -148,6 +148,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Redesigned the Raid inventory into a right-docked column with a slot counter, left-docked container panel, and a three-column Stash equipment grid.
 - Chests and world containers now size to their actual slot rows instead of leaving empty space at the bottom.
 - Looting a defeated player now shows their equipped gear above their 30-slot backpack with Take All and direct equip.
+- Abilities, consumables, lockpicking, looting and Socket Altar rituals no longer cancel or overlap each other in a Raid.
 
 ### Fixed
 
@@ -256,6 +257,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The Blacksmith now unlocks the first two gem sockets of magic weapons too; the Arcanist keeps improving their scaling.
 - The Catacombs Specter now appears as rarely as intended and only in the Catacombs.
 - Items you sold stay available to buy back while you remain in Town; the list now only empties when you start an expedition or log out.
+- Area attacks, bombs and hazards now hit every valid target in range without dropping enemies in dense groups or behind blocked allies.
+- Melee attacks no longer waste target hits on blocked teammates, and valid zero-damage impacts now apply knockback and stun as intended.
 
 ### Balanced
 
