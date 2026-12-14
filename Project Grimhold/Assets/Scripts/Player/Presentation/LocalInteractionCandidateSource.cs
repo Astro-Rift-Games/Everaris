@@ -31,6 +31,7 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
     private DownedReviveInteractable _reviveInteractable;
     private NetworkDoor _door;
     private NetworkSocketAltar _socketAltar;
+    private NetworkManaFountain _manaFountain;
     private NetworkLootPickup _lootPickup;
     private NetworkLootPickup _selectedPickup;
     private string _metadataPromptText;
@@ -168,6 +169,10 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
                 // Available, in use or spent changes with the replicated Altar state while the candidate stays the same.
                 _currentPromptText = _socketAltar.PromptText;
             }
+            else if (_manaFountain != null)
+            {
+                _currentPromptText = _manaFountain.PromptText;
+            }
             else if (_lootPickup != null)
             {
                 // The definition resolves after the first Render and a partial pickup changes the amount while the candidate stays.
@@ -183,6 +188,7 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
         _reviveInteractable = networkObject.GetComponent<DownedReviveInteractable>();
         _door = networkObject.GetComponent<NetworkDoor>();
         _socketAltar = networkObject.GetComponent<NetworkSocketAltar>();
+        _manaFountain = networkObject.GetComponent<NetworkManaFountain>();
         _lootPickup = networkObject.GetComponent<NetworkLootPickup>();
         SelectPickup(_lootPickup);
         _metadataPromptText = metadata != null ? metadata.PromptText : null;
@@ -197,9 +203,11 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
                     ? _door.PromptText
                     : _socketAltar != null
                         ? _socketAltar.PromptText
-                        : _lootPickup != null
-                            ? _lootPickup.PromptText
-                            : _metadataPromptText;
+                        : _manaFountain != null
+                            ? _manaFountain.PromptText
+                            : _lootPickup != null
+                                ? _lootPickup.PromptText
+                                : _metadataPromptText;
     }
 
     /// <summary>
@@ -235,6 +243,7 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
         _reviveInteractable = null;
         _door = null;
         _socketAltar = null;
+        _manaFountain = null;
         _lootPickup = null;
         _metadataPromptText = null;
         _currentPromptText = null;

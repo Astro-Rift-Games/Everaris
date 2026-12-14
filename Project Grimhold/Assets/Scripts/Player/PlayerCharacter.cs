@@ -71,18 +71,22 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     /// <summary>True while the authoritative, replicated Stun is active (false while Downed or defeated).</summary>
     public bool IsStunned => _stunEffect != null && _stunEffect.IsActive;
 
+    /// <summary>True while the player is actively channeling a Mana Fountain.</summary>
+    public bool IsChannelingManaFountain => _interactionController != null && _interactionController.IsChannelingManaFountain;
+
     /// <summary>True while the player is actively raising a shield.</summary>
     public bool IsDefending => _shieldDefenseController != null && _shieldDefenseController.Object != null &&
         _shieldDefenseController.Object.IsValid && _shieldDefenseController.IsDefending;
 
     /// <summary>
-    /// State Authority only. Ends the running consumable, lockpicking, shield defense and assisted revive when an incapacitating
+    /// State Authority only. Ends the running consumable, lockpicking, mana fountain channel, shield defense and assisted revive when an incapacitating
     /// state starts; ability executions are interrupted separately by their runtime. Nothing resumes afterwards.
     /// </summary>
     public void InterruptActionsOnIncapacitation()
     {
         _consumableController?.CancelConsumption();
         _interactionController?.CancelLockpicking();
+        _interactionController?.CancelManaFountainChannel();
         _shieldDefenseController?.InterruptDefense();
         PlayerReviveGate.InterruptIfReviving(this);
     }
@@ -140,9 +144,13 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     {
         if (amount > 0f && Runner != null) LastDamageTickPlusOne = Runner.Tick.Raw + 1;
         _consumableController?.CancelConsumption();
-        if (amount > 0f) _interactionController?.CancelLockpicking();
-        // "El daño cancela una acción pendiente" (Doc 25 section 6): a socketing request still queued on State Authority.
-        if (amount > 0f) _lootReceiver?.CancelPendingSocketing();
+        if (amount > 0f)
+        {
+            _interactionController?.CancelLockpicking();
+            _interactionController?.CancelManaFountainChannel();
+            // "El daño cancela una acción pendiente" (Doc 25 section 6): a socketing request still queued on State Authority.
+            _lootReceiver?.CancelPendingSocketing();
+        }
     }
     private bool _reportedMissingExtractionController;
     private bool _hasCachedEquipmentStatistics;

@@ -488,7 +488,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
 
     private AbilityActivationFailure TryStartExecutionCore(UniversalAbilitySlot slot)
     {
-        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool isLockpicking = _interaction != null && _interaction.HasActiveChanneledInteraction;
         bool hasAltarRitual = _lootReceiver != null && _lootReceiver.HasActiveAltarRitual;
         if (!TryBuildContext(slot, out var context) || !_playerCharacter.IsAlive ||
             (PlayerDownedGate.IsDowned(_playerCharacter) ||

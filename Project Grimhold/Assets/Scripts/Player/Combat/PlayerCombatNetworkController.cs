@@ -310,6 +310,7 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
 
         NetworkButtons currentButtons = input.Buttons;
         bool defenseRequested = PlayerShieldDefenseGate.IsDefending(_character) ||
+            PlayerManaFountainGate.IsChanneling(_character) ||
             (_shieldDefenseController != null && _shieldDefenseController.CanDefend(currentButtons));
         bool attackPressedThisTick = currentButtons.WasPressed(
             PreviousButtons,
@@ -842,6 +843,7 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
     {
         if (_equipmentController == null || _equipmentController.ActiveWeaponSetSlot == WeaponSetSlot.None ||
             (_matchController != null && _matchController.Phase != NetworkMatchController.MatchPhase.InProgress) ||
+            PlayerManaFountainGate.IsChanneling(_character) ||
             (_shieldDefenseController != null && _shieldDefenseController.CanDefend(buttons))) return false;
         return IsHandStartRequested(_equipmentController.GetActiveHandSlot(false), PlayerInputButton.PrimaryAttack, buttons) ||
             IsHandStartRequested(_equipmentController.GetActiveHandSlot(true), PlayerInputButton.SecondaryAction, buttons);
@@ -862,6 +864,7 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
     private void ProcessHandInput(NetworkButtons buttons, NetworkButtons previous)
     {
         if (PlayerShieldDefenseGate.IsDefending(_character) ||
+            PlayerManaFountainGate.IsChanneling(_character) ||
             (_shieldDefenseController != null && _shieldDefenseController.CanDefend(buttons))) return;
         // Stable Main-first arbitration. Never accept two starts in one tick, including a zero-length window.
         if (TryStartHand(_equipmentController.GetActiveHandSlot(false), PlayerInputButton.PrimaryAttack, buttons, previous)) return;

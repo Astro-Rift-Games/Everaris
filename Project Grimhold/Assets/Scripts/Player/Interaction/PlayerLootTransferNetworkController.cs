@@ -152,7 +152,7 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         bool playerIsSource = sourceId == playerId;
         bool playerIsDestination = destinationId == playerId;
         bool hasActiveAbility = _abilityRuntime != null && _abilityRuntime.HasActiveExecution;
-        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool isLockpicking = _interaction != null && _interaction.HasActiveChanneledInteraction;
         if (!HasInputAuthority || !_dependenciesValid || !IsGameplayPhaseActive() ||
             PlayerDownedGate.IsDowned(_character) ||
             !CombatActionCompatibilityRules.CanStartLootOperation(
@@ -486,7 +486,7 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         int tick = Runner.Tick;
 
         bool hasActiveAbility = _abilityRuntime != null && _abilityRuntime.HasActiveExecution;
-        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool isLockpicking = _interaction != null && _interaction.HasActiveChanneledInteraction;
         if (PlayerDownedGate.IsDowned(_character) ||
             !CombatActionCompatibilityRules.CanStartLootOperation(
                 hasActiveAbility, PlayerConsumptionGate.IsConsuming(_character), isLockpicking) ||

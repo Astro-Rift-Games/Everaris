@@ -66,7 +66,7 @@ public sealed class PlayerLootSplitNetworkController : NetworkBehaviour
         CombatActionCompatibilityRules.CanStartLootOperation(
             _abilityRuntime != null && _abilityRuntime.HasActiveExecution,
             PlayerConsumptionGate.IsConsuming(_character),
-            _interaction != null && _interaction.IsLockpicking) &&
+            _interaction != null && _interaction.HasActiveChanneledInteraction) &&
         !PlayerStunGate.IsStunned(_character) &&
         _extraction.State != ExtractionState.Extracted &&
         (_match == null || _match.Phase == NetworkMatchController.MatchPhase.InProgress);

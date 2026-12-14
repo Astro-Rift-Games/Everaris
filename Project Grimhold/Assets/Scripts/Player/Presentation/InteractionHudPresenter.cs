@@ -55,6 +55,7 @@ public sealed class InteractionHudPresenter : MonoBehaviour
     private float _attemptPulseRemaining;
     private bool _isBound;
     private bool _wasLockpicking;
+    private bool _wasManaFountainChanneling;
     private Color _promptBaseColor = Color.white;
 
     public bool IsLockpickingProgressVisible => _progressBarRoot != null && _progressBarRoot.activeSelf;
@@ -109,6 +110,7 @@ public sealed class InteractionHudPresenter : MonoBehaviour
         _runner = null;
         _isBound = false;
         _wasLockpicking = false;
+        _wasManaFountainChanneling = false;
         HideAll();
     }
 
@@ -130,6 +132,15 @@ public sealed class InteractionHudPresenter : MonoBehaviour
             EndLockpickProgress();
         }
 
+        if (_interactionController != null && _interactionController.IsChannelingManaFountain)
+        {
+            UpdateManaFountainProgress();
+        }
+        else if (_wasManaFountainChanneling)
+        {
+            EndManaFountainProgress();
+        }
+
         if (_attemptPulseRemaining > 0f)
         {
             _attemptPulseRemaining -= Time.deltaTime;
@@ -146,7 +157,7 @@ public sealed class InteractionHudPresenter : MonoBehaviour
             _promptText.color = _promptBaseColor;
         }
 
-        if (_wasLockpicking)
+        if (_wasLockpicking || _wasManaFountainChanneling)
         {
             return;
         }
@@ -208,6 +219,13 @@ public sealed class InteractionHudPresenter : MonoBehaviour
             && interactionEvent.FailureReason == InteractionFailureReason.LockpickingStarted)
         {
             UpdateLockpickProgress();
+            return;
+        }
+
+        if (interactionEvent.Success
+            && interactionEvent.FailureReason == InteractionFailureReason.ManaFountainStarted)
+        {
+            UpdateManaFountainProgress();
             return;
         }
 
@@ -447,6 +465,53 @@ public sealed class InteractionHudPresenter : MonoBehaviour
         }
     }
 
+    private void UpdateManaFountainProgress()
+    {
+        _wasManaFountainChanneling = true;
+        float duration = _interactionController != null ? Mathf.Max(0.05f, _interactionController.ManaFountainDurationSeconds) : ManaFountainRules.DefaultInteractionDurationSeconds;
+        float remaining = _interactionController != null ? Mathf.Max(0f, _interactionController.ManaFountainRemainingSeconds) : 0f;
+        float progress = Mathf.Clamp01(1f - (remaining / duration));
+
+        if (_feedbackRoot != null && !_feedbackRoot.activeSelf)
+        {
+            _feedbackRoot.SetActive(true);
+        }
+
+        EnsureProgressBar();
+
+        if (_progressBarFill != null)
+        {
+            _progressBarFill.fillAmount = progress;
+        }
+
+        if (_progressBarRoot != null && !_progressBarRoot.activeSelf)
+        {
+            _progressBarRoot.SetActive(true);
+        }
+
+        if (_feedbackText != null)
+        {
+            _feedbackText.text = ManaFountainPromptText.ChannelingProgress(progress);
+        }
+
+        _feedbackRemaining = _feedbackDuration;
+    }
+
+    private void EndManaFountainProgress()
+    {
+        _wasManaFountainChanneling = false;
+        if (_progressBarRoot != null)
+        {
+            _progressBarRoot.SetActive(false);
+        }
+
+        if (_feedbackText != null && _feedbackRemaining > 0f)
+        {
+            _feedbackText.text = "Canalización interrumpida";
+            _feedbackRemaining = 1.0f;
+        }
+    }
+
     private void EnsureProgressBar()
     {
         if (_progressBarRoot != null && _progressBarFill != null)
@@ -557,6 +622,10 @@ public sealed class InteractionHudPresenter : MonoBehaviour
             InteractionFailureReason.LootRejected => "Loot rechazado",
             InteractionFailureReason.LockpickRequired => "Requiere Ganzúa",
             InteractionFailureReason.LockpickingStarted => "Forzando cerradura…",
+            InteractionFailureReason.ManaFountainStarted => "Canalizando fuente de maná…",
+            InteractionFailureReason.ManaAlreadyFull => "El maná ya está al máximo",
+            InteractionFailureReason.ManaFountainRecharging => "La fuente está recargando",
+            InteractionFailureReason.ManaFountainInUse => "La fuente está en uso",
             _ => "Nada para interactuar"
         };
     }

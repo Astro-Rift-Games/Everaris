@@ -234,7 +234,8 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
                 (hasInput && _combatController.IsOffensiveStartRequested(input.Buttons)))) ||
             (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) ||
             isConsuming ||
-            isDefending;
+            isDefending ||
+            PlayerManaFountainGate.IsChanneling(_characterBase);
         bool canSprintVertically = _elevationController == null || _elevationController.CanSprint;
         bool shouldSprint = canSprintVertically && ShouldSprint(in input, hasInput, moveDirection, canMove, isDowned, isActionExecuting);
         bool isSprinting = shouldSprint && CanSprint(Runner.DeltaTime);

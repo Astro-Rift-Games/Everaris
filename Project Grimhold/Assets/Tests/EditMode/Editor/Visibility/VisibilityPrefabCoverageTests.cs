@@ -34,7 +34,8 @@ namespace Tests.EditMode.Visibility
             "Assets/Prefabs/Lighting Props/Multiple Candles.prefab",
             "Assets/Prefabs/Lighting Props/Brazier.prefab",
             "Assets/Prefabs/Doors/DungeonDoor.prefab",
-            "Assets/Prefabs/Doors/CatacombsDoor.prefab"
+            "Assets/Prefabs/Doors/CatacombsDoor.prefab",
+            "Assets/Prefabs/ManaFountain.prefab"
         };
 
         private static readonly string[] OcclusionOnlyPrefabs =
@@ -55,7 +56,8 @@ namespace Tests.EditMode.Visibility
             "Assets/Prefabs/Lighting Props/Multiple Candles.prefab",
             "Assets/Prefabs/Lighting Props/Brazier.prefab",
             "Assets/Prefabs/Doors/DungeonDoor.prefab",
-            "Assets/Prefabs/Doors/CatacombsDoor.prefab"
+            "Assets/Prefabs/Doors/CatacombsDoor.prefab",
+            "Assets/Prefabs/ManaFountain.prefab"
         };
 
         [TestCaseSource(nameof(HiddenEntityPrefabs))]
