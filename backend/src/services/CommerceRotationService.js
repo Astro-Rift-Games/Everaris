@@ -10,7 +10,8 @@ const {
   gemLootId,
   gemBuyPrice,
   isGemLootId,
-  getBuyOffer
+  getBuyOffer,
+  getDemandSellMultiplier
 } = require('../config/shopCatalog');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 
@@ -143,15 +144,14 @@ const NECKLACE_POOL = NECKLACE_CONFIG.pool;
 const NECKLACE_MERCHANT = 'arcanist';
 const NECKLACE_WEEKLY_STOCK = 1;
 
-const MULTIPLIERS = Object.freeze(
-  commerceConfig?.multipliers || {
-    buyPriceMultiplier: 2.0,
-    regularSellMultiplier: 1.0,
-    demandSellMultiplier: 1.2,
-    buybackPriceMultiplier: 1.5,
-    maxBuybackEntries: 16
-  }
-);
+const MULTIPLIERS = Object.freeze({
+  buyPriceMultiplier: 2.0,
+  regularSellMultiplier: 1.0,
+  demandSellMultiplier: 1.2,
+  buybackPriceMultiplier: 1.5,
+  maxBuybackEntries: 16,
+  ...(commerceConfig?.multipliers || {})
+});
 
 // Gem catalog (TASK-350 S6, Doc 25 section 13): the stock numbers live in commerceConfig.json (`gemCatalog`), the prices in the gem value
 // table (config/gemEconomy.js through shopCatalog.gemBuyPrice), so nothing is declared twice. Only the Arcanist sells gems (Doc 23 section 3).
@@ -462,7 +462,7 @@ function getWeeklyRotation(date = new Date()) {
       merchant: 'general',
       objectValue,
       regularSellPrice: Math.floor(objectValue * MULTIPLIERS.regularSellMultiplier),
-      demandSellPrice: Math.floor(objectValue * MULTIPLIERS.demandSellMultiplier)
+      demandSellPrice: Math.floor(objectValue * getDemandSellMultiplier())
     };
   });
 
@@ -627,6 +627,17 @@ function isAllowedByMerchant(merchantType, action, lootId) {
   return false;
 }
 
+/**
+ * Weekly demand (+20%) applies only when selling to the General Merchant (Doc 23 §7).
+ * An omitted merchant keeps compatibility with clients that do not declare one.
+ * @param {'general'|'blacksmith'|'arcanist'|''} merchantType
+ * @returns {boolean}
+ */
+function isDemandAllowedForMerchant(merchantType) {
+  const type = (merchantType || '').toLowerCase().trim();
+  return !type || type === 'general';
+}
+
 module.exports = {
   PHYSICAL_WEAPONS,
   MAGICAL_WEAPONS,
@@ -645,5 +656,6 @@ module.exports = {
   withRemainingStock,
   selectDemandItems,
   getMerchantOffers,
-  isAllowedByMerchant
+  isAllowedByMerchant,
+  isDemandAllowedForMerchant
 };

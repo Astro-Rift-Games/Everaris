@@ -13,6 +13,7 @@ const {
   MAX_TRANSACTION_AMOUNT,
   BUYBACK_MAX_ENTRIES,
   BUYBACK_PRICE_MULTIPLIER,
+  getDemandSellMultiplier,
   isBuybackEligible,
   getEquipmentTemplate,
   GEM_CATALOG,
@@ -37,7 +38,7 @@ const {
 const { receiptPush, watermarkUpdate, assertWithinRetention } = require('./ShopReceiptRetention');
 const EconomyTelemetry = require('./EconomyTelemetry');
 const { pendingLootResultFilter } = require('./ResultReservationBinding');
-const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers, withRemainingStock } = require('./CommerceRotationService');
+const { getWeeklyRotation, isAllowedByMerchant, isDemandAllowedForMerchant, getMerchantOffers, withRemainingStock } = require('./CommerceRotationService');
 
 const { INSTANCE_ID, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
   equipmentToResult, gemSellValue } = require('./ItemInstances');
@@ -358,7 +359,11 @@ function requireSellOffer(lootId, version) {
 function unitSaleValue(lootId, instance, version, isDemand, sellOffer) {
   const listedValue = hasInstances(version) && getEquipmentTemplate(lootId) ? objectValue(lootId, instance) :
     isGemLootId(lootId) ? gemSellValue(lootId, instance) : sellOffer.sellValue;
-  return { listedValue, unitSellValue: isDemand ? Math.floor(listedValue * 1.2) : listedValue };
+  return { listedValue, unitSellValue: isDemand ? Math.floor(listedValue * getDemandSellMultiplier()) : listedValue };
+}
+
+function demandItemsForMerchant(merchant, currentWeek) {
+  return isDemandAllowedForMerchant(merchant) ? (currentWeek?.demandItems || []) : [];
 }
 
 // Plan a sale on an in-memory candidate. No persisted state changes until the caller commits.
@@ -560,8 +565,9 @@ class InventoryService {
     let revenue = 0; let cost = 0;
 
     // Process sales (fund cart)
+    const demandItems = demandItemsForMerchant(merchant, currentWeek);
     for (const line of intent.sales) {
-      const sale = applyShopSale(loadout, version, line.lootId, line.amount, line.sourceSlot, currentWeek.demandItems);
+      const sale = applyShopSale(loadout, version, line.lootId, line.amount, line.sourceSlot, demandItems);
       revenue = safeTradeTotal(revenue + sale.revenue);
       telemetry.sales.push(sale.sale);
       if (sale.buybackEntry) newBuybackEntries.push(sale.buybackEntry);
@@ -1804,10 +1810,15 @@ class InventoryService {
    * INVARIANT: Currency balance is calculated strictly from the server's authoritative
    * catalog (shopCatalog.js), ignoring any client declared value.
    */
-  static async shopSell(accountId, lootId, amount, declaredSellValue, expectedRevision, transactionId, sourceSlot) {
+  static async shopSell(accountId, lootId, amount, declaredSellValue, expectedRevision, transactionId, sourceSlot, { weekId, merchant } = {}) {
     const character = await Character.findOne({ accountId });
     if (!character) {
       throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
+    }
+
+    const currentWeek = getWeeklyRotation();
+    if (weekId && weekId !== currentWeek.weekId) {
+      throw { statusCode: 409, errorCode: 'ROTATION_EXPIRED', message: 'The weekly shop rotation has changed. Please review current offers.' };
     }
 
     requireSourceSlot(character, sourceSlot);
@@ -1823,7 +1834,8 @@ class InventoryService {
     }
 
     lootId = normalizeLootId(lootId);
-    
+    const normalizedMerchant = merchant ? String(merchant).toLowerCase().trim() : '';
+
     // 1. Idempotency check with strict payload binding:
     // If already applied with identical intent, return immediately.
     // If transactionId was reused with a different intent, reject as conflict.
@@ -1833,7 +1845,8 @@ class InventoryService {
         if (existingReceipt.type !== 'sell' ||
             (version >= 2 && existingReceipt.sourceSlot !== sourceSlot) ||
             (existingReceipt.lootId && existingReceipt.lootId !== lootId) ||
-            (existingReceipt.amount && existingReceipt.amount !== amount)) {
+            (existingReceipt.amount && existingReceipt.amount !== amount) ||
+            (existingReceipt.merchant && normalizedMerchant && existingReceipt.merchant !== normalizedMerchant)) {
           throw {
             statusCode: 409,
             errorCode: 'TRANSACTION_ID_REUSED',
@@ -1844,6 +1857,14 @@ class InventoryService {
       }
     }
     assertWithinRetention(character, transactionId);
+
+    if (normalizedMerchant && !isAllowedByMerchant(normalizedMerchant, 'sell', lootId)) {
+      throw {
+        statusCode: 422,
+        errorCode: 'INVALID_MERCHANT_ITEM',
+        message: `Merchant '${normalizedMerchant}' does not buy '${lootId}'.`
+      };
+    }
 
     // Applied receipts remain replayable during a reservation; only new mutations are blocked.
     if (character.inventory.pendingReservation) {
@@ -1856,9 +1877,9 @@ class InventoryService {
     }
 
     const loadout = character.inventory.loadout;
-    // Same weekly demand (+20%, Doc 23 §7) as cart sales; buyback derives from the gold actually paid.
+    // Same weekly demand (+20%, Doc 23 §7) as cart sales, restricted to General Merchant; buyback derives from the gold actually paid.
     const { revenue: authoritativeRevenue, sale, buybackEntry } =
-      applyShopSale(loadout, version, lootId, amount, sourceSlot, getWeeklyRotation().demandItems);
+      applyShopSale(loadout, version, lootId, amount, sourceSlot, demandItemsForMerchant(normalizedMerchant, currentWeek));
     const buybackPush = buybackEntry ? {
       'inventory.buyback.entries': { $each: [buybackEntry], $slice: -BUYBACK_MAX_ENTRIES }
     } : {};
@@ -1871,7 +1892,7 @@ class InventoryService {
         ...watermarkUpdate(character),
         $push: {
           ...buybackPush,
-          appliedShopReceipts: receiptPush({ transactionId, type: 'sell', lootId, amount, ...(version >= 2 ? { sourceSlot } : {}), totalAmount: authoritativeRevenue, timestamp: new Date() })
+          appliedShopReceipts: receiptPush({ transactionId, type: 'sell', lootId, amount, ...(version >= 2 ? { sourceSlot } : {}), ...(normalizedMerchant ? { merchant: normalizedMerchant } : {}), totalAmount: authoritativeRevenue, timestamp: new Date() })
         }
       },
       { new: true, returnDocument: 'after' }
@@ -1885,7 +1906,7 @@ class InventoryService {
       throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: 'Revision conflict during shop sale.' };
     }
 
-    EconomyTelemetry.recordCommerce(updated, 'sell', { sales: [sale] });
+    EconomyTelemetry.recordCommerce(updated, 'sell', { sales: [sale], ...(normalizedMerchant ? { merchant: normalizedMerchant } : {}) });
     return shopSnapshot(updated);
   }
 

@@ -165,6 +165,15 @@ const shopSellValidator = [
     .isInt({ min: 0 }).withMessage('must be a non-negative integer'),
   body('expectedRevision')
     .isInt({ min: 0 }).withMessage('must be a non-negative integer'),
+  body('weekId')
+    .optional()
+    .isString().withMessage('must be a string')
+    .matches(/^\d{4}-\d{2}-\d{2}$/).withMessage('must be a YYYY-MM-DD week identifier'),
+  body('merchant')
+    .optional()
+    .isString().withMessage('must be a string')
+    .custom(value => ['general', 'blacksmith', 'arcanist'].includes(value.toLowerCase().trim()))
+    .withMessage('must be general, blacksmith, or arcanist'),
   handleValidationErrors
 ];
 
