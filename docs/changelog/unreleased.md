@@ -4,32 +4,373 @@
 
 Release: Unreleased
 
-703 original commits; 703 canonical entries.
+704 original commits; 704 canonical entries.
 
 ## Canonical classification
 
-302 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 50 tests; 22 maintenance; 35 other changes
+303 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 50 tests; 22 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 42 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 205 | 124 | 5 | 2 | 60 | 7 |
-| Combat | 129 | 55 | 2 | 0 | 37 | 3 |
-| Documentation | 93 | 67 | 1 | 0 | 36 | 2 |
-| Extraction | 49 | 41 | 2 | 0 | 14 | 5 |
+| Build & Tooling | 206 | 124 | 5 | 2 | 60 | 7 |
+| Combat | 130 | 55 | 2 | 0 | 37 | 3 |
+| Documentation | 94 | 67 | 1 | 0 | 36 | 2 |
+| Extraction | 50 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 166 | 101 | 4 | 2 | 46 | 6 |
+| Inventory & Loot | 167 | 101 | 4 | 2 | 46 | 6 |
 | Movement | 23 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 105 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 96 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 248 | 167 | 5 | 2 | 70 | 4 |
+| Networking & Sessions | 106 | 68 | 0 | 0 | 27 | 2 |
+| Persistence & Backend | 97 | 86 | 2 | 1 | 28 | 4 |
+| Tests | 249 | 167 | 5 | 2 | 70 | 4 |
 | UI | 78 | 41 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 89 | 38 | 2 | 0 | 15 | 16 |
+| World & Visibility | 90 | 38 | 2 | 0 | 15 | 16 |
 
 ## Original commit records
+
+### e10fde2d5fca45ab974e69c50bbd93ed937ecb5e
+
+[e10fde2d5fca45ab974e69c50bbd93ed937ecb5e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e10fde2d5fca45ab974e69c50bbd93ed937ecb5e)
+
+Date: 2026-12-14T16:30:26-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, World & Visibility, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(loot): add per-unit loot traceability across town and raid
+```
+
+#### Original body
+
+```text
+Track per-unit acquisition and write-once first extraction across
+backend persistence (inventory schema 8, protocol 9), Unity Town storage
+(local save schema 21), and runner-scoped Raid State Authority.
+
+Each looted or crafted unit now records origin, acquisitionRunId,
+acquiredByPlayerId, hasBeenExtracted, firstExtractionRunId, and
+firstExtractedByPlayerId without mutating CON_E_005/CON_E_006 or
+Doc 05 XP/ObjectValue formulas. Compatible stackables merge via FIFO
+traceability lots and select units on consume, split, drop, or partial
+transfer in Doc 07 three-tier priority (already extracted, then
+unextracted town, then unextracted dungeon). Under Option A, pre-v8
+documents and v1-v20 saves fail closed when migrating via
+backend/scripts/migrate_loot_traceability.js and LocalProfileSaveCodec.
+
+In Raid, State Authority maintains RaidLootTraceabilityLedger per runner
+so Fusion replicated structs and extraction RPCs stay <= 480 B while
+preserving first-acquirer and expedition identity across Duo pickups,
+drops, containers, equips, in-raid socketing, and corpses, failing
+closed on Host Migration.
+
+Verified tests:
+- Backend: npm test (2109/2109), test:integration (312/312),
+  test:concurrency (53/53), and security:scan (0 exposed secrets).
+- Unity EditMode combined regression (659/659) and PlayMode
+  RaidLootTraceabilityPlayModeTests + DefeatedPlayerLoot (19/19).
+
+Updated LocalPlayerPersistenceArchitecture, ItemInstanceArchitecture,
+LootInteractionArchitecture, ExtractionArchitecture, and backend/README.
+
+Refs: US-102, TASK-383
+Player-Improved: Compatible stackable items now merge into a single stack even when acquired from different origins or expeditions.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+Project Grimhold/Assets/Scripts/Backend/LootTraceabilityData.cs
+Project Grimhold/Assets/Scripts/Backend/LootTraceabilityData.cs.meta
+Project Grimhold/Assets/Scripts/Backend/LootTraceabilityLotData.cs
+Project Grimhold/Assets/Scripts/Backend/LootTraceabilityLotData.cs.meta
+Project Grimhold/Assets/Scripts/Backend/RaidPreparedEquipmentJsonConverter.cs
+Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+Project Grimhold/Assets/Scripts/Commerce/BuybackLedger.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantBuybackEntry.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootTransferTransaction.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs
+Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionVerifier.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemSocket.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCorpseGenerationController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerDownedRecoveryNetworkController.cs
+Project Grimhold/Assets/Scripts/Stash/AdmittedTraceabilityEntry.cs
+Project Grimhold/Assets/Scripts/Stash/AdmittedTraceabilityEntry.cs.meta
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/ItemProvenance.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Scripts/Stash/LootTraceability.cs
+Project Grimhold/Assets/Scripts/Stash/LootTraceability.cs.meta
+Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLot.cs
+Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLot.cs.meta
+Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLotRules.cs
+Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLotRules.cs.meta
+Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Scripts/Stash/StashItem.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidLootTraceabilityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidLootTraceabilityPlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+backend/README.md
+backend/scripts/migrate_loot_traceability.js
+backend/src/config/env.js
+backend/src/middleware/inventoryProtocol.js
+backend/src/models/AuthoritativeExtractionResult.js
+backend/src/models/Character.js
+backend/src/services/ExtractionCommitService.js
+backend/src/services/GemOperations.js
+backend/src/services/GemRewards.js
+backend/src/services/InventoryEntries.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemInstances.js
+backend/src/services/LootTraceability.js
+backend/src/services/MissionClaimService.js
+backend/src/services/RaidResultService.js
+backend/src/services/SessionTicketService.js
+backend/tests/extraction.traceability.test.js
+backend/tests/fixtures/loot-traceability-wire-contract.json
+backend/tests/inventory.protocol.test.js
+backend/tests/inventory.traceability.test.js
+backend/tests/loot.traceability.parity.test.js
+backend/tests/loot.traceability.test.js
+backend/tests/migrate.traceability.test.js
+backend/tests/necklace.protocol.test.js
+odd/tasks/us-102-loot-traceability.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemSocket.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Extraction: backend/src/models/AuthoritativeExtractionResult.js
+- path → Extraction: backend/src/services/ExtractionCommitService.js
+- path → Extraction: backend/tests/extraction.traceability.test.js
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityData.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityLotData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityLotData.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/RaidPreparedEquipmentJsonConverter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootTransferTransaction.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemSocket.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/LootTraceability.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/LootTraceability.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLot.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLotRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/LootTraceabilityLotRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidLootTraceabilityPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidLootTraceabilityPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Inventory &amp; Loot: backend/scripts/migrate\_loot\_traceability.js
+- path → Inventory &amp; Loot: backend/src/middleware/inventoryProtocol.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryEntries.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/src/services/LootTraceability.js
+- path → Inventory &amp; Loot: backend/tests/fixtures/loot-traceability-wire-contract.json
+- path → Inventory &amp; Loot: backend/tests/inventory.protocol.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.traceability.test.js
+- path → Inventory &amp; Loot: backend/tests/loot.traceability.parity.test.js
+- path → Inventory &amp; Loot: backend/tests/loot.traceability.test.js
+- path → Inventory &amp; Loot: odd/tasks/us-102-loot-traceability.md
+- scope → Inventory &amp; Loot: loot
+- message-term → Inventory &amp; Loot: loot
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionVerifier.cs
+- path → Networking &amp; Sessions: backend/src/services/SessionTicketService.js
+- message-term → Networking &amp; Sessions: Host Migration
+- message-term → World &amp; Visibility: dungeon
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityData.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityLotData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/LootTraceabilityLotData.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/RaidPreparedEquipmentJsonConverter.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/scripts/migrate\_loot\_traceability.js
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/middleware/inventoryProtocol.js
+- path → Persistence &amp; Backend: backend/src/models/AuthoritativeExtractionResult.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/services/ExtractionCommitService.js
+- path → Persistence &amp; Backend: backend/src/services/GemOperations.js
+- path → Persistence &amp; Backend: backend/src/services/GemRewards.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryEntries.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/src/services/LootTraceability.js
+- path → Persistence &amp; Backend: backend/src/services/MissionClaimService.js
+- path → Persistence &amp; Backend: backend/src/services/RaidResultService.js
+- path → Persistence &amp; Backend: backend/src/services/SessionTicketService.js
+- path → Persistence &amp; Backend: backend/tests/extraction.traceability.test.js
+- path → Persistence &amp; Backend: backend/tests/fixtures/loot-traceability-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/inventory.protocol.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.traceability.test.js
+- path → Persistence &amp; Backend: backend/tests/loot.traceability.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/loot.traceability.test.js
+- path → Persistence &amp; Backend: backend/tests/migrate.traceability.test.js
+- path → Persistence &amp; Backend: backend/tests/necklace.protocol.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklacePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Gameplay/RaidLootTraceabilityLedgerTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootTraceabilityWireContractTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidLootTraceabilityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidLootTraceabilityPlayModeTests.cs.meta
+- path → Tests: backend/tests/extraction.traceability.test.js
+- path → Tests: backend/tests/fixtures/loot-traceability-wire-contract.json
+- path → Tests: backend/tests/inventory.protocol.test.js
+- path → Tests: backend/tests/inventory.traceability.test.js
+- path → Tests: backend/tests/loot.traceability.parity.test.js
+- path → Tests: backend/tests/loot.traceability.test.js
+- path → Tests: backend/tests/migrate.traceability.test.js
+- path → Tests: backend/tests/necklace.protocol.test.js
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 7eb04471141d1e42d1b538999ff2802b8eed6eea
 

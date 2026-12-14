@@ -149,6 +149,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Chests and world containers now size to their actual slot rows instead of leaving empty space at the bottom.
 - Looting a defeated player now shows their equipped gear above their 30-slot backpack with Take All and direct equip.
 - Abilities, consumables, lockpicking, looting and Socket Altar rituals no longer cancel or overlap each other in a Raid.
+- Compatible stackable items now merge into a single stack even when acquired from different origins or expeditions.
 
 ### Fixed
 
