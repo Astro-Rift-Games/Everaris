@@ -4,32 +4,266 @@
 
 Release: Unreleased
 
-698 original commits; 698 canonical entries.
+703 original commits; 703 canonical entries.
 
 ## Canonical classification
 
-299 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 49 tests; 21 maintenance; 35 other changes
+302 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 50 tests; 22 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 41 | 20 | 1 | 0 | 13 | 1 |
+| Abilities | 42 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 205 | 124 | 5 | 2 | 59 | 7 |
-| Combat | 128 | 55 | 2 | 0 | 37 | 3 |
+| Build & Tooling | 205 | 124 | 5 | 2 | 60 | 7 |
+| Combat | 129 | 55 | 2 | 0 | 37 | 3 |
 | Documentation | 93 | 67 | 1 | 0 | 36 | 2 |
 | Extraction | 49 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 165 | 101 | 4 | 2 | 46 | 6 |
-| Movement | 22 | 11 | 0 | 0 | 8 | 1 |
+| Inventory & Loot | 166 | 101 | 4 | 2 | 46 | 6 |
+| Movement | 23 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 105 | 68 | 0 | 0 | 27 | 2 |
 | Persistence & Backend | 96 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 248 | 167 | 5 | 2 | 69 | 4 |
-| UI | 77 | 41 | 2 | 0 | 23 | 9 |
-| Unassigned | 3 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 89 | 38 | 2 | 0 | 13 | 16 |
+| Tests | 248 | 167 | 5 | 2 | 70 | 4 |
+| UI | 78 | 41 | 2 | 0 | 23 | 9 |
+| Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
+| World & Visibility | 89 | 38 | 2 | 0 | 15 | 16 |
 
 ## Original commit records
+
+### 7eb04471141d1e42d1b538999ff2802b8eed6eea
+
+[7eb04471141d1e42d1b538999ff2802b8eed6eea](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7eb04471141d1e42d1b538999ff2802b8eed6eea)
+
+Date: 2026-12-14T15:57:37-03:00 · Classification: Maintenance (explicit) · Systems: World & Visibility
+
+Flags: secondary
+
+#### Original subject
+
+```text
+chore(scene): place ManaFountain instances in CatacombsMap
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scenes/CatacombsMap.unity
+```
+
+#### Classification evidence
+
+- type → Maintenance: chore
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsMap.unity
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 653bc01e0e9b80c45c1549f5818d335f34a0005d
+
+[653bc01e0e9b80c45c1549f5818d335f34a0005d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/653bc01e0e9b80c45c1549f5818d335f34a0005d)
+
+Date: 2026-12-14T15:50:21-03:00 · Classification: Tests (explicit) · Systems: World & Visibility, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(mana): add EditMode and PlayMode tests for US-97 Mana Fountain
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ManaFountainRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ManaFountainRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisibilityPrefabCoverageTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ManaFountainPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ManaFountainPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisibilityPrefabCoverageTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ManaFountainRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ManaFountainRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisibilityPrefabCoverageTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ManaFountainRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ManaFountainRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisibilityPrefabCoverageTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ManaFountainPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ManaFountainPlayModeTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 34a9c477116641c87c8928b91ae719d30186eac7
+
+[34a9c477116641c87c8928b91ae719d30186eac7](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/34a9c477116641c87c8928b91ae719d30186eac7)
+
+Date: 2026-12-14T15:50:21-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Movement, Inventory & Loot, UI
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(interaction): wire Mana Fountain combat exclusivity, dynamic prompt, and HUD feedback
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Core/InteractionResult.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Scripts/Player/PlayerDownedRecoveryNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerManaFountainGate.cs
+Project Grimhold/Assets/Scripts/Player/PlayerManaFountainGate.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/InteractionHudPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/NetworkSocketAltar.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Core/InteractionResult.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/InteractionHudPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs
+- scope → Inventory &amp; Loot: interaction
+- message-term → Inventory &amp; Loot: interaction
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/InteractionHudPresenter.cs
+- message-term → UI: HUD
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 9ee3c26b7f996107e77c29bca47e89ed2858e8f1
+
+[9ee3c26b7f996107e77c29bca47e89ed2858e8f1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9ee3c26b7f996107e77c29bca47e89ed2858e8f1)
+
+Date: 2026-12-14T15:50:21-03:00 · Classification: Features (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(mana): add networked Mana Fountain, provisional presenter, and prefab
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/ManaFountain.prefab
+Project Grimhold/Assets/Prefabs/ManaFountain.prefab.meta
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainPresenter.cs
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/NetworkManaFountain.cs
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/NetworkManaFountain.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### 497e1e713e024d8f28e69cae60340d449309a39f
+
+[497e1e713e024d8f28e69cae60340d449309a39f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/497e1e713e024d8f28e69cae60340d449309a39f)
+
+Date: 2026-12-14T15:50:20-03:00 · Classification: Features (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(mana): add pure Mana Fountain rules, state, and prompt formatter
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain.meta
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainPromptText.cs
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainPromptText.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainRules.cs
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainRules.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainState.cs
+Project Grimhold/Assets/Scripts/Scenario/ManaFountain/ManaFountainState.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
 
 ### 60268669dc104d5f72c2c6c1191985d045d91d16
 
