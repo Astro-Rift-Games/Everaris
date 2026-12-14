@@ -18,6 +18,9 @@ public static class ItemProvenance
     /// <summary>First backend inventory schema (and protocol) whose stackables carry provenance.</summary>
     public const int SchemaVersion = 7;
 
+    /// <summary>First backend inventory schema carrying per-unit loot traceability and stackable FIFO lots (US-102).</summary>
+    public const int TraceabilitySchemaVersion = 8;
+
     /// <summary>Exact comparison: the only eligible local origin is the canonical Dungeon token.</summary>
     public static bool IsDungeon(string origin) => string.Equals(origin, DungeonToken, StringComparison.Ordinal);
 

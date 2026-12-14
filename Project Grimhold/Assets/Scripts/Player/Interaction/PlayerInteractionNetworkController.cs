@@ -385,6 +385,10 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
             return;
         }
         _lootReceiver.CommitRaidLootExtraction(extraction, origins);
+        if (Runner != null && _lootReceiver.LootCatalog != null &&
+            _lootReceiver.LootCatalog.TryGetIndex(LockpickLootId, out int lockpickIndex) &&
+            RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+            ledger.ConsumeStackable(RaidTraceabilityOwnerKey.PlayerBackpack(_character.Id), lockpickIndex, extraction.RequestedAmount);
         ClearLockpickChannel();
         var request = new InteractionRequest(_character.Id, targetId, Runner.Tick);
         RecordInteractionResult(targetId, Runner.Tick, interactable.Interact(request));

@@ -8,7 +8,11 @@ const itemSchema = new mongoose.Schema({
   // Published provenance of a stackable stack (schema 7 recipients), canonical after RaidResultService; the commit reconciles it
   // against the admitted reservation. Absent reads as town.
   origin: { type: String },
-  expeditionId: { type: String }
+  expeditionId: { type: String },
+  // Schema 8 traceability fields (US-102 / TASK-383); default undefined keeps schemas 1-7 unchanged.
+  lots: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+  traceability: { type: mongoose.Schema.Types.Mixed, default: undefined },
+  gemTraceabilities: { type: [mongoose.Schema.Types.Mixed], default: undefined }
 }, { _id: false });
 
 // Legacy strings remain readable until the explicit result migration. V3 is ID-free.

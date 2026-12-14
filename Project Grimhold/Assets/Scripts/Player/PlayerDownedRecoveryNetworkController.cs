@@ -503,6 +503,10 @@ public sealed class PlayerDownedRecoveryNetworkController :
         if (origin != null)
         {
             _lootReceiver.CommitRaidLootExtraction(request, origin);
+            if (Runner != null && _lootReceiver.LootCatalog != null &&
+                _lootReceiver.LootCatalog.TryGetIndex(request.LootId, out int consumedIndex) &&
+                RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+                ledger.ConsumeStackable(RaidTraceabilityOwnerKey.PlayerBackpack(_playerCharacter.Id), consumedIndex, request.RequestedAmount);
         }
         else
         {

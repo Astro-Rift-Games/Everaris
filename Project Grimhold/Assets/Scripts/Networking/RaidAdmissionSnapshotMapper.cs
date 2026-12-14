@@ -43,12 +43,145 @@ public static class RaidAdmissionSnapshotMapper
             bool isUnit = snapshot.preparedEquipment.Units != null && snapshot.preparedEquipment.Units.ContainsKey(slot);
             if (isUnit && !TryProjectUnit(snapshot.preparedEquipment.Units[slot], Definition(catalog, id), slot, catalog,
                 out modifiers, out sockets, out level, out imbue, out shape)) return false;
+            LootTraceability unitTrace = default;
+            if (snapshot.preparedEquipment.Traceabilities != null &&
+                snapshot.preparedEquipment.Traceabilities.TryGetValue(slot, out LootTraceabilityData traceData) &&
+                traceData != null && !traceData.TryToTraceability(out unitTrace, out _))
+            {
+                return false;
+            }
+
+            LootTraceability[] gemTraces = null;
+            if (snapshot.preparedEquipment.GemTraceabilities != null &&
+                snapshot.preparedEquipment.GemTraceabilities.TryGetValue(slot, out LootTraceabilityData[] gemTraceDatas) &&
+                gemTraceDatas != null && gemTraceDatas.Length > 0)
+            {
+                gemTraces = new LootTraceability[gemTraceDatas.Length];
+                for (int g = 0; g < gemTraceDatas.Length; g++)
+                {
+                    if (gemTraceDatas[g] != null && !gemTraceDatas[g].TryToTraceability(out gemTraces[g], out _))
+                        return false;
+                }
+            }
+
             // An imbued piece without sockets names its piece kind (the constructor needs it); sockets and modifiers already carry it.
-            equipment = equipment.With(slot, new LootId(id), isUnit
-                ? new EquipmentInstance(null, modifiers, level, sockets, imbue, shape)
-                : null);
+            EquipmentInstance builtInstance = isUnit
+                ? new EquipmentInstance(null, modifiers, level, sockets, imbue, shape, unitTrace)
+                : (unitTrace.IsPresent || gemTraces != null
+                    ? new EquipmentInstance(null, null, traceability: unitTrace)
+                    : null);
+            if (builtInstance != null && gemTraces != null)
+            {
+                builtInstance = builtInstance.WithGemTraceabilities(gemTraces);
+            }
+
+            equipment = equipment.With(slot, new LootId(id), builtInstance);
         }
         return true;
+    }
+
+    /// <summary>
+    /// Extracts Schema 8 per-unit traceability from the verified admission snapshot (stackable lots, equipment/gem
+    /// traceabilities, installed gem traceabilities, and prepared equipment slots), falling back to v7 provenance.
+    /// </summary>
+    public static AdmittedTraceabilityEntry[] ProjectCarriedTraceability(in AuthoritativeRaidAdmissionSnapshotDto snapshot)
+    {
+        var entries = new System.Collections.Generic.List<AdmittedTraceabilityEntry>();
+        LootEntryDto[] source = snapshot.items;
+        if (source != null)
+        {
+            for (int index = 0; index < source.Length; index++)
+            {
+                LootEntryDto item = source[index];
+                if (string.IsNullOrEmpty(item.lootId) || item.amount <= 0) continue;
+                var lootId = new LootId(item.lootId);
+
+                if (item.lots != null && item.lots.Length > 0)
+                {
+                    var lots = new LootTraceabilityLot[item.lots.Length];
+                    bool validLots = true;
+                    for (int k = 0; k < item.lots.Length; k++)
+                    {
+                        if (item.lots[k] == null || !item.lots[k].TryToLot(out lots[k], out _))
+                        {
+                            validLots = false;
+                            break;
+                        }
+                    }
+
+                    if (validLots)
+                    {
+                        entries.Add(new AdmittedTraceabilityEntry(lootId, lots: lots));
+                        continue;
+                    }
+                }
+
+                LootTraceability? unitTrace = null;
+                if (item.traceability != null && item.traceability.TryToTraceability(out LootTraceability parsedUnit, out _))
+                {
+                    unitTrace = parsedUnit;
+                }
+
+                LootTraceability[] gemTraces = null;
+                if (item.gemTraceabilities != null && item.gemTraceabilities.Length > 0)
+                {
+                    gemTraces = new LootTraceability[item.gemTraceabilities.Length];
+                    for (int g = 0; g < item.gemTraceabilities.Length; g++)
+                    {
+                        if (item.gemTraceabilities[g] != null)
+                            item.gemTraceabilities[g].TryToTraceability(out gemTraces[g], out _);
+                    }
+                }
+
+                if (unitTrace.HasValue || gemTraces != null)
+                {
+                    entries.Add(new AdmittedTraceabilityEntry(lootId, unitTraceability: unitTrace, gemTraceabilities: gemTraces));
+                    continue;
+                }
+
+                if (item.origin != null || item.expeditionId != null)
+                {
+                    ItemProvenance.FromWire(item.origin, item.expeditionId, out string origin, out string expeditionId);
+                    LootTraceabilityLot[] legacyLots = LootTraceabilityLotRules.LegacyFromV7Provenance(item.amount, origin, expeditionId);
+                    if (legacyLots.Length > 0)
+                    {
+                        entries.Add(new AdmittedTraceabilityEntry(lootId, lots: legacyLots));
+                    }
+                }
+            }
+        }
+
+        foreach (EquipmentSlot slot in EquipmentSlotRules.AllSlots)
+        {
+            string eqId = snapshot.preparedEquipment.Definitions.Get(slot);
+            if (string.IsNullOrEmpty(eqId)) continue;
+            LootTraceability? unitTrace = null;
+            if (snapshot.preparedEquipment.Traceabilities != null &&
+                snapshot.preparedEquipment.Traceabilities.TryGetValue(slot, out LootTraceabilityData traceData) &&
+                traceData != null && traceData.TryToTraceability(out LootTraceability parsedEq, out _))
+            {
+                unitTrace = parsedEq;
+            }
+
+            LootTraceability[] gemTraces = null;
+            if (snapshot.preparedEquipment.GemTraceabilities != null &&
+                snapshot.preparedEquipment.GemTraceabilities.TryGetValue(slot, out LootTraceabilityData[] gemTraceDatas) &&
+                gemTraceDatas != null && gemTraceDatas.Length > 0)
+            {
+                gemTraces = new LootTraceability[gemTraceDatas.Length];
+                for (int g = 0; g < gemTraceDatas.Length; g++)
+                {
+                    if (gemTraceDatas[g] != null) gemTraceDatas[g].TryToTraceability(out gemTraces[g], out _);
+                }
+            }
+
+            if (unitTrace.HasValue || gemTraces != null)
+            {
+                entries.Add(new AdmittedTraceabilityEntry(new LootId(eqId), unitTraceability: unitTrace, gemTraceabilities: gemTraces, preparedSlot: slot));
+            }
+        }
+
+        return entries.ToArray();
     }
 
     /// <summary>

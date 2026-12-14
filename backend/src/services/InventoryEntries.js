@@ -5,6 +5,15 @@ const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { getEquipmentTemplate, isGemLootId } = require('../config/shopCatalog');
 const { validInventory, invalidInventory, createEquipment, createGem } = require('./ItemInstances');
 const { PROVENANCE_SCHEMA, isProvenanceStackable, normalizeEntry, sameProvenance, provenanceOf } = require('./ItemProvenance');
+const {
+  TRACEABILITY_SCHEMA,
+  isTraceabilityStackable,
+  createTownTraceability,
+  normalizeStackableV8,
+  mergeLots,
+  withoutLots,
+  validLots
+} = require('./LootTraceability');
 
 function inventoryVersion(character) {
   return character.inventory?.inventorySchemaVersion ?? 1;
@@ -24,11 +33,15 @@ function copyEntry(item) {
   return typeof item.toObject === 'function' ? item.toObject() : structuredClone(item);
 }
 
-// From schema 7 (`version`) every stackable entry is returned with explicit, fail-closed provenance (an absent one reads as town) and no
-// other entry carries any; earlier schemas are returned as stored.
+// From schema 7 (`version`) every stackable entry is returned with explicit, fail-closed provenance (schema 7) or
+// normalized traceability lots (schema 8); earlier schemas are returned as stored.
 function serializeItems(items, sorted = false, version = 1) {
   const entries = (items || []).map(copyEntry);
-  const viewed = version >= PROVENANCE_SCHEMA ? entries.map(entry => normalizeEntry(entry, version)) : entries;
+  const viewed = version >= TRACEABILITY_SCHEMA
+    ? entries.map(entry => isTraceabilityStackable(version, entry.lootId) ? normalizeStackableV8(entry) : entry)
+    : version >= PROVENANCE_SCHEMA
+      ? entries.map(entry => normalizeEntry(entry, version))
+      : entries;
   return sorted ? viewed.sort((a, b) => a.slot - b.slot) : viewed;
 }
 
@@ -55,10 +68,10 @@ function serializePreparedEquipment(eq, version = 2) {
 function requireMigratedInventory(character) {
   const env = require('../config/env');
   const version = inventoryVersion(character);
-  // Each cutover gate admits its own schema and every later one: provenance gate 7, imbue gate 6-7, sockets gate 5-7, gem gate 4-7, instance
-  // gate 3-7, v2 gate 2-7.
-  const accepted = env.inventoryProvenanceProtocolGate ? [7] : env.inventoryImbueProtocolGate ? [6, 7] : env.inventorySocketsProtocolGate ? [5, 6, 7] :
-    env.inventoryGemProtocolGate ? [4, 5, 6, 7] : env.inventoryInstanceProtocolGate ? [3, 4, 5, 6, 7] : env.inventoryProtocolGate ? [2, 3, 4, 5, 6, 7] : null;
+  // Each cutover gate admits its own schema and every later one: traceability gate 8, provenance gate 7-8, imbue gate 6-8, sockets gate 5-8, gem gate 4-8, instance
+  // gate 3-8, v2 gate 2-8.
+  const accepted = env.inventoryTraceabilityProtocolGate ? [8] : env.inventoryProvenanceProtocolGate ? [7, 8] : env.inventoryImbueProtocolGate ? [6, 7, 8] : env.inventorySocketsProtocolGate ? [5, 6, 7, 8] :
+    env.inventoryGemProtocolGate ? [4, 5, 6, 7, 8] : env.inventoryInstanceProtocolGate ? [3, 4, 5, 6, 7, 8] : env.inventoryProtocolGate ? [2, 3, 4, 5, 6, 7, 8] : null;
   if (accepted && !accepted.includes(version)) {
     throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
   }
@@ -139,24 +152,53 @@ function addAmount(item, amount) {
 // (lowest slot on a tie) is relabeled town and receives it. Units therefore only ever lose eligibility: no unit changes expedition or becomes
 // eligible, and a full inventory never fails an extraction nor creates an address beyond the capacity. A lootId's first stack and every user
 // action still obey the capacity.
-function receiveItem(items, list, item, version, { originFor, gemFor, foldSplit = false } = {}) {
+function receiveItem(items, list, item, version, { originFor, gemFor, traceabilityFor, acquiredByPlayerId = '', foldSplit = false } = {}) {
   const capacity = CAPACITIES[list];
   const isInstance = usesInstance(version, item.lootId);
   if (isInstance && !item.instance) {
     for (let unit = 0; unit < item.amount; unit++) {
       let issued;
       if (isGemLootId(item.lootId)) {
-        const { origin, secondaryEffect } = gemFor ? gemFor(item.lootId, 'loose') : { origin: originFor ? originFor(item.lootId, 'loose') : 'town' };
-        issued = createGem(item.lootId, origin, secondaryEffect);
+        const resolved = gemFor ? gemFor(item.lootId, 'loose') : { origin: originFor ? originFor(item.lootId, 'loose') : 'town' };
+        const { origin, secondaryEffect } = resolved;
+        const traceability = version >= TRACEABILITY_SCHEMA
+          ? (item.traceability ?? resolved.traceability ?? (traceabilityFor ? traceabilityFor(item.lootId, 'loose') : { ...createTownTraceability(acquiredByPlayerId), origin }))
+          : undefined;
+        issued = createGem(item.lootId, traceability ? traceability.origin : origin, secondaryEffect, traceability);
       } else {
-        issued = createEquipment(item.lootId, item.modifiers, { schema: version, ...(originFor ? { originFor } : {}), ...(gemFor ? { gemFor } : {}) });
+        issued = createEquipment(item.lootId, item.modifiers, {
+          schema: version,
+          ...(originFor ? { originFor } : {}),
+          ...(gemFor ? { gemFor } : {}),
+          ...(traceabilityFor ? { traceabilityFor } : {}),
+          ...(item.traceability ? { traceability: item.traceability } : {}),
+          ...(item.gemTraceabilities ? { gemTraceabilities: item.gemTraceabilities } : {}),
+          ...(version >= TRACEABILITY_SCHEMA && !item.traceability && !traceabilityFor ? { traceability: createTownTraceability(acquiredByPlayerId) } : {})
+        });
       }
       receiveItem(items, list, { amount: 1, ...issued }, version);
     }
     return;
   }
+  const isV8 = isTraceabilityStackable(version, item.lootId);
+  if (isV8) {
+    const incomingLots = validLots(item.lots, item.amount)
+      ? item.lots
+      : [{ amount: item.amount, ...createTownTraceability(acquiredByPlayerId) }];
+    const entry = normalizeStackableV8({ ...copyEntry(item), lots: incomingLots });
+    const index = lowestItemIndex(items, item.lootId, capacity);
+    if (index !== -1) {
+      addAmount(items[index], item.amount);
+      items[index].lots = mergeLots(items[index].lots, entry.lots);
+      return;
+    }
+    const slot = lowestFreeSlot(items, capacity);
+    if (items.length >= capacity || slot === -1) inventoryFull();
+    items.push({ ...entry, slot });
+    return;
+  }
   const provenanced = isProvenanceStackable(version, item.lootId);
-  const entry = normalizeEntry(copyEntry(item), version);
+  const entry = withoutLots(normalizeEntry(copyEntry(item), version));
   const index = isInstance ? -1 : version >= 2 ? lowestItemIndex(items, item.lootId, capacity, provenanced ? entry : undefined)
     : items.findIndex(existing => matchesLootId(existing, item.lootId));
   if (index !== -1) {

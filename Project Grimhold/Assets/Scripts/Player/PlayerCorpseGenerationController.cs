@@ -173,6 +173,11 @@ public sealed class PlayerCorpseGenerationController : NetworkBehaviour
                 return IsCompleted;
             }
 
+            if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+            {
+                ledger.TransferCorpse(_lootReceiver.Id, _lootContainer.Id, snapshot, _lootReceiver.LootCatalog);
+            }
+
 #if UNITY_INCLUDE_TESTS
             TestThrowDuringPostClearCooldownTransfer?.Invoke();
 #endif

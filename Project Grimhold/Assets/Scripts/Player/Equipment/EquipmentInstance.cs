@@ -21,6 +21,9 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     /// <summary>Sockets of the instance, wherever the piece stores them.</summary>
     public int GemSocketCount => Modifiers.HasValue ? Modifiers.Value.GemSocketCount : GemSockets.Count;
 
+    /// <summary>Schema 8 per-unit traceability; default when absent on pre-v8 caches or Raid state.</summary>
+    public LootTraceability Traceability { get; }
+
     private readonly EquipmentImbue _pieceImbue;
     private readonly GemSocketPieceKind? _declaredKind;
 
@@ -42,8 +45,10 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     /// <param name="imbue">Elemental imbuing of a shield or armor piece; a weapon keeps it in <paramref name="modifiers"/>.</param>
     /// <param name="pieceKind">Required with an <paramref name="imbue"/> on a piece without sockets (Shield or an armor kind);
     /// ignored otherwise, since sockets and modifiers already carry the family.</param>
+    /// <param name="traceability">Optional schema 8 unit traceability.</param>
     public EquipmentInstance(string instanceId, WeaponInstanceModifiers? modifiers = null, int armorUpgradeLevel = 0,
-        GemSocketSet gemSockets = default, EquipmentImbue imbue = default, GemSocketPieceKind? pieceKind = null)
+        GemSocketSet gemSockets = default, EquipmentImbue imbue = default, GemSocketPieceKind? pieceKind = null,
+        LootTraceability traceability = default)
     {
         if (armorUpgradeLevel < 0 || armorUpgradeLevel > MaxArmorUpgradeLevel)
             throw new ArgumentOutOfRangeException(nameof(armorUpgradeLevel), armorUpgradeLevel, "Armor upgrade level must be 0..3.");
@@ -83,6 +88,22 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
         GemSockets = gemSockets.Count > 0 ? gemSockets : default;
         _pieceImbue = imbue;
         _declaredKind = declaredKind;
+        Traceability = traceability;
+    }
+
+    public EquipmentInstance WithTraceability(LootTraceability traceability) =>
+        new(InstanceId, Modifiers, ArmorUpgradeLevel, GemSockets, _pieceImbue, _declaredKind, traceability);
+
+    /// <summary>Returns a copy whose installed sockets carry the supplied Schema 8 traceabilities.</summary>
+    public EquipmentInstance WithGemTraceabilities(System.Collections.Generic.IReadOnlyList<LootTraceability> gemTraceabilities)
+    {
+        if (gemTraceabilities == null || gemTraceabilities.Count == 0) return this;
+        if (Modifiers.HasValue)
+        {
+            return new(InstanceId, Modifiers.Value.WithGemTraceabilities(gemTraceabilities), ArmorUpgradeLevel, default, _pieceImbue, _declaredKind, Traceability);
+        }
+
+        return new(InstanceId, null, ArmorUpgradeLevel, GemSockets.WithTraceabilities(gemTraceabilities), _pieceImbue, _declaredKind, Traceability);
     }
 
     /// <summary>
@@ -96,10 +117,10 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
         {
             if (!Modifiers.Value.TryWithImbue(imbue, out WeaponInstanceModifiers modifiers, out string error))
                 throw new ArgumentException(error, nameof(imbue));
-            return new EquipmentInstance(InstanceId, modifiers, ArmorUpgradeLevel);
+            return new EquipmentInstance(InstanceId, modifiers, ArmorUpgradeLevel, default, default, null, Traceability);
         }
 
-        return new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, GemSockets, imbue, pieceKind ?? _declaredKind);
+        return new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, GemSockets, imbue, pieceKind ?? _declaredKind, Traceability);
     }
 
     /// <summary>Returns one of the existing gem sockets, empty or occupied, whichever way the piece stores them.</summary>
@@ -121,12 +142,12 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
         if (Modifiers.HasValue)
         {
             if (!Modifiers.Value.TryInstallGem(gem, gemInstance, out WeaponInstanceModifiers modifiers, out failure)) return false;
-            installed = new EquipmentInstance(InstanceId, modifiers, ArmorUpgradeLevel);
+            installed = new EquipmentInstance(InstanceId, modifiers, ArmorUpgradeLevel, default, default, null, Traceability);
             return true;
         }
 
         if (!GemSockets.TryInstall(gem, gemInstance, out GemSocketSet sockets, out failure)) return false;
-        installed = new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, sockets, _pieceImbue, _declaredKind);
+        installed = new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, sockets, _pieceImbue, _declaredKind, Traceability);
         return true;
     }
 
@@ -213,8 +234,9 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     public bool Equals(EquipmentInstance other) => other != null &&
         string.Equals(InstanceId, other.InstanceId, StringComparison.Ordinal) && Nullable.Equals(Modifiers, other.Modifiers) &&
         ArmorUpgradeLevel == other.ArmorUpgradeLevel && GemSockets.Equals(other.GemSockets) &&
-        _pieceImbue.Equals(other._pieceImbue) && _declaredKind == other._declaredKind;
+        _pieceImbue.Equals(other._pieceImbue) && _declaredKind == other._declaredKind &&
+        Traceability.Equals(other.Traceability);
     public override bool Equals(object obj) => obj is EquipmentInstance other && Equals(other);
     public override int GetHashCode() => (InstanceId?.GetHashCode() ?? 0) ^ (Modifiers?.GetHashCode() ?? 0) ^ (ArmorUpgradeLevel * 397) ^ GemSockets.GetHashCode() ^
-        (_pieceImbue.GetHashCode() * 31);
+        (_pieceImbue.GetHashCode() * 31) ^ (Traceability.GetHashCode() * 17);
 }

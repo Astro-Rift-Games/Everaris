@@ -513,6 +513,9 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
                 return false;
             }
 
+            RaidLootTraceabilityLedger ledger = HasStateAuthority && Runner != null ? RaidLootTraceabilityLedger.GetOrCreate(Runner) : null;
+            RaidTraceabilityOwnerKey containerKey = RaidTraceabilityOwnerKey.Container(Id);
+
             bool hasRules = WeaponInstanceGenerationDefaults.TryGetRules(
                 _lootCatalog, out WeaponInstanceGenerationRules rules);
             for (int index = 0; index < resolvedEntries.Count; index++)
@@ -520,6 +523,7 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
                 KeyValuePair<int, int> entry = resolvedEntries[index];
                 if (!IsEquipment(entry.Key))
                 {
+                    ledger?.RecordDungeonStackableSpawn(containerKey, entry.Key, entry.Value);
                     continue;
                 }
 
@@ -534,15 +538,27 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
                             throw new InvalidOperationException($"Weapon variant generation failed. {variantError}");
                         }
 
-                        if (!TryAddEquipmentUnits(entry.Key, RaidLootOriginTransfer.Dungeon(1).WithModifiers(variant)))
+                        RaidLootOriginTransfer unitTransfer = RaidLootOriginTransfer.Dungeon(1).WithModifiers(variant);
+                        if (!TryAddEquipmentUnits(entry.Key, unitTransfer))
                         {
                             throw new InvalidOperationException("Validated natural equipment units could not be committed.");
                         }
+
+                        ledger?.RecordDungeonUnitSpawn(containerKey, entry.Key, unitTransfer.Record, _lootCatalog);
                     }
                 }
-                else if (!TryAddEquipmentUnits(entry.Key, RaidLootOriginTransfer.Dungeon(entry.Value)))
+                else
                 {
-                    throw new InvalidOperationException("Validated natural equipment units could not be committed.");
+                    if (!TryAddEquipmentUnits(entry.Key, RaidLootOriginTransfer.Dungeon(entry.Value)))
+                    {
+                        throw new InvalidOperationException("Validated natural equipment units could not be committed.");
+                    }
+
+                    if (ledger != null)
+                    {
+                        for (int unit = 0; unit < entry.Value; unit++)
+                            ledger.RecordDungeonUnitSpawn(containerKey, entry.Key, default, _lootCatalog);
+                    }
                 }
             }
         }

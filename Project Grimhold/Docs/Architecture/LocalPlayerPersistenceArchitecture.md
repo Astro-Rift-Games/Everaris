@@ -964,6 +964,15 @@ expedition): units only ever lose eligibility. No unit is lost and the extractio
   consumed, or a reconcile downgrade). Mission progress is therefore only provisional until that hydration.
 - **Missions.** CON_E_005 and CON_E_006 are driven by this provenance ([Mission System, section 8](MissionSystemArchitecture.md)).
 
+### Per-unit loot traceability (schema 8, protocol 9, save schema 21 — US-102 / TASK-383)
+
+Inventory schema **8** (protocol **`9`**, gated by `INVENTORY_TRACEABILITY_PROTOCOL_GATE`; local save schema **21**) extends schema 7 provenance with full per-unit acquisition and write-once first-extraction traceability (Doc 07 §§6–7) without changing `CON_E_005`/`CON_E_006` eligibility rules:
+
+- **Six-field traceability record (`LootTraceability`):** `origin` (`"town"` | `"dungeon"`), `acquisitionRunId`, `acquiredByPlayerId` (`Character._id` / Unity `ProfileId`, 24-hex or `""` for migrated legacy units), `hasBeenExtracted`, `firstExtractionRunId`, and `firstExtractedByPlayerId`. Once `hasBeenExtracted` becomes `true`, all first-extraction fields are write-once immutable across subsequent transfers, Stash/Loadout moves, buyback, upgrades, socketing, and re-extractions.
+- **Mixed-stack FIFO lots (D2, Doc 07 §6):** Reverses `FIX-104` S16 stack separation in Town/protocol 9: compatible stackables merge into one slot via ordered coalesced `lots[]` (`LootTraceabilityLot`). Consume, split, drop, and partial transfer select units in deterministic 3-tier FIFO order: (1) `hasBeenExtracted == true`, (2) `origin == "town" && !hasBeenExtracted`, (3) `origin == "dungeon" && !hasBeenExtracted`. `ProfileInventoryRules` retains v7 fold compatibility for pre-v8 snapshots and uses mixed lot merge/priority in v8.
+- **Unique units:** Equipment instances (`EquipmentInstance.Traceability`), installed gems (`WeaponGemSocket.TryGetTraceability`), and loose gems (`GemInstance.Traceability`) carry their own independent 6-field traceability across equip/unequip, socket install/extraction (without fusing into the host piece), buyback (`BuybackLedger`), and extraction.
+- **Save v21 & Option A migration:** `LocalProfileSaveCodec` reads v1–v20 saves and upgrades them fail-closed under Option A to v21 (`traceabilityLots`, `traceability`). Backend migration `backend/scripts/migrate_loot_traceability.js` (dry-run by default; `--apply` to write) converts pre-v8 characters (`equipment`/pre-v7 stackables → `town`, `hasBeenExtracted: true`, empty IDs; v7 `dungeon` stackables → `dungeon`, `hasBeenExtracted: true`, `acquisitionRunId = firstExtractionRunId = expeditionId`; v4–v7 gems → preserved `origin`, `hasBeenExtracted: true`, empty IDs). Shared wire parity vectors live at `backend/tests/fixtures/loot-traceability-wire-contract.json`.
+
 ## Temporary limitations and failure policy
 
 - The per-profile schema-13 file cache survives process exit but is not backend authority.

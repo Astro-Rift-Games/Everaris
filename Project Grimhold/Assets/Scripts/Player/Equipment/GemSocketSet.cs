@@ -136,6 +136,22 @@ public struct GemSocketSet : IEquatable<GemSocketSet>
         return true;
     }
 
+    public GemSocketSet WithTraceabilities(IReadOnlyList<LootTraceability> traceabilities)
+    {
+        if (traceabilities == null || _count <= 0) return this;
+        GemSocketSet updated = this;
+        for (int index = 0; index < _count && index < AbsoluteMaxCount && index < traceabilities.Count; index++)
+        {
+            WeaponGemSocket socket = Read(index);
+            if (!socket.IsOccupied) continue;
+            LootTraceability trace = traceabilities[index];
+            if (!trace.IsPresent) continue;
+            updated.Write(index, socket.WithTraceability(trace));
+        }
+
+        return updated;
+    }
+
     public bool Equals(GemSocketSet other) =>
         _kind == other._kind && _count == other._count && Same(_socket0, other._socket0) && Same(_socket1, other._socket1) &&
         Same(_socket2, other._socket2) && Same(_socket3, other._socket3) && Same(_socket4, other._socket4);

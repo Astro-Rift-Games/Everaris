@@ -347,14 +347,15 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [Test]
-    public void Schema6_IsTheImbueSchema_AndSchema7TheMaximumInventorySchema()
+    public void Schema6_IsTheImbueSchema_AndSchema8TheMaximumInventorySchema()
     {
         Assert.That(ApplicationStashServiceBootstrapper.ImbueSchemaVersion, Is.EqualTo(6));
-        Assert.That(ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion, Is.EqualTo(7), "Loot provenance (FIX-104) raised the maximum.");
+        Assert.That(ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion, Is.EqualTo(8), "Per-unit traceability (US-102) raised the maximum.");
         Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(6), Is.True);
         Assert.That(ApplicationStashServiceBootstrapper.SupportsSlots(6), Is.True);
         Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(7), Is.True);
-        Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(8), Is.False);
+        Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(8), Is.True);
+        Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(9), Is.False);
         Assert.That(ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion, Is.EqualTo(5), "The socket schema keeps its number.");
     }
 
@@ -377,13 +378,13 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [Test]
-    public void V5AndV8_HydrationRejectsADocumentThatHoldsAnImbuing()
+    public void V5AndFuture_HydrationRejectsADocumentThatHoldsAnImbuing()
     {
         Hydrate(V6Document(schema: 5), out bool v5);
-        Hydrate(V6Document(schema: 8), out bool v8);
+        Hydrate(V6Document(schema: 9), out bool vFuture);
 
         Assert.That(v5, Is.False, "An imbuing before schema 6 is an invalid document, not a lost field.");
-        Assert.That(v8, Is.False, "A newer schema than the client knows is not read.");
+        Assert.That(vFuture, Is.False, "A newer schema than the client knows is not read.");
     }
 
     [Test]
@@ -442,12 +443,12 @@ public sealed class EquipmentImbuingPersistenceTests
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V6Document(), out _));
         Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(LocalProfileSnapshot.CurrentSchemaVersion));
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(20), "US-95: the save that may hold a necklace (19 wrote the level-less imbuings of TASK-363).");
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(21), "US-102: the save that carries per-unit traceability (20 added necklaces).");
         Assert.That(LocalProfileSnapshot.ImbueSaveSchemaVersion, Is.EqualTo(18), "The first save schema that may hold an imbuing at all.");
 
-        string asV17WithInventory6 = encoded.Replace("\"schemaVersion\": 20", "\"schemaVersion\": 17");
+        string asV17WithInventory6 = encoded.Replace($"\"schemaVersion\": {LocalProfileSnapshot.CurrentSchemaVersion}", "\"schemaVersion\": 17");
         string asV17WithInventory5 = asV17WithInventory6.Replace("\"inventorySchemaVersion\": 6", "\"inventorySchemaVersion\": 5");
-        string plain = LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false, schema: 5), out _)).Replace("\"schemaVersion\": 20", "\"schemaVersion\": 17");
+        string plain = LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false, schema: 5), out _)).Replace($"\"schemaVersion\": {LocalProfileSnapshot.CurrentSchemaVersion}", "\"schemaVersion\": 17");
 
         Assert.That(asV17WithInventory6, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV17WithInventory6, Profile, Catalog, out _, out _, out _), Is.False,
@@ -460,10 +461,10 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [Test]
-    public void TheLocalSave_RejectsAnInventorySchemaBeyondSeven()
+    public void TheLocalSave_RejectsAnInventorySchemaBeyondMaxSupported()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V6Document(), out _));
-        string beyond = encoded.Replace("\"inventorySchemaVersion\": 6", "\"inventorySchemaVersion\": 8");
+        string beyond = encoded.Replace("\"inventorySchemaVersion\": 6", $"\"inventorySchemaVersion\": {ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion + 1}");
 
         Assert.That(beyond, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);
@@ -542,10 +543,10 @@ public sealed class EquipmentImbuingPersistenceTests
         Assert.That(loaded.Loadout[1].Instance.Imbue.Element, Is.EqualTo(ImbueElement.Ice));
         Assert.That(loaded.Stash[0].Instance.Imbue.Element, Is.EqualTo(ImbueElement.Toxic));
         Assert.That(loaded.PreparedEquipment.GetInstance(EquipmentSlot.Helmet).Imbue.Element, Is.EqualTo(ImbueElement.Lightning));
-        Assert.That(loaded.SchemaVersion, Is.EqualTo(20));
+        Assert.That(loaded.SchemaVersion, Is.EqualTo(LocalProfileSnapshot.CurrentSchemaVersion));
 
         JObject resaved = JObject.Parse(LocalProfileSaveCodec.Encode(loaded));
-        Assert.That(resaved.Value<int>("schemaVersion"), Is.EqualTo(20));
+        Assert.That(resaved.Value<int>("schemaVersion"), Is.EqualTo(LocalProfileSnapshot.CurrentSchemaVersion));
         var imbues = resaved.Descendants().OfType<JProperty>().Where(p => p.Name == "imbue").Select(p => (JObject)p.Value).ToList();
         Assert.That(imbues, Is.Not.Empty);
         Assert.That(imbues.Select(i => string.Join(",", i.Properties().Select(p => p.Name))), Has.All.EqualTo("element"));

@@ -882,16 +882,18 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
     /// publishes for other participants).
     /// </summary>
     internal static InventoryItemData[] MapResultItems(System.Collections.Generic.IReadOnlyList<StashItem> items, string currentRaidId) =>
-        MapItemsToDto(items, int.Parse(InventoryProtocol.Version) >= ItemProvenance.SchemaVersion, currentRaidId);
+        MapItemsToDto(items,
+            int.Parse(InventoryProtocol.Version) >= ItemProvenance.SchemaVersion,
+            currentRaidId,
+            int.Parse(InventoryProtocol.Version) >= ItemProvenance.TraceabilitySchemaVersion);
 
     /// <summary>
-    /// Maps result items to the wire. Stacks merge only when loot id, origin and expedition are all equal; from inventory schema 7
-    /// (<paramref name="includeProvenance"/>) every stackable carries its provenance and equipment or gems never do. Units acquired in
-    /// <paramref name="currentRaidId"/> are published as <c>dungeon</c> without an expedition: the server stamps the raid id itself.
-    /// Below schema 7 stacks merge by loot id as before.
+    /// Maps result items to the wire. In schema 8 (<paramref name="includeTraceability"/>) stackables merge by loot id with
+    /// coalesced <c>lots</c> and equipment/gems carry <c>traceability</c> (and <c>gemTraceabilities</c> on socketed equipment).
+    /// Below schema 8, schema 7 provenance (<paramref name="includeProvenance"/>) splits by <c>lootId|origin|expeditionId</c>.
     /// </summary>
     internal static InventoryItemData[] MapItemsToDto(System.Collections.Generic.IReadOnlyList<StashItem> items,
-        bool includeProvenance = false, string currentRaidId = null)
+        bool includeProvenance = false, string currentRaidId = null, bool includeTraceability = false)
     {
         if (items == null || items.Count == 0)
         {
@@ -900,10 +902,50 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
 
         var result = new System.Collections.Generic.List<InventoryItemData>(items.Count);
         var stackableIndices = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
+        var stackableLotBuilders = includeTraceability
+            ? new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<LootTraceabilityLot>>()
+            : null;
 
         for (int i = 0; i < items.Count; i++)
         {
             StashItem item = items[i];
+            if (!item.IsUniqueInstance && includeTraceability && item.HasUnitTraceability)
+            {
+                result.Add(new InventoryItemData
+                {
+                    lootId = item.LootId.Value,
+                    amount = item.Amount,
+                    instance = new EquipmentInstanceData
+                    {
+                        traceability = LootTraceabilityData.FromTraceabilityOrNull(item.UnitTraceability.Value)
+                    }
+                });
+                continue;
+            }
+
+            if (!item.IsUniqueInstance && includeTraceability && item.HasTraceabilityLots)
+            {
+                if (stackableIndices.TryGetValue(item.LootId.Value, out int lotTargetIdx))
+                {
+                    InventoryItemData merged = result[lotTargetIdx];
+                    merged.amount += item.Amount;
+                    result[lotTargetIdx] = merged;
+                    stackableLotBuilders[lotTargetIdx].AddRange(item.TraceabilityLots);
+                    continue;
+                }
+
+                var dtoV8 = new InventoryItemData
+                {
+                    lootId = item.LootId.Value,
+                    amount = item.Amount
+                };
+                int newIdx = result.Count;
+                stackableIndices[item.LootId.Value] = newIdx;
+                stackableLotBuilders[newIdx] = new System.Collections.Generic.List<LootTraceabilityLot>(item.TraceabilityLots);
+                result.Add(dtoV8);
+                continue;
+            }
+
             string origin = null, expeditionId = null, key = item.LootId.Value;
             // Items without an origin (gems and anything the extraction builder did not label) carry no provenance: the backend rejects it
             // on gems and equipment and reads its absence on a stackable as Town.
@@ -924,13 +966,28 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
                 continue;
             }
 
+            var instanceData = EquipmentInstanceData.FromItem(item);
+            LootTraceabilityData[] gemTraceabilities = null;
+            if (includeTraceability && instanceData?.modifiers?.gems != null)
+            {
+                bool anyGemTrace = false;
+                var candidate = new LootTraceabilityData[instanceData.modifiers.gems.Length];
+                for (int g = 0; g < instanceData.modifiers.gems.Length; g++)
+                {
+                    candidate[g] = instanceData.modifiers.gems[g]?.traceability;
+                    if (candidate[g] != null) anyGemTrace = true;
+                }
+                if (anyGemTrace) gemTraceabilities = candidate;
+            }
+
             var dto = new InventoryItemData
             {
                 lootId = item.LootId.Value,
                 amount = item.Amount,
-                instance = EquipmentInstanceData.FromItem(item),
+                instance = instanceData,
                 origin = origin,
-                expeditionId = expeditionId
+                expeditionId = expeditionId,
+                gemTraceabilities = gemTraceabilities
             };
 
             if (!item.IsUniqueInstance)
@@ -939,6 +996,16 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
             }
 
             result.Add(dto);
+        }
+
+        if (stackableLotBuilders != null)
+        {
+            foreach (var kvp in stackableLotBuilders)
+            {
+                InventoryItemData entry = result[kvp.Key];
+                entry.lots = LootTraceabilityLotData.FromLots(LootTraceabilityLotRules.Coalesce(kvp.Value));
+                result[kvp.Key] = entry;
+            }
         }
 
         return result.ToArray();

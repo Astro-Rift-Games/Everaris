@@ -1588,21 +1588,8 @@ public sealed class LocalProfileStore : IMissionClaimService
             if (!TryRemoveDeliveryItems(after, GetRequiredDeliveryItems(mission, instance))) return false;
 
             var removed = new SortedDictionary<string, (LootId lootId, string expeditionId, int amount)>(StringComparer.Ordinal);
-            foreach (StashItem item in snapshot.Loadout)
-            {
-                if (item.IsUniqueInstance) continue;
-                string key = item.LootId.Value + "|" + (ItemProvenance.IsDungeon(item.Origin) ? "D|" + item.ExpeditionId : "T");
-                removed.TryGetValue(key, out var entry);
-                removed[key] = (item.LootId, ItemProvenance.IsDungeon(item.Origin) ? item.ExpeditionId : string.Empty, entry.amount + item.Amount);
-            }
-
-            foreach (StashItem item in after)
-            {
-                if (item.IsUniqueInstance) continue;
-                string key = item.LootId.Value + "|" + (ItemProvenance.IsDungeon(item.Origin) ? "D|" + item.ExpeditionId : "T");
-                var entry = removed[key];
-                removed[key] = (entry.lootId, entry.expeditionId, entry.amount - item.Amount);
-            }
+            AccumulateDeliveryCounts(snapshot.Loadout, 1, removed);
+            AccumulateDeliveryCounts(after, -1, removed);
 
             var lines = new List<MissionDeliveryLine>();
             foreach (var entry in removed.Values)
@@ -1613,6 +1600,35 @@ public sealed class LocalProfileStore : IMissionClaimService
 
             delivery = lines;
             return true;
+        }
+    }
+
+    private static void AccumulateDeliveryCounts(
+        IReadOnlyList<StashItem> source,
+        int sign,
+        SortedDictionary<string, (LootId lootId, string expeditionId, int amount)> counts)
+    {
+        foreach (StashItem item in source)
+        {
+            if (item.IsUniqueInstance) continue;
+            if (item.HasTraceabilityLots)
+            {
+                var lots = item.TraceabilityLots;
+                for (int i = 0; i < lots.Count; i++)
+                {
+                    string compatOrigin = lots[i].Traceability.ToCompatOrigin();
+                    bool dungeon = ItemProvenance.IsDungeon(compatOrigin);
+                    string exp = dungeon ? lots[i].Traceability.ToCompatExpeditionId() : string.Empty;
+                    string lotKey = item.LootId.Value + "|" + (dungeon ? "D|" + exp : "T");
+                    counts.TryGetValue(lotKey, out var entry);
+                    counts[lotKey] = (item.LootId, exp, entry.amount + sign * lots[i].Amount);
+                }
+                continue;
+            }
+
+            string key = item.LootId.Value + "|" + (ItemProvenance.IsDungeon(item.Origin) ? "D|" + item.ExpeditionId : "T");
+            counts.TryGetValue(key, out var existing);
+            counts[key] = (item.LootId, ItemProvenance.IsDungeon(item.Origin) ? item.ExpeditionId : string.Empty, existing.amount + sign * item.Amount);
         }
     }
 
@@ -1627,10 +1643,27 @@ public sealed class LocalProfileStore : IMissionClaimService
                 {
                     foreach (var item in loadout)
                     {
-                        if (item.LootId == req.LootId &&
-                            MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
-                            !string.IsNullOrEmpty(item.ExpeditionId) &&
-                            FindAmount(loadout, req.LootId, item.ExpeditionId, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
+                        if (item.LootId != req.LootId) continue;
+                        if (item.HasTraceabilityLots)
+                        {
+                            var lots = item.TraceabilityLots;
+                            for (int i = 0; i < lots.Count; i++)
+                            {
+                                string compatOrigin = lots[i].Traceability.ToCompatOrigin();
+                                string exp = lots[i].Traceability.ToCompatExpeditionId();
+                                if (MissionProgressEngine.IsDungeonOrigin(compatOrigin) &&
+                                    !string.IsNullOrEmpty(exp) &&
+                                    FindAmount(loadout, req.LootId, exp, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
+                                {
+                                    targetExpId = exp;
+                                    break;
+                                }
+                            }
+                            if (!string.IsNullOrEmpty(targetExpId)) break;
+                        }
+                        else if (MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
+                                 !string.IsNullOrEmpty(item.ExpeditionId) &&
+                                 FindAmount(loadout, req.LootId, item.ExpeditionId, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
                         {
                             targetExpId = item.ExpeditionId;
                             break;
@@ -2899,10 +2932,12 @@ public sealed class LocalProfileStore : IMissionClaimService
         int index = FindSlotIndex(source, sourceSlot);
         if (index < 0 || source[index].LootId != id) return StashOperationResult.InvalidInventory;
         int actual = Math.Min(amount, source[index].Amount);
-        var incoming = new[] { new StashItem(id, actual, -1, source[index].Instance, source[index].ExpeditionId, source[index].Origin, source[index].GemInstance) };
         int capacity = fromStash ? LocalProfileSnapshot.MaxLoadoutSlots : StashCapacity;
+        if (!ProfileInventoryRules.TryRemoveAt(source, sourceSlot, id, actual, out StashItem moving))
+            return StashOperationResult.InvalidInventory;
+        var incoming = new[] { moving.AtSlot(-1) };
         if (ExceedsCapacity(destination, incoming, capacity)) return StashOperationResult.InventoryFull;
-        if (!TryRemoveAt(source, sourceSlot, id, actual) || !TryMerge(destination, incoming, capacity))
+        if (!TryMerge(destination, incoming, capacity))
             return StashOperationResult.InvalidInventory;
         next = candidate;
         return StashOperationResult.Success;
@@ -2946,10 +2981,9 @@ public sealed class LocalProfileStore : IMissionClaimService
 
         var candidate = current.Clone();
         var target = list == InventoryList.Stash ? candidate.Stash : candidate.Loadout;
-        StashItem source = items[index];
-        // Use addressed removal, never the receive/merge rule: duplicate IDs stay separate.
-        if (!TryRemoveAt(target, sourceSlot, lootId, amount)) return StashOperationResult.InvalidInventory;
-        target.Add(new StashItem(source.LootId, amount, destinationSlot, source.Instance, source.ExpeditionId, source.Origin, source.GemInstance));
+        // Use addressed removal, never the receive/merge rule: duplicate IDs stay separate, while mixed stacks split in Doc 07 §6 priority.
+        if (!ProfileInventoryRules.TryRemoveAt(target, sourceSlot, lootId, amount, out StashItem splitPiece)) return StashOperationResult.InvalidInventory;
+        target.Add(splitPiece.AtSlot(destinationSlot));
         target.Sort((a, b) => a.Slot.CompareTo(b.Slot));
         next = candidate;
         return StashOperationResult.Success;
@@ -3485,23 +3519,60 @@ public sealed class LocalProfileStore : IMissionClaimService
         if (!receipt.IsValid || receipt.ProfileId != _profileId || !HasValidItems(items, allowEmpty: true, allowDuplicates: true))
             return StashOperationResult.InvalidInventory;
 
-        // Provenance is normalized once, here (FIX-104): only an exact Dungeon origin stays Dungeon, an empty or unknown origin is
-        // Town, and a provenance split that has no free slot folds toward the less eligible side instead of rejecting the receipt.
-        var expeditionItems = new List<StashItem>(items.Count);
-        for (int i = 0; i < items.Count; i++)
+        List<StashItem> foldedItems;
+        LocalProfileSnapshot current = _repository.Snapshot;
+        if (current.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.TraceabilitySchemaVersion)
         {
-            var item = items[i];
-            bool dungeon = ItemProvenance.IsDungeon(item.Origin) && !item.IsUniqueInstance;
-            string expId = dungeon ? (string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId) : string.Empty;
-            string origin = dungeon ? ItemProvenance.DungeonToken : (item.IsUniqueInstance ? string.Empty : ItemProvenance.TownToken);
-            expeditionItems.Add(new StashItem(item.LootId, item.Amount, item.Slot, item.Instance, expId, origin, item.GemInstance));
+            foldedItems = new List<StashItem>(items.Count);
+            var normalizedV8 = new List<StashItem>(items.Count);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (item.IsUniqueInstance)
+                {
+                    normalizedV8.Add(item.AtSlot(-1));
+                }
+                else if (item.HasTraceabilityLots)
+                {
+                    var sealedLots = new LootTraceabilityLot[item.TraceabilityLots.Count];
+                    for (int k = 0; k < sealedLots.Length; k++)
+                    {
+                        var lot = item.TraceabilityLots[k];
+                        sealedLots[k] = new LootTraceabilityLot(lot.Amount, lot.Traceability.MarkFirstExtraction(receipt.RaidId, _profileId.Value));
+                    }
+                    normalizedV8.Add(new StashItem(item.LootId, item.Amount, -1, traceabilityLots: LootTraceabilityLotRules.Coalesce(sealedLots)));
+                }
+                else
+                {
+                    bool dungeon = ItemProvenance.IsDungeon(item.Origin);
+                    string expId = dungeon ? (string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId) : string.Empty;
+                    var trace = (dungeon ? LootTraceability.CreateDungeon(expId, _profileId.Value) : LootTraceability.CreateTown(_profileId.Value))
+                        .MarkFirstExtraction(receipt.RaidId, _profileId.Value);
+                    normalizedV8.Add(new StashItem(item.LootId, item.Amount, -1, traceabilityLots: new[] { new LootTraceabilityLot(item.Amount, trace) }));
+                }
+            }
+            if (!ProfileInventoryRules.TryMerge(foldedItems, normalizedV8, LocalProfileSnapshot.MaxLoadoutSlots))
+                return StashOperationResult.PersistenceFailed;
+        }
+        else
+        {
+            // Provenance is normalized once, here (FIX-104): only an exact Dungeon origin stays Dungeon, an empty or unknown origin is
+            // Town, and a provenance split that has no free slot folds toward the less eligible side instead of rejecting the receipt.
+            var expeditionItems = new List<StashItem>(items.Count);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                bool dungeon = ItemProvenance.IsDungeon(item.Origin) && !item.IsUniqueInstance;
+                string expId = dungeon ? (string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId) : string.Empty;
+                string origin = dungeon ? ItemProvenance.DungeonToken : (item.IsUniqueInstance ? string.Empty : ItemProvenance.TownToken);
+                expeditionItems.Add(new StashItem(item.LootId, item.Amount, item.Slot, item.Instance, expId, origin, item.GemInstance));
+            }
+
+            if (!ProfileInventoryRules.TryFoldProvenanceSplits(expeditionItems, LocalProfileSnapshot.MaxLoadoutSlots, out foldedItems, receipt.RaidId,
+                    id => _lootCatalog != null && _lootCatalog.TryGet(id.Value, out LootDefinition definition) && definition.GemDefinition != null))
+                return StashOperationResult.PersistenceFailed;
         }
 
-        if (!ProfileInventoryRules.TryFoldProvenanceSplits(expeditionItems, LocalProfileSnapshot.MaxLoadoutSlots, out List<StashItem> foldedItems, receipt.RaidId,
-                id => _lootCatalog != null && _lootCatalog.TryGet(id.Value, out LootDefinition definition) && definition.GemDefinition != null))
-            return StashOperationResult.PersistenceFailed;
-
-        LocalProfileSnapshot current = _repository.Snapshot;
         foreach (ExtractionReceipt applied in current.AppliedExtractionReceipts)
             if (applied.Equals(receipt)) return StashOperationResult.AlreadySecured;
 
@@ -3538,15 +3609,31 @@ public sealed class LocalProfileStore : IMissionClaimService
                 for (int j = 0; j < items.Count; j++)
                 {
                     var item = items[j];
-                    if (!item.IsValid) continue;
-                    // Only units acquired in this expedition feed the same-expedition event; carried-in Dungeon units keep their own.
-                    if (!ItemProvenance.IsDungeon(item.Origin) || item.IsUniqueInstance ||
-                        (!string.IsNullOrEmpty(item.ExpeditionId) && !string.Equals(item.ExpeditionId, receipt.RaidId, StringComparison.Ordinal)))
-                        continue;
+                    if (!item.IsValid || item.IsUniqueInstance) continue;
+                    int acquiredInRaidAmount = 0;
+                    if (item.HasTraceabilityLots)
+                    {
+                        var lots = item.TraceabilityLots;
+                        for (int k = 0; k < lots.Count; k++)
+                        {
+                            LootTraceability t = lots[k].Traceability;
+                            if (string.Equals(t.Origin, ItemProvenance.WireDungeon, StringComparison.Ordinal) &&
+                                (string.IsNullOrEmpty(t.AcquisitionRunId) || string.Equals(t.AcquisitionRunId, receipt.RaidId, StringComparison.Ordinal)))
+                            {
+                                acquiredInRaidAmount += lots[k].Amount;
+                            }
+                        }
+                    }
+                    else if (ItemProvenance.IsDungeon(item.Origin) &&
+                             (string.IsNullOrEmpty(item.ExpeditionId) || string.Equals(item.ExpeditionId, receipt.RaidId, StringComparison.Ordinal)))
+                    {
+                        acquiredInRaidAmount = item.Amount;
+                    }
+                    if (acquiredInRaidAmount <= 0) continue;
 
                     var itemEvent = new MissionContributionEvent(
                         ObjectiveFamily.ExtraccionDeObjetos,
-                        item.Amount,
+                        acquiredInRaidAmount,
                         _profileId,
                         item.LootId.Value,
                         receipt.RaidId);
@@ -3555,8 +3642,17 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
         }
 
-        if (!TryMerge(next.Loadout, foldedItems, LocalProfileSnapshot.MaxLoadoutSlots))
-            return StashOperationResult.PersistenceFailed;
+        if (current.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.TraceabilitySchemaVersion)
+        {
+            next.Loadout.AddRange(foldedItems);
+        }
+        else
+        {
+            for (int i = 0; i < foldedItems.Count; i++)
+            {
+                next.Loadout.Add(foldedItems[i].AtSlot(i));
+            }
+        }
         next.AppliedExtractionReceipts.Add(receipt);
         while (next.AppliedExtractionReceipts.Count > LocalProfileSnapshot.MaxAppliedExtractionReceipts)
             next.AppliedExtractionReceipts.RemoveAt(0);

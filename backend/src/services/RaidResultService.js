@@ -11,6 +11,7 @@ const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { requireMigratedInventory, inventoryVersion } = require('./InventoryEntries');
 const { validateResultItems, validateResultEquipment } = require('./ItemInstances');
 const { PROVENANCE_SCHEMA, isProvenanceStackable } = require('./ItemProvenance');
+const { TRACEABILITY_SCHEMA, isTraceabilityStackable } = require('./LootTraceability');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isKnownLootId } = require('../config/itemCatalog');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
@@ -34,24 +35,40 @@ function resultSlotCount(items, schema) {
   let instances = 0;
   for (const item of items) {
     const lootId = typeof item?.lootId === 'string' ? normalizeLootId(item.lootId) : null;
-    if (lootId !== null && isProvenanceStackable(schema, lootId)) stackables.add(lootId); else instances++;
+    if (lootId !== null && (isTraceabilityStackable(schema, lootId) || isProvenanceStackable(schema, lootId))) stackables.add(lootId);
+    else instances++;
   }
   return stackables.size + instances;
 }
 const MAX_RAID_EXPERIENCE_BUDGET = 5000;
 
-// What a republish must repeat to be "the same result" (FIX-51, Host Migration): from schema 7 the provenance of stackable stacks does not take
-// part, because a replacement Host may have lost the admitted provenance of the carried units; the first publish (made by the Host that had it)
-// wins. Stackables are compared by total per lootId, every other entry (equipment, gems) exactly.
+// What a republish must repeat to be "the same result" (FIX-51, Host Migration): from schema 7/8 the provenance/traceability
+// does not take part, because a replacement Host may have lost the non-networked carried ledger; the first publish wins.
 function resultIdentity(items, schema) {
   if (!(schema >= PROVENANCE_SCHEMA)) return items.map(stableStringify).sort();
   const totals = new Map();
   const instances = [];
   for (const item of items) {
-    if (!isProvenanceStackable(schema, item.lootId)) { instances.push(stableStringify(item)); continue; }
-    totals.set(item.lootId, (totals.get(item.lootId) ?? 0) + item.amount);
+    if (isTraceabilityStackable(schema, item.lootId) || isProvenanceStackable(schema, item.lootId)) {
+      totals.set(item.lootId, (totals.get(item.lootId) ?? 0) + item.amount);
+      continue;
+    }
+    if (schema >= TRACEABILITY_SCHEMA) {
+      const { traceability, gemTraceabilities, ...core } = item;
+      instances.push(stableStringify(core));
+    } else {
+      instances.push(stableStringify(item));
+    }
   }
   return { stackables: [...totals].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)), instances: instances.sort() };
+}
+
+function stripEquipmentTraceability(equipment) {
+  return Object.fromEntries(Object.entries(equipment || {}).map(([slot, val]) => {
+    if (!val || typeof val !== 'object') return [slot, val];
+    const { traceability, gemTraceabilities, ...core } = val;
+    return [slot, core];
+  }));
 }
 
 function areItemsEquivalent(existingItems, incomingItems) {
@@ -259,7 +276,7 @@ class RaidResultService {
     // Result sockets follow the recipient's schema: non-weapon sockets are only valid for a schema 5 owner.
     const schema = instanceFormat ? inventoryVersion(recipientChar) : undefined;
     const resultItems = instanceFormat ? validateResultItems(items || [], schema, { raidId }) : items || [];
-    const resultEquipment = instanceFormat ? validateResultEquipment(preparedEquipment || {}, schema) : preparedEquipment || {};
+    const resultEquipment = instanceFormat ? validateResultEquipment(preparedEquipment || {}, schema, { raidId }) : preparedEquipment || {};
 
     // Under Bounded Player-Host Authority (TASK-223 / SEC-223):
     if (!isDedicatedServerVerified) {
@@ -432,7 +449,9 @@ class RaidResultService {
         existing.experienceGranted === (experienceGranted || 0) &&
         (instanceFormat
           ? stableStringify(resultIdentity(validateResultItems(existing.items, schema, { raidId }), schema)) === stableStringify(resultIdentity(resultItems, schema)) &&
-            stableStringify(validateResultEquipment(existing.preparedEquipment || {}, schema)) === stableStringify(resultEquipment)
+            (schema >= TRACEABILITY_SCHEMA
+              ? stableStringify(stripEquipmentTraceability(validateResultEquipment(existing.preparedEquipment || {}, schema, { raidId }))) === stableStringify(stripEquipmentTraceability(resultEquipment))
+              : stableStringify(validateResultEquipment(existing.preparedEquipment || {}, schema)) === stableStringify(resultEquipment))
           : areItemsEquivalent(existing.items, items || []) && areEquipmentEquivalent(existing.preparedEquipment, preparedEquipment || {}))
       );
 

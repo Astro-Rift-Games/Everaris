@@ -31,6 +31,7 @@ Node.js + Express + Mongoose backend para Project Grimhold.
 | `INVENTORY_SOCKETS_PROTOCOL_GATE` | No (default `false`) | TASK-344: sólo `true` **y** `INVENTORY_GEM_PROTOCOL_GATE=true` exigen protocolo 5 y admiten documentos v5 y v6 (ranuras de gema en todo el equipamiento; los v6 son los de la imbución elemental); sin el gate de gemas no hace nada; los personajes nuevos nacen v5. No migra datos |
 | `INVENTORY_IMBUE_PROTOCOL_GATE` | No (default `false`) | TASK-348: sólo `true` **y** `INVENTORY_SOCKETS_PROTOCOL_GATE=true` (que a su vez exige el gate de gemas) exigen protocolo 6 y documentos v6 (imbución elemental); sin el gate de ranuras no hace nada; los personajes nuevos nacen v6. No migra datos |
 | `INVENTORY_NECKLACE_PROTOCOL_GATE` | No (default `false`) | US-95: sólo `true` **y** `INVENTORY_PROVENANCE_PROTOCOL_GATE=true` (con toda su cadena de gates) exigen protocolo 8, que es el esquema v7 más el slot de collar. No crea un esquema v8: los documentos admitidos y los personajes nuevos siguen siendo v7. Un cliente que ya envía `8` se acepta donde se acepta `7`, así que el backend se despliega primero y el gate se activa cuando los clientes están actualizados. No migra datos |
+| `INVENTORY_TRACEABILITY_PROTOCOL_GATE` | No (default `false`) | US-102 / TASK-383: sólo `true` **y** `INVENTORY_NECKLACE_PROTOCOL_GATE=true` (con toda su cadena de gates) exigen protocolo 9 y documentos v8 (trazabilidad por unidad: `lots[]` FIFO en stackables y `traceability` / `gems[].traceability` en equipamiento y gemas; fusión de stacks mixtos según Doc 07 §6). Los personajes nuevos nacen v8 bajo el gate. No migra datos automáticamente; usar `scripts/migrate_loot_traceability.js` |
 | `INVENTORY_SPLIT_ENABLED` | No (default `true`) | Habilita split por slot v2/v3 (sólo stacks, nunca instancias); sólo `false` lo deshabilita; independiente de ambos gates |
 | `ENABLE_DEV_DEBUG_ROUTES` | No (default `false`) | Sólo `true` habilita `/character/debug/mock-fusion-result` fuera de producción |
 | `ENABLE_LEGACY_EXTRACTION` | No (default `false`) | Sólo `true` habilita `/character/me/inventory/extraction` fuera de producción |
@@ -1289,6 +1290,17 @@ De varias peticiones simultáneas con el mismo refresh token, una lo consume; de
 En rutas autenticadas un JWT con firma válida pero vencido responde `401 TOKEN_EXPIRED` (el cliente debe
 renovar); firma inválida, token malformado o revocado siguen respondiendo `401 UNAUTHORIZED`.
 Contrato completo: `Project Grimhold/Docs/Architecture/RemoteIdentityAndAuthArchitecture.md`.
+
+- `scripts/migrate_gem_instances.js`: migración v3 → v4 (instancias de gema).
+- `scripts/migrate_socket_instances.js`: migración v4 → v5 (ranuras de gema en equipamiento).
+- `scripts/migrate_imbue_instances.js`: migración v5 → v6 (imbución elemental).
+- `scripts/migrate_loot_traceability.js`: migración v7 → v8 (US-102 / TASK-383, Opción A fail-closed: dry-run por defecto; usar `--apply` sólo con autorización explícita y respaldo previo).
+
+### Cutover de trazabilidad v8 (`INVENTORY_TRACEABILITY_PROTOCOL_GATE`)
+
+1. Desplegar el backend compatible con esquema v8 y protocolo 9 (backward-compatible con v1..v7).
+2. Ejecutar `node scripts/migrate_loot_traceability.js` (dry-run) y luego `--apply` tras respaldo y ventana de mantenimiento.
+3. Desplegar clientes/hosts Unity (Save v21 / protocolo 9) y activar `INVENTORY_TRACEABILITY_PROTOCOL_GATE=true`.
 
 ## Atlas Network Access
 

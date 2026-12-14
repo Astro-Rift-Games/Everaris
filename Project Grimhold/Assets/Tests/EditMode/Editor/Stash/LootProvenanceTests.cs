@@ -61,14 +61,14 @@ namespace Tests.EditMode.Stash
         }
 
         [Test]
-        public void CanMerge_TownAndEmptyOriginMerge_DungeonMergesOnlyPerExpedition()
+        public void CanMerge_CompatibleStackablesMergeAcrossTraceabilityAndProvenance()
         {
             var iron = new LootId(IronLootId);
-            Assert.That(ProfileInventoryRules.CanMerge(new StashItem(iron, 1, 0, origin: "Town"), new StashItem(iron, 1, 1, origin: "")), Is.True,
-                "A hydrated Town stack and a legacy empty-origin stack are the same provenance: they must not eat two slots.");
+            Assert.That(ProfileInventoryRules.CanMerge(new StashItem(iron, 1, 0, origin: "Town"), new StashItem(iron, 1, 1, origin: "")), Is.True);
             Assert.That(ProfileInventoryRules.CanMerge(new StashItem(iron, 1, 0, null, "raid-1", "Dungeon"), new StashItem(iron, 1, 1, null, "raid-1", "Dungeon")), Is.True);
-            Assert.That(ProfileInventoryRules.CanMerge(new StashItem(iron, 1, 0, null, "raid-1", "Dungeon"), new StashItem(iron, 1, 1, null, "raid-2", "Dungeon")), Is.False);
-            Assert.That(ProfileInventoryRules.CanMerge(new StashItem(iron, 1, 0, null, "raid-1", "Dungeon"), new StashItem(iron, 1, 1, origin: "Town")), Is.False);
+            Assert.That(ProfileInventoryRules.CanMerge(new StashItem(iron, 1, 0, null, "raid-1", "Dungeon"), new StashItem(iron, 1, 1, null, "raid-2", "Dungeon")), Is.True,
+                "US-102 D2 reverses FIX-104 S16 non-merge: compatible stackables merge and track per-unit records in FIFO lots.");
+            Assert.That(ProfileInventoryRules.CanMerge(new StashItem(iron, 1, 0, null, "raid-1", "Dungeon"), new StashItem(iron, 1, 1, origin: "Town")), Is.True);
         }
 
         // ---------------------------------------------------------------- hydration

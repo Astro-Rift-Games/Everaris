@@ -122,6 +122,8 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
             return;
         }
 
+        RaidLootTraceabilityLedger.ResetForHostMigration(runner);
+
         // The outgoing Host's participant still exists in this peer's replicated view right now.
         _departedHostName = spawnManager.GetParticipantDisplayName(_launchContext.HostProfileId);
 

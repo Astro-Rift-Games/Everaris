@@ -94,7 +94,8 @@ public sealed class BackendRaidAdmissionVerifier : IRaidAdmissionVerifier
             preparedEquipment,
             snapshot.lastAppliedProgressionResultSequence,
             data.expiresAt,
-            carriedProvenance: RaidAdmissionSnapshotMapper.ProjectCarriedProvenance(snapshot));
+            carriedProvenance: RaidAdmissionSnapshotMapper.ProjectCarriedProvenance(snapshot),
+            carriedTraceability: RaidAdmissionSnapshotMapper.ProjectCarriedTraceability(snapshot));
 
         return (true, ticket, null);
     }

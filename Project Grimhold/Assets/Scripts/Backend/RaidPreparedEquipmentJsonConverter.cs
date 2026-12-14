@@ -24,6 +24,16 @@ namespace Grimhold.Backend
                     data.Definitions.Set(slot, entry.Value<string>("lootId"));
                     data.Units ??= new Dictionary<EquipmentSlot, WeaponInstanceModifiersData>();
                     data.Units.Add(slot, entry["modifiers"]?.ToObject<WeaponInstanceModifiersData>(serializer));
+                    if (entry["traceability"] is JObject traceObj)
+                    {
+                        data.Traceabilities ??= new Dictionary<EquipmentSlot, LootTraceabilityData>();
+                        data.Traceabilities[slot] = traceObj.ToObject<LootTraceabilityData>(serializer);
+                    }
+                    if (entry["gemTraceabilities"] is JArray gemTracesArr)
+                    {
+                        data.GemTraceabilities ??= new Dictionary<EquipmentSlot, LootTraceabilityData[]>();
+                        data.GemTraceabilities[slot] = gemTracesArr.ToObject<LootTraceabilityData[]>(serializer);
+                    }
                 }
                 else throw new JsonSerializationException("Invalid ID-free prepared equipment entry.");
             }

@@ -1252,6 +1252,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         }
         SetCatalogIndexPlusOne(targetSlot, catalogIndex + 1);
         SetSlotModifiers(targetSlot, unit);
+        SyncEquipFromBackpackLedger(catalogIndex, targetSlot, unit, displacedSlots, displacedEntries, displacedUnits);
         EquipmentRevision++;
         if (becomesActive)
         {
@@ -1338,6 +1339,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         if (!_raidOriginState.TrySetEquipmentOrigin(targetSlot, originTransfer.Buckets[0].Origin)) throw new InvalidOperationException("Validated Equipment provenance could not be committed.");
         SetCatalogIndexPlusOne(targetSlot, catalogIndex + 1);
         SetSlotModifiers(targetSlot, unit);
+        SyncEquipFromContainerLedger(container.Id, catalogIndex, targetSlot, unit, displacedSlots, displacedEntries, displacedUnits);
         EquipmentRevision++;
         if (becomesActive)
         {
@@ -1377,6 +1379,8 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             throw new InvalidOperationException("Validated Equipment provenance could not be cleared.");
         }
         SetCatalogIndexPlusOne(slot, 0);
+        if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+            ledger.RecordUnequipToBackpack(_lootReceiver.Id, slot);
         EquipmentRevision++;
         if (EquipmentSlotRules.IsHandSlot(slot) &&
             ActiveWeaponSetSlot == EquipmentSlotRules.GetWeaponSet(slot))
@@ -1395,6 +1399,66 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         }
 
         return EquipmentOperationResult.Succeeded;
+    }
+
+    private void SyncEquipFromBackpackLedger(
+        int catalogIndex,
+        EquipmentSlot targetSlot,
+        in EquipmentUnitNetworkData unit,
+        EquipmentSlot[] displacedSlots,
+        LootEntry?[] displacedEntries,
+        EquipmentUnitNetworkData[] displacedUnits)
+    {
+        if (Runner == null || _lootReceiver == null ||
+            !RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            return;
+        }
+
+        ResolveDisplacedSlotMeta(displacedSlots, displacedEntries, 0, out EquipmentSlot d0Slot, out int d0Cat);
+        ResolveDisplacedSlotMeta(displacedSlots, displacedEntries, 1, out EquipmentSlot d1Slot, out int d1Cat);
+        ledger.RecordEquipFromBackpack(
+            _lootReceiver.Id, catalogIndex, targetSlot, unit,
+            d0Slot, d0Cat, displacedUnits[0],
+            d1Slot, d1Cat, displacedUnits[1]);
+    }
+
+    private void SyncEquipFromContainerLedger(
+        EntityId containerId,
+        int catalogIndex,
+        EquipmentSlot targetSlot,
+        in EquipmentUnitNetworkData unit,
+        EquipmentSlot[] displacedSlots,
+        LootEntry?[] displacedEntries,
+        EquipmentUnitNetworkData[] displacedUnits)
+    {
+        if (Runner == null || _lootReceiver == null ||
+            !RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            return;
+        }
+
+        ResolveDisplacedSlotMeta(displacedSlots, displacedEntries, 0, out EquipmentSlot d0Slot, out int d0Cat);
+        ResolveDisplacedSlotMeta(displacedSlots, displacedEntries, 1, out EquipmentSlot d1Slot, out int d1Cat);
+        ledger.RecordEquipFromContainer(
+            _lootReceiver.Id, containerId, catalogIndex, targetSlot, unit,
+            d0Slot, d0Cat, displacedUnits[0],
+            d1Slot, d1Cat, displacedUnits[1]);
+    }
+
+    private void ResolveDisplacedSlotMeta(
+        EquipmentSlot[] displacedSlots,
+        LootEntry?[] displacedEntries,
+        int index,
+        out EquipmentSlot slot,
+        out int catalogIndex)
+    {
+        slot = EquipmentSlot.None;
+        catalogIndex = -1;
+        if (displacedEntries == null || index >= displacedEntries.Length || !displacedEntries[index].HasValue) return;
+        slot = displacedSlots[index];
+        if (_lootCatalog != null && _lootCatalog.TryGetIndex(displacedEntries[index].Value.LootId, out int resolved))
+            catalogIndex = resolved;
     }
 
     private bool TryResolveTargetSlot(

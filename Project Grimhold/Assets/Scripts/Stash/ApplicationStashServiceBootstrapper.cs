@@ -24,11 +24,14 @@ public static class ApplicationStashServiceBootstrapper
 
     /// <summary>First backend inventory schema whose stackables carry provenance (origin + expedition, FIX-104).</summary>
     public const int ProvenanceSchemaVersion = ItemProvenance.SchemaVersion;
-    public const int MaxInventorySchemaVersion = ProvenanceSchemaVersion;
+
+    /// <summary>First backend inventory schema carrying per-unit loot traceability and FIFO lots (US-102).</summary>
+    public const int TraceabilitySchemaVersion = ItemProvenance.TraceabilitySchemaVersion;
+    public const int MaxInventorySchemaVersion = TraceabilitySchemaVersion;
 
     /// <summary>
     /// Schemas whose Town protocol returns authoritative full snapshots with unique instances: v3 (equipment), v4
-    /// (equipment and gems), v5 (gem sockets on every piece), v6 (elemental imbuing) and v7 (loot provenance on stackables). Town
+    /// (equipment and gems), v5 (gem sockets on every piece), v6 (elemental imbuing), v7 (loot provenance on stackables), and v8 (per-unit traceability). Town
     /// gates must use this instead of comparing against one version.
     /// </summary>
     public static bool IsInstanceSchema(int schema) => schema >= 3 && schema <= MaxInventorySchemaVersion;
@@ -414,9 +417,10 @@ public static class ApplicationStashServiceBootstrapper
             {
                 return false;
             }
-            if (!data.preparedEquipment.TryToLoadout(catalog, schema >= 3, out equipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion, schema >= ImbueSchemaVersion) ||
+            bool traceability = schema >= TraceabilitySchemaVersion;
+            if (!data.preparedEquipment.TryToLoadout(catalog, schema >= 3, out equipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion, schema >= ImbueSchemaVersion, traceability) ||
                 (!string.IsNullOrEmpty(data.pendingReservation.reservationId) &&
-                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema >= 3, out reservedEquipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion, schema >= ImbueSchemaVersion))) return false;
+                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema >= 3, out reservedEquipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion, schema >= ImbueSchemaVersion, traceability))) return false;
             if (schema >= 3 && !HaveUniqueInstanceIds(stash, loadout, reservationItems, equipment, reservedEquipment)) return false;
         }
 
@@ -533,19 +537,33 @@ public static class ApplicationStashServiceBootstrapper
                 (((EquipmentInstance.IsEquipment(definition) || gem) != (item.instance != null)) ||
                  (item.instance != null && item.amount != 1))) return false;
             if (item.amount <= 0) continue;
+            bool traceability = inventorySchemaVersion >= TraceabilitySchemaVersion;
             if (gem)
             {
-                if (!item.instance.TryToGemInstance(definition, out gemInstance, out _)) return false;
+                if (!item.instance.TryToGemInstance(definition, out gemInstance, out _, traceability)) return false;
             }
             else if (item.instance != null &&
                 !item.instance.TryToInstance(definition, inventorySchemaVersion >= 3, out instance, out _, legacySockets ? null : catalog, inventorySchemaVersion >= GemInstanceSchemaVersion,
-                    inventorySchemaVersion >= GemSocketsSchemaVersion, inventorySchemaVersion >= ImbueSchemaVersion)) return false;
-            // Schema 7 stackables carry their provenance (FIX-104), normalized once here; instances (equipment, gems) never do and
-            // everything older than schema 7 is non-eligible by construction.
+                    inventorySchemaVersion >= GemSocketsSchemaVersion, inventorySchemaVersion >= ImbueSchemaVersion, traceability)) return false;
+            // Schema 8 stackables carry FIFO traceability lots; schema 7 carries flat provenance; older schemas are non-eligible.
+            LootTraceabilityLot[] lots = null;
             string origin = null, expeditionId = null;
-            if (inventorySchemaVersion >= ItemProvenance.SchemaVersion && instance == null && !gem)
+            if (traceability && instance == null && !gem)
+            {
+                if (item.lots != null)
+                {
+                    if (!LootTraceabilityLotData.TryToLots(item.lots, item.amount, out lots, out _)) return false;
+                }
+                else
+                {
+                    lots = LootTraceabilityLotRules.LegacyFromV7Provenance(item.amount, item.origin, item.expeditionId);
+                }
+            }
+            else if (inventorySchemaVersion >= ItemProvenance.SchemaVersion && instance == null && !gem)
+            {
                 ItemProvenance.FromWire(item.origin, item.expeditionId, out origin, out expeditionId);
-            normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance, expeditionId, origin, gemInstance));
+            }
+            normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance, expeditionId, origin, gemInstance, lots));
         }
         normalized.Sort((a, b) => a.Slot.CompareTo(b.Slot));
 

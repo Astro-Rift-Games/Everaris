@@ -15,8 +15,20 @@ public sealed class BuybackLedger
         if (data.entries != null)
             foreach (var entry in data.entries)
             {
-                ItemProvenance.FromWire(entry.origin, entry.expeditionId, out string origin, out string expeditionId);
-                rows.Add(new MerchantBuybackEntry(entry.entryId, new LootId(entry.lootId), entry.amount, entry.unitPrice, origin, expeditionId));
+                LootTraceabilityLot[] lots = null;
+                string origin, expeditionId;
+                if (entry.lots != null && entry.lots.Length > 0 &&
+                    LootTraceabilityLotData.TryToLots(entry.lots, entry.amount, out lots, out _))
+                {
+                    var synth = new StashItem(new LootId(entry.lootId), entry.amount, -1, traceabilityLots: lots);
+                    origin = synth.Origin;
+                    expeditionId = synth.ExpeditionId;
+                }
+                else
+                {
+                    ItemProvenance.FromWire(entry.origin, entry.expeditionId, out origin, out expeditionId);
+                }
+                rows.Add(new MerchantBuybackEntry(entry.entryId, new LootId(entry.lootId), entry.amount, entry.unitPrice, origin, expeditionId, lots));
             }
         _entries = rows.AsReadOnly();
         Changed?.Invoke();

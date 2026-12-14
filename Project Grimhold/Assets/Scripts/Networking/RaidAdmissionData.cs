@@ -45,6 +45,9 @@ public readonly struct RaidAdmissionData
     /// </summary>
     public IReadOnlyList<AdmittedProvenanceEntry> CarriedProvenance => _carriedProvenance ?? Array.Empty<AdmittedProvenanceEntry>();
     private readonly AdmittedProvenanceEntry[] _carriedProvenance;
+    /// <summary>Schema 8 per-unit traceability carried into Raid, Host-side and never serialized.</summary>
+    public IReadOnlyList<AdmittedTraceabilityEntry> CarriedTraceability => _carriedTraceability ?? Array.Empty<AdmittedTraceabilityEntry>();
+    private readonly AdmittedTraceabilityEntry[] _carriedTraceability;
     public IReadOnlyList<int> EntryIndicesPlusOne =>
         _entryIndicesPlusOne ?? EmptyIndices;
 
@@ -88,7 +91,8 @@ public readonly struct RaidAdmissionData
         int lastAppliedProgressionResultSequence = 0,
         WeaponSetSlot activeWeaponSet = WeaponSetSlot.None,
         PreparedAbilityLoadout preparedAbilities = default,
-        IReadOnlyList<AdmittedProvenanceEntry> carriedProvenance = null)
+        IReadOnlyList<AdmittedProvenanceEntry> carriedProvenance = null,
+        IReadOnlyList<AdmittedTraceabilityEntry> carriedTraceability = null)
     {
         RaidCode = raidCode;
         ProfileId = profileId;
@@ -101,6 +105,7 @@ public readonly struct RaidAdmissionData
         _reservedLoadout = CopyLoadout(reservedLoadout);
         _entryIndicesPlusOne = CopyIndices(entryIndicesPlusOne);
         _carriedProvenance = CopyProvenance(carriedProvenance);
+        _carriedTraceability = CopyTraceability(carriedTraceability);
         ActiveWeaponSet = NormalizeActiveWeaponSet(activeWeaponSet, _entryIndicesPlusOne);
         _displayName = null;
     }
@@ -119,6 +124,7 @@ public readonly struct RaidAdmissionData
         _reservedLoadout = source._reservedLoadout;
         _entryIndicesPlusOne = source._entryIndicesPlusOne;
         _carriedProvenance = source._carriedProvenance;
+        _carriedTraceability = source._carriedTraceability;
         _displayName = displayName;
     }
 
@@ -198,7 +204,8 @@ public readonly struct RaidAdmissionData
                         ? WeaponSetSlot.SetA
                         : WeaponSetSlot.SetB,
             preparedAbilities,
-            AdmittedProvenanceEntry.FromStashItems(reservation.Items));
+            AdmittedProvenanceEntry.FromStashItems(reservation.Items),
+            AdmittedTraceabilityEntry.FromReservation(reservation.Items, reservation.PreparedEquipment));
         return data.IsValid;
     }
 
@@ -302,7 +309,7 @@ public readonly struct RaidAdmissionData
         }
 
         normalized = new RaidAdmissionData(RaidCode, ProfileId, ReservationId, entries, CharacterAttributes, indices, Level,
-            CurrentExperience, LastAppliedProgressionResultSequence, ActiveWeaponSet, PreparedAbilities, _carriedProvenance)
+            CurrentExperience, LastAppliedProgressionResultSequence, ActiveWeaponSet, PreparedAbilities, _carriedProvenance, _carriedTraceability)
             .WithDisplayName(_displayName);
         return true;
     }
@@ -425,6 +432,15 @@ public readonly struct RaidAdmissionData
     {
         if (source == null || source.Count == 0) return null;
         var copy = new List<AdmittedProvenanceEntry>(source.Count);
+        for (int index = 0; index < source.Count; index++)
+            if (source[index].IsValid) copy.Add(source[index]);
+        return copy.Count == 0 ? null : copy.ToArray();
+    }
+
+    private static AdmittedTraceabilityEntry[] CopyTraceability(IReadOnlyList<AdmittedTraceabilityEntry> source)
+    {
+        if (source == null || source.Count == 0) return null;
+        var copy = new List<AdmittedTraceabilityEntry>(source.Count);
         for (int index = 0; index < source.Count; index++)
             if (source[index].IsValid) copy.Add(source[index]);
         return copy.Count == 0 ? null : copy.ToArray();

@@ -64,6 +64,14 @@ namespace Grimhold.Backend
         /// <summary>Schema 7 provenance of a carried stackable (<c>town</c> | <c>dungeon</c>); absent on equipment and older snapshots.</summary>
         public string origin;
         public string expeditionId;
+        /// <summary>Schema 8 per-unit traceability lots of a carried stackable.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public LootTraceabilityLotData[] lots;
+        /// <summary>Schema 8 traceability of a carried equipment or gem unit.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public LootTraceabilityData traceability;
+        /// <summary>Schema 8 installed socket gem traceabilities aligned with <c>modifiers.gems</c>.</summary>
+        [NonSerialized] public LootTraceabilityData[] gemTraceabilities;
     }
 
     [Serializable]
@@ -73,6 +81,8 @@ namespace Grimhold.Backend
         public PreparedEquipmentData Definitions;
         // Presence distinguishes a v3 plain equipment unit from a legacy string slot.
         public System.Collections.Generic.Dictionary<EquipmentSlot, WeaponInstanceModifiersData> Units;
+        [NonSerialized] public System.Collections.Generic.Dictionary<EquipmentSlot, LootTraceabilityData> Traceabilities;
+        [NonSerialized] public System.Collections.Generic.Dictionary<EquipmentSlot, LootTraceabilityData[]> GemTraceabilities;
     }
 
     [Serializable]

@@ -490,6 +490,13 @@ the gem instance itself), and equipment units are instances.
 - **Hydration.** After the backend ACK the profile is rebuilt from the authoritative document (`TryCompleteExtractionCommit`), which maps
   the wire provenance and orders by slot (the response is not slot sorted).
 
+#### Per-unit loot traceability in the extraction commit (US-102 / TASK-383, schema 8)
+
+In inventory schema 8 (protocol 9), extraction extends `FIX-104` with exact per-unit traceability while preserving the two client extraction RPCs (`<= 480` B) and Doc 05 §8 pre-seal XP/`ObjectValue` hooks:
+
+- **Admission & State Authority ledger:** `RaidAdmissionSnapshotMapper` decodes schema 8 `lots[]`, `traceability`, and `gemTraceabilities` into `AdmittedTraceabilityEntry` (Host-side only) and `PreparedEquipmentLoadout`. `NetworkSpawnManager.TryInitializeRaidAdmission` seeds `RaidLootTraceabilityLedger` keyed by participant/entity ID and canonical `ProfileId`.
+- **Publish & backend reconciliation:** At extraction, `PlayerExtractionLootSaver` enriches the frozen payload (`StashItem.TraceabilityLots` for stackables, single-unit `StashItem.UnitTraceability` for loose gems, and `EquipmentInstance.Traceability` / `WeaponGemSocket` traceabilities for equipment) before `RemoteInventoryService.PublishExtractionResultAsync`. `ItemInstances.validateResultItems` and `LootTraceability.reconcileExtractionTraceability` validate carried claims against all admitted raid reservations (preventing relabeling across carried/looted units or Duo teammates), evaluate Doc 05 §8 XP eligibility pre-seal, and apply `markFirstExtraction(raidId, extractorCharacterId)` write-once atomically inside `ExtractionCommitService` (idempotent on `appliedExtractionReceipts` retries; fails closed to `town` after Host Migration reset).
+
 ## Team quota progress (supersedes Individual quota progress)
 
 The expedition supports team progress and shared quotas across participants. Initial team roster and team sizes are defined immutably at raid launch via `RaidTeamRoster` (MVP supports teams of size 1 and 2 per rule A-1).

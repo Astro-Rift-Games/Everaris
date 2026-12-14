@@ -75,7 +75,7 @@ function validateGemRewardSpec(spec) {
  * Resolves `spec` into `amount` loose gem entries `{ lootId, amount: 1, instance: { instanceId, origin, secondaryEffect? } }`, the shape the
  * loadout stores. Rejects an invalid specification or Origin with INVALID_GEM_REWARD before drawing anything.
  */
-function resolveGemReward(spec, { origin, rng = secureRandom } = {}) {
+function resolveGemReward(spec, { origin, rng = secureRandom, traceability } = {}) {
   const reward = validateGemRewardSpec(spec);
   if (!GEM_ORIGINS.includes(origin)) reject(`The Origin is one of ${GEM_ORIGINS.join(', ')}.`);
   const { secondary } = reward;
@@ -90,7 +90,7 @@ function resolveGemReward(spec, { origin, rng = secureRandom } = {}) {
     const { type } = GEM_CATALOG[lootId];
     const secondaryEffect = secondary.mode === 'fixed' ? secondary.effect
       : secondary.mode === 'random' ? pickUniform(secondaryCandidates(type, secondary.category), rng) : undefined;
-    entries.push({ lootId, amount: 1, instance: createGem(lootId, origin, secondaryEffect).instance });
+    entries.push({ lootId, amount: 1, instance: createGem(lootId, origin, secondaryEffect, traceability).instance });
   }
   return entries;
 }

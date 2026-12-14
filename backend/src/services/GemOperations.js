@@ -16,6 +16,7 @@ const { imbueOfGem } = require('../config/gemImbuing');
 const { getEquipmentTemplate } = require('../config/shopCatalog');
 const { LOOT_SECONDARY_CHANCE } = require('../config/gemRewards');
 const { ARMOR_CATEGORIES, createGem, plainModifiers, isImbuablePiece, gemOriginResolver } = require('./ItemInstances');
+const { TRACEABILITY_SCHEMA, createTownTraceability } = require('./LootTraceability');
 const { receiveItem } = require('./InventoryEntries');
 
 const FUSION_INPUT_COUNT = 3;
@@ -92,7 +93,7 @@ function lootGemIssuer(reservation, rng = secureRandom) {
  * nothing of the consumed instances (id, secondary, history) carries over. The directed secondary (config
  * DIRECTED_SECONDARY_ENABLED = false) has no planning path here.
  */
-function planFusion(inputs, rng = secureRandom) {
+function planFusion(inputs, rng = secureRandom, { version = 4, acquiredByPlayerId = '' } = {}) {
   if (!Array.isArray(inputs) || inputs.length !== FUSION_INPUT_COUNT || inputs.some(input => !isGemLootId(input?.lootId))) {
     reject(400, 'GEM_FUSION_INVALID_INPUT', `A fusion needs exactly ${FUSION_INPUT_COUNT} gems.`);
   }
@@ -107,14 +108,24 @@ function planFusion(inputs, rng = secureRandom) {
   if (outputSize === null) reject(409, 'GEM_FUSION_MAX_SIZE', 'This gem cannot be fused to a larger size.');
   const outputLootId = gemLootId(type, outputSize);
   const secondaryEffect = family === 'conventional' && outputSize === 'PERFECT' ? rollSecondary(type, rng) : undefined;
-  const output = createGem(outputLootId, 'town', secondaryEffect);
+  const traceability = version >= TRACEABILITY_SCHEMA ? createTownTraceability(acquiredByPlayerId) : undefined;
+  const output = createGem(outputLootId, 'town', secondaryEffect, traceability);
   return { gold: FUSION_GOLD_COST[size], consumedInstanceIds: inputs.map(input => input.instance.instanceId), output };
 }
 
-/** Loose loadout entry of an installed gem: it keeps its instanceId, Origin and secondary effect. */
+/** Loose loadout entry of an installed gem: it keeps its instanceId, Origin, traceability and secondary effect. */
 function looseGemEntry(socket) {
-  const { lootId, instanceId, origin, secondaryEffect } = socket;
-  return { lootId, amount: 1, instance: { instanceId, origin, ...(secondaryEffect === undefined ? {} : { secondaryEffect }) } };
+  const { lootId, instanceId, origin, secondaryEffect, traceability } = socket;
+  return {
+    lootId,
+    amount: 1,
+    instance: {
+      instanceId,
+      origin,
+      ...(secondaryEffect === undefined ? {} : { secondaryEffect }),
+      ...(traceability === undefined ? {} : { traceability: structuredClone(traceability) })
+    }
+  };
 }
 
 const installedGems = piece => (piece.instance.modifiers?.gems ?? []).filter(gem => gem !== null && gem !== undefined);
