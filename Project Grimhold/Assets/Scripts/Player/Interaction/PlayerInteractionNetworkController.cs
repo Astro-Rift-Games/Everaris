@@ -44,6 +44,8 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
     private bool _dependenciesValid;
     private bool _spawned;
     private bool _cancelRestoredLockpick;
+    private bool _cancelRestoredManaFountain;
+    private NetworkManaFountain _activeManaFountain;
     private readonly Queue<InteractionPresentationEvent> _pendingPresentationEvents = new();
 
     [Networked]
@@ -53,7 +55,17 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
     [Networked] private int LockpickTargetIdValue { get; set; }
     [Networked] private Vector2 LockpickStartPosition { get; set; }
 
+    [Networked] public NetworkBool IsChannelingManaFountain { get; private set; }
+    [Networked] private TickTimer ManaFountainDisplayTimer { get; set; }
+    [Networked] private float ManaFountainDisplayDuration { get; set; }
+
     public bool IsLockpicking => _spawned && Object != null && Object.IsValid && LockpickTimer.IsRunning;
+    public bool HasActiveChanneledInteraction => IsLockpicking || IsChannelingManaFountain;
+    public float ManaFountainDurationSeconds => ManaFountainDisplayDuration;
+    public float ManaFountainRemainingSeconds =>
+        IsChannelingManaFountain && ManaFountainDisplayTimer.IsRunning
+            ? Mathf.Max(0f, ManaFountainDisplayTimer.RemainingTime(Runner) ?? 0f)
+            : 0f;
     public EntityId LockpickTargetId => new(LockpickTargetIdValue);
     public float LockpickDurationSeconds => _lockpickDurationSeconds;
     public float LockpickRemainingSeconds => IsLockpicking ? LockpickTimer.RemainingTime(Runner) ?? 0f : 0f;
@@ -112,11 +124,17 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
         // before explicit remapping; interrupted contextual work can safely be retried.
         _cancelRestoredLockpick = HasStateAuthority && HostMigrationRestoreUtility.IsRestoreSpawn(this) &&
             LockpickTimer.IsRunning;
+        _cancelRestoredManaFountain = HasStateAuthority && HostMigrationRestoreUtility.IsRestoreSpawn(this) &&
+            IsChannelingManaFountain;
         if (HasStateAuthority && !HostMigrationRestoreUtility.IsRestoreSpawn(this))
         {
             LockpickTimer = TickTimer.None;
             LockpickTargetIdValue = 0;
+            IsChannelingManaFountain = false;
+            ManaFountainDisplayTimer = TickTimer.None;
+            ManaFountainDisplayDuration = 0f;
         }
+        _activeManaFountain = null;
         if (_registry == null)
         {
             Debug.LogError($"{nameof(PlayerInteractionNetworkController)}: EntityRegistry was not found on the NetworkRunner.", this);
@@ -142,11 +160,12 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
             PreviousButtons = default;
             IsInteractHeld = false;
             CancelLockpicking();
+            CancelManaFountainChannel();
             return;
         }
 
         bool hasInput = GetInput(out PlayerNetworkInput input);
-        bool wasLockpicking = IsLockpicking;
+        bool wasChanneledInteraction = HasActiveChanneledInteraction;
         if (!hasInput)
         {
             return;
@@ -158,7 +177,7 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
 
         PreviousButtons = currentButtons;
 
-        if (wasLockpicking)
+        if (wasChanneledInteraction)
         {
             return;
         }
@@ -198,12 +217,20 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
         _spawned = false;
+        _activeManaFountain = null;
+        _cancelRestoredManaFountain = false;
         _pendingPresentationEvents.Clear();
     }
 
     public void AfterTick()
     {
-        if (!_spawned || !HasStateAuthority || Runner == null || !Runner.IsForward || !IsLockpicking) return;
+        if (!_spawned || !HasStateAuthority || Runner == null || !Runner.IsForward) return;
+        if (_cancelRestoredManaFountain)
+        {
+            _cancelRestoredManaFountain = false;
+            ClearManaFountainChannel();
+        }
+        if (!IsLockpicking) return;
         if (_cancelRestoredLockpick)
         {
             _cancelRestoredLockpick = false;
@@ -214,6 +241,74 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
         // must interrupt before success, without reordering the existing Interact/revive pipeline.
         bool hasInput = GetInput(out PlayerNetworkInput input);
         AdvanceLockpicking(hasInput ? input.MoveDirection : Vector2.zero);
+    }
+
+    internal bool TryReadCurrentMovementIntent(out Vector2 moveDirection)
+    {
+        if (_spawned && Object != null && Object.IsValid && Runner != null &&
+            GetInput(out PlayerNetworkInput input))
+        {
+            moveDirection = input.MoveDirection;
+            return true;
+        }
+
+        moveDirection = Vector2.zero;
+        return false;
+    }
+
+    internal void NotifyManaFountainChannelStarted(NetworkManaFountain fountain, float durationSeconds)
+    {
+        if (!_spawned || !HasStateAuthority || Runner == null)
+        {
+            return;
+        }
+
+        _activeManaFountain = fountain;
+        _cancelRestoredManaFountain = false;
+        IsChannelingManaFountain = true;
+        ManaFountainDisplayDuration = Mathf.Max(0.05f, durationSeconds);
+        ManaFountainDisplayTimer = TickTimer.CreateFromSeconds(Runner, ManaFountainDisplayDuration);
+    }
+
+    internal void NotifyManaFountainChannelEnded(NetworkManaFountain fountain, bool completed)
+    {
+        if (_activeManaFountain == fountain || !completed)
+        {
+            ClearManaFountainChannel();
+        }
+
+        if (completed && _spawned && HasStateAuthority && Runner != null)
+        {
+            RecordInteractionResult(
+                fountain != null ? fountain.Id : default,
+                Runner.Tick,
+                InteractionResult.Succeeded(isConsumed: true));
+        }
+    }
+
+    /// <summary>Direct incapacitation/damage hook ending any active Mana Fountain channel without effect.</summary>
+    public void CancelManaFountainChannel()
+    {
+        if (!_spawned || !HasStateAuthority || Runner == null || !Runner.IsForward || !IsChannelingManaFountain)
+        {
+            return;
+        }
+
+        NetworkManaFountain active = _activeManaFountain;
+        ClearManaFountainChannel();
+        if (active != null && Object != null && Object.IsValid)
+        {
+            active.CancelActiveChannelFor(Object.Id);
+        }
+    }
+
+    private void ClearManaFountainChannel()
+    {
+        _activeManaFountain = null;
+        _cancelRestoredManaFountain = false;
+        IsChannelingManaFountain = false;
+        ManaFountainDisplayTimer = TickTimer.None;
+        ManaFountainDisplayDuration = 0f;
     }
 
     /// <summary>State Authority starts the contextual action without opening or spending anything.</summary>
@@ -252,7 +347,7 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
         (_matchController == null || _matchController.Phase == NetworkMatchController.MatchPhase.InProgress) &&
         _character != null && _character.IsAlive && !PlayerDownedGate.IsDowned(_character) &&
         !PlayerConsumptionGate.IsConsuming(_character) && !PlayerStunGate.IsStunned(_character) &&
-        !PlayerShieldDefenseGate.IsDefending(_character) &&
+        !PlayerShieldDefenseGate.IsDefending(_character) && !IsChannelingManaFountain &&
         (_abilityRuntime == null || !_abilityRuntime.HasActiveExecution) &&
         (_combat == null || (!_combat.IsExecutingWeaponAttack && !_combat.HasPendingAttackRelease)) &&
         (_downedRecovery == null || (!_downedRecovery.HasValidSession && !_downedRecovery.IsRevivingAnotherAvatar)) &&

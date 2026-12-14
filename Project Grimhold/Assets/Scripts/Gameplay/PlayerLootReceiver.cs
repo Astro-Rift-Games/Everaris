@@ -1140,7 +1140,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
             (_matchController == null || _matchController.Phase == NetworkMatchController.MatchPhase.InProgress) &&
             (_abilityRuntime == null || !_abilityRuntime.HasActiveExecution) &&
             (_combat == null || !_combat.IsExecutingWeaponAttack && !_combat.HasPendingAttackRelease) &&
-            (_interaction == null || !_interaction.IsLockpicking);
+            (_interaction == null || !_interaction.HasActiveChanneledInteraction);
         bool moving = _movement != null && _movement.IsMoving ||
             GetInput(out PlayerNetworkInput input) && input.MoveDirection.sqrMagnitude > 0.0001f;
         return new RaidGemSocketActor(canAct, moving, Runner.Tick.Raw, _player != null ? _player.LastDamageTickPlusOne : 0,

@@ -354,7 +354,7 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
         if (!CombatActionCompatibilityRules.CanStartAltarRitual(
                 requester.AbilityRuntime != null && requester.AbilityRuntime.HasActiveExecution,
                 PlayerConsumptionGate.IsConsuming(requester.Character),
-                requester.Interaction != null && requester.Interaction.IsLockpicking))
+                requester.Interaction != null && requester.Interaction.HasActiveChanneledInteraction))
         {
             Reject(player, SocketAltarOutcomeReason.RuleRejected, SocketAltarFailure.InvalidRequest);
             return;

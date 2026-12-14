@@ -10,7 +10,11 @@ public enum InteractionFailureReason
     LootRejected,
     OutOfRange,
     LockpickRequired,
-    LockpickingStarted
+    LockpickingStarted,
+    ManaFountainStarted,
+    ManaAlreadyFull,
+    ManaFountainRecharging,
+    ManaFountainInUse
 }
 
 /// <summary>

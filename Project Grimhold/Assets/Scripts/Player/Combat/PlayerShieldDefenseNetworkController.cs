@@ -193,6 +193,7 @@ public sealed class PlayerShieldDefenseNetworkController : NetworkBehaviour
         return _dependenciesValid && gameplayPhaseActive && _character.IsAlive &&
             !(PlayerDownedGate.IsDowned(_character) || PlayerConsumptionGate.IsConsuming(_character) ||
               PlayerStunGate.IsStunned(_character) || PlayerElevationActionGate.IsActionBlocked(_character) ||
+              PlayerManaFountainGate.IsChanneling(_character) ||
               (_combatController != null && _combatController.IsExecutingWeaponAttack) ||
               (_abilityRuntime != null && _abilityRuntime.HasActiveExecution)) &&
             _equipmentController.TryGetActiveShieldDefinition(out _);

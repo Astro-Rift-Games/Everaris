@@ -137,7 +137,7 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
         int sourceInventorySlotIndex, int expectedInventoryRevision, int exactAmount)
     {
         bool hasActiveAbility = _abilityRuntime != null && _abilityRuntime.HasActiveExecution;
-        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool isLockpicking = _interaction != null && _interaction.HasActiveChanneledInteraction;
         if (!HasInputAuthority || !_dependenciesValid || !IsGameplayPhaseActive() ||
             PlayerDownedGate.IsDowned(_character) ||
             !CombatActionCompatibilityRules.CanStartLootOperation(
@@ -330,7 +330,7 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
         }
 
         bool hasActiveAbility = _abilityRuntime != null && _abilityRuntime.HasActiveExecution;
-        bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
+        bool isLockpicking = _interaction != null && _interaction.HasActiveChanneledInteraction;
         if (_character == null || !_character.IsAlive || PlayerDownedGate.IsDowned(_character) ||
             !CombatActionCompatibilityRules.CanStartLootOperation(
                 hasActiveAbility, PlayerConsumptionGate.IsConsuming(_character), isLockpicking) ||
