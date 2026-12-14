@@ -359,4 +359,20 @@ test('E2E Shop Authoritative Validation (US-57 / SEC-57.4)', async (t) => {
     assert.strictEqual(replay.body.error, 'TRANSACTION_RETENTION_EXCEEDED');
     assert.deepStrictEqual(await Character.findOne({ accountId }).lean(), before);
   });
+
+  await t.test('FIX-149: single shop/sell rejects expired weekId with 409 ROTATION_EXPIRED without mutation', async () => {
+    const before = await Character.findOne({ accountId }).lean();
+    const res = await request(app).post('/character/me/inventory/shop/sell')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        transactionId: 'tx-sell-expired-week',
+        lootId: 'CON_MANA_FRAGMENT',
+        amount: 1,
+        expectedRevision: before.revision,
+        weekId: '2020-01-01'
+      });
+    assert.strictEqual(res.status, 409);
+    assert.strictEqual(res.body.error, 'ROTATION_EXPIRED');
+    assert.deepStrictEqual(await Character.findOne({ accountId }).lean(), before);
+  });
 });

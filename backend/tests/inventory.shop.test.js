@@ -126,7 +126,9 @@ test('InventoryService - Shop Authoritative Security (US-57 / SEC-57.2)', async 
     );
   });
 
-  await t.test('Exploit: Client declaredSellValue = 1,000,000,000 does NOT grant arbitrary gold', async () => {
+  await t.test('Exploit: Client declaredSellValue = 1,000,000,000 does NOT grant arbitrary gold', async subT => {
+    // Pin clock to week 2026-11-16 (where RES_WITHERED_BONE is outside weekly demand) so demand rotation cannot flake this check.
+    subT.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-18T10:00:00Z') });
     const char = makeCharacter({
       inventory: {
         currency: 0,

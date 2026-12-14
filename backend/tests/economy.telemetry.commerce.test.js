@@ -12,10 +12,11 @@ const EconomyTelemetryEvent = require('../src/models/EconomyTelemetryEvent');
 const EconomyTelemetry = require('../src/services/EconomyTelemetry');
 const InventoryService = require('../src/services/InventoryService');
 const { getWeeklyRotation, DEMAND_CANDIDATE_POOL } = require('../src/services/CommerceRotationService');
-const { getSellOffer } = require('../src/config/shopCatalog');
+const { getSellOffer, getDemandSellMultiplier } = require('../src/config/shopCatalog');
 
-// Demand rotates weekly, so fixtures pick this week's demand and a sellable candidate outside it.
-const WEEK = getWeeklyRotation();
+// Pin weekly rotation clock so assertions never flake across Monday 00:00 UTC rollovers.
+const FIXED_NOW = Date.parse('2026-11-18T10:00:00Z');
+const WEEK = getWeeklyRotation(FIXED_NOW);
 const DEMAND_IDS = WEEK.demandItems.map(item => item.lootId || item);
 const DEMAND_ID = DEMAND_IDS[0];
 const NON_DEMAND_ID = DEMAND_CANDIDATE_POOL.find(id => !DEMAND_IDS.includes(id) && getSellOffer(id));
@@ -32,7 +33,8 @@ test.after(async () => {
   await mongod.stop();
 });
 
-test.beforeEach(async () => {
+test.beforeEach(async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: FIXED_NOW });
   await Promise.all([Character.deleteMany({}), Account.deleteMany({}), EconomyTelemetryEvent.deleteMany({})]);
 });
 
@@ -103,7 +105,7 @@ test('a confirmed buyback records buyback gold', async () => {
 });
 
 test('a confirmed trade records each category net amount and the bonus demand used', async () => {
-  const week = getWeeklyRotation();
+  const week = getWeeklyRotation(FIXED_NOW);
   const demandId = week.demandItems[0].lootId || week.demandItems[0];
   const listed = getSellOffer(demandId).sellValue;
   const { accountId } = await createCharacter({
@@ -120,7 +122,7 @@ test('a confirmed trade records each category net amount and the bonus demand us
 
   const [event, ...rest] = await events();
   assert.equal(rest.length, 0);
-  const demandRevenue = Math.floor(listed * 1.2) * 3;
+  const demandRevenue = Math.floor(listed * getDemandSellMultiplier()) * 3;
   const revenue = 60 + demandRevenue;
   assert.equal(event.operation, 'trade');
   assert.deepEqual(goldOf(event), [
@@ -185,7 +187,7 @@ async function sellBy(route, lootId, amount) {
 
 test('selling an in-demand item pays the same weekly +20% gold per unit by the single and cart routes', async () => {
   const listed = getSellOffer(DEMAND_ID).sellValue;
-  const unit = Math.floor(listed * 1.2);
+  const unit = Math.floor(listed * getDemandSellMultiplier());
   const single = await sellBy('single', DEMAND_ID, 3);
   const cart = await sellBy('cart', DEMAND_ID, 3);
 
@@ -218,6 +220,7 @@ test('a rejected single sale of an in-demand item changes no gold, inventory or 
   const { accountId } = await createCharacter({ currency: 10, loadout });
   await assert.rejects(InventoryService.shopSell(accountId, DEMAND_ID, 3, 0, 1, 'tx-r1', 1), e => e.errorCode === 'INSUFFICIENT_ITEMS');
   await assert.rejects(InventoryService.shopSell(accountId, DEMAND_ID, 1, 0, 7, 'tx-r2', 1), e => e.errorCode === 'REVISION_CONFLICT');
+  await assert.rejects(InventoryService.shopSell(accountId, DEMAND_ID, 1, 0, 1, 'tx-r3', 1, { weekId: '2020-01-01' }), e => e.errorCode === 'ROTATION_EXPIRED');
 
   assert.equal((await events()).length, 0);
   const character = await Character.findOne({ accountId });

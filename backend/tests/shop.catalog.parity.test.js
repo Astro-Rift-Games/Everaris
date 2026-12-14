@@ -10,7 +10,8 @@ const {
   BUYBACK_ELIGIBLE_IDS,
   getBuyOffer,
   getSellOffer,
-  isBuybackEligible
+  isBuybackEligible,
+  isGemLootId
 } = require('../src/config/shopCatalog');
 
 const definitions = path.resolve(__dirname, '../../Project Grimhold/Assets/Scriptable Objects/Loot/Definitions');
@@ -43,9 +44,10 @@ test('shop catalogs mirror every Unity LootDefinition price and eligibility', t 
     // LootCategory 5..10 are weapons, armor and shields; 12 is the Necklace (US-95), equipment appended after the other categories.
     const isEquipmentCategory = (category >= 5 && category <= 10) || category === 12;
     if (isEquipmentCategory) eligibleIds.add(id);
-    const isSpecialBuyback = ['CON_EXPLOSIVE_BOMB', 'CON_SMOKE_BOMB', 'CON_THROWING_DAGGER', 'CON_SELF_REVIVE'].includes(id);
-    const isEquipmentBuyback = isEquipmentCategory && sellValue > 0;
-    assert.equal(isBuybackEligible(id), isEquipmentBuyback || isSpecialBuyback, `${id} v3`);
+    // Doc 23 §8.3: every legitimately sold tradable item is eligible from v3 (gems from v4); currency and zero-sell items are excluded.
+    const isTradableSellable = sellValue > 0 && id !== 'coins' && id !== 'gold_coin';
+    assert.equal(isBuybackEligible(id), isTradableSellable && !isGemLootId(id), `${id} v3`);
+    assert.equal(isBuybackEligible(id, 4), isTradableSellable, `${id} v4`);
     assert.equal(isBuybackEligible(id, 2), isEquipmentCategory, `${id} v2`);
     for (const [field, catalog, price] of [
       ['_buyValuePerUnit', BUY_CATALOG, 'buyPrice'],

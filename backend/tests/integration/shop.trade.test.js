@@ -245,7 +245,9 @@ test('atomic merchant trade HTTP contract', async t => {
     assert.equal(mixed.status, 200, JSON.stringify(mixed.body));
     assert.equal(mixed.body.revision, 1);
     assert.equal(mixed.body.loadout.length, 3);
-    assert.deepEqual(mixed.body.buyback.entries.map(e => e.entryId), ['bb-3']);
+    // bb-3 keeps 1 CON_EXPLOSIVE_BOMB; the sold TRE_CHALICE enters shared buyback per Doc 23 §8.3.
+    assert.equal(mixed.body.buyback.entries[0].entryId, 'bb-3');
+    assert.equal(mixed.body.buyback.entries[1].lootId, 'TRE_CHALICE');
 
     // 3. Atomic rejection: 2nd buyback fails -> zero partial writes
     await reset({
