@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1584,
-  "canonicalEntries": 1581,
+  "rawCommits": 1585,
+  "canonicalEntries": 1582,
   "before": {
+    "Features": 619,
     "Tests": 75,
     "Bug Fixes": 274,
-    "Features": 618,
     "Architecture & Infrastructure": 35,
     "Other Changes": 399,
     "Documentation": 164,
@@ -13,9 +13,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 764,
     "Tests": 80,
     "Bug Fixes": 290,
-    "Features": 763,
     "Maintenance": 33,
     "Documentation": 182,
     "Other Changes": 197,
@@ -25,15 +25,15 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Inventory & Loot": 645,
+    "Inventory & Loot": 646,
+    "World & Visibility": 272,
+    "Build & Tooling": 847,
+    "Tests": 1021,
     "Persistence & Backend": 405,
-    "Tests": 1020,
-    "Build & Tooling": 846,
     "Documentation": 544,
     "Combat": 543,
     "Extraction": 231,
     "Networking & Sessions": 459,
-    "World & Visibility": 271,
     "Abilities": 181,
     "Movement": 132,
     "UI": 422,
@@ -44,9 +44,9 @@
   },
   "canonical": {
     "sections": {
+      "Features": 763,
       "Tests": 80,
       "Bug Fixes": 289,
-      "Features": 762,
       "Maintenance": 33,
       "Documentation": 182,
       "Other Changes": 196,
@@ -55,15 +55,15 @@
       "Refactoring": 30
     },
     "systems": {
-      "Inventory & Loot": 645,
+      "Inventory & Loot": 646,
+      "World & Visibility": 270,
+      "Build & Tooling": 845,
+      "Tests": 1019,
       "Persistence & Backend": 405,
-      "Tests": 1018,
-      "Build & Tooling": 844,
       "Documentation": 542,
       "Combat": 541,
       "Extraction": 231,
       "Networking & Sessions": 459,
-      "World & Visibility": 269,
       "Abilities": 179,
       "Movement": 132,
       "UI": 421,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 707,
-      "canonicalEntries": 707
+      "originalCommits": 708,
+      "canonicalEntries": 708
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,104 @@
     }
   ],
   "commits": [
+    {
+      "sha": "9ee13051c7377387199d0ba84e3815181d804b4c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9ee13051c7377387199d0ba84e3815181d804b4c",
+      "subject": "feat(tools): add gem presets, stash target, and v8 schema to dev grant",
+      "body": "Extend the local dev-grant CLI and Unity Editor window so developers\ncan test the full gem, socket, imbuing, fusion, Dungeon Altar, and\nequipment upgrade flows without raiding.\n\n- Support inventory schemas v3 through v8 (TRACEABILITY_SCHEMA),\n  passing version to serializeItems and acquiredByPlayerId to\n  receiveItem so v7 provenance and v8 traceability lots validate.\n- Add --target loadout|stash (default loadout) so all 43 catalog gems\n  can be granted in one write to the 60-slot stash.\n- Add 8 gem presets derived from shopCatalog: gems-all,\n  gems-elemental, gems-special, gems-conventional-fragment/shard/gem/\n  perfect, and gems-fusion (3x Fragment/Shard/Gem of Swiftness).\n- Expand upgrade-gear to 13 pieces by adding shield,\n  heavy_armor_helmet, vitality_necklace, heavy_armor_gauntlets,\n  heavy_armor_leg_plate, army_ranger_armor, and fire_mage_garb.\n- Expose quick gem buttons and a destination selector in\n  DevGrantToolWindow and optional target support in DevGrantTool.\n\nTests:\n- tools/dev-grant/grant.test.js (19/19 passed: v4-v8 schemas, stash\n  target, gem presets, fusion plan check, expanded upgrade-gear).\n- DevGrantToolTests EditMode suite (24/24 passed).\n\nDocs:\n- Updated tools/dev-grant/README.md with --target and new presets.\n",
+      "date": "2026-12-14T17:25:41-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/DevTools/DevGrantTool.cs",
+        "Project Grimhold/Assets/Editor/DevTools/DevGrantToolWindow.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs",
+        "tools/dev-grant/README.md",
+        "tools/dev-grant/grant.js",
+        "tools/dev-grant/grant.test.js"
+      ],
+      "originalType": "feat",
+      "originalScope": "tools",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/DevTools/DevGrantTool.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/DevTools/DevGrantToolWindow.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/README.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.js",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.test.js",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "tools",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "09fc1faead199a8c3bffbb01f0b871d1edde0dde",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/09fc1faead199a8c3bffbb01f0b871d1edde0dde",

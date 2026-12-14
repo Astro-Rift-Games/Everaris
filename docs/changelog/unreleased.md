@@ -4,32 +4,107 @@
 
 Release: Unreleased
 
-707 original commits; 707 canonical entries.
+708 original commits; 708 canonical entries.
 
 ## Canonical classification
 
-303 features; 196 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
+304 features; 196 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 42 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 206 | 125 | 5 | 2 | 60 | 7 |
+| Build & Tooling | 207 | 125 | 5 | 2 | 60 | 7 |
 | Combat | 130 | 55 | 2 | 0 | 37 | 3 |
 | Documentation | 94 | 68 | 1 | 0 | 36 | 2 |
 | Extraction | 50 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 167 | 103 | 4 | 2 | 47 | 6 |
+| Inventory & Loot | 168 | 103 | 4 | 2 | 47 | 6 |
 | Movement | 23 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 106 | 68 | 0 | 0 | 27 | 2 |
 | Persistence & Backend | 97 | 87 | 2 | 1 | 29 | 4 |
-| Tests | 249 | 168 | 5 | 2 | 71 | 4 |
+| Tests | 250 | 168 | 5 | 2 | 71 | 4 |
 | UI | 78 | 41 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 90 | 38 | 2 | 0 | 15 | 16 |
+| World & Visibility | 91 | 38 | 2 | 0 | 15 | 16 |
 
 ## Original commit records
+
+### 9ee13051c7377387199d0ba84e3815181d804b4c
+
+[9ee13051c7377387199d0ba84e3815181d804b4c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9ee13051c7377387199d0ba84e3815181d804b4c)
+
+Date: 2026-12-14T17:25:41-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(tools): add gem presets, stash target, and v8 schema to dev grant
+```
+
+#### Original body
+
+```text
+Extend the local dev-grant CLI and Unity Editor window so developers
+can test the full gem, socket, imbuing, fusion, Dungeon Altar, and
+equipment upgrade flows without raiding.
+
+- Support inventory schemas v3 through v8 (TRACEABILITY_SCHEMA),
+  passing version to serializeItems and acquiredByPlayerId to
+  receiveItem so v7 provenance and v8 traceability lots validate.
+- Add --target loadout|stash (default loadout) so all 43 catalog gems
+  can be granted in one write to the 60-slot stash.
+- Add 8 gem presets derived from shopCatalog: gems-all,
+  gems-elemental, gems-special, gems-conventional-fragment/shard/gem/
+  perfect, and gems-fusion (3x Fragment/Shard/Gem of Swiftness).
+- Expand upgrade-gear to 13 pieces by adding shield,
+  heavy_armor_helmet, vitality_necklace, heavy_armor_gauntlets,
+  heavy_armor_leg_plate, army_ranger_armor, and fire_mage_garb.
+- Expose quick gem buttons and a destination selector in
+  DevGrantToolWindow and optional target support in DevGrantTool.
+
+Tests:
+- tools/dev-grant/grant.test.js (19/19 passed: v4-v8 schemas, stash
+  target, gem presets, fusion plan check, expanded upgrade-gear).
+- DevGrantToolTests EditMode suite (24/24 passed).
+
+Docs:
+- Updated tools/dev-grant/README.md with --target and new presets.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Editor/DevTools/DevGrantTool.cs
+Project Grimhold/Assets/Editor/DevTools/DevGrantToolWindow.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs
+tools/dev-grant/README.md
+tools/dev-grant/grant.js
+tools/dev-grant/grant.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Inventory &amp; Loot: inventory
+- message-term → World &amp; Visibility: Dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/DevTools/DevGrantTool.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/DevTools/DevGrantToolWindow.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs
+- path → Build &amp; Tooling: tools/dev-grant/README.md
+- path → Build &amp; Tooling: tools/dev-grant/grant.js
+- path → Build &amp; Tooling: tools/dev-grant/grant.test.js
+- scope → Build &amp; Tooling: tools
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs
+- path → Tests: tools/dev-grant/grant.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 09fc1faead199a8c3bffbb01f0b871d1edde0dde
 
