@@ -16,6 +16,8 @@ const Character = require(path.join(backendDir, 'src/models/Character'));
 const Account = require(path.join(backendDir, 'src/models/Account'));
 const { validInventory } = require(path.join(backendDir, 'src/services/ItemInstances'));
 const { planUpgrade } = require(path.join(backendDir, 'src/services/ItemUpgrades'));
+const { planFusion } = require(path.join(backendDir, 'src/services/GemOperations'));
+const { GEM_CATALOG, GEM_FAMILIES } = require(path.join(backendDir, 'src/config/shopCatalog'));
 const { EQUIPMENT_SLOTS } = require(path.join(backendDir, 'src/config/equipmentSlots'));
 const { isLocalMongoUri, parseArgs, grant } = require('./grant');
 
@@ -29,12 +31,18 @@ test('S7: only local MongoDB URIs are accepted', () => {
     'mongodb://localhost:27017,remote:27017/x', '', undefined, 'not a uri']) assert.equal(isLocalMongoUri(uri), false, String(uri));
 });
 
-test('parseArgs reads user, preset, repeated items and gold', () => {
+test('parseArgs reads user, preset, repeated items, gold and target', () => {
   assert.deepEqual(parseArgs(['--user', 'tester_a', '--preset', 'upgrade-gear', '--item', 'RES_RUNE_FRAGMENT:5', '--item', 'rapier:2', '--gold', '500']),
-    { username: 'tester_a', preset: 'upgrade-gear', items: [{ lootId: 'RES_RUNE_FRAGMENT', amount: 5 }, { lootId: 'rapier', amount: 2 }], gold: 500 });
+    { username: 'tester_a', preset: 'upgrade-gear', items: [{ lootId: 'RES_RUNE_FRAGMENT', amount: 5 }, { lootId: 'rapier', amount: 2 }], gold: 500, target: 'loadout' });
+  assert.deepEqual(parseArgs(['--user', 'tester_a', '--preset', 'gems-all', '--target', 'stash']),
+    { username: 'tester_a', preset: 'gems-all', items: [], gold: 0, target: 'stash' });
+  assert.deepEqual(parseArgs(['--user', 'tester_a', '--preset', 'gems-elemental', '--target', 'loadout']),
+    { username: 'tester_a', preset: 'gems-elemental', items: [], gold: 0, target: 'loadout' });
+  assert.throws(() => parseArgs(['--user', 'tester_a', '--preset', 'gems-all', '--target', 'bank']),
+    error => error.code === 'VALIDATION_FAILED');
   assert.throws(() => parseArgs(['--preset', 'upgrade-gear']), /--user/);
   assert.deepEqual(parseArgs(['--character', 'abcdefabcdefabcdefabcdef', '--gold', '1']),
-    { characterId: 'abcdefabcdefabcdefabcdef', username: undefined, preset: undefined, items: [], gold: 1 });
+    { characterId: 'abcdefabcdefabcdefabcdef', username: undefined, preset: undefined, items: [], gold: 1, target: 'loadout' });
   assert.throws(() => parseArgs(['--character', 'not-an-id', '--gold', '1']), /--character/);
   assert.throws(() => parseArgs(['--user', 'a', '--character', 'abcdefabcdefabcdefabcdef', '--gold', '1']), /either/);
   assert.throws(() => parseArgs(['--user', 'a', '--item', 'RES_RUNE_FRAGMENT']), /lootId:amount/);
@@ -68,10 +76,11 @@ test('grant against a real (in-memory) Mongo', async t => {
   });
 
   await t.test('S4: upgrade-gear issues instances in the requested states, usable by the upgrade rules', async () => {
-    await reset();
+    await reset([], 8);
     await grant({ username: 'tester_a', preset: 'upgrade-gear' });
-    const loadout = (await stored()).inventory.loadout;
-    assert.equal(loadout.length, 6);
+    const doc = await stored();
+    const loadout = doc.inventory.loadout;
+    assert.equal(loadout.length, 13);
     for (const item of loadout) assert.match(item.instance.instanceId, /^[0-9a-f]{24}$/);
     const rapiers = loadout.filter(item => item.lootId === 'rapier').map(item => item.instance.modifiers);
     assert.ok(rapiers.some(m => !m.primary && m.gemSocketCount === 0), 'rapier without scaling');
@@ -83,6 +92,11 @@ test('grant against a real (in-memory) Mongo', async t => {
     const plusThree = armor.find(item => item.instance.modifiers?.upgradeLevel === 3);
     assert.throws(() => planUpgrade({ merchant: 'blacksmith', operation: 'armor_level', lootId: plusThree.lootId, instance: plusThree.instance }),
       error => error.errorCode === 'UPGRADE_LIMIT_REACHED');
+    for (const expectedId of ['shield', 'heavy_armor_helmet', 'vitality_necklace', 'heavy_armor_gauntlets',
+      'heavy_armor_leg_plate', 'army_ranger_armor', 'fire_mage_garb']) {
+      assert.ok(loadout.some(item => item.lootId === expectedId), expectedId);
+    }
+    assert.ok(validInventory(doc.inventory), 'expanded upgrade-gear inventory is valid for v8');
   });
 
   await t.test('S8: the Editor can target the character of the running session by id', async () => {
@@ -120,7 +134,7 @@ test('grant against a real (in-memory) Mongo', async t => {
     await unchanged({ username: 'tester_a', preset: 'upgrade-gear' }, 'INVENTORY_FULL');
   });
 
-  for (const version of [4, 5]) {
+  for (const version of [4, 5, 6, 7, 8]) {
     await t.test(`schema v${version}: equipment and gems are granted as instances of that schema`, async () => {
       await reset([], version);
       const result = await grant({ username: 'tester_a', preset: 'upgrade-gear',
@@ -134,9 +148,13 @@ test('grant against a real (in-memory) Mongo', async t => {
         assert.equal(gem.amount, 1);
         assert.match(gem.instance.instanceId, /^[0-9a-f]{24}$/);
         assert.equal(gem.instance.origin, 'town');
+        if (version >= 8) assert.equal(gem.instance.traceability?.origin, 'town');
       }
       assert.notEqual(gems[0].instance.instanceId, gems[1].instance.instanceId);
-      assert.equal(doc.inventory.loadout.find(item => item.lootId === 'RES_RUNE_FRAGMENT').amount, 3);
+      const runeFragment = doc.inventory.loadout.find(item => item.lootId === 'RES_RUNE_FRAGMENT');
+      assert.equal(runeFragment.amount, 3);
+      if (version === 7) assert.equal(runeFragment.origin, 'town');
+      if (version >= 8) assert.equal(runeFragment.lots?.[0]?.amount, 3);
       const rapiers = doc.inventory.loadout.filter(item => item.lootId === 'rapier');
       assert.equal(rapiers.length, 3);
       for (const rapier of rapiers) assert.match(rapier.instance.instanceId, /^[0-9a-f]{24}$/);
@@ -144,6 +162,66 @@ test('grant against a real (in-memory) Mongo', async t => {
       assert.ok(validInventory(doc.inventory), 'the written inventory is valid for its schema');
     });
   }
+
+  await t.test('stash target: grants all 43 gems to stash, rejects loadout overflow and invalid target', async () => {
+    await reset([], 8);
+    await grant({ username: 'tester_a', preset: 'gems-all', target: 'stash' });
+    const doc = await stored();
+    assert.equal(doc.inventory.loadout.length, 0);
+    assert.equal(doc.inventory.stash.length, Object.keys(GEM_CATALOG).length);
+    for (const lootId of Object.keys(GEM_CATALOG)) {
+      assert.ok(doc.inventory.stash.some(item => item.lootId === lootId), lootId);
+    }
+    assert.ok(validInventory(doc.inventory), 'stash gems inventory is valid for v8');
+
+    await reset([], 8);
+    await unchanged({ username: 'tester_a', preset: 'gems-all', target: 'loadout' }, 'INVENTORY_FULL');
+    await unchanged({ username: 'tester_a', preset: 'gems-elemental', target: 'bank' }, 'VALIDATION_FAILED');
+  });
+
+  await t.test('gem presets grant elemental, special, conventional by size and fusion packs on v8', async () => {
+    await reset([], 8);
+    await grant({ username: 'tester_a', preset: 'gems-elemental' });
+    let doc = await stored();
+    assert.deepEqual(doc.inventory.loadout.map(i => i.lootId).sort(),
+      ['GEM_FIRE_GEM', 'GEM_ICE_GEM', 'GEM_LIGHTNING_GEM', 'GEM_TOXIC_GEM'].sort());
+    assert.ok(validInventory(doc.inventory));
+
+    await reset([], 8);
+    await grant({ username: 'tester_a', preset: 'gems-special' });
+    doc = await stored();
+    assert.deepEqual(doc.inventory.loadout.map(i => i.lootId).sort(),
+      ['GEM_STABILITY_GEM', 'GEM_HEALING_GEM', 'GEM_RECOVERY_GEM'].sort());
+    assert.ok(validInventory(doc.inventory));
+
+    for (const [preset, size] of [
+      ['gems-conventional-fragment', 'FRAGMENT'],
+      ['gems-conventional-shard', 'SHARD'],
+      ['gems-conventional-gem', 'GEM'],
+      ['gems-conventional-perfect', 'PERFECT']
+    ]) {
+      await reset([], 8);
+      await grant({ username: 'tester_a', preset });
+      doc = await stored();
+      const expected = GEM_FAMILIES.conventional.map(type => `GEM_${type}_${size}`).sort();
+      assert.deepEqual(doc.inventory.loadout.map(i => i.lootId).sort(), expected, preset);
+      assert.ok(validInventory(doc.inventory), preset);
+    }
+
+    await reset([], 8);
+    await grant({ username: 'tester_a', preset: 'gems-fusion' });
+    doc = await stored();
+    assert.equal(doc.inventory.loadout.length, 9);
+    const fragments = doc.inventory.loadout.filter(item => item.lootId === 'GEM_SWIFTNESS_FRAGMENT');
+    const shards = doc.inventory.loadout.filter(item => item.lootId === 'GEM_SWIFTNESS_SHARD');
+    const gems = doc.inventory.loadout.filter(item => item.lootId === 'GEM_SWIFTNESS_GEM');
+    assert.equal(fragments.length, 3);
+    assert.equal(shards.length, 3);
+    assert.equal(gems.length, 3);
+    const fusionPlan = planFusion(fragments, () => 0.5, { version: 8 });
+    assert.equal(fusionPlan.output.lootId, 'GEM_SWIFTNESS_SHARD');
+    assert.ok(validInventory(doc.inventory));
+  });
 
   await t.test('schema v3: a gem is still a stackable entry without an instance (regression)', async () => {
     await reset([], 3);
@@ -154,8 +232,8 @@ test('grant against a real (in-memory) Mongo', async t => {
     assert.equal(loadout[0].instance, undefined);
   });
 
-  await t.test('unmigrated (1, 2) and unknown (6) schemas are refused without mutation', async () => {
-    for (const version of [1, 2, 6]) {
+  await t.test('unmigrated (1, 2) and unknown (9) schemas are refused without mutation', async () => {
+    for (const version of [1, 2, 9]) {
       await reset([], version);
       await unchanged({ username: 'tester_a', gold: 1 }, 'INVENTORY_MIGRATION_REQUIRED');
     }

@@ -14,7 +14,20 @@ public sealed class DevGrantTool
     public const string ScriptPath = "tools/dev-grant/grant.js";
     public const int MaxItemAmount = 999;
     public const int MaxGold = 100000;
-    public static readonly string[] Presets = { "upgrade-materials", "upgrade-gear" };
+    public static readonly string[] Presets =
+    {
+        "upgrade-materials",
+        "upgrade-gear",
+        "gems-all",
+        "gems-elemental",
+        "gems-special",
+        "gems-conventional-fragment",
+        "gems-conventional-shard",
+        "gems-conventional-gem",
+        "gems-conventional-perfect",
+        "gems-fusion"
+    };
+    public static readonly string[] Targets = { "loadout", "stash" };
 
     private const string Prefix = "[dev-grant] ";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
@@ -35,29 +48,31 @@ public sealed class DevGrantTool
         "los objetos no llegarán a tu personaje. Elige Grimhold > Backend > Use Local Backend, " +
         "levanta el backend local (npm run dev en backend/) y vuelve a entrar con tu cuenta.";
 
-    public static string[] BuildArguments(string username, string preset, IReadOnlyList<(string lootId, int amount)> items, int gold)
+    public static string[] BuildArguments(string username, string preset, IReadOnlyList<(string lootId, int amount)> items, int gold, string target = null)
     {
         string user = username?.Trim() ?? string.Empty;
         if (user.Length == 0) throw new ArgumentException("Indica el usuario de la cuenta.");
         if (HasSpaceOrQuote(user)) throw new ArgumentException("El usuario no puede tener espacios ni comillas.");
-        return Build("--user", user, preset, items, gold);
+        return Build("--user", user, preset, items, gold, target);
     }
 
     /// <summary>Targets the character of the running Play Mode session (ApplicationAuthContext.CharacterId).</summary>
-    public static string[] BuildArgumentsForCharacter(string characterId, string preset, IReadOnlyList<(string lootId, int amount)> items, int gold)
+    public static string[] BuildArgumentsForCharacter(string characterId, string preset, IReadOnlyList<(string lootId, int amount)> items, int gold, string target = null)
     {
         if (string.IsNullOrEmpty(characterId)) throw new ArgumentException("Entra en Play Mode con un personaje para usar los botones rápidos.");
         if (!EquipmentInstance.IsValidId(characterId)) throw new ArgumentException($"Id de personaje inválido: {characterId}.");
-        return Build("--character", characterId, preset, items, gold);
+        return Build("--character", characterId, preset, items, gold, target);
     }
 
-    private static string[] Build(string targetOption, string target, string preset, IReadOnlyList<(string lootId, int amount)> items, int gold)
+    private static string[] Build(string targetOption, string targetArg, string preset, IReadOnlyList<(string lootId, int amount)> items, int gold, string target)
     {
         if (!string.IsNullOrEmpty(preset) && Array.IndexOf(Presets, preset) < 0) throw new ArgumentException($"Preset desconocido: {preset}.");
+        if (!string.IsNullOrEmpty(target) && Array.IndexOf(Targets, target) < 0) throw new ArgumentException($"Destino desconocido: {target}.");
         if (gold < 0 || gold > MaxGold) throw new ArgumentException($"El oro debe estar entre 0 y {MaxGold}.");
 
-        var args = new List<string> { ScriptPath, targetOption, target };
+        var args = new List<string> { ScriptPath, targetOption, targetArg };
         if (!string.IsNullOrEmpty(preset)) { args.Add("--preset"); args.Add(preset); }
+        bool hasItems = false;
         foreach (var (lootId, amount) in items ?? Array.Empty<(string, int)>())
         {
             string id = lootId?.Trim() ?? string.Empty;
@@ -65,9 +80,11 @@ public sealed class DevGrantTool
                 throw new ArgumentException($"Ítem inválido: '{lootId}' x{amount} (lootId sin espacios, cantidad 1..{MaxItemAmount}).");
             args.Add("--item");
             args.Add($"{id}:{amount}");
+            hasItems = true;
         }
         if (gold > 0) { args.Add("--gold"); args.Add(gold.ToString()); }
-        if (args.Count == 3) throw new ArgumentException("Elige un preset, ítems u oro.");
+        if (string.IsNullOrEmpty(preset) && !hasItems && gold == 0) throw new ArgumentException("Elige un preset, ítems u oro.");
+        if (!string.IsNullOrEmpty(target)) { args.Add("--target"); args.Add(target); }
         return args.ToArray();
     }
 

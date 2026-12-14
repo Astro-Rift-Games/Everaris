@@ -12,10 +12,12 @@ public sealed class DevGrantToolWindow : EditorWindow
 {
     private const string UserPref = "Grimhold.DevGrant.User";
     private const string NodePref = "Grimhold.DevGrant.Node";
+    private static readonly string[] TargetLabels = { "Inventario (loadout)", "Stash (stash)" };
 
     private string _user;
     private string _node;
     private int _gold = 1000;
+    private int _targetIndex;
     private readonly List<(string lootId, int amount)> _items = new();
     private bool _showCustom;
     private bool _running;
@@ -55,13 +57,39 @@ public sealed class DevGrantToolWindow : EditorWindow
             if (characterId != null)
             {
                 EditorGUILayout.HelpBox($"Personaje de la sesión: {ApplicationAuthContext.Instance.CharacterName}. " +
-                    "Los objetos van al Inventario y se sincronizan solos.", MessageType.Info);
+                    "Los objetos se sincronizan solos al finalizar.", MessageType.Info);
                 if (GUILayout.Button("Dar materiales de mejora", GUILayout.Height(32)))
                     Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "upgrade-materials", null, 0));
                 if (GUILayout.Button("Dar equipo de prueba de mejoras", GUILayout.Height(32)))
                     Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "upgrade-gear", null, 0));
                 if (GUILayout.Button("Dar 10000 de oro", GUILayout.Height(32)))
                     Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, null, null, 10000));
+
+                EditorGUILayout.Space(6);
+                EditorGUILayout.LabelField("Gemas", EditorStyles.boldLabel);
+                if (GUILayout.Button("Dar TODAS las gemas (43 → Stash)", GUILayout.Height(28)))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-all", null, 0, "stash"));
+                if (GUILayout.Button("Dar gemas para fusión (x3 Fragment / Shard / Gem)", GUILayout.Height(26)))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-fusion", null, 0));
+
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button("Elementales (4)", GUILayout.Height(24)))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-elemental", null, 0));
+                if (GUILayout.Button("Especiales (3)", GUILayout.Height(24)))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-special", null, 0));
+                EditorGUILayout.EndHorizontal();
+
+                EditorGUILayout.LabelField("Convencionales (x9 al Inventario)");
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button("Fragment"))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-conventional-fragment", null, 0));
+                if (GUILayout.Button("Shard"))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-conventional-shard", null, 0));
+                if (GUILayout.Button("Gem"))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-conventional-gem", null, 0));
+                if (GUILayout.Button("Perfect"))
+                    Run(() => DevGrantTool.BuildArgumentsForCharacter(characterId, "gems-conventional-perfect", null, 0));
+                EditorGUILayout.EndHorizontal();
             }
             else
             {
@@ -86,6 +114,7 @@ public sealed class DevGrantToolWindow : EditorWindow
             _user = EditorGUILayout.TextField("Usuario de la cuenta", _user);
             if (EditorGUI.EndChangeCheck()) EditorPrefs.SetString(UserPref, _user ?? string.Empty);
         }
+        _targetIndex = EditorGUILayout.Popup("Destino", _targetIndex, TargetLabels);
         _gold = EditorGUILayout.IntSlider("Oro", _gold, 0, DevGrantTool.MaxGold);
         for (int i = 0; i < _items.Count; i++)
         {
@@ -98,9 +127,10 @@ public sealed class DevGrantToolWindow : EditorWindow
         if (GUILayout.Button("Dar"))
         {
             var items = new List<(string, int)>(_items);
+            string target = DevGrantTool.Targets[_targetIndex];
             Run(() => characterId != null
-                ? DevGrantTool.BuildArgumentsForCharacter(characterId, null, items, _gold)
-                : DevGrantTool.BuildArguments(_user, null, items, _gold));
+                ? DevGrantTool.BuildArgumentsForCharacter(characterId, null, items, _gold, target)
+                : DevGrantTool.BuildArguments(_user, null, items, _gold, target));
         }
         EditorGUI.BeginChangeCheck();
         _node = EditorGUILayout.TextField("Ejecutable de node", _node);

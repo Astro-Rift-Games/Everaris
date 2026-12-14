@@ -46,6 +46,35 @@ public sealed class DevGrantToolTests
         Assert.That(() => DevGrantTool.BuildArgumentsForCharacter("not-an-id", "upgrade-gear", null, 0), Throws.ArgumentException);
     }
 
+    [TestCase("gems-all")]
+    [TestCase("gems-fusion")]
+    [TestCase("gems-elemental")]
+    [TestCase("gems-special")]
+    [TestCase("gems-conventional-fragment")]
+    [TestCase("gems-conventional-shard")]
+    [TestCase("gems-conventional-gem")]
+    [TestCase("gems-conventional-perfect")]
+    public void BuildArguments_AndForCharacter_AcceptAllGemPresets(string preset)
+    {
+        Assert.That(DevGrantTool.BuildArguments("tester_a", preset, null, 0),
+            Is.EqualTo(new[] { "tools/dev-grant/grant.js", "--user", "tester_a", "--preset", preset }));
+        Assert.That(DevGrantTool.BuildArgumentsForCharacter("6ae4138546721f4a437e5612", preset, null, 0),
+            Is.EqualTo(new[] { "tools/dev-grant/grant.js", "--character", "6ae4138546721f4a437e5612", "--preset", preset }));
+    }
+
+    [Test]
+    public void BuildArguments_AndForCharacter_SupportOptionalTarget()
+    {
+        Assert.That(DevGrantTool.BuildArguments("tester_a", "gems-all", null, 0, "stash"),
+            Is.EqualTo(new[] { "tools/dev-grant/grant.js", "--user", "tester_a", "--preset", "gems-all", "--target", "stash" }));
+        Assert.That(DevGrantTool.BuildArgumentsForCharacter("6ae4138546721f4a437e5612", "gems-fusion", null, 0, "loadout"),
+            Is.EqualTo(new[] { "tools/dev-grant/grant.js", "--character", "6ae4138546721f4a437e5612", "--preset", "gems-fusion", "--target", "loadout" }));
+        Assert.That(DevGrantTool.BuildArgumentsForCharacter("6ae4138546721f4a437e5612", "gems-fusion", null, 0, null),
+            Is.EqualTo(new[] { "tools/dev-grant/grant.js", "--character", "6ae4138546721f4a437e5612", "--preset", "gems-fusion" }));
+        Assert.That(() => DevGrantTool.BuildArguments("tester_a", "gems-all", null, 0, "bank"), Throws.ArgumentException);
+        Assert.That(() => DevGrantTool.BuildArgumentsForCharacter("6ae4138546721f4a437e5612", "gems-all", null, 0, "bank"), Throws.ArgumentException);
+    }
+
     [TestCase("", "upgrade-gear", 0, "Indica el usuario de la cuenta.")]
     [TestCase("u", null, 0, "Elige un preset, ítems u oro.")]
     [TestCase("u", null, 100001, "El oro debe estar entre 0 y 100000.")]
