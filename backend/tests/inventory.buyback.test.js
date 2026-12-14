@@ -5,17 +5,22 @@ const Character = require('../src/models/Character');
 const InventoryService = require('../src/services/InventoryService');
 const catalog = require('../src/config/shopCatalog');
 
-test('buyback classification normalizes aliases and excludes resources', () => {
+test('buyback classification normalizes aliases and aligns with Doc 23 §8.3', () => {
   assert.equal(catalog.BUYBACK_PRICE_MULTIPLIER, 1.5);
   assert.equal(catalog.BUYBACK_MAX_ENTRIES, 16);
   for (const lootId of ['placeholder_helmet', 'training_sword', 'heavy_armor_legplate']) {
     assert.equal(catalog.isBuybackEligible(lootId), true);
     assert.equal(catalog.isBuybackEligible(lootId, 2), true);
   }
-  // Training items have ObjectValue 0 and are excluded from buyback in v3
+  // Doc 23 §8.3: tradable resources and consumables are eligible from v3 (excluded in v2 equipment-only)
+  for (const lootId of ['RES_WITHERED_BONE', 'healthpotion']) {
+    assert.equal(catalog.isBuybackEligible(lootId), true, `${lootId} v3`);
+    assert.equal(catalog.isBuybackEligible(lootId, 2), false, `${lootId} v2`);
+  }
+  // Training items have ObjectValue 0 and currency/invalid ids are excluded from buyback in v3
   assert.equal(catalog.isBuybackEligible('training_short_sword'), false);
   assert.equal(catalog.isBuybackEligible('training_short_sword', 2), true);
-  for (const id of ['coins', 'RES_WITHERED_BONE', 'healthpotion', '', null]) assert.equal(catalog.isBuybackEligible(id), false);
+  for (const id of ['coins', 'gold_coin', '', null]) assert.equal(catalog.isBuybackEligible(id), false);
 });
 
 test('buyback rejects guards without writing and replay precedes guards', async t => {

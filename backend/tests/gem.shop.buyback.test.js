@@ -154,18 +154,21 @@ test('buyback of gems, materials and modified pieces', async t => {
     assert.equal(stored.inventory.buyback.entries[15].instance.instanceId, id(15));
   });
 
-  await t.test('eligibility: every gem and both materials from schema 4; the older schemas, resources and equipment rules are as before', () => {
-    for (const lootId of [...Object.keys(shop.GEM_CATALOG), 'RES_RUNE_FRAGMENT', 'RES_ATTUNEMENT_GEM']) {
+  await t.test('eligibility: gems from schema 4; materials, treasures, consumables from schema 3 (Doc 23 §8.3); training/currency excluded', () => {
+    for (const lootId of Object.keys(shop.GEM_CATALOG)) {
       for (const version of [4, 5, 6]) assert.equal(shop.isBuybackEligible(lootId, version), true, `${lootId} v${version}`);
       for (const version of [2, 3]) assert.equal(shop.isBuybackEligible(lootId, version), false, `${lootId} v${version}`);
-      assert.equal(shop.isBuybackEligible(lootId), false, `${lootId} with the default version 3 (the Unity LootDefinition parity)`);
+      assert.equal(shop.isBuybackEligible(lootId), false, `${lootId} with the default version 3`);
     }
-    assert.equal(shop.isBuybackEligible('RES_WITHERED_BONE', 6), false);
-    assert.equal(shop.isBuybackEligible('TRE_CROWN', 6), false);
+    for (const lootId of ['RES_RUNE_FRAGMENT', 'RES_ATTUNEMENT_GEM', 'RES_WITHERED_BONE', 'TRE_CROWN']) {
+      for (const version of [3, 4, 5, 6]) assert.equal(shop.isBuybackEligible(lootId, version), true, `${lootId} v${version}`);
+      assert.equal(shop.isBuybackEligible(lootId, 2), false, `${lootId} v2`);
+    }
     assert.equal(shop.isBuybackEligible('GEM_NOPE_GEM', 6), false);
     assert.equal(shop.isBuybackEligible('arming_sword', 6), true);
     assert.equal(shop.isBuybackEligible('training_short_sword', 6), false);
     assert.equal(shop.isBuybackEligible('CON_SELF_REVIVE', 6), true);
+    assert.equal(shop.isBuybackEligible('coins', 6), false);
   });
 
   await t.test('a gem entry with no instance (a stale ledger) is refused as BUYBACK_NOT_ELIGIBLE and nothing changes', async () => {

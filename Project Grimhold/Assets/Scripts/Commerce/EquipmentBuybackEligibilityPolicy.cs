@@ -1,21 +1,12 @@
-/// <summary>Advisory equipment and special consumable eligibility; the backend owns acceptance (Doc 23 §8.3).</summary>
+/// <summary>Advisory buyback eligibility aligned with Doc 23 §8.3; the backend owns acceptance.</summary>
 public sealed class EquipmentBuybackEligibilityPolicy : IBuybackEligibilityPolicy
 {
     public bool IsEligible(LootDefinition definition)
     {
-        if (definition == null || !definition.Tradable || definition.ObjectValue <= 0)
-        {
-            return false;
-        }
-
-        if (definition.Category is LootCategory.Weapon or LootCategory.Helmet or LootCategory.Armor or
-            LootCategory.Gloves or LootCategory.Boots or LootCategory.Shield or LootCategory.Necklace)
-        {
-            return true;
-        }
-
-        string id = definition.Id;
-        return id == "CON_EXPLOSIVE_BOMB" || id == "CON_SMOKE_BOMB" ||
-               id == "CON_THROWING_DAGGER" || id == "CON_SELF_REVIVE";
+        return definition != null &&
+               definition.Tradable &&
+               definition.ObjectValue > 0 &&
+               definition.SellValuePerUnit > 0 &&
+               definition.Category is not (LootCategory.None or (LootCategory)11);
     }
 }

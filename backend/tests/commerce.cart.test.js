@@ -8,7 +8,9 @@ const Character = require('../src/models/Character');
 const Account = require('../src/models/Account');
 const InventoryService = require('../src/services/InventoryService');
 const { getWeeklyRotation } = require('../src/services/CommerceRotationService');
+const { getDemandSellMultiplier } = require('../src/config/shopCatalog');
 
+const FIXED_NOW = Date.parse('2026-11-18T10:00:00Z');
 let mongod;
 
 test.before(async () => {
@@ -21,7 +23,8 @@ test.after(async () => {
   await mongod.stop();
 });
 
-test.beforeEach(async () => {
+test.beforeEach(async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: FIXED_NOW });
   await Character.deleteMany({});
   await Account.deleteMany({});
 });
@@ -85,12 +88,15 @@ test('shopTrade applies mixed cart: sales fund purchases and buyback in one atom
     }
   });
 
-  // Sold: arming_sword (sellValue 60) + 10 RES_SLIME_GEL (if demand: floor(8*1.2)=9, else 8 -> >= 80)
+  // Sold: arming_sword (sellValue 60) + 10 RES_SLIME_GEL (if demand: floor(8*multiplier), else 8 -> >= 80)
   // Revenue: 60 + 80 = 140 gold.
   // Initial currency: 50 -> Funded: 190 gold.
   // Buy: 2 CON_HEALTH_POTION (40*2 = 80 gold).
   // Buyback: 1 CON_THROWING_DAGGER (18 gold).
   // Final gold: 190 - 80 - 18 = 92 gold.
+  const slimeUnit = currentWeek.demandItems.some(d => d.lootId === 'RES_SLIME_GEL')
+    ? Math.floor(8 * getDemandSellMultiplier())
+    : 8;
   const result = await InventoryService.shopTrade(account._id, {
     transactionId: `tx_${Date.now()}`,
     expectedRevision: 1,
@@ -110,12 +116,15 @@ test('shopTrade applies mixed cart: sales fund purchases and buyback in one atom
   assert.ok(result);
   const updated = await Character.findOne({ accountId: account._id });
   assert.equal(updated.revision, 2);
-  assert.ok(updated.inventory.currency >= 92);
+  assert.equal(updated.inventory.currency, 50 + 60 + slimeUnit * 10 - 80 - 18);
 
-  // Sold equipment (arming_sword) must enter buyback history
+  // Sold equipment (arming_sword) and sold tradable material (RES_SLIME_GEL, Doc 23 §8.3) must enter buyback history
   const swordBb = updated.inventory.buyback.entries.find(e => e.lootId === 'arming_sword');
   assert.ok(swordBb, 'Sold arming_sword must enter buyback entries');
   assert.equal(swordBb.unitPrice, Math.ceil(60 * 1.5)); // 90
+  const slimeBb = updated.inventory.buyback.entries.find(e => e.lootId === 'RES_SLIME_GEL');
+  assert.ok(slimeBb, 'Sold RES_SLIME_GEL must enter buyback entries');
+  assert.equal(slimeBb.unitPrice, Math.ceil(slimeUnit * 1.5));
 
   // Bought back CON_THROWING_DAGGER must have 1 unit remaining in buyback
   const daggerBb = updated.inventory.buyback.entries.find(e => e.entryId === 'bb_1');
@@ -191,10 +200,10 @@ test('shopTrade enforces individual player stock quota on rotating items', async
   );
 });
 
-test('shopTrade applies +20% demand bonus to active weekly demand items', async () => {
+test('shopTrade applies demand bonus from configuration to active weekly demand items', async () => {
   const currentWeek = getWeeklyRotation();
   const demandItem = currentWeek.demandItems[0];
-  const expectedDemandPrice = Math.floor(demandItem.objectValue * 1.2);
+  const expectedDemandPrice = Math.floor(demandItem.objectValue * getDemandSellMultiplier());
 
   const { account } = await createTestCharacter({
     currency: 0,

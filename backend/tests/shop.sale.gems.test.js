@@ -10,9 +10,10 @@ const EconomyTelemetryEvent = require('../src/models/EconomyTelemetryEvent');
 const Inventory = require('../src/services/InventoryService');
 const EconomyTelemetry = require('../src/services/EconomyTelemetry');
 const { getWeeklyRotation } = require('../src/services/CommerceRotationService');
-const { getSellOffer } = require('../src/config/shopCatalog');
+const { getSellOffer, getDemandSellMultiplier } = require('../src/config/shopCatalog');
 const { EQUIPMENT_SLOTS } = require('../src/config/equipmentSlots');
 
+const FIXED_NOW = Date.parse('2026-11-18T10:00:00Z');
 const id = n => n.toString(16).padStart(24, '0');
 const accountId = new mongoose.Types.ObjectId().toString();
 const emptyEquipment = () => Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null]));
@@ -20,9 +21,9 @@ const socket = (n, lootId, secondaryEffect) => ({ instanceId: id(n), lootId, ori
 const piece = (slot, n, lootId, modifiers) => ({ slot, amount: 1, lootId, instance: { instanceId: id(n), ...(modifiers === undefined ? {} : { modifiers }) } });
 const looseGem = (slot, n, lootId, secondaryEffect) => ({ slot, amount: 1, lootId,
   instance: { instanceId: id(n), origin: 'dungeon', ...(secondaryEffect === undefined ? {} : { secondaryEffect }) } });
-const DEMAND_IDS = getWeeklyRotation().demandItems.map(item => item.lootId || item);
-// The weekly demand (+20%, Doc 23) applies to the items of the week; the expected unit follows it for materials.
-const unitFor = (lootId, listed) => DEMAND_IDS.includes(lootId) ? Math.floor(listed * 1.2) : listed;
+const DEMAND_IDS = getWeeklyRotation(FIXED_NOW).demandItems.map(item => item.lootId || item);
+// The weekly demand applies to the items of the pinned week; the expected unit follows the configured multiplier.
+const unitFor = (lootId, listed) => DEMAND_IDS.includes(lootId) ? Math.floor(listed * getDemandSellMultiplier()) : listed;
 const GOLD = 500;
 
 test('NPC sale and buyback of gems and of pieces with installed gems', async t => {
@@ -39,7 +40,8 @@ test('NPC sale and buyback of gems and of pieces with installed gems', async t =
       inventory: { inventorySchemaVersion: schema, currency: GOLD, stash: [], loadout: [], preparedEquipment: emptyEquipment(), weeklyStock: {},
         pendingReservation: null, buyback: { sessionEpoch: 'town', entries: [] }, appliedExtractionReceipts: [] } };
   }
-  t.beforeEach(() => {
+  t.beforeEach(subT => {
+    subT.mock.timers.enable({ apis: ['Date'], now: FIXED_NOW });
     reset();
     // The unit tests have no database: the telemetry sink is observed instead of written.
     EconomyTelemetry.recordCommerce = (character, operation, details) => { sales.push(...(details.sales ?? []).map(sale => ({ operation, ...sale }))); };
@@ -175,10 +177,13 @@ test('NPC sale and buyback of gems and of pieces with installed gems', async t =
     stored.inventory.loadout = [{ slot: 3, lootId: 'CON_HEALTH_POTION', amount: 2 }, { slot: 4, lootId: 'CON_EXPLOSIVE_BOMB', amount: 1 }];
     const potions = await Inventory.shopSell(accountId, 'CON_HEALTH_POTION', 2, 0, 4, 'sell-potion', 3);
     assert.equal(potions.currency, GOLD + 40);
-    assert.deepEqual(potions.buyback.entries, []);
+    // Doc 23 §8.3: legitimately sold consumables enter shared buyback at ceil(1.5 x gold received)
+    assert.equal(potions.buyback.entries.length, 1);
+    assert.equal(potions.buyback.entries[0].lootId, 'CON_HEALTH_POTION');
+    assert.equal(potions.buyback.entries[0].unitPrice, 30);
     const bomb = await Inventory.shopSell(accountId, 'CON_EXPLOSIVE_BOMB', 1, 0, 5, 'sell-bomb', 4);
     assert.equal(bomb.currency, GOLD + 40 + 30);
-    assert.equal(bomb.buyback.entries[0].unitPrice, 45);
+    assert.equal(bomb.buyback.entries[1].unitPrice, 45);
   });
 
   await t.test('PRESERVE v3: legacy installed gems keep their flat value of 70 inside the total', async () => {

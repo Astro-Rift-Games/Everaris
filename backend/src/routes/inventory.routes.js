@@ -175,8 +175,8 @@ router.post('/me/inventory/transfer-all', inventoryProtocol, transferAllValidato
 // Body: { transactionId, lootId, amount, expectedRevision, sourceSlot? (required v2), declaredSellValue? }
 router.post('/me/inventory/shop/sell', inventoryProtocol, shopSellValidator, async (req, res, next) => {
   try {
-    const { transactionId, lootId, amount, declaredSellValue, expectedRevision, sourceSlot } = req.body;
-    const result = await InventoryService.shopSell(req.accountId, lootId, amount, declaredSellValue, expectedRevision, transactionId, sourceSlot);
+    const { transactionId, lootId, amount, declaredSellValue, expectedRevision, sourceSlot, weekId, merchant } = req.body;
+    const result = await InventoryService.shopSell(req.accountId, lootId, amount, declaredSellValue, expectedRevision, transactionId, sourceSlot, { weekId, merchant });
     res.json(result);
   } catch (err) {
     next(err);

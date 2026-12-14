@@ -47,11 +47,14 @@ public sealed class BuybackLedgerTests
         finally { Object.DestroyImmediate(owner); }
     }
 
+    // Doc 23 §8.3: every legitimately sold tradable item with positive ObjectValue and SellValuePerUnit
+    // enters shared buyback (excluding None, legacy Quest=11, zero-value items, and non-tradables).
     [TestCase(LootCategory.None, false)]
-    [TestCase(LootCategory.Valuable, false)]
-    [TestCase(LootCategory.Material, false)]
-    [TestCase(LootCategory.Quest, false)]
-    [TestCase(LootCategory.Miscellaneous, false)]
+    [TestCase(LootCategory.Resource, true)]
+    [TestCase(LootCategory.Treasure, true)]
+    [TestCase(LootCategory.Consumable, true)]
+    [TestCase(LootCategory.Utility, true)]
+    [TestCase((LootCategory)11, false)]
     [TestCase(LootCategory.Weapon, true)]
     [TestCase(LootCategory.Helmet, true)]
     [TestCase(LootCategory.Armor, true)]
@@ -59,11 +62,9 @@ public sealed class BuybackLedgerTests
     [TestCase(LootCategory.Boots, true)]
     [TestCase(LootCategory.Shield, true)]
     [TestCase(LootCategory.Necklace, true)]
-    public void Eligibility_IsPresentationOnlyEquipmentPolicy(LootCategory category, bool expected) =>
-        AssertEligibility(category, objectValue: 60, tradable: true, expected);
+    public void Eligibility_FollowsDoc23BuybackRules(LootCategory category, bool expected) =>
+        AssertEligibility(category, objectValue: 60, sellValue: 60, tradable: true, expected);
 
-    // Doc 23 §8.2 validates Tradable and ObjectValue; §8.3 excludes training and non-tradable items,
-    // which are exactly the equipment definitions authored with ObjectValue 0.
     [TestCase(LootCategory.Weapon)]
     [TestCase(LootCategory.Helmet)]
     [TestCase(LootCategory.Armor)]
@@ -71,18 +72,23 @@ public sealed class BuybackLedgerTests
     [TestCase(LootCategory.Boots)]
     [TestCase(LootCategory.Shield)]
     [TestCase(LootCategory.Necklace)]
-    public void Eligibility_ZeroObjectValueEquipment_IsNotEligible(LootCategory category) =>
-        AssertEligibility(category, objectValue: 0, tradable: true, expected: false);
+    [TestCase(LootCategory.Resource)]
+    public void Eligibility_ZeroObjectValue_IsNotEligible(LootCategory category) =>
+        AssertEligibility(category, objectValue: 0, sellValue: 60, tradable: true, expected: false);
 
     [Test]
-    public void Eligibility_NonTradableEquipment_IsNotEligible() =>
-        AssertEligibility(LootCategory.Weapon, objectValue: 60, tradable: false, expected: false);
+    public void Eligibility_ZeroSellValue_IsNotEligible() =>
+        AssertEligibility(LootCategory.Utility, objectValue: 35, sellValue: 0, tradable: true, expected: false);
+
+    [Test]
+    public void Eligibility_NonTradable_IsNotEligible() =>
+        AssertEligibility(LootCategory.Weapon, objectValue: 60, sellValue: 60, tradable: false, expected: false);
 
     [Test]
     public void MissingDefinition_IsNotEligible() =>
         Assert.That(new EquipmentBuybackEligibilityPolicy().IsEligible(null), Is.False);
 
-    private static void AssertEligibility(LootCategory category, int objectValue, bool tradable, bool expected)
+    private static void AssertEligibility(LootCategory category, int objectValue, int sellValue, bool tradable, bool expected)
     {
         var definition = ScriptableObject.CreateInstance<LootDefinition>();
         try
@@ -90,6 +96,7 @@ public sealed class BuybackLedgerTests
             var serialized = new SerializedObject(definition);
             serialized.FindProperty("_category").intValue = (int)category;
             serialized.FindProperty("_objectValue").intValue = objectValue;
+            serialized.FindProperty("_sellValuePerUnit").intValue = sellValue;
             serialized.FindProperty("_tradable").boolValue = tradable;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             Assert.That(new EquipmentBuybackEligibilityPolicy().IsEligible(definition), Is.EqualTo(expected));

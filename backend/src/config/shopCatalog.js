@@ -21,6 +21,13 @@ try {
 
 const BUYBACK_PRICE_MULTIPLIER = commerceConfig?.multipliers?.buybackPriceMultiplier ?? 1.5;
 const BUYBACK_MAX_ENTRIES = commerceConfig?.multipliers?.maxBuybackEntries ?? 16;
+const DEFAULT_DEMAND_SELL_MULTIPLIER = 1.2;
+const DEMAND_SELL_MULTIPLIER = commerceConfig?.multipliers?.demandSellMultiplier ?? DEFAULT_DEMAND_SELL_MULTIPLIER;
+
+function getDemandSellMultiplier() {
+  const value = commerceConfig?.multipliers?.demandSellMultiplier;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEFAULT_DEMAND_SELL_MULTIPLIER;
+}
 
 // Classification mirrors LootCategory 5..10, including currently unsellable equipment.
 const BUYBACK_ELIGIBLE_IDS = Object.freeze([
@@ -155,6 +162,7 @@ const SPECIAL_CONSUMABLE_BUYBACK_IDS = Object.freeze([
 // special ones included, which are never catalog offers) and the Rune Fragment and Attunement Gem can be bought back (TASK-350 S7, Doc 25 section 13).
 // Older schemas, and the default version the Unity LootDefinition parity test asks with, keep the equipment-only rule.
 const GEM_BUYBACK_SCHEMA = 4;
+const NON_BUYBACK_CURRENCY_IDS = Object.freeze(['coins', 'gold_coin']);
 
 function isBuybackEligible(lootId, version = 3) {
   if (!lootId || typeof lootId !== 'string') return false;
@@ -162,16 +170,21 @@ function isBuybackEligible(lootId, version = 3) {
   if (version < 3) {
     return Boolean(getEquipmentTemplate(normalized));
   }
-  if (version >= GEM_BUYBACK_SCHEMA && (isGemLootId(normalized) || Object.hasOwn(MATERIAL_VALUES, normalized))) {
-    return true;
+  if (NON_BUYBACK_CURRENCY_IDS.includes(normalized)) {
+    return false;
   }
-  if (SPECIAL_CONSUMABLE_BUYBACK_IDS.includes(lootId) || SPECIAL_CONSUMABLE_BUYBACK_IDS.includes(normalized)) {
-    return true;
+  if (isGemLootId(normalized)) {
+    return version >= GEM_BUYBACK_SCHEMA;
   }
   const template = getEquipmentTemplate(normalized);
-  if (!template) return false;
-  // Exclude training items and non-tradable equipment (ObjectValue <= 0)
-  return (template.objectValue || template.sellValue || 0) > 0;
+  if (template) {
+    // Exclude training items and non-tradable equipment (ObjectValue <= 0)
+    return (template.objectValue || template.sellValue || 0) > 0;
+  }
+  // Doc 23 §8.3: every legitimately sold tradable item (materials, treasures,
+  // consumables, utilities) is eligible for shared buyback.
+  const sellOffer = getSellOffer(lootId);
+  return sellOffer !== null && sellOffer.sellValue > 0;
 }
 
 /**
@@ -427,6 +440,8 @@ module.exports = {
   getEquipmentTemplate,
   BUYBACK_PRICE_MULTIPLIER,
   BUYBACK_MAX_ENTRIES,
+  DEMAND_SELL_MULTIPLIER,
+  getDemandSellMultiplier,
   BUYBACK_ELIGIBLE_IDS,
   SPECIAL_CONSUMABLE_BUYBACK_IDS,
   isBuybackEligible,
