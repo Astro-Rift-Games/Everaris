@@ -11,9 +11,9 @@ public sealed class PlayerStaminaNetworkController : NetworkBehaviour
 {
     private const float MissingAttributeSourceDiagnosticDelaySeconds = 5f;
 
-    [Header("Stamina Balance (Temporary)")]
+    [Header("Stamina Balance (Doc 17 §7.4)")]
     [SerializeField, Min(0f)]
-    private float _regenerationPerSecond = 15f;
+    private float _regenerationPerSecond = 20f;
 
     [SerializeField, Min(0f)]
     private float _regenerationDelaySeconds = 1f;
@@ -26,6 +26,9 @@ public sealed class PlayerStaminaNetworkController : NetworkBehaviour
     private RaidAvatarParticipantLink _participantLink;
 
     private PlayerCharacter _playerCharacter;
+    private PlayerMovementNetworkController _movementController;
+    private PlayerShieldDefenseNetworkController _shieldDefenseController;
+    private PlayerWeaponEquipmentNetworkController _equipmentController;
 
     [Networked]
     public float CurrentStamina { get; private set; }
@@ -60,6 +63,22 @@ public sealed class PlayerStaminaNetworkController : NetworkBehaviour
             if (_playerCharacter != null && _playerCharacter.PassiveEffectsController != null)
             {
                 effectiveRegenRate *= _playerCharacter.PassiveEffectsController.StaminaRegenMultiplier;
+            }
+
+            if (_movementController != null && _movementController.IsSprinting)
+            {
+                return 0f;
+            }
+
+            bool isDefending = _shieldDefenseController != null &&
+                (Object != null && Object.IsValid && Runner != null && Runner.IsSimulationUpdating && GetInput(out PlayerNetworkInput input)
+                    ? _shieldDefenseController.CanDefend(input.Buttons)
+                    : (bool)_shieldDefenseController.IsDefending);
+            if (isDefending &&
+                _equipmentController != null &&
+                _equipmentController.TryGetActiveShieldDefinition(out ShieldDefinition shield))
+            {
+                effectiveRegenRate *= shield.BlockStaminaRegenMultiplier;
             }
 
             return effectiveRegenRate;
@@ -246,6 +265,40 @@ public sealed class PlayerStaminaNetworkController : NetworkBehaviour
     }
 
     /// <summary>
+    /// Resolves authoritative block impact Stamina cost (Doc 18 §4.4).
+    /// Leaving Stamina at exact 0 succeeds without Guard Break or Exhaustion.
+    /// Insufficient Stamina sets CurrentStamina to 0, flags guardBroken=true, and restarts regen delay.
+    /// </summary>
+    internal bool TrySpendForBlock(float cost, out bool guardBroken)
+    {
+        guardBroken = false;
+        if (!StaminaResourceRules.IsValidCost(cost) || !HasStateAuthority)
+        {
+            return false;
+        }
+
+        if (cost == 0f)
+        {
+            return true;
+        }
+
+        if (!IsInitialized && !TryInitializeFreshState())
+        {
+            return false;
+        }
+
+        bool paid = StaminaResourceRules.TryResolveBlockSpend(
+            CurrentStamina,
+            cost,
+            out float resultingStamina,
+            out guardBroken);
+
+        CurrentStamina = resultingStamina;
+        RestartRegenerationDelay();
+        return paid;
+    }
+
+    /// <summary>
     /// Empties Stamina after recovering from Downed. Applies the same Exhaustion and
     /// regeneration-delay semantics as a continuous spend that depletes Stamina.
     /// State Authority only.
@@ -331,6 +384,9 @@ public sealed class PlayerStaminaNetworkController : NetworkBehaviour
         }
 
         _playerCharacter ??= GetComponent<PlayerCharacter>();
+        _movementController ??= GetComponent<PlayerMovementNetworkController>();
+        _shieldDefenseController ??= GetComponent<PlayerShieldDefenseNetworkController>();
+        _equipmentController ??= GetComponent<PlayerWeaponEquipmentNetworkController>();
     }
 
 #if UNITY_EDITOR

@@ -6594,7 +6594,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f3e1b89b7cd4ed8958e8ab17a4cc5de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStaminaNetworkController
-  _regenerationPerSecond: 15
+  _regenerationPerSecond: 20
   _regenerationDelaySeconds: 1
   _exhaustionRecoveryThreshold: 0.25
   _participantLink: {fileID: 5489547608340585132}
