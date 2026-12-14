@@ -1,0 +1,289 @@
+{
+  "schema": 8,
+  "protocol": 9,
+  "validTraceabilities": [
+    {
+      "name": "town_unextracted",
+      "value": {
+        "origin": "town",
+        "acquisitionRunId": "",
+        "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "hasBeenExtracted": false,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    },
+    {
+      "name": "dungeon_unextracted",
+      "value": {
+        "origin": "dungeon",
+        "acquisitionRunId": "raid-100001",
+        "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "hasBeenExtracted": false,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    },
+    {
+      "name": "dungeon_extracted_cross_player",
+      "value": {
+        "origin": "dungeon",
+        "acquisitionRunId": "raid-100001",
+        "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "hasBeenExtracted": true,
+        "firstExtractionRunId": "raid-100001",
+        "firstExtractedByPlayerId": "bbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "option_a_migrated_town",
+      "value": {
+        "origin": "town",
+        "acquisitionRunId": "",
+        "acquiredByPlayerId": "",
+        "hasBeenExtracted": true,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    },
+    {
+      "name": "option_a_migrated_dungeon_gem",
+      "value": {
+        "origin": "dungeon",
+        "acquisitionRunId": "",
+        "acquiredByPlayerId": "",
+        "hasBeenExtracted": true,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    }
+  ],
+  "invalidTraceabilities": [
+    {
+      "name": "town_with_acquisition_run",
+      "value": {
+        "origin": "town",
+        "acquisitionRunId": "raid-100001",
+        "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "hasBeenExtracted": false,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    },
+    {
+      "name": "unextracted_with_first_extraction_run",
+      "value": {
+        "origin": "dungeon",
+        "acquisitionRunId": "raid-100001",
+        "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "hasBeenExtracted": false,
+        "firstExtractionRunId": "raid-100001",
+        "firstExtractedByPlayerId": ""
+      }
+    },
+    {
+      "name": "uppercase_origin",
+      "value": {
+        "origin": "Dungeon",
+        "acquisitionRunId": "raid-100001",
+        "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "hasBeenExtracted": false,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    },
+    {
+      "name": "invalid_player_id_format",
+      "value": {
+        "origin": "town",
+        "acquisitionRunId": "",
+        "acquiredByPlayerId": "player-1",
+        "hasBeenExtracted": false,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    }
+  ],
+  "prioritySplitCases": [
+    {
+      "name": "doc07_sec6_extracted_then_town_then_dungeon_fifo",
+      "takeAmount": 4,
+      "inputLots": [
+        {
+          "amount": 2,
+          "origin": "dungeon",
+          "acquisitionRunId": "raid-100001",
+          "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        },
+        {
+          "amount": 2,
+          "origin": "town",
+          "acquisitionRunId": "",
+          "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        },
+        {
+          "amount": 2,
+          "origin": "dungeon",
+          "acquisitionRunId": "raid-200002",
+          "acquiredByPlayerId": "bbbbbbbbbbbbbbbbbbbbbbbb",
+          "hasBeenExtracted": true,
+          "firstExtractionRunId": "raid-200002",
+          "firstExtractedByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "expectedTaken": [
+        {
+          "amount": 2,
+          "origin": "dungeon",
+          "acquisitionRunId": "raid-200002",
+          "acquiredByPlayerId": "bbbbbbbbbbbbbbbbbbbbbbbb",
+          "hasBeenExtracted": true,
+          "firstExtractionRunId": "raid-200002",
+          "firstExtractedByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "amount": 2,
+          "origin": "town",
+          "acquisitionRunId": "",
+          "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        }
+      ],
+      "expectedRemaining": [
+        {
+          "amount": 2,
+          "origin": "dungeon",
+          "acquisitionRunId": "raid-100001",
+          "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        }
+      ]
+    }
+  ],
+  "mergeCases": [
+    {
+      "name": "mixed_lots_coalesce_identical_and_preserve_distinct",
+      "targetLots": [
+        {
+          "amount": 2,
+          "origin": "town",
+          "acquisitionRunId": "",
+          "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        }
+      ],
+      "incomingLots": [
+        {
+          "amount": 3,
+          "origin": "town",
+          "acquisitionRunId": "",
+          "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        },
+        {
+          "amount": 1,
+          "origin": "dungeon",
+          "acquisitionRunId": "raid-100001",
+          "acquiredByPlayerId": "bbbbbbbbbbbbbbbbbbbbbbbb",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        }
+      ],
+      "expectedMerged": [
+        {
+          "amount": 5,
+          "origin": "town",
+          "acquisitionRunId": "",
+          "acquiredByPlayerId": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        },
+        {
+          "amount": 1,
+          "origin": "dungeon",
+          "acquisitionRunId": "raid-100001",
+          "acquiredByPlayerId": "bbbbbbbbbbbbbbbbbbbbbbbb",
+          "hasBeenExtracted": false,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        }
+      ]
+    }
+  ],
+  "optionAMigrationCases": [
+    {
+      "name": "v7_dungeon_stackable",
+      "kind": "stackable",
+      "input": { "lootId": "RES_WITHERED_BONE", "amount": 4, "origin": "dungeon", "expeditionId": "raid-101" },
+      "expected": [
+        {
+          "amount": 4,
+          "origin": "dungeon",
+          "acquisitionRunId": "raid-101",
+          "acquiredByPlayerId": "",
+          "hasBeenExtracted": true,
+          "firstExtractionRunId": "raid-101",
+          "firstExtractedByPlayerId": ""
+        }
+      ]
+    },
+    {
+      "name": "v7_town_stackable",
+      "kind": "stackable",
+      "input": { "lootId": "RES_WITHERED_BONE", "amount": 2, "origin": "town", "expeditionId": "" },
+      "expected": [
+        {
+          "amount": 2,
+          "origin": "town",
+          "acquisitionRunId": "",
+          "acquiredByPlayerId": "",
+          "hasBeenExtracted": true,
+          "firstExtractionRunId": "",
+          "firstExtractedByPlayerId": ""
+        }
+      ]
+    },
+    {
+      "name": "v7_dungeon_gem",
+      "kind": "gem",
+      "input": { "origin": "dungeon" },
+      "expected": {
+        "origin": "dungeon",
+        "acquisitionRunId": "",
+        "acquiredByPlayerId": "",
+        "hasBeenExtracted": true,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    },
+    {
+      "name": "pre_v8_equipment",
+      "kind": "equipment",
+      "input": {},
+      "expected": {
+        "origin": "town",
+        "acquisitionRunId": "",
+        "acquiredByPlayerId": "",
+        "hasBeenExtracted": true,
+        "firstExtractionRunId": "",
+        "firstExtractedByPlayerId": ""
+      }
+    }
+  ]
+}

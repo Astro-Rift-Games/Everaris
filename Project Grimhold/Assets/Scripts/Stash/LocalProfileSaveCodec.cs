@@ -71,6 +71,7 @@ public static class LocalProfileSaveCodec
         public EquipmentInstanceData instance;
         public string expeditionId;
         public string origin;
+        public LootTraceabilityLotData[] lots;
     }
 
     [Serializable]
@@ -401,9 +402,9 @@ public static class LocalProfileSaveCodec
             InventorySchemaVersion = data.schemaVersion >= 10 ? data.inventorySchemaVersion : 1,
             RequiresEquipmentHydration = data.schemaVersion <= 10 || data.requiresEquipmentHydration
         };
-        // Gem instances (backend inventory schema 4) were introduced with local schema 16, gem sockets on every piece
-        // (backend inventory schema 5) with local schema 17 and the elemental imbuing (backend inventory schema 6) with 18.
-        int maxInventorySchema = data.schemaVersion >= LocalProfileSnapshot.ImbueSaveSchemaVersion ? ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion
+        // Gem instances (schema 4 -> local 16), piece sockets (schema 5 -> 17), imbue + v7 provenance (18..20), traceability (schema 8 -> 21).
+        int maxInventorySchema = data.schemaVersion >= LocalProfileSnapshot.TraceabilitySaveSchemaVersion ? ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion
+            : data.schemaVersion >= LocalProfileSnapshot.ImbueSaveSchemaVersion ? ItemProvenance.SchemaVersion
             : data.schemaVersion >= 17 ? ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion
             : data.schemaVersion >= 16 ? ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion : 3;
         if (candidate.InventorySchemaVersion < 1 || candidate.InventorySchemaVersion > maxInventorySchema)
@@ -424,8 +425,9 @@ public static class LocalProfileSaveCodec
         bool legacySockets = candidate.RequiresEquipmentHydration && preGemInstances && !hasInvalid;
         bool pieceSockets = HasPieceSockets(candidate);
         bool imbue = HasImbue(candidate);
-        if (!TryReadItems(data.stash, catalog, candidate.Stash, "stash", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue) ||
-            !TryReadItems(data.loadout, catalog, candidate.Loadout, "loadout", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue))
+        bool traceability = HasTraceability(candidate);
+        if (!TryReadItems(data.stash, catalog, candidate.Stash, "stash", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue, traceability: traceability) ||
+            !TryReadItems(data.loadout, catalog, candidate.Loadout, "loadout", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue, traceability: traceability))
         {
             return false;
         }
@@ -555,7 +557,7 @@ public static class LocalProfileSaveCodec
         {
             if (!data.preparedEquipment.Value.TryToLoadout(catalog,
                 candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration && !hasPendingExtractionData,
-                out var prepared, out error, HasGemIdentity(candidate) && !hasPendingExtractionData, legacySockets, pieceSockets, imbue)) return false;
+                out var prepared, out error, HasGemIdentity(candidate) && !hasPendingExtractionData, legacySockets, pieceSockets, imbue, traceability)) return false;
             candidate.PreparedEquipment = prepared;
         }
         if (data.schemaVersion < 3)
@@ -595,7 +597,7 @@ public static class LocalProfileSaveCodec
                 return false;
             }
 
-            if (!TryReadItems(data.pendingReservation.items, catalog, out List<StashItem> reservationItems, "reservation", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue))
+            if (!TryReadItems(data.pendingReservation.items, catalog, out List<StashItem> reservationItems, "reservation", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue, traceability: traceability))
             {
                 return false;
             }
@@ -611,7 +613,7 @@ public static class LocalProfileSaveCodec
             if (data.schemaVersion >= 11 && data.pendingReservation.preparedEquipment.HasValue &&
                 !data.pendingReservation.preparedEquipment.Value.TryToLoadout(catalog,
                     candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration, out reservedEquipment, out error,
-                    HasGemIdentity(candidate), legacySockets, pieceSockets, imbue)) return false;
+                    HasGemIdentity(candidate), legacySockets, pieceSockets, imbue, traceability)) return false;
             if (data.schemaVersion < 3)
             {
                 TryMigrateLegacyEquipmentOwnership(reservationItems, reservedEquipment);
@@ -653,7 +655,7 @@ public static class LocalProfileSaveCodec
                 return false;
             }
 
-            if (!TryReadItems(data.pendingExtractionCommit.items, catalog, out List<StashItem> extractionItems, "pending extraction", out error, aggregate: true, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue))
+            if (!TryReadItems(data.pendingExtractionCommit.items, catalog, out List<StashItem> extractionItems, "pending extraction", out error, aggregate: true, legacySockets: legacySockets, pieceSockets: pieceSockets, imbue: imbue, traceability: traceability))
             {
                 return false;
             }
@@ -669,7 +671,7 @@ public static class LocalProfileSaveCodec
                 data.schemaVersion >= 4 ? data.pendingExtractionCommit.preparedWeaponSetBOffHand : null);
 
             if (data.schemaVersion >= 11 && data.pendingExtractionCommit.preparedEquipment.HasValue &&
-                !data.pendingExtractionCommit.preparedEquipment.Value.TryToLoadout(catalog, false, out extractionEquipment, out error, false, legacySockets, pieceSockets, imbue)) return false;
+                !data.pendingExtractionCommit.preparedEquipment.Value.TryToLoadout(catalog, false, out extractionEquipment, out error, false, legacySockets, pieceSockets, imbue, traceability)) return false;
             candidate.PendingExtractionCommit = new PendingExtractionCommit(
                 receipt,
                 extractionItems,
@@ -799,10 +801,10 @@ public static class LocalProfileSaveCodec
             if (!ValidateInstanceItems(candidate.Stash, catalog, gems) ||
                 (candidate.PendingExtractionCommit == null &&
                  (!ValidateInstanceItems(candidate.Loadout, catalog, gems) ||
-                  !PreparedEquipmentData.FromLoadout(candidate.PreparedEquipment).TryToLoadout(catalog, true, out _, out _, gems, false, pieceSockets, imbue))) ||
+                  !PreparedEquipmentData.FromLoadout(candidate.PreparedEquipment).TryToLoadout(catalog, true, out _, out _, gems, false, pieceSockets, imbue, traceability))) ||
                 (candidate.PendingReservation != null &&
                  (!ValidateInstanceItems(candidate.PendingReservation.Items, catalog, gems) ||
-                  !PreparedEquipmentData.FromLoadout(candidate.PendingReservation.PreparedEquipment).TryToLoadout(catalog, true, out _, out _, gems, false, pieceSockets, imbue))) ||
+                  !PreparedEquipmentData.FromLoadout(candidate.PendingReservation.PreparedEquipment).TryToLoadout(catalog, true, out _, out _, gems, false, pieceSockets, imbue, traceability))) ||
                 !ApplicationStashServiceBootstrapper.HaveUniqueInstanceIds(candidate.Stash, candidate.Loadout,
                     candidate.PendingReservation?.Items, candidate.PreparedEquipment, candidate.PendingReservation?.PreparedEquipment ?? default))
             { error = "Invalid or duplicate equipment instances."; return false; }
@@ -1005,7 +1007,8 @@ public static class LocalProfileSaveCodec
                 amount = items[i].Amount,
                 instance = EquipmentInstanceData.FromItem(items[i]),
                 expeditionId = items[i].ExpeditionId ?? string.Empty,
-                origin = items[i].Origin ?? string.Empty
+                origin = items[i].Origin ?? string.Empty,
+                lots = LootTraceabilityLotData.FromLots(items[i].TraceabilityLots)
             };
         }
         return result;
@@ -1278,7 +1281,7 @@ public static class LocalProfileSaveCodec
         return result;
     }
 
-    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, List<StashItem> destination, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false, bool pieceSockets = false, bool imbue = false)
+    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, List<StashItem> destination, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false, bool pieceSockets = false, bool imbue = false, bool traceability = false)
     {
         error = null;
         if (data == null)
@@ -1327,7 +1330,7 @@ public static class LocalProfileSaveCodec
                 if (knownDefinition ? definition.GemDefinition != null : item.instance.origin != null)
                 {
                     // Gem instance block (local schema 16): identity and Origin are validated, never invented.
-                    if (item.amount != 1 || !item.instance.TryToGemInstance(definition, out gemInstance, out error))
+                    if (item.amount != 1 || !item.instance.TryToGemInstance(definition, out gemInstance, out error, traceability))
                     {
                         error ??= $"{label} contains an invalid gem instance amount.";
                         return false;
@@ -1335,7 +1338,7 @@ public static class LocalProfileSaveCodec
                 }
                 else if (knownDefinition)
                 {
-                    if (item.amount != 1 || !item.instance.TryToInstance(definition, false, out instance, out error, legacySockets ? null : catalog, pieceSockets: pieceSockets, imbue: imbue))
+                    if (item.amount != 1 || !item.instance.TryToInstance(definition, false, out instance, out error, legacySockets ? null : catalog, pieceSockets: pieceSockets, imbue: imbue, allowTraceability: traceability))
                         return false;
                 }
                 else
@@ -1349,10 +1352,23 @@ public static class LocalProfileSaveCodec
                         return false;
                     }
                     if (!EquipmentInstanceData.TryToTransportInstance(item.instance.instanceId, item.instance.modifiers,
-                        out instance, out error, pieceSockets, imbue)) return false;
+                        out instance, out error, pieceSockets, imbue, item.instance.traceability, traceability)) return false;
                 }
             }
-            destination.Add(new StashItem(lootId, item.amount, aggregate ? -1 : slot, instance, item.expeditionId ?? string.Empty, item.origin ?? string.Empty, gemInstance));
+            LootTraceabilityLot[] parsedLots = null;
+            if (item.lots != null && item.lots.Length > 0)
+            {
+                if (!traceability || item.instance != null)
+                {
+                    error = $"{label} contains invalid traceability lots.";
+                    return false;
+                }
+                if (!LootTraceabilityLotData.TryToLots(item.lots, item.amount, out parsedLots, out error))
+                {
+                    return false;
+                }
+            }
+            destination.Add(new StashItem(lootId, item.amount, aggregate ? -1 : slot, instance, item.expeditionId ?? string.Empty, item.origin ?? string.Empty, gemInstance, parsedLots));
             index++;
         }
         return true;
@@ -1430,6 +1446,10 @@ public static class LocalProfileSaveCodec
     private static bool HasImbue(LocalProfileSnapshot snapshot) =>
         snapshot.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.ImbueSchemaVersion;
 
+    /// <summary>Backend inventory schema 8 caches carry per-unit traceability (US-102).</summary>
+    private static bool HasTraceability(LocalProfileSnapshot snapshot) =>
+        snapshot.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.TraceabilitySchemaVersion;
+
     /// <summary>Backend inventory schema 4 caches hold every gem as an identified unit; older ones keep gem stacks.</summary>
     private static bool HasGemIdentity(LocalProfileSnapshot snapshot) =>
         snapshot.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion && !snapshot.RequiresEquipmentHydration;
@@ -1471,10 +1491,10 @@ public static class LocalProfileSaveCodec
         items.Sort((a, b) => a.Slot.CompareTo(b.Slot));
     }
 
-    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, out List<StashItem> items, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false, bool pieceSockets = false, bool imbue = false)
+    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, out List<StashItem> items, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false, bool pieceSockets = false, bool imbue = false, bool traceability = false)
     {
         items = new List<StashItem>();
-        return TryReadItems(data, catalog, items, label, out error, physical, aggregate, legacySockets, pieceSockets, imbue);
+        return TryReadItems(data, catalog, items, label, out error, physical, aggregate, legacySockets, pieceSockets, imbue, traceability);
     }
 
     private static DailyRotationData ToDailyRotation(DailyMissionRotationState state)

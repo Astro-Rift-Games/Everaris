@@ -421,6 +421,20 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
         // Commit cannot reject after successful prevalidation while State Authority
         // retains control. Any inability to apply is an integration contract violation.
         originReceiver.CommitRaidLootReceive(transferRequest, takenOrigins);
+        if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            RaidTraceabilityOwnerKey sourceKey = RaidTraceabilityOwnerKey.Pickup(Id);
+            RaidTraceabilityOwnerKey destKey = RaidTraceabilityOwnerKey.PlayerBackpack(request.InteractorId);
+            if (_resolvedLootDefinition != null && EquipmentInstance.IsEquipment(_resolvedLootDefinition))
+            {
+                ledger.TransferUnit(sourceKey, destKey, LootCatalogIndex, Modifiers, Modifiers);
+            }
+            else
+            {
+                ledger.TransferStackable(sourceKey, destKey, LootCatalogIndex, transferredAmount,
+                    isGem: _resolvedLootDefinition != null && _resolvedLootDefinition.GemDefinition != null);
+            }
+        }
         if (_registry != null && _registry.TryGetDamageable(request.InteractorId, out IDamageable interactor) &&
             interactor is PlayerCharacter player &&
             _resolvedLootDefinition != null)
@@ -585,6 +599,18 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
             Debug.LogError($"{nameof(NetworkLootPickup)} could not initialize Raid provenance for '{name}'.", this);
             IsInitialized = false;
             return;
+        }
+        if (HasStateAuthority && Runner != null && (!_hasSpawnContentOverride || _spawnStartsPublished))
+        {
+            RaidLootTraceabilityLedger ledger = RaidLootTraceabilityLedger.GetOrCreate(Runner);
+            if (ledger != null)
+            {
+                RaidTraceabilityOwnerKey pickupKey = RaidTraceabilityOwnerKey.Pickup(Id);
+                if (_resolvedLootDefinition != null && EquipmentInstance.IsEquipment(_resolvedLootDefinition))
+                    ledger.RecordDungeonUnitSpawn(pickupKey, catalogIndex, Modifiers, _lootCatalog);
+                else
+                    ledger.RecordDungeonStackableSpawn(pickupKey, catalogIndex, entry.Amount);
+            }
         }
         IsInitialized = true;
     }

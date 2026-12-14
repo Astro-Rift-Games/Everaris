@@ -417,6 +417,8 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
                 return;
             }
             _lootReceiver.CommitRaidLootExtraction(request, origin);
+            if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+                ledger.ConsumeStackable(RaidTraceabilityOwnerKey.PlayerBackpack(_character.Id), catalogIndex, request.RequestedAmount);
             // Any accepted throw (dagger, bomb, smoke bomb) restarts the Raid gem socketing combat window (TASK-344 T6b).
             _combat?.RecordOffensiveAction();
             RPC_ReceiveConsumeConfirmation(pending, catalogIndex, true, (int)ConsumableFailureReason.None);
@@ -506,6 +508,10 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         }
 
         _lootReceiver.CommitRaidLootExtraction(request, origin);
+        if (Runner != null && _lootReceiver.LootCatalog != null &&
+            _lootReceiver.LootCatalog.TryGetIndex(itemId, out int usedCatalogIndex) &&
+            RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+            ledger.ConsumeStackable(RaidTraceabilityOwnerKey.PlayerBackpack(_character.Id), usedCatalogIndex, request.RequestedAmount);
         return true;
     }
 
@@ -621,6 +627,10 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
             return ConsumableResult.Rejected(failure);
         }
         _lootReceiver.CommitRaidLootExtraction(request, origin);
+        if (Runner != null && _lootReceiver.LootCatalog != null &&
+            _lootReceiver.LootCatalog.TryGetIndex(request.LootId, out int consumedIndex) &&
+            RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+            ledger.ConsumeStackable(RaidTraceabilityOwnerKey.PlayerBackpack(_character.Id), consumedIndex, request.RequestedAmount);
         return ConsumableResult.Ok();
     }
 

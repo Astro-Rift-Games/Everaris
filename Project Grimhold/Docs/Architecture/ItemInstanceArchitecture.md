@@ -1687,3 +1687,11 @@ TASK-350 (branch `feat/task-350-gem-economy`): backend value tables and the inst
 gems (section 4.10) → gem loot profiles and materials (`LootInteractionArchitecture.md`) → backend catalog, stock, purchase, buyback, reward
 rule and the loot secondary at extraction (`CommerceArchitecture.md`, `ExtractionArchitecture.md`, section 4.11) → Unity value mirror → Arcanist
 shop. No inventory schema change and no migration: the new wire fields are additive and the telemetry `offerType` enum only gains `gem`.
+
+US-102 / TASK-383 (branch `feat/us-102-loot-traceability`, inventory schema **8**, protocol **9**): adds immutable per-unit `traceability` on
+`EquipmentInstance` and `GemInstance`/`WeaponGemSocket` (plus ordered `lots[]` on stackables) while preserving independent host-piece vs.
+installed-gem traceability across Town upgrades, imbuing, gem install/extraction, fusion, shop buy/sell/buyback, and Raid transfers/extraction.
+Because Fusion `[Networked]` unit records (`EquipmentUnitNetworkData`) remain fixed at two words and the two extraction RPCs remain bounded
+under 480 bytes, Raid State Authority tracks equipment, installed-gem, and loose-gem traceabilities in the runner-scoped host ledger
+(`RaidLootTraceabilityLedger`) and attaches them on admission (`RaidAdmissionSnapshotMapper`) and extraction publication
+(`PlayerExtractionLootSaver` → `RemoteInventoryService`).

@@ -19,6 +19,7 @@ const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { serializeItems, requireMigratedInventory, inventoryVersion, hasInstances, receiveItem } = require('./InventoryEntries');
 const { validateResultItems, resultEquipmentToInstances, equipmentToResult } = require('./ItemInstances');
 const { PROVENANCE_SCHEMA, reconcileResultProvenance } = require('./ItemProvenance');
+const { TRACEABILITY_SCHEMA, reconcileExtractionTraceability } = require('./LootTraceability');
 const { lootGemIssuer } = require('./GemOperations');
 const { returnTrainingWeapons } = require('./TrainingWeapons');
 const EconomyTelemetry = require('./EconomyTelemetry');
@@ -123,11 +124,39 @@ class ExtractionCommitService {
     const newLoadout = [];
     const version = inventoryVersion(character);
     const rewards = hasInstances(version) ? validateResultItems(authResult.items, version, { raidId: authResult.raidId }) : normalizeItems(authResult.items);
-    // Provenance (schema 7) comes from the stored authoritative result, never from the commit body, and is resolved against the units admitted
-    // with the reservation: a carried claim keeps its admitted provenance up to the admitted units, units acquired in the raid are stamped with
-    // the raid id, and whatever cannot be proven is town (ItemProvenance.reconcileResultProvenance).
-    const placed = version >= PROVENANCE_SCHEMA
-      ? reconcileResultProvenance(rewards, character.inventory.pendingReservation?.items, authResult.raidId) : rewards;
+    const rawPreparedEquipment = hasInstances(version)
+      ? (authResult.preparedEquipment || equipmentToResult(character.inventory.pendingReservation?.preparedEquipment))
+      : undefined;
+    const extractorCharacterId = character._id ? String(character._id) : '';
+    let placed;
+    let reconciledPreparedEquipment = rawPreparedEquipment;
+    if (version >= TRACEABILITY_SCHEMA) {
+      const foundRaidChars = typeof Character.find === 'function'
+        ? await Character.find({ 'inventory.pendingReservation.raidId': authResult.raidId })
+        : [];
+      const raidReservations = Array.isArray(foundRaidChars) && foundRaidChars.length > 0
+        ? foundRaidChars
+        : [character];
+      if (!raidReservations.some(c => String(c?._id) === extractorCharacterId)) {
+        raidReservations.push(character);
+      }
+      const reconciled = reconcileExtractionTraceability({
+        items: rewards,
+        preparedEquipment: rawPreparedEquipment,
+        raidReservations,
+        raidId: authResult.raidId,
+        extractorCharacterId
+      });
+      placed = reconciled.items;
+      reconciledPreparedEquipment = reconciled.preparedEquipment;
+    } else {
+      // Provenance (schema 7) comes from the stored authoritative result, never from the commit body, and is resolved against the units admitted
+      // with the reservation: a carried claim keeps its admitted provenance up to the admitted units, units acquired in the raid are stamped with
+      // the raid id, and whatever cannot be proven is town (ItemProvenance.reconcileResultProvenance).
+      placed = version === PROVENANCE_SCHEMA
+        ? reconcileResultProvenance(rewards, character.inventory.pendingReservation?.items, authResult.raidId)
+        : rewards;
+    }
     // Gem Origin comes from the reservation, one-to-one across the rewards first and then the equipment (S3). A conventional Perfect that is new
     // loot of the Raid (no reserved equivalent) rolls its loot secondary here (TASK-350 S1); the roll is stored by the write below, so a replay
     // returns the stored loadout and never reaches the issuer. `rng` injects the randomness (tests).
@@ -137,7 +166,7 @@ class ExtractionCommitService {
     });
     // Equipment is validated and IDs issued before claiming, just like reward capacity.
     const settledPreparedEquipment = hasInstances(version)
-      ? resultEquipmentToInstances(authResult.preparedEquipment || equipmentToResult(character.inventory.pendingReservation?.preparedEquipment), { schema: version, ...issue })
+      ? resultEquipmentToInstances(reconciledPreparedEquipment, { schema: version, raidId: authResult.raidId, ...issue })
       : sanitizePreparedEquipment(authResult.preparedEquipment || character.inventory.pendingReservation?.preparedEquipment);
     // Doc 09 §15.2: the training weapon returns to the Trainer once a normal weapon is owned.
     const trainingReturn = returnTrainingWeapons({

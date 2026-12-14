@@ -19,7 +19,9 @@ const itemSchema = new mongoose.Schema({
   // Loot provenance (schema 7, services/ItemProvenance.js): only stackable entries carry it. No defaults on purpose: a default would
   // stamp equipment, gems and every earlier schema; absent reads as town (fail closed).
   origin: { type: String },
-  expeditionId: { type: String }
+  expeditionId: { type: String },
+  // Per-unit loot traceability lots (schema 8, services/LootTraceability.js): default undefined so schemas 1-7 never receive `lots: []`.
+  lots: { type: [mongoose.Schema.Types.Mixed], default: undefined }
 }, { _id: false });
 
 // V1/v2 strings and v3+ {lootId, instance} coexist during the explicit cutover.
@@ -83,9 +85,10 @@ const buybackEntrySchema = new mongoose.Schema({
   amount: { type: Number, required: true, min: 1 },
   unitPrice: { type: Number, required: true, min: 0 },
   instance: { type: mongoose.Schema.Types.Mixed },
-  // The sold stack's provenance (schema 7): a buy-back restores the units with it.
+  // The sold stack's provenance (schema 7) or traceability lots (schema 8): a buy-back restores the units with it.
   origin: { type: String },
   expeditionId: { type: String },
+  lots: { type: [mongoose.Schema.Types.Mixed], default: undefined },
   soldAt: { type: Date, default: Date.now }
 }, { _id: false });
 

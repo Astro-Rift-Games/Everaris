@@ -94,6 +94,7 @@ public static class LootTransferTransaction
         {
             originSource.CommitRaidLootExtraction(request, originTransfer);
             originDestination.CommitRaidLootReceive(request, originTransfer);
+            SyncLedgerTransfer(source, destination, in request, originTransfer);
         }
         else
         {
@@ -204,4 +205,47 @@ public static class LootTransferTransaction
 
         return null;
     }
+
+    private static void SyncLedgerTransfer(
+        ILootExtractor source,
+        ILootReceiver destination,
+        in LootTransferRequest request,
+        RaidLootOriginTransfer originTransfer)
+    {
+        NetworkRunner runner = ResolveRunner(source, destination);
+        if (runner == null || !RaidLootTraceabilityLedger.TryGet(runner, out RaidLootTraceabilityLedger ledger))
+        {
+            return;
+        }
+
+        LootDefinitionCatalog catalog =
+            (source as PlayerLootReceiver)?.LootCatalog ??
+            (destination as PlayerLootReceiver)?.LootCatalog ??
+            (source as NetworkLootContainer)?.LootCatalog ??
+            (destination as NetworkLootContainer)?.LootCatalog;
+
+        if (catalog == null || !catalog.TryGetIndex(request.LootId, out int catalogIndex) ||
+            !catalog.TryGetByIndex(catalogIndex, out LootDefinition definition))
+        {
+            return;
+        }
+
+        RaidTraceabilityOwnerKey sourceKey = ResolveOwnerKey(source, request.SourceId);
+        RaidTraceabilityOwnerKey destKey = ResolveOwnerKey(destination, request.DestinationId);
+        if (EquipmentInstance.IsEquipment(definition))
+        {
+            EquipmentUnitNetworkData record = originTransfer != null ? originTransfer.Record : default;
+            ledger.TransferUnit(sourceKey, destKey, catalogIndex, record, record);
+        }
+        else
+        {
+            ledger.TransferStackable(sourceKey, destKey, catalogIndex, request.RequestedAmount,
+                isGem: definition.GemDefinition != null);
+        }
+    }
+
+    private static RaidTraceabilityOwnerKey ResolveOwnerKey(object endpoint, EntityId id) =>
+        endpoint is PlayerLootReceiver
+            ? RaidTraceabilityOwnerKey.PlayerBackpack(id)
+            : RaidTraceabilityOwnerKey.Container(id);
 }

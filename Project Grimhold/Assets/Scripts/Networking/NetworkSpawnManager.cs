@@ -3860,10 +3860,12 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     {
         if (!AuthoritativeRaidAdmissionTicketCodec.TryDecode(verified.RawTicket, out var decoded)) return verified;
         AuthoritativeRaidAdmissionTicket named = verified.WithCharacterName(decoded.CharacterName);
-        // The verify response may not repeat the schema 7 provenance of the carried units; the authenticated raw ticket always does.
-        return named.CarriedProvenance.Length == 0 && decoded.CarriedProvenance.Length > 0
-            ? named.WithCarriedProvenance(decoded.CarriedProvenance)
-            : named;
+        // The verify response may not repeat the schema 7 provenance / schema 8 traceability of the carried units; the authenticated raw ticket always does.
+        if (named.CarriedProvenance.Length == 0 && decoded.CarriedProvenance.Length > 0)
+            named = named.WithCarriedProvenance(decoded.CarriedProvenance);
+        if (named.CarriedTraceability.Length == 0 && decoded.CarriedTraceability.Length > 0)
+            named = named.WithCarriedTraceability(decoded.CarriedTraceability);
+        return named;
     }
 
     private async Task CompleteRemoteAdmissionVerificationAsync(
@@ -4109,7 +4111,37 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         // surviving carried units back and never re-stamps them with the current expedition.
         // A failed write leaves it empty, which resolves every carried unit to Town: never a reason to reject the admission.
         lootReceiver.TrySetAdmittedProvenance(participantId, admission.CarriedProvenance);
+        RaidLootTraceabilityLedger ledger = RaidLootTraceabilityLedger.GetOrCreate(lootReceiver.Runner, admission.RaidCode.RaidId);
+        if (ledger != null)
+        {
+            PreparedEquipmentLoadout seededPrepared = BuildPreparedForLedger(units.ReservedLoadout, units.EntryIndicesPlusOne);
+            ledger.SeedAdmittedPlayer(lootReceiver.Id, admission.ProfileId, participantId, backpack, seededPrepared, admission.CarriedTraceability, catalog);
+        }
         return true;
+    }
+
+    private static PreparedEquipmentLoadout BuildPreparedForLedger(
+        IReadOnlyList<LootEntry> reservedLoadout,
+        IReadOnlyList<int> entryIndicesPlusOne)
+    {
+        PreparedEquipmentLoadout built = default;
+        if (reservedLoadout == null || entryIndicesPlusOne == null) return built;
+        EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
+        for (int i = 0; i < slots.Length && i < entryIndicesPlusOne.Count; i++)
+        {
+            int idx = entryIndicesPlusOne[i] - 1;
+            if (idx < 0 || idx >= reservedLoadout.Count) continue;
+            LootEntry entry = reservedLoadout[idx];
+            EquipmentInstance builtInst = new EquipmentInstance(
+                null,
+                entry.Modifiers,
+                entry.ArmorUpgradeLevel,
+                entry.GemSockets,
+                entry.PieceImbue,
+                entry.PieceShape);
+            built = built.With(slots[i], entry.LootId, builtInst);
+        }
+        return built;
     }
 
     private bool SpawnPlayer(NetworkRunner runner, PlayerRef player)
@@ -6204,6 +6236,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             ClearPendingHostMigrationRebindData();
             _hostMigrationCompletion = null;
             ClearHostMigrationRoster();
+            RaidLootTraceabilityLedger.Clear(runner);
             Debug.Log("[NetworkSpawnManager] Shutdown complete. Cleared all states and references.");
         }
     }

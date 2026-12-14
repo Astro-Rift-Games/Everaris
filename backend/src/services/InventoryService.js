@@ -44,6 +44,16 @@ const { INSTANCE_ID, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, invalidI
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
 const { pieceKindOfCategory, canSocket } = require('../config/gemSockets');
 const { isProvenanceStackable, provenanceOf, sameProvenance, withoutProvenance } = require('./ItemProvenance');
+const {
+  TRACEABILITY_SCHEMA,
+  isTraceabilityStackable,
+  createTownTraceability,
+  mergeLots,
+  takeLotsByPriority,
+  legacyFromV7Provenance,
+  normalizeStackableV8,
+  validLots
+} = require('./LootTraceability');
 const { assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue, lootGemIssuer } = require('./GemOperations');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
@@ -72,6 +82,19 @@ function moveStack(from, to, fromList, toList, version, lootId, amount, sourceSl
   if (index === -1 || from[index].amount < amount) {
     throw { statusCode: 409, errorCode: fromList === 'stash' ? 'INSUFFICIENT_STASH_ITEMS' : 'INSUFFICIENT_LOADOUT_ITEMS',
       message: `${fromList === 'stash' ? 'Stash' : 'Loadout'} does not hold ${amount} unit(s) of '${normalizeLootId(lootId)}'.` };
+  }
+  if (isTraceabilityStackable(version, from[index].lootId)) {
+    const normalized = normalizeStackableV8(copyEntry(from[index]));
+    if (from[index].amount === amount) {
+      receiveItem(to, toList, normalized, version);
+      from.splice(index, 1);
+      return;
+    }
+    const { taken, remaining } = takeLotsByPriority(normalized.lots, amount);
+    receiveItem(to, toList, { ...normalized, amount, lots: taken }, version);
+    from[index].amount -= amount;
+    from[index].lots = remaining;
+    return;
   }
   receiveItem(to, toList, { ...copyEntry(from[index]), amount }, version);
   if (from[index].amount === amount) from.splice(index, 1);
@@ -285,10 +308,16 @@ async function isRaidMarkedStarted(raidId) {
 }
 
 // soldAt and the internal epoch are deliberately not exposed to clients. From schema 7 a stackable entry also names the provenance of the
-// sold units (absent reads as town), which a buy-back restores.
+// sold units (absent reads as town), or from schema 8 its traceability `lots`, which a buy-back restores.
 function serializeBuyback(inventory, version = 1) {
-  return { entries: (inventory.buyback?.entries || []).map(entry => ({ entryId: entry.entryId, lootId: entry.lootId, amount: entry.amount, unitPrice: entry.unitPrice,
-    ...(isProvenanceStackable(version, entry.lootId) ? provenanceOf(entry) : {}) })) };
+  return { entries: (inventory.buyback?.entries || []).map(entry => {
+    const base = { entryId: entry.entryId, lootId: entry.lootId, amount: entry.amount, unitPrice: entry.unitPrice };
+    if (isTraceabilityStackable(version, entry.lootId)) {
+      const lots = validLots(entry.lots, entry.amount) ? copyEntry(entry.lots) : legacyFromV7Provenance(entry);
+      return { ...base, lots };
+    }
+    return isProvenanceStackable(version, entry.lootId) ? { ...base, ...provenanceOf(entry) } : base;
+  }) };
 }
 
 function buybackEpochFilter(inventory) {
@@ -372,14 +401,29 @@ function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDeman
   const { listedValue, unitSellValue } = unitSaleValue(lootId, source.instance, version, isDemand, sellOffer);
   const revenue = unitSellValue * amount;
   if (!Number.isSafeInteger(revenue)) throw { statusCode: 400, errorCode: 'INTEGER_OVERFLOW', message: 'Calculated transaction value causes integer overflow.' };
-  if (source.amount === amount) loadout.splice(index, 1);
-  else source.amount -= amount;
+  let soldLots;
+  if (source.amount === amount) {
+    if (isTraceabilityStackable(version, lootId)) {
+      const normalized = normalizeStackableV8(copyEntry(source));
+      soldLots = normalized.lots;
+    }
+    loadout.splice(index, 1);
+  } else {
+    if (isTraceabilityStackable(version, lootId)) {
+      const normalized = normalizeStackableV8(copyEntry(source));
+      const { taken, remaining } = takeLotsByPriority(normalized.lots, amount);
+      soldLots = taken;
+      source.lots = remaining;
+    }
+    source.amount -= amount;
+  }
   const sale = { lootId, amount, revenue, demandBonus: isDemand, demandBonusGold: (unitSellValue - listedValue) * amount };
   return { revenue, sale, buybackEntry: isBuybackEligible(lootId, version) ? {
     entryId: randomUUID(), lootId, amount, unitPrice: Math.ceil(unitSellValue * BUYBACK_PRICE_MULTIPLIER),
     ...(hasInstances(version) && source?.instance ? { instance: copyEntry(source.instance) } : {}),
-    // The sold units keep the provenance of the stack they came from (Sprint 21 T3).
-    ...(isProvenanceStackable(version, lootId) ? provenanceOf(source) : {}),
+    ...(isTraceabilityStackable(version, lootId)
+      ? { lots: soldLots }
+      : isProvenanceStackable(version, lootId) ? provenanceOf(source) : {}),
     soldAt: new Date()
   } : null };
 }
@@ -388,9 +432,37 @@ function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDeman
 const buybackProvenance = entry => ({ origin: entry.origin, expeditionId: entry.expeditionId });
 
 // Removes each material from Inventory stacks in slot order; Stash is never read (Doc 23 §9).
-// Provenance does not change the cost (Sprint 21 T3): the units are summed across stacks of any provenance; which ones are consumed is below.
-function consumeLoadoutMaterials(loadout, materials) {
+// Provenance/traceability does not change the cost: the units are summed across stacks, and consumption obeys Doc 07 §6 priority.
+function consumeLoadoutMaterials(loadout, materials, version = 1) {
   for (const [lootId, amount] of Object.entries(materials)) {
+    if (isTraceabilityStackable(version, lootId)) {
+      const stacks = loadout.filter(item => matchesLootId(item, lootId)).sort((a, b) => a.slot - b.slot);
+      if (stacks.reduce((sum, item) => sum + item.amount, 0) < amount) {
+        throw { statusCode: 409, errorCode: 'INSUFFICIENT_MATERIALS', message: `Inventory does not hold ${amount} unit(s) of '${lootId}'.` };
+      }
+      let remaining = amount;
+      const tierMatch = (lot, tier) => (tier === 0 ? lot.hasBeenExtracted : tier === 1 ? !lot.hasBeenExtracted && lot.origin === 'town' : !lot.hasBeenExtracted && lot.origin === 'dungeon');
+      for (let tier = 0; tier <= 2 && remaining > 0; tier++) {
+        for (const item of stacks) {
+          if (remaining === 0) break;
+          const lots = validLots(item.lots, item.amount) ? item.lots : legacyFromV7Provenance(item);
+          const nextLots = [];
+          for (const lot of lots) {
+            if (remaining > 0 && tierMatch(lot, tier)) {
+              const taken = Math.min(lot.amount, remaining);
+              remaining -= taken;
+              if (lot.amount > taken) nextLots.push({ ...lot, amount: lot.amount - taken });
+            } else {
+              nextLots.push(lot);
+            }
+          }
+          item.lots = nextLots;
+          item.amount = nextLots.reduce((sum, lot) => sum + lot.amount, 0);
+          if (item.amount === 0) loadout.splice(loadout.indexOf(item), 1);
+        }
+      }
+      continue;
+    }
     // Least eligible first (town before dungeon), then slot order, so a cost never burns mission-eligible units while town units exist.
     const rank = item => (provenanceOf(item).origin === 'town' ? 0 : 1);
     const stacks = loadout.filter(item => matchesLootId(item, lootId)).sort((a, b) => rank(a) - rank(b) || a.slot - b.slot);
@@ -588,13 +660,27 @@ class InventoryService {
       cost = safeTradeTotal(cost + buybackCost);
       telemetry.buybacks.push({ lootId: entry.lootId, amount: line.amount, cost: buybackCost });
 
-      EconomyTelemetry.trackCapacityBlock(character, 'trade', () => receiveItem(loadout, 'loadout',
-        { lootId: entry.lootId, amount: line.amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}), ...buybackProvenance(entry) }, version));
-
-      if (line.amount === entry.amount) {
-        existingBuybacks.splice(entryIndex, 1);
+      if (isTraceabilityStackable(version, entry.lootId)) {
+        const entryLots = validLots(entry.lots, entry.amount) ? copyEntry(entry.lots) : legacyFromV7Provenance(entry);
+        if (line.amount === entry.amount) {
+          EconomyTelemetry.trackCapacityBlock(character, 'trade', () => receiveItem(loadout, 'loadout',
+            { lootId: entry.lootId, amount: line.amount, lots: entryLots }, version));
+          existingBuybacks.splice(entryIndex, 1);
+        } else {
+          const { taken, remaining } = takeLotsByPriority(entryLots, line.amount);
+          EconomyTelemetry.trackCapacityBlock(character, 'trade', () => receiveItem(loadout, 'loadout',
+            { lootId: entry.lootId, amount: line.amount, lots: taken }, version));
+          existingBuybacks[entryIndex] = { ...copyEntry(entry), amount: entry.amount - line.amount, lots: remaining };
+        }
       } else {
-        existingBuybacks[entryIndex] = { ...copyEntry(entry), amount: entry.amount - line.amount };
+        EconomyTelemetry.trackCapacityBlock(character, 'trade', () => receiveItem(loadout, 'loadout',
+          { lootId: entry.lootId, amount: line.amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}), ...buybackProvenance(entry) }, version));
+
+        if (line.amount === entry.amount) {
+          existingBuybacks.splice(entryIndex, 1);
+        } else {
+          existingBuybacks[entryIndex] = { ...copyEntry(entry), amount: entry.amount - line.amount };
+        }
       }
     }
 
@@ -602,14 +688,15 @@ class InventoryService {
     const currency = safeTradeTotal(funded - cost);
     if (currency < 0) throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency to complete trade.' };
 
+    const acquiredByPlayerId = character._id ? character._id.toString() : '';
     for (const line of intent.purchases) {
-      // Reuse the single-buy receiver, including per-unit instance issuance for v3 equipment.
+      // Reuse the single-buy receiver, including per-unit instance issuance for v3 equipment and Town traceability for v8.
       if (version === 1) {
         const existing = loadout.find(item => matchesLootId(item, line.lootId));
         if (existing) safeTradeTotal(existing.amount + line.amount);
       }
       EconomyTelemetry.trackCapacityBlock(character, 'trade',
-        () => receiveItem(loadout, 'loadout', { lootId: line.lootId, amount: line.amount }, version));
+        () => receiveItem(loadout, 'loadout', { lootId: line.lootId, amount: line.amount }, version, { acquiredByPlayerId }));
     }
 
     const combinedBuybackEntries = [...existingBuybacks, ...newBuybackEntries];
@@ -701,8 +788,13 @@ class InventoryService {
     if (!modifiers?.gemSocketCount) throw { statusCode: 409, errorCode: 'GEM_NO_SOCKETS', message: 'The piece has no gem sockets.' };
     const socket = modifiers.gems.indexOf(null);
     if (socket === -1) throw { statusCode: 409, errorCode: 'GEM_NO_EMPTY_SOCKET', message: 'The piece has no empty gem socket.' };
-    modifiers.gems[socket] = { instanceId: gem.instance.instanceId, lootId: gem.lootId, origin: gem.instance.origin,
-      ...(gem.instance.secondaryEffect === undefined ? {} : { secondaryEffect: gem.instance.secondaryEffect }) };
+    modifiers.gems[socket] = {
+      instanceId: gem.instance.instanceId,
+      lootId: gem.lootId,
+      origin: gem.instance.origin,
+      ...(gem.instance.secondaryEffect === undefined ? {} : { secondaryEffect: gem.instance.secondaryEffect }),
+      ...(gem.instance.traceability === undefined ? {} : { traceability: copyEntry(gem.instance.traceability) })
+    };
     lists[gemList].splice(lists[gemList].indexOf(gem), 1);
     const outcome = { stash: serializeItems(lists.stash, true), loadout: serializeItems(lists.loadout, true), revision: expectedRevision + 1 };
     return writeSlotLists(character, expectedRevision, lists, true,
@@ -732,7 +824,10 @@ class InventoryService {
           if (!entry) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
           return entry;
         });
-        const plan = planFusion(inputs, rng);
+        const plan = planFusion(inputs, rng, {
+          version: inventoryVersion(character),
+          acquiredByPlayerId: character._id ? character._id.toString() : ''
+        });
         if ((character.inventory.currency || 0) < plan.gold) {
           throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this fusion.' };
         }
@@ -742,9 +837,13 @@ class InventoryService {
         });
         receiveItem(lists.loadout, 'loadout', { lootId: plan.output.lootId, amount: 1, instance: plan.output.instance }, inventoryVersion(character));
         const { slot } = lists.loadout.at(-1);
-        const { instanceId, origin, secondaryEffect } = plan.output.instance;
+        const { instanceId, origin, secondaryEffect, traceability } = plan.output.instance;
         return { lists, gold: plan.gold, result: {
-          fusedGem: { list: 'loadout', slot, lootId: plan.output.lootId, instanceId, origin, ...(secondaryEffect === undefined ? {} : { secondaryEffect }) },
+          fusedGem: {
+            list: 'loadout', slot, lootId: plan.output.lootId, instanceId, origin,
+            ...(secondaryEffect === undefined ? {} : { secondaryEffect }),
+            ...(traceability === undefined ? {} : { traceability })
+          },
           goldSpent: plan.gold } };
       }, (updated, outcome) => EconomyTelemetry.recordGemFusion(updated,
         { inputLootId: intent.gems[0].lootId, outputLootId: outcome.fusedGem.lootId, gold: outcome.goldSpent }));
@@ -848,7 +947,7 @@ class InventoryService {
     const plan = planUpgrade({ merchant, operation, lootId: target.lootId, instance: target.instance, inventorySchemaVersion: inventoryVersion(character) });
     const currency = character.inventory.currency || 0;
     if (currency < plan.gold) throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this upgrade.' };
-    consumeLoadoutMaterials(loadout, plan.materials);
+    consumeLoadoutMaterials(loadout, plan.materials, inventoryVersion(character));
     target.instance.modifiers = plan.modifiers;
 
     const outcome = { operation, location, slot, lootId: target.lootId, instance: copyEntry(target.instance),
@@ -1150,6 +1249,7 @@ class InventoryService {
     }
     assertSlot(fromSlot); assertSlot(toSlot);
     if (toSlot >= CAPACITIES[toList]) inventoryFull();
+    const version = inventoryVersion(character);
     const from = inventoryItems(character, fromList);
     const to = fromList === toList ? from : inventoryItems(character, toList);
     const source = from.find(item => item.slot === fromSlot && matchesLootId(item, lootId));
@@ -1160,9 +1260,12 @@ class InventoryService {
       if (fromList !== toList && to.length >= CAPACITIES[toList]) inventoryFull();
       from.splice(from.indexOf(source), 1);
       to.push({ ...source, slot: toSlot });
-    } else if (matchesLootId(target, source.lootId) && !(hasInstances(inventoryVersion(character)) && source.instance) &&
-        (!isProvenanceStackable(inventoryVersion(character), source.lootId) || sameProvenance(target, source))) {
+    } else if (matchesLootId(target, source.lootId) && !(hasInstances(version) && source.instance) &&
+        (isTraceabilityStackable(version, source.lootId) || !isProvenanceStackable(version, source.lootId) || sameProvenance(target, source))) {
       addAmount(target, source.amount);
+      if (isTraceabilityStackable(version, source.lootId)) {
+        target.lots = mergeLots(target.lots, source.lots);
+      }
       from.splice(from.indexOf(source), 1);
     } else {
       // Swap-back is also a placement: an overflow source cannot accept it.
@@ -1206,8 +1309,15 @@ class InventoryService {
     }
     // Overflow remains a source only; every new occupied slot counts toward capacity.
     if (items.length >= CAPACITIES[list]) inventoryFull();
-    items.push({ ...copyEntry(source), slot: destinationSlot, amount });
-    source.amount -= amount;
+    if (isTraceabilityStackable(inventoryVersion(character), source.lootId)) {
+      const { taken, remaining } = takeLotsByPriority(source.lots, amount);
+      items.push({ ...copyEntry(source), slot: destinationSlot, amount, lots: taken });
+      source.amount -= amount;
+      source.lots = remaining;
+    } else {
+      items.push({ ...copyEntry(source), slot: destinationSlot, amount });
+      source.amount -= amount;
+    }
     return writeSlotLists(character, expectedRevision, { [list]: items }, true);
   }
 
@@ -1379,6 +1489,9 @@ class InventoryService {
       }
     }
 
+    const trainingOptions = version >= TRACEABILITY_SCHEMA
+      ? { schema: version, traceability: createTownTraceability(character._id ? character._id.toString() : '') }
+      : undefined;
     if (destinationSlot) {
       const previous = equipment[destinationSlot];
       if (previous && (hasInstances(version) ? previous.lootId : previous)) {
@@ -1390,13 +1503,13 @@ class InventoryService {
       }
 
       if (hasInstances(version)) {
-        equipment[destinationSlot] = createEquipment(weaponId);
+        equipment[destinationSlot] = createEquipment(weaponId, undefined, trainingOptions);
       } else {
         equipment[destinationSlot] = weaponId;
       }
     } else {
       if (hasInstances(version)) {
-        const item = { ...createEquipment(weaponId), amount: 1 };
+        const item = { ...createEquipment(weaponId, undefined, trainingOptions), amount: 1 };
         receiveItem(loadout, 'loadout', item, version);
       } else {
         receiveItem(loadout, 'loadout', { lootId: weaponId, amount: 1 }, version);
@@ -1855,7 +1968,7 @@ class InventoryService {
       throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: 'Revision conflict.' };
     }
 
-    const loadout = character.inventory.loadout;
+    const loadout = version >= TRACEABILITY_SCHEMA ? inventoryItems(character, 'loadout') : character.inventory.loadout;
     // Same weekly demand (+20%, Doc 23 §7) as cart sales; buyback derives from the gold actually paid.
     const { revenue: authoritativeRevenue, sale, buybackEntry } =
       applyShopSale(loadout, version, lootId, amount, sourceSlot, getWeeklyRotation().demandItems);
@@ -1974,8 +2087,9 @@ class InventoryService {
       };
     }
 
-    const loadout = character.inventory.loadout;
-    EconomyTelemetry.trackCapacityBlock(character, 'purchase', () => receiveItem(loadout, 'loadout', { lootId, amount }, version));
+    const loadout = version >= TRACEABILITY_SCHEMA ? inventoryItems(character, 'loadout') : character.inventory.loadout;
+    const acquiredByPlayerId = character._id ? character._id.toString() : '';
+    EconomyTelemetry.trackCapacityBlock(character, 'purchase', () => receiveItem(loadout, 'loadout', { lootId, amount }, version, { acquiredByPlayerId }));
 
     const updated = await Character.findOneAndUpdate(
       { accountId, revision: expectedRevision, 'inventory.pendingReservation': null, 'inventory.currency': { $gte: authoritativeCost } },
@@ -2039,8 +2153,22 @@ class InventoryService {
     if ((character.inventory.currency || 0) < cost) throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency.' };
     if (version === 1) assertUnambiguousItems(character.inventory.loadout, [entry.lootId]);
     const loadout = inventoryItems(character, 'loadout');
-    EconomyTelemetry.trackCapacityBlock(character, 'buyback', () => receiveItem(loadout, 'loadout',
-      { lootId: entry.lootId, amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}), ...buybackProvenance(entry) }, version));
+    let remainingBuybackLots;
+    if (isTraceabilityStackable(version, entry.lootId)) {
+      const entryLots = validLots(entry.lots, entry.amount) ? copyEntry(entry.lots) : legacyFromV7Provenance(entry);
+      if (amount === entry.amount) {
+        EconomyTelemetry.trackCapacityBlock(character, 'buyback', () => receiveItem(loadout, 'loadout',
+          { lootId: entry.lootId, amount, lots: entryLots }, version));
+      } else {
+        const { taken, remaining } = takeLotsByPriority(entryLots, amount);
+        remainingBuybackLots = remaining;
+        EconomyTelemetry.trackCapacityBlock(character, 'buyback', () => receiveItem(loadout, 'loadout',
+          { lootId: entry.lootId, amount, lots: taken }, version));
+      }
+    } else {
+      EconomyTelemetry.trackCapacityBlock(character, 'buyback', () => receiveItem(loadout, 'loadout',
+        { lootId: entry.lootId, amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}), ...buybackProvenance(entry) }, version));
+    }
     const entryUpdate = amount === entry.amount
       ? { $pull: { 'inventory.buyback.entries': { entryId } } }
       : {};
@@ -2053,7 +2181,10 @@ class InventoryService {
       'inventory.buyback.entries': { $elemMatch: { entryId, amount: { $gte: amount } } }
     }, {
       ...entryUpdate,
-      $set: { 'inventory.loadout': loadout },
+      $set: {
+        'inventory.loadout': loadout,
+        ...(remainingBuybackLots !== undefined ? { 'inventory.buyback.entries.$.lots': remainingBuybackLots } : {})
+      },
       $inc: increments,
       ...watermarkUpdate(character),
       $push: { appliedShopReceipts: receiptPush({ transactionId, type: 'buyback', entryId,

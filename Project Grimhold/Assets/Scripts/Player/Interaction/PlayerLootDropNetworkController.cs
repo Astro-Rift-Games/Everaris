@@ -453,6 +453,19 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
         }
 
         _lootReceiver.CommitRaidLootExtraction(extraction, originTransfer);
+        if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            RaidTraceabilityOwnerKey sourceKey = RaidTraceabilityOwnerKey.PlayerBackpack(_lootReceiver.Id);
+            RaidTraceabilityOwnerKey destKey = RaidTraceabilityOwnerKey.Pickup(callbackPickup.Id);
+            if (EquipmentInstance.IsEquipment(definition))
+            {
+                ledger.TransferUnit(sourceKey, destKey, identity.CatalogIndex, originTransfer.Record, originTransfer.Record);
+            }
+            else
+            {
+                ledger.TransferStackable(sourceKey, destKey, identity.CatalogIndex, requestedAmount, isGem: definition.GemDefinition != null);
+            }
+        }
         PlayerMissionContributionLedger.NotifyPlayerRaidResourcePossession(this, definition.LootId);
         cooldownProvider?.ClearUtilityCooldown(definition.LootId);
         callbackPickup.CommitDropPublication(Runner, pickupObject);

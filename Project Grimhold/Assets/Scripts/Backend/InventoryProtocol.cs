@@ -7,11 +7,10 @@ namespace Grimhold.Backend
     {
         public const string Header = "X-Grimhold-Inventory-Protocol";
         /// <summary>
-        /// Minimum protocol of a v8-capable client (the Necklace slot, US-95); the backend accepts 8 wherever it accepts 7. A client
-        /// below this would omit the <c>necklace</c> key from its prepared-equipment PUT, which the backend reads as an unequip. It still
-        /// carries the v7 loot provenance of FIX-104 (v2-v6 documents stay admitted under it).
+        /// Minimum protocol of a v9 traceability-capable client (US-102, schema 8). The backend accepts 9 wherever it accepts 7 or 8
+        /// (retaining compatibility with v2-v7 documents until migrated).
         /// </summary>
-        public const string Version = "8";
+        public const string Version = "9";
 
         public static UnityWebRequest Create(string url, string method)
         {

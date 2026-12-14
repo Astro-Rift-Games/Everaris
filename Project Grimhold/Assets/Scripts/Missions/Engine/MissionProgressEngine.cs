@@ -283,8 +283,19 @@ public static class MissionProgressEngine
         for (int j = 0; j < personalInventory.Count; j++)
         {
             var item = personalInventory[j];
-            if (IsDungeonOrigin(item.Origin) &&
-                string.Equals(item.LootId.Value, targetId, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(item.LootId.Value, targetId, StringComparison.OrdinalIgnoreCase)) continue;
+            if (item.HasTraceabilityLots)
+            {
+                var lots = item.TraceabilityLots;
+                for (int k = 0; k < lots.Count; k++)
+                {
+                    if (IsDungeonOrigin(lots[k].Traceability.ToCompatOrigin()))
+                    {
+                        count += lots[k].Amount;
+                    }
+                }
+            }
+            else if (IsDungeonOrigin(item.Origin))
             {
                 count += item.Amount;
             }
@@ -308,15 +319,29 @@ public static class MissionProgressEngine
         for (int j = 0; j < personalInventory.Count; j++)
         {
             var item = personalInventory[j];
-            if (!IsDungeonOrigin(item.Origin) ||
-                string.IsNullOrEmpty(item.ExpeditionId) ||
-                !string.Equals(item.LootId.Value, targetId, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(item.LootId.Value, targetId, StringComparison.OrdinalIgnoreCase)) continue;
+            if (item.HasTraceabilityLots)
+            {
+                var lots = item.TraceabilityLots;
+                for (int k = 0; k < lots.Count; k++)
+                {
+                    LootTraceability trace = lots[k].Traceability;
+                    if (!IsDungeonOrigin(trace.ToCompatOrigin())) continue;
+                    string exp = trace.ToCompatExpeditionId();
+                    if (string.IsNullOrEmpty(exp)) continue;
+                    countsByExpedition.TryGetValue(exp, out int cur);
+                    countsByExpedition[exp] = cur + lots[k].Amount;
+                }
+                continue;
+            }
+
+            if (!IsDungeonOrigin(item.Origin) || string.IsNullOrEmpty(item.ExpeditionId))
             {
                 continue;
             }
 
-            countsByExpedition.TryGetValue(item.ExpeditionId, out int cur);
-            countsByExpedition[item.ExpeditionId] = cur + item.Amount;
+            countsByExpedition.TryGetValue(item.ExpeditionId, out int legacyCur);
+            countsByExpedition[item.ExpeditionId] = legacyCur + item.Amount;
         }
 
         if (!string.IsNullOrEmpty(preferredExpeditionId) &&

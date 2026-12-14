@@ -7,6 +7,13 @@ const EconomyTelemetry = require('./EconomyTelemetry');
 const { requireMigratedInventory, inventoryVersion, inventoryItems, serializeItems, receiveItem, copyEntry } = require('./InventoryEntries');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isProvenanceStackable, PROVENANCE_SCHEMA, provenanceKey, validStoredProvenance } = require('./ItemProvenance');
+const {
+  TRACEABILITY_SCHEMA,
+  createTownTraceability,
+  takeLotsMatching,
+  validLots,
+  legacyFromV7Provenance
+} = require('./LootTraceability');
 const { GEM_INSTANCE_SCHEMA } = require('./ItemInstances');
 const { resolveGemReward } = require('./GemRewards');
 const { computeWeeklyWindow, selectGlobalWeeklyMissionIds } = require('./WeeklyMissionRotationService');
@@ -57,6 +64,27 @@ function canonicalDelivery(deliveredItems, version) {
 function consumeDelivery(loadout, delivery, version) {
   const next = structuredClone(loadout);
   for (const line of delivery) {
+    if (version >= TRACEABILITY_SCHEMA) {
+      const stacks = next.filter(item => normalizeLootId(item.lootId) === line.lootId)
+        .sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
+      const predicate = lot => line.origin === 'town'
+        ? lot.origin === 'town'
+        : lot.origin === 'dungeon' && (lot.firstExtractionRunId || lot.acquisitionRunId) === line.expeditionId;
+      let remaining = line.amount;
+      for (const item of stacks) {
+        if (remaining === 0) break;
+        const lots = validLots(item.lots, item.amount) ? item.lots : legacyFromV7Provenance(item);
+        const { taken, remaining: nextLots } = takeLotsMatching(lots, predicate, remaining);
+        const takenCount = taken.reduce((sum, lot) => sum + lot.amount, 0);
+        if (takenCount === 0) continue;
+        remaining -= takenCount;
+        item.lots = nextLots;
+        item.amount -= takenCount;
+        if (item.amount === 0) next.splice(next.indexOf(item), 1);
+      }
+      if (remaining > 0) return null;
+      continue;
+    }
     const stacks = next.filter(item => normalizeLootId(item.lootId) === line.lootId && (version < PROVENANCE_SCHEMA || provenanceKey(item) === provenanceKey(line)))
       .sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
     if (stacks.reduce((sum, item) => sum + item.amount, 0) < line.amount) return null;
@@ -254,7 +282,11 @@ class MissionClaimService {
       if (version < GEM_INSTANCE_SCHEMA) {
         throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
       }
-      const resolvedGems = resolveGemReward(mission.gemReward, { origin: 'town', ...(rng ? { rng } : {}) });
+      const resolvedGems = resolveGemReward(mission.gemReward, {
+        origin: 'town',
+        ...(version >= TRACEABILITY_SCHEMA ? { traceability: createTownTraceability(character._id ? character._id.toString() : '') } : {}),
+        ...(rng ? { rng } : {})
+      });
       nextLoadout = nextLoadout || inventoryItems(character, 'loadout');
       const resolvedIds = new Set(resolvedGems.map(entry => entry.instance.instanceId));
       for (const gemEntry of resolvedGems) {

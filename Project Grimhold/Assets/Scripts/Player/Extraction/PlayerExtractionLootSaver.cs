@@ -62,6 +62,8 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
     private int[] _pendingUnitIndices = System.Array.Empty<int>();
     private int[] _pendingUnitWords = System.Array.Empty<int>();
     private int[] _pendingSlotWords = new int[ExtractionPayloadBuilder.SlotWordCount];
+    private List<StashItem> _pendingTraceabilityItems;
+    private PreparedEquipmentLoadout _pendingTraceabilityPrepared;
 
     // Input Authority buffers of the two halves of one extraction, local only. They are kept apart from the pending fields above
     // because the Host that extracts its own avatar runs both RPCs on the component that holds State Authority's pending state:
@@ -368,9 +370,22 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _pendingProvenance = provenance;
         _pendingResultSequence = resultSequence;
         _pendingExperienceCandidate = experienceCandidate;
+        _pendingTraceabilityItems = null;
+        _pendingTraceabilityPrepared = default;
         if (!TryPrepareAuthoritativeProgression(experienceCandidate))
         {
             return false;
+        }
+        if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger) &&
+            BuildRawPendingPayload(catalog, out List<StashItem> rawItems, out PreparedEquipmentLoadout rawPrepared))
+        {
+            var extractorProfile = new ProfileId(_participant.ProfileId.Value);
+            if (ledger.ResolveExtractionPayload(_lootReceiver.Id, extractorProfile, catalog, rawItems, rawPrepared,
+                out List<StashItem> resolvedItems, out PreparedEquipmentLoadout resolvedPrepared))
+            {
+                _pendingTraceabilityItems = resolvedItems;
+                _pendingTraceabilityPrepared = resolvedPrepared;
+            }
         }
         LocalSaveStatus = ExtractionLootSaveStatus.Pending;
         _localCommitAttempted = false;
@@ -483,9 +498,39 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         out List<StashItem> items,
         out PreparedEquipmentLoadout preparedEquipment)
     {
+        if (_pendingTraceabilityItems != null)
+        {
+            items = new List<StashItem>(_pendingTraceabilityItems);
+            preparedEquipment = _pendingTraceabilityPrepared;
+            return true;
+        }
+
         preparedEquipment = default;
         items = null;
         LootDefinitionCatalog catalog = _lootReceiver?.LootCatalog;
+        if (!BuildRawPendingPayload(catalog, out items, out preparedEquipment)) return false;
+
+        if (Runner != null && _lootReceiver != null && _participant != null &&
+            RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            var extractorProfile = new ProfileId(_participant.ProfileId.Value);
+            if (ledger.ResolveExtractionPayload(_lootReceiver.Id, extractorProfile, catalog, items, preparedEquipment,
+                out List<StashItem> resolvedItems, out PreparedEquipmentLoadout resolvedPrepared))
+            {
+                items = resolvedItems;
+                preparedEquipment = resolvedPrepared;
+            }
+        }
+        return true;
+    }
+
+    private bool BuildRawPendingPayload(
+        LootDefinitionCatalog catalog,
+        out List<StashItem> items,
+        out PreparedEquipmentLoadout preparedEquipment)
+    {
+        preparedEquipment = default;
+        items = null;
         string expeditionId = _participant != null ? _participant.RaidGenerationId.ToString() : null;
         return catalog != null &&
             ExtractionPayloadBuilder.TryBuildItems(
@@ -1259,6 +1304,8 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _pendingUnitWords = System.Array.Empty<int>();
         _pendingSlotIndices = EmptySlotIndices();
         _pendingSlotWords = new int[ExtractionPayloadBuilder.SlotWordCount];
+        _pendingTraceabilityItems = null;
+        _pendingTraceabilityPrepared = default;
         _incomingStage = null;
         _incomingCommit = null;
         _pendingResultSequence = 0;

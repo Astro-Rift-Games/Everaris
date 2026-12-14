@@ -459,7 +459,8 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                             Math.Max(canonicalAdmissionData.LastAppliedProgressionResultSequence, localWatermark),
                             canonicalAdmissionData.ActiveWeaponSet,
                             canonicalAdmissionData.PreparedAbilities,
-                            canonicalAdmissionData.CarriedProvenance);
+                            canonicalAdmissionData.CarriedProvenance,
+                            canonicalAdmissionData.CarriedTraceability);
                     }
                     else
                     {

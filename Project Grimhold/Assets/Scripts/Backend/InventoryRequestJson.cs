@@ -209,7 +209,7 @@ namespace Grimhold.Backend
             return result.ToArray();
         }
 
-        /// <summary>ID-free result items: one entry per equipment unit, modifiers only when present, provenance on schema 7 stackables only.</summary>
+        /// <summary>ID-free result items: one entry per equipment/gem unit, modifiers only when present, provenance (v7) or lots/traceability (v8).</summary>
         private static JArray ResultItems(InventoryItemData[] items)
         {
             var array = new JArray();
@@ -218,8 +218,22 @@ namespace Grimhold.Backend
             {
                 var entry = new JObject { ["lootId"] = item.lootId, ["amount"] = item.amount };
                 if (item.instance?.modifiers != null) entry["modifiers"] = ModifiersJson(item.instance.modifiers);
+                if (item.instance?.traceability != null) entry["traceability"] = TraceabilityJson(item.instance.traceability);
+                if (item.gemTraceabilities != null)
+                {
+                    var gemTraces = new JArray();
+                    foreach (LootTraceabilityData gt in item.gemTraceabilities)
+                        gemTraces.Add(gt != null ? TraceabilityJson(gt) : JValue.CreateNull());
+                    entry["gemTraceabilities"] = gemTraces;
+                }
+                if (item.instance == null && item.lots != null && item.lots.Length > 0)
+                {
+                    var lots = new JArray();
+                    foreach (LootTraceabilityLotData lot in item.lots) lots.Add(LotJson(lot));
+                    entry["lots"] = lots;
+                }
                 // Schema 7 stackables name their provenance; a unit acquired in the raid carries no expedition (the server stamps it).
-                if (item.instance == null && !string.IsNullOrEmpty(item.origin))
+                else if (item.instance == null && !string.IsNullOrEmpty(item.origin))
                 {
                     entry["origin"] = item.origin;
                     if (!string.IsNullOrEmpty(item.expeditionId)) entry["expeditionId"] = item.expeditionId;
@@ -229,7 +243,7 @@ namespace Grimhold.Backend
             return array;
         }
 
-        /// <summary>ID-free prepared equipment: each slot is null or {lootId, modifiers?}.</summary>
+        /// <summary>ID-free prepared equipment: each slot is null or {lootId, modifiers?, traceability?, gemTraceabilities?}.</summary>
         private static JObject ResultEquipment(PreparedEquipmentData data)
         {
             var json = new JObject();
@@ -242,13 +256,52 @@ namespace Grimhold.Backend
                     var unit = new JObject { ["lootId"] = id };
                     EquipmentInstanceData instance = null;
                     data.instances?.TryGetValue(slot, out instance);
-                    if (instance?.modifiers != null) unit["modifiers"] = ModifiersJson(instance.modifiers);
+                    if (instance?.modifiers != null)
+                    {
+                        unit["modifiers"] = ModifiersJson(instance.modifiers);
+                        if (instance.modifiers.gems != null && HasSocketTraceability(instance.modifiers.gems))
+                        {
+                            var gemTraces = new JArray();
+                            foreach (WeaponGemData gem in instance.modifiers.gems)
+                                gemTraces.Add(gem?.traceability != null ? TraceabilityJson(gem.traceability) : JValue.CreateNull());
+                            unit["gemTraceabilities"] = gemTraces;
+                        }
+                    }
+                    if (instance?.traceability != null) unit["traceability"] = TraceabilityJson(instance.traceability);
                     entry = unit;
                 }
                 json[PreparedEquipmentJsonConverter.Name(slot)] = entry;
             }
             return json;
         }
+
+        private static bool HasSocketTraceability(WeaponGemData[] gems)
+        {
+            for (int i = 0; i < gems.Length; i++)
+                if (gems[i]?.traceability != null) return true;
+            return false;
+        }
+
+        private static JObject TraceabilityJson(LootTraceabilityData trace) => new()
+        {
+            ["origin"] = trace.origin ?? ItemProvenance.WireTown,
+            ["acquisitionRunId"] = trace.acquisitionRunId ?? string.Empty,
+            ["acquiredByPlayerId"] = trace.acquiredByPlayerId ?? string.Empty,
+            ["hasBeenExtracted"] = trace.hasBeenExtracted,
+            ["firstExtractionRunId"] = trace.firstExtractionRunId ?? string.Empty,
+            ["firstExtractedByPlayerId"] = trace.firstExtractedByPlayerId ?? string.Empty
+        };
+
+        private static JObject LotJson(LootTraceabilityLotData lot) => new()
+        {
+            ["amount"] = lot.amount,
+            ["origin"] = lot.origin ?? ItemProvenance.WireTown,
+            ["acquisitionRunId"] = lot.acquisitionRunId ?? string.Empty,
+            ["acquiredByPlayerId"] = lot.acquiredByPlayerId ?? string.Empty,
+            ["hasBeenExtracted"] = lot.hasBeenExtracted,
+            ["firstExtractionRunId"] = lot.firstExtractionRunId ?? string.Empty,
+            ["firstExtractedByPlayerId"] = lot.firstExtractedByPlayerId ?? string.Empty
+        };
 
         private static JObject ModifiersJson(WeaponInstanceModifiersData modifiers)
         {

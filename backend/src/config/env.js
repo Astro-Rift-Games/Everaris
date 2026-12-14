@@ -134,8 +134,12 @@ module.exports = {
   get inventoryNecklaceProtocolGate() {
     return process.env.INVENTORY_NECKLACE_PROTOCOL_GATE === 'true' && this.inventoryProvenanceProtocolGate;
   },
+  // US-102 / TASK-383: cutover to schema 8 (per-unit loot traceability, protocol 9). Implies the necklace gate.
+  get inventoryTraceabilityProtocolGate() {
+    return process.env.INVENTORY_TRACEABILITY_PROTOCOL_GATE === 'true' && this.inventoryNecklaceProtocolGate;
+  },
   get newInventorySchemaVersion() {
-    return this.inventoryProvenanceProtocolGate ? 7 : this.inventoryImbueProtocolGate ? 6 : this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
+    return this.inventoryTraceabilityProtocolGate ? 8 : this.inventoryProvenanceProtocolGate ? 7 : this.inventoryImbueProtocolGate ? 6 : this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
   },
   get inventorySplitEnabled() {
     return process.env.INVENTORY_SPLIT_ENABLED !== 'false';

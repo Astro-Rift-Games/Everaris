@@ -7,10 +7,13 @@ using System.Collections.Generic;
 public sealed class LocalProfileSnapshot
 {
     /// <summary>
-    /// Schema 20 is the first that may hold a prepared necklace (US-95). A schema 19 save has no <c>necklace</c> key and loads with an
-    /// empty necklace; the next save writes schema 20, which a build without the slot refuses instead of dropping the necklace.
+    /// Schema 21 adds per-unit loot traceability (US-102, backend schema 8) across stackables (<c>lots</c>), equipment and gems.
+    /// Pre-v21 saves load without error and normalize to v21 on the next save.
     /// </summary>
-    public const int CurrentSchemaVersion = 20;
+    public const int CurrentSchemaVersion = 21;
+
+    /// <summary>First local save schema carrying per-unit loot traceability (US-102).</summary>
+    public const int TraceabilitySaveSchemaVersion = 21;
 
     /// <summary>First local save schema that may hold backend inventory schema 6 (elemental imbuing, TASK-348).</summary>
     public const int ImbueSaveSchemaVersion = 18;

@@ -49,6 +49,11 @@ namespace Grimhold.Backend
         public string origin;
         /// <summary>The expedition (backend raid id) a <c>dungeon</c> unit was acquired in; empty for <c>town</c>.</summary>
         public string expeditionId;
+        /// <summary>Schema 8 ordered FIFO traceability lots for stackables.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public LootTraceabilityLotData[] lots;
+        /// <summary>Schema 8 extraction-result installed gem traceabilities aligned with <c>instance.modifiers.gems</c>.</summary>
+        [NonSerialized] public LootTraceabilityData[] gemTraceabilities;
     }
 
     /// <summary>The equipment assignment slots on the character loadout.</summary>
@@ -127,7 +132,8 @@ namespace Grimhold.Backend
         /// <param name="pieceSockets">Backend inventory schema 5: gem sockets on every prepared piece.</param>
         /// <param name="imbue">Backend inventory schema 6: an elemental imbuing on a prepared weapon, shield or armor piece.</param>
         public bool TryToLoadout(LootDefinitionCatalog catalog, bool requireIdentity, out PreparedEquipmentLoadout loadout, out string error,
-            bool requireGemIdentity = false, bool legacySockets = false, bool pieceSockets = false, bool imbue = false)
+            bool requireGemIdentity = false, bool legacySockets = false, bool pieceSockets = false, bool imbue = false,
+            bool traceability = false)
         {
             loadout = default;
             error = null;
@@ -139,7 +145,7 @@ namespace Grimhold.Backend
                 EquipmentInstance instance = null;
                 EquipmentInstanceData data = null;
                 instances?.TryGetValue(slot, out data);
-                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, legacySockets ? null : catalog, requireGemIdentity, pieceSockets, imbue)) return false;
+                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, legacySockets ? null : catalog, requireGemIdentity, pieceSockets, imbue, traceability)) return false;
                 if (requireIdentity && instance == null) { error = "Prepared equipment requires an instance."; return false; }
                 loadout = loadout.With(slot, new LootId(id), instance);
             }
@@ -308,6 +314,12 @@ namespace Grimhold.Backend
         /// <summary>Provenance of the sold stackable (schema 7); a buy-back restores it.</summary>
         public string origin;
         public string expeditionId;
+        /// <summary>Schema 8 traceability lots of a sold stackable.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public LootTraceabilityLotData[] lots;
+        /// <summary>Schema 8 traceability of a sold equipment/gem instance.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public EquipmentInstanceData instance;
     }
 
     [Serializable]

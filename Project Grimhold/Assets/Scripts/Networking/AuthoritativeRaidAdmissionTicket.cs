@@ -25,6 +25,8 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
     /// it so surviving carried units map back to their admitted provenance at extraction. Empty when the snapshot carries none.
     /// </summary>
     public AdmittedProvenanceEntry[] CarriedProvenance { get; }
+    /// <summary>Schema 8 per-unit traceability carried into Raid, Host-side and never networked.</summary>
+    public AdmittedTraceabilityEntry[] CarriedTraceability { get; }
     public long ExpiresAt { get; }
 
     /// <summary>
@@ -56,7 +58,8 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
         int lastAppliedProgressionResultSequence,
         long expiresAt,
         string characterName = null,
-        AdmittedProvenanceEntry[] carriedProvenance = null)
+        AdmittedProvenanceEntry[] carriedProvenance = null,
+        AdmittedTraceabilityEntry[] carriedTraceability = null)
     {
         RawTicket = rawTicket ?? string.Empty;
         ProfileId = profileId;
@@ -72,6 +75,7 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
         ExpiresAt = expiresAt;
         CharacterName = characterName ?? string.Empty;
         CarriedProvenance = carriedProvenance ?? Array.Empty<AdmittedProvenanceEntry>();
+        CarriedTraceability = carriedTraceability ?? Array.Empty<AdmittedTraceabilityEntry>();
     }
 
     public AuthoritativeRaidAdmissionTicket(
@@ -106,13 +110,19 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
     public AuthoritativeRaidAdmissionTicket WithCharacterName(string characterName) =>
         new AuthoritativeRaidAdmissionTicket(RawTicket, ProfileId, RaidCode, ReservationId, Level, Experience,
             CharacterAttributes, PreparedAbilities, ReservedItems, PreparedEquipment,
-            LastAppliedProgressionResultSequence, ExpiresAt, characterName, CarriedProvenance);
+            LastAppliedProgressionResultSequence, ExpiresAt, characterName, CarriedProvenance, CarriedTraceability);
 
     /// <summary>Copy of this ticket carrying the provenance recovered from its authenticated raw payload.</summary>
     public AuthoritativeRaidAdmissionTicket WithCarriedProvenance(AdmittedProvenanceEntry[] carriedProvenance) =>
         new AuthoritativeRaidAdmissionTicket(RawTicket, ProfileId, RaidCode, ReservationId, Level, Experience,
             CharacterAttributes, PreparedAbilities, ReservedItems, PreparedEquipment,
-            LastAppliedProgressionResultSequence, ExpiresAt, CharacterName, carriedProvenance);
+            LastAppliedProgressionResultSequence, ExpiresAt, CharacterName, carriedProvenance, CarriedTraceability);
+
+    /// <summary>Copy of this ticket carrying the Schema 8 traceability recovered from its authenticated raw payload.</summary>
+    public AuthoritativeRaidAdmissionTicket WithCarriedTraceability(AdmittedTraceabilityEntry[] carriedTraceability) =>
+        new AuthoritativeRaidAdmissionTicket(RawTicket, ProfileId, RaidCode, ReservationId, Level, Experience,
+            CharacterAttributes, PreparedAbilities, ReservedItems, PreparedEquipment,
+            LastAppliedProgressionResultSequence, ExpiresAt, CharacterName, CarriedProvenance, carriedTraceability);
 
     public bool TryToRaidAdmissionData(out RaidAdmissionData data, PreparedAbilityLoadout fallbackAbilities = default,
         LootDefinitionCatalog catalog = null)
@@ -173,8 +183,22 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
                         ? WeaponSetSlot.SetA
                         : WeaponSetSlot.SetB,
             effectiveAbilities,
-            CanonicalCarriedProvenance(catalog));
+            CanonicalCarriedProvenance(catalog),
+            CanonicalCarriedTraceability(catalog));
         return data.IsValid;
+    }
+
+    private AdmittedTraceabilityEntry[] CanonicalCarriedTraceability(LootDefinitionCatalog catalog)
+    {
+        if (catalog == null || CarriedTraceability.Length == 0) return CarriedTraceability;
+        var canonical = new List<AdmittedTraceabilityEntry>(CarriedTraceability.Length);
+        foreach (AdmittedTraceabilityEntry entry in CarriedTraceability)
+        {
+            LootId id = catalog.TryGet(entry.LootId.Value, out LootDefinition definition) ? definition.LootId : entry.LootId;
+            canonical.Add(entry.WithLootId(id));
+        }
+
+        return canonical.ToArray();
     }
 
     /// <summary>The carried provenance under the catalog's canonical loot ids (the ticket may name a legacy alias).</summary>

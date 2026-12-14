@@ -19,6 +19,8 @@ namespace Grimhold.Backend
         public string origin;
         [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string secondaryEffect;
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public LootTraceabilityData traceability;
 
         /// <summary>Gem entries have no weapon modifiers; equipment keeps writing <c>modifiers</c> even when null.</summary>
         public bool ShouldSerializemodifiers() => modifiers != null || origin == null;
@@ -30,15 +32,21 @@ namespace Grimhold.Backend
         public static EquipmentInstanceData FromGem(GemInstance gem) => !gem.IsPresent ? null : new()
         {
             instanceId = gem.InstanceId, origin = GemInstance.OriginToken(gem.Origin),
-            secondaryEffect = gem.HasSecondaryEffect ? GemCatalogRules.GetTypeToken(gem.SecondaryEffect) : null
+            secondaryEffect = gem.HasSecondaryEffect ? GemCatalogRules.GetTypeToken(gem.SecondaryEffect) : null,
+            traceability = LootTraceabilityData.FromTraceabilityOrNull(gem.Traceability)
         };
 
         /// <summary>Gem identity of an inventory entry. A catalog definition also validates the secondary effect.</summary>
-        public bool TryToGemInstance(LootDefinition definition, out GemInstance gem, out string error)
+        public bool TryToGemInstance(LootDefinition definition, out GemInstance gem, out string error, bool allowTraceability = false)
         {
             gem = default;
             if (modifiers != null) { error = "A gem instance cannot carry weapon modifiers."; return false; }
-            if (!WeaponGemData.TryParseInstance(instanceId, origin, secondaryEffect, true, out gem, out error)) return false;
+            if (traceability != null && !allowTraceability)
+            {
+                error = "Gem traceability requires inventory schema 8.";
+                return false;
+            }
+            if (!WeaponGemData.TryParseInstance(instanceId, origin, secondaryEffect, traceability, true, out gem, out error)) return false;
             if (definition != null && !gem.TryValidateFor(definition.GemDefinition, out error)) { gem = default; return false; }
             return true;
         }
@@ -50,6 +58,7 @@ namespace Grimhold.Backend
         public static EquipmentInstanceData FromInstance(EquipmentInstance instance) => instance == null ? null : new()
         {
             instanceId = instance.InstanceId,
+            traceability = LootTraceabilityData.FromTraceabilityOrNull(instance.Traceability),
             modifiers = instance.Modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(instance.Modifiers.Value, includeGemIdentity: true)
                 : instance.GemSockets.Count > 0 ? WeaponInstanceModifiersData.FromPieceSockets(instance.GemSockets, instance.ArmorUpgradeLevel, includeGemIdentity: true, imbue: instance.Imbue)
                 : instance.HasImbue && (instance.PieceKind == GemSocketPieceKind.Shield || instance.PieceKind == GemSocketPieceKind.Necklace)
@@ -61,13 +70,21 @@ namespace Grimhold.Backend
         /// weapon. False is the strict schema 4 contract (two weapon sockets, none on any other piece).</param>
         /// <param name="imbue">Backend inventory schema 6: an elemental imbuing on a weapon, a shield, an armor piece or a necklace.
         /// False rejects an <c>imbue</c> block explicitly instead of dropping it.</param>
+        /// <param name="allowTraceability">Backend inventory schema 8: optional per-unit traceability block on equipment and installed gems.</param>
         public bool TryToInstance(LootDefinition definition, bool requireIdentity, out EquipmentInstance instance, out string error,
-            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool pieceSockets = false, bool imbue = false)
+            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool pieceSockets = false, bool imbue = false,
+            bool allowTraceability = false)
         {
             instance = null;
             error = "Invalid equipment instance.";
             if (!EquipmentInstance.IsEquipment(definition) ||
                 (requireIdentity ? !EquipmentInstance.IsValidId(instanceId) : !string.IsNullOrEmpty(instanceId) && !EquipmentInstance.IsValidId(instanceId))) return false;
+            LootTraceability parsedTrace = default;
+            if (traceability != null)
+            {
+                if (!allowTraceability) { error = "Equipment traceability requires inventory schema 8."; return false; }
+                if (!traceability.TryToTraceability(out parsedTrace, out error)) return false;
+            }
             WeaponInstanceModifiers? value = null;
             int armorLevel = 0;
             GemSocketSet sockets = default;
@@ -79,7 +96,7 @@ namespace Grimhold.Backend
                 pieceKind = kind;
                 if (pieceSockets)
                 {
-                    if (!modifiers.TryToArmorShape(kind, catalog, requireGemIdentity, out armorLevel, out sockets, out pieceImbue, out error, imbue)) return false;
+                    if (!modifiers.TryToArmorShape(kind, catalog, requireGemIdentity, out armorLevel, out sockets, out pieceImbue, out error, imbue, allowTraceability)) return false;
                 }
                 else if (!modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
             }
@@ -89,19 +106,19 @@ namespace Grimhold.Backend
                 // independent of the socket and needs schema 6 (the same rule as a shield).
                 if (!pieceSockets) { error = "A necklace carries no modifiers before inventory schema 5."; return false; }
                 pieceKind = GemSocketPieceKind.Necklace;
-                if (!modifiers.TryToNecklaceSockets(catalog, requireGemIdentity, out sockets, out pieceImbue, out error, imbue)) return false;
+                if (!modifiers.TryToNecklaceSockets(catalog, requireGemIdentity, out sockets, out pieceImbue, out error, imbue, allowTraceability)) return false;
             }
             else if (modifiers != null && definition.Category == LootCategory.Shield)
             {
                 if (!pieceSockets) { error = "A shield carries no modifiers before inventory schema 5."; return false; }
                 pieceKind = GemSocketPieceKind.Shield;
-                if (!modifiers.TryToShieldSockets(catalog, requireGemIdentity, out sockets, out pieceImbue, out error, imbue)) return false;
+                if (!modifiers.TryToShieldSockets(catalog, requireGemIdentity, out sockets, out pieceImbue, out error, imbue, allowTraceability)) return false;
             }
             else if (modifiers != null)
             {
                 if (modifiers.IsArmorShape ||
                     definition.Category != LootCategory.Weapon || definition.WeaponDefinition == null ||
-                    !modifiers.TryToModifiers(definition.WeaponDefinition.NaturalScalingAttribute, out var parsed, out error, catalog, requireGemIdentity, pieceSockets, imbue))
+                    !modifiers.TryToModifiers(definition.WeaponDefinition.NaturalScalingAttribute, out var parsed, out error, catalog, requireGemIdentity, pieceSockets, imbue, allowTraceability))
                     return false;
                 if (parsed.HasImbue && !GemImbuingRules.IsEligible(definition))
                 {
@@ -110,7 +127,7 @@ namespace Grimhold.Backend
                 }
                 value = parsed;
             }
-            instance = new EquipmentInstance(instanceId, value, armorLevel, sockets, pieceImbue, pieceKind);
+            instance = new EquipmentInstance(instanceId, value, armorLevel, sockets, pieceImbue, pieceKind, parsedTrace);
             error = null;
             return true;
         }
@@ -121,10 +138,17 @@ namespace Grimhold.Backend
         /// elemental imbuing; the default is the Raid contract, which carries neither yet and rejects them explicitly.
         /// </summary>
         public static bool TryToTransportInstance(string instanceId, WeaponInstanceModifiersData modifiers,
-            out EquipmentInstance instance, out string error, bool pieceSockets = false, bool imbue = false)
+            out EquipmentInstance instance, out string error, bool pieceSockets = false, bool imbue = false,
+            LootTraceabilityData traceability = null, bool allowTraceability = false)
         {
             instance = null;
             error = null;
+            LootTraceability parsedTrace = default;
+            if (traceability != null)
+            {
+                if (!allowTraceability) { error = "Equipment traceability requires inventory schema 8."; return false; }
+                if (!traceability.TryToTraceability(out parsedTrace, out error)) return false;
+            }
             WeaponInstanceModifiers? weapon = null;
             int armorLevel = 0;
             GemSocketSet sockets = default;
@@ -134,21 +158,21 @@ namespace Grimhold.Backend
             {
                 // Without a definition the piece is unknown, so the largest piece bounds the count; the definition re-checks later.
                 if (pieceSockets
-                    ? !modifiers.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out pieceImbue, out error, imbue)
+                    ? !modifiers.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out pieceImbue, out error, imbue, allowTraceability)
                     : !modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
                 pieceKind = GemSocketPieceKind.Chest;
             }
             else if (modifiers != null && modifiers.IsShieldImbueShape)
             {
-                if (!modifiers.TryToShieldSockets(null, false, out sockets, out pieceImbue, out error, imbue)) return false;
+                if (!modifiers.TryToShieldSockets(null, false, out sockets, out pieceImbue, out error, imbue, allowTraceability)) return false;
                 pieceKind = GemSocketPieceKind.Shield;
             }
             else if (modifiers != null)
             {
-                if (!modifiers.TryToTransportModifiers(out var parsed, out error, pieceSockets, imbue)) return false;
+                if (!modifiers.TryToTransportModifiers(out var parsed, out error, pieceSockets, imbue, allowTraceability)) return false;
                 weapon = parsed;
             }
-            instance = new EquipmentInstance(instanceId, weapon, armorLevel, sockets, pieceImbue, pieceKind);
+            instance = new EquipmentInstance(instanceId, weapon, armorLevel, sockets, pieceImbue, pieceKind, parsedTrace);
             return true;
         }
     }
@@ -378,7 +402,8 @@ namespace Grimhold.Backend
         /// always present beside it, even at +0, and the socket fields keep their both-or-neither form.
         /// </summary>
         public bool TryToArmorShape(GemSocketPieceKind kind, LootDefinitionCatalog catalog, bool requireGemIdentity,
-            out int level, out GemSocketSet sockets, out EquipmentImbue imbueValue, out string error, bool allowImbue)
+            out int level, out GemSocketSet sockets, out EquipmentImbue imbueValue, out string error, bool allowImbue,
+            bool allowTraceability = false)
         {
             level = 0;
             sockets = default;
@@ -394,7 +419,7 @@ namespace Grimhold.Backend
                 error = null;
                 return true;
             }
-            if (!TryToSockets(kind, GemSocketRules.MaxSockets(kind), catalog, requireGemIdentity, out sockets, out error))
+            if (!TryToSockets(kind, GemSocketRules.MaxSockets(kind), catalog, requireGemIdentity, out sockets, out error, allowTraceability))
             {
                 imbueValue = default;
                 return false;
@@ -417,7 +442,7 @@ namespace Grimhold.Backend
         /// rejected rather than read or repaired.
         /// </summary>
         public bool TryToNecklaceSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets,
-            out EquipmentImbue imbueValue, out string error, bool allowImbue)
+            out EquipmentImbue imbueValue, out string error, bool allowImbue, bool allowTraceability = false)
         {
             sockets = default;
             imbueValue = default;
@@ -430,7 +455,7 @@ namespace Grimhold.Backend
                 return true;
             }
             if (TryToSockets(GemSocketPieceKind.Necklace, GemSocketRules.MaxSockets(GemSocketPieceKind.Necklace), catalog, requireGemIdentity,
-                out sockets, out error)) return true;
+                out sockets, out error, allowTraceability)) return true;
             imbueValue = default;
             return false;
         }
@@ -444,7 +469,7 @@ namespace Grimhold.Backend
         /// no sockets and an imbuing is <c>{ imbue }</c> alone; without an imbuing the socket fields stay mandatory.
         /// </summary>
         public bool TryToShieldSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets,
-            out EquipmentImbue imbueValue, out string error, bool allowImbue)
+            out EquipmentImbue imbueValue, out string error, bool allowImbue, bool allowTraceability = false)
         {
             sockets = default;
             imbueValue = default;
@@ -457,7 +482,7 @@ namespace Grimhold.Backend
                 return true;
             }
             if (TryToSockets(GemSocketPieceKind.Shield, GemSocketRules.MaxSockets(GemSocketPieceKind.Shield), catalog, requireGemIdentity,
-                out sockets, out error)) return true;
+                out sockets, out error, allowTraceability)) return true;
             imbueValue = default;
             return false;
         }
@@ -498,7 +523,8 @@ namespace Grimhold.Backend
         /// <param name="extendedSockets">Schema v5: up to the weapon maximum (four) sockets; false keeps the two of schema 4.</param>
         /// <param name="allowImbue">Schema v6: the optional elemental <c>imbue</c> block; false rejects it explicitly.</param>
         public bool TryToModifiers(CharacterAttribute naturalAttribute, out WeaponInstanceModifiers value, out string error,
-            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool extendedSockets = false, bool allowImbue = false)
+            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool extendedSockets = false, bool allowImbue = false,
+            bool allowTraceability = false)
         {
             value = default;
             error = "Invalid weapon modifier sockets.";
@@ -507,7 +533,7 @@ namespace Grimhold.Backend
             if (primary != null && !primary.TryToModifier(out first, out error) ||
                 secondary != null && !secondary.TryToModifier(out second, out error)) return false;
             int cap = extendedSockets ? WeaponInstanceModifiers.PersistedMaxGemSocketCount : WeaponInstanceModifiers.MaxGemSocketCount;
-            if (!TryToSockets(GemSocketPieceKind.Weapon, cap, catalog, requireGemIdentity, out GemSocketSet sockets, out error)) return false;
+            if (!TryToSockets(GemSocketPieceKind.Weapon, cap, catalog, requireGemIdentity, out GemSocketSet sockets, out error, allowTraceability)) return false;
             if (!TryReadImbue(allowImbue, out EquipmentImbue weaponImbue, out error)) return false;
             return WeaponInstanceModifiers.TryCreate(first, second, naturalAttribute, sockets, weaponImbue, out value, out error);
         }
@@ -517,7 +543,8 @@ namespace Grimhold.Backend
         /// contract: at most <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> sockets, rejected explicitly beyond.
         /// <paramref name="extendedSockets"/> and <paramref name="allowImbue"/> are for persisted caches (schemas 5 and 6), never for Raid admission.
         /// </summary>
-        public bool TryToTransportModifiers(out WeaponInstanceModifiers value, out string error, bool extendedSockets = false, bool allowImbue = false)
+        public bool TryToTransportModifiers(out WeaponInstanceModifiers value, out string error, bool extendedSockets = false, bool allowImbue = false,
+            bool allowTraceability = false)
         {
             value = default;
             CharacterAttribute natural = CharacterAttribute.Strength;
@@ -526,7 +553,7 @@ namespace Grimhold.Backend
                 if (!primary.TryToModifier(out var scaling, out error)) return false;
                 natural = scaling.Attribute;
             }
-            return TryToModifiers(natural, out value, out error, null, false, extendedSockets, allowImbue);
+            return TryToModifiers(natural, out value, out error, null, false, extendedSockets, allowImbue, allowTraceability);
         }
 
         /// <param name="includeGemIdentity">Town transport and caches keep installed gem ids and Origin; the default id-free form
@@ -546,7 +573,7 @@ namespace Grimhold.Backend
         /// (0 is only a legal weapon count) and the <c>gems</c> entries must match it.
         /// </summary>
         private bool TryToSockets(GemSocketPieceKind kind, int cap, LootDefinitionCatalog catalog, bool requireGemIdentity,
-            out GemSocketSet sockets, out string error)
+            out GemSocketSet sockets, out string error, bool allowTraceability = false)
         {
             sockets = default;
             error = $"Invalid {kind} gem sockets.";
@@ -562,7 +589,7 @@ namespace Grimhold.Backend
             }
             var parsed = new WeaponGemSocket[gemSocketCount];
             for (int i = 0; i < parsed.Length; i++)
-                if (gems[i] != null && !gems[i].TryToSocket(catalog, requireGemIdentity, out parsed[i], out error)) return false;
+                if (gems[i] != null && !gems[i].TryToSocket(catalog, requireGemIdentity, out parsed[i], out error, allowTraceability)) return false;
             return GemSocketSet.TryCreate(kind, parsed, out sockets, out error);
         }
     }

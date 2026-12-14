@@ -117,6 +117,10 @@ public struct WeaponInstanceModifiers
         return true;
     }
 
+    /// <summary>Returns a copy whose occupied sockets carry the supplied traceabilities.</summary>
+    public WeaponInstanceModifiers WithGemTraceabilities(System.Collections.Generic.IReadOnlyList<LootTraceability> traceabilities) =>
+        new(_primary, _secondary, _gems.WithTraceabilities(traceabilities), _imbue);
+
     /// <summary>Removes ignored attributes from absent serialized slots.</summary>
     public WeaponInstanceModifiers Normalize() => new(_primary, _secondary, _gems, _imbue);
 

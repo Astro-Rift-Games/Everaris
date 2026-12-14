@@ -5,16 +5,27 @@ using System.Collections.Generic;
 public static class ProfileInventoryRules
 {
     /// <summary>
-    /// Checks whether two non-equipment stash items are compatible to merge into the same stack per Doc 14 §6.1. Stacks of different
-    /// provenance (<see cref="ItemProvenance"/>) never merge, matching the backend merge key from inventory schema 7.
+    /// Checks whether two non-equipment stash items can merge into one stack. US-102 (Doc 07 §6, schema 8) reverses the
+    /// FIX-104 non-merge rule so compatible stackables merge and track per-unit traceability via ordered <c>TraceabilityLots</c>.
     /// </summary>
     public static bool CanMerge(StashItem a, StashItem b)
     {
         if (a.LootId != b.LootId) return false;
         if (a.IsUniqueInstance || b.IsUniqueInstance) return false;
-        // One normalized key (ItemProvenance): Dungeon units merge per expedition, every other origin (Town, empty) is the same Town stack.
-        if (!ItemProvenance.SameProvenance(a, b)) return false;
         return true;
+    }
+
+    private static StashItem MergeStackItems(in StashItem existing, in StashItem incoming)
+    {
+        int total = existing.Amount + incoming.Amount;
+        if (existing.HasTraceabilityLots || incoming.HasTraceabilityLots || !ItemProvenance.SameProvenance(existing, incoming))
+        {
+            LootTraceabilityLot[] merged = LootTraceabilityLotRules.Merge(existing.GetEffectiveLots(), incoming.GetEffectiveLots());
+            return new StashItem(existing.LootId, total, existing.Slot, traceabilityLots: merged);
+        }
+
+        return new StashItem(existing.LootId, total, existing.Slot, existing.Instance, existing.ExpeditionId,
+            existing.Origin, existing.GemInstance);
     }
 
     /// <summary>
@@ -45,7 +56,7 @@ public static class ProfileInventoryRules
             {
                 for (int i = 0; i < entries.Count; i++)
                 {
-                    if (CanMerge(entries[i], item)) { index = i; break; }
+                    if (CanMerge(entries[i], item) && ItemProvenance.SameProvenance(entries[i], item)) { index = i; break; }
                 }
             }
 
@@ -100,7 +111,7 @@ public static class ProfileInventoryRules
                 int merge = -1;
                 for (int i = 0; i < placed.Count; i++)
                 {
-                    if (CanMerge(placed[i], arriving)) { merge = i; break; }
+                    if (CanMerge(placed[i], arriving) && ItemProvenance.SameProvenance(placed[i], arriving)) { merge = i; break; }
                 }
 
                 if (merge >= 0)
@@ -199,7 +210,7 @@ public static class ProfileInventoryRules
             {
                 StashItem existing = next[index];
                 if (existing.Slot >= slotCapacity || existing.Amount > int.MaxValue - item.Amount) return false;
-                next[index] = new StashItem(existing.LootId, existing.Amount + item.Amount, existing.Slot, existing.Instance, existing.ExpeditionId, existing.Origin);
+                next[index] = MergeStackItems(existing, item);
             }
             else
             {
@@ -219,37 +230,71 @@ public static class ProfileInventoryRules
     public static bool TryRemove(List<StashItem> items, LootId lootId, int amount, string expeditionId = null, string origin = null)
     {
         if (!HasValidSlots(items) || amount <= 0 || FindAmount(items, lootId, expeditionId, origin) < amount) return false;
+        bool filtered = expeditionId != null || origin != null;
         while (amount > 0)
         {
             int index = -1;
+            int matchingInSlot = 0;
             for (int i = 0; i < items.Count; i++)
             {
-                if (items[i].LootId == lootId &&
-                    (expeditionId == null || string.Equals(items[i].ExpeditionId, expeditionId, StringComparison.Ordinal)) &&
-                    (origin == null || string.Equals(items[i].Origin, origin, StringComparison.Ordinal)))
+                if (items[i].LootId != lootId) continue;
+                int slotMatches = CountMatchingUnits(items[i], expeditionId, origin);
+                if (slotMatches <= 0) continue;
+                if (index < 0 || items[i].Slot < items[index].Slot)
                 {
-                    if (index < 0 || items[i].Slot < items[index].Slot)
-                    {
-                        index = i;
-                    }
+                    index = i;
+                    matchingInSlot = slotMatches;
                 }
             }
             if (index < 0) return false;
-            int removed = Math.Min(amount, items[index].Amount);
-            TryRemoveAt(items, items[index].Slot, lootId, removed);
+            int removed = Math.Min(amount, matchingInSlot);
+            StashItem slotItem = items[index];
+            if (filtered && slotItem.HasTraceabilityLots)
+            {
+                if (!LootTraceabilityLotRules.TryTakeMatching(slotItem.TraceabilityLots,
+                        lot => MatchesCompatFilter(lot.Traceability, expeditionId, origin),
+                        removed, out _, out LootTraceabilityLot[] remaining))
+                {
+                    return false;
+                }
+                if (remaining.Length == 0) items.RemoveAt(index);
+                else items[index] = new StashItem(lootId, slotItem.Amount - removed, slotItem.Slot, traceabilityLots: remaining);
+            }
+            else
+            {
+                if (!TryRemoveAt(items, slotItem.Slot, lootId, removed)) return false;
+            }
             amount -= removed;
         }
         return true;
     }
 
-    public static bool TryRemoveAt(List<StashItem> items, int slot, LootId lootId, int amount)
+    public static bool TryRemoveAt(List<StashItem> items, int slot, LootId lootId, int amount) =>
+        TryRemoveAt(items, slot, lootId, amount, out _);
+
+    public static bool TryRemoveAt(List<StashItem> items, int slot, LootId lootId, int amount, out StashItem removed)
     {
+        removed = default;
         if (!HasValidSlots(items)) return false;
         int index = FindSlotIndex(items, slot);
         if (slot < 0 || index < 0 || amount <= 0 || items[index].LootId != lootId || items[index].Amount < amount) return false;
         StashItem item = items[index];
+        if (item.HasTraceabilityLots)
+        {
+            if (!LootTraceabilityLotRules.TryTakeByPriority(item.TraceabilityLots, amount,
+                    out LootTraceabilityLot[] taken, out LootTraceabilityLot[] remaining))
+            {
+                return false;
+            }
+            if (amount == item.Amount) items.RemoveAt(index);
+            else items[index] = new StashItem(lootId, item.Amount - amount, item.Slot, traceabilityLots: remaining);
+            removed = new StashItem(lootId, amount, -1, traceabilityLots: taken);
+            return true;
+        }
+
         if (amount == item.Amount) items.RemoveAt(index);
         else items[index] = new StashItem(lootId, item.Amount - amount, item.Slot, item.Instance, item.ExpeditionId, item.Origin, item.GemInstance);
+        removed = new StashItem(lootId, amount, -1, item.Instance, item.ExpeditionId, item.Origin, item.GemInstance);
         return true;
     }
 
@@ -282,15 +327,42 @@ public static class ProfileInventoryRules
         long total = 0;
         foreach (StashItem item in items)
         {
-            if (item.LootId == lootId &&
-                (expeditionId == null || string.Equals(item.ExpeditionId, expeditionId, StringComparison.Ordinal)) &&
-                (origin == null || string.Equals(item.Origin, origin, StringComparison.Ordinal)))
+            if (item.LootId != lootId) continue;
+            int matching = CountMatchingUnits(item, expeditionId, origin);
+            if (matching > 0)
             {
-                total += item.Amount;
+                total += matching;
                 if (total >= int.MaxValue) return int.MaxValue;
             }
         }
         return (int)total;
+    }
+
+    private static int CountMatchingUnits(in StashItem item, string expeditionId, string origin)
+    {
+        if (expeditionId == null && origin == null) return item.Amount;
+        if (item.HasTraceabilityLots)
+        {
+            long sum = 0;
+            IReadOnlyList<LootTraceabilityLot> lots = item.TraceabilityLots;
+            for (int i = 0; i < lots.Count; i++)
+            {
+                if (MatchesCompatFilter(lots[i].Traceability, expeditionId, origin)) sum += lots[i].Amount;
+            }
+            return sum > int.MaxValue ? int.MaxValue : (int)sum;
+        }
+
+        return (expeditionId == null || string.Equals(item.ExpeditionId, expeditionId, StringComparison.Ordinal)) &&
+               (origin == null || string.Equals(item.Origin, origin, StringComparison.Ordinal))
+            ? item.Amount
+            : 0;
+    }
+
+    private static bool MatchesCompatFilter(in LootTraceability trace, string expeditionId, string origin)
+    {
+        if (origin != null && !string.Equals(trace.ToCompatOrigin(), origin, StringComparison.Ordinal)) return false;
+        if (expeditionId != null && !string.Equals(trace.ToCompatExpeditionId(), expeditionId, StringComparison.Ordinal)) return false;
+        return true;
     }
 
     public static int LowestFreeSlot(IReadOnlyList<StashItem> items)
@@ -392,7 +464,7 @@ public static class ProfileInventoryRules
         {
             StashItem receiving = target[to];
             if (receiving.Amount > int.MaxValue - moving.Amount) return false;
-            target[to] = new StashItem(receiving.LootId, receiving.Amount + moving.Amount, receiving.Slot, receiving.Instance, receiving.ExpeditionId, receiving.Origin);
+            target[to] = MergeStackItems(receiving, moving);
             source.RemoveAt(from);
         }
         else

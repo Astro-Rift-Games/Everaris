@@ -116,12 +116,12 @@ test('H8: a pre-v3 reservation without a necklace signs it as the empty string, 
 // H9: inventory protocol 8 (schema 7 plus the necklace slot)
 // ---------------------------------------------------------------------------------------------------------------------
 
-test('H9: protocol 8 refuses clients that do not know the necklace slot, without introducing a stored schema 8', async t => {
+test('H9: protocol 8 refuses clients that do not know the necklace slot, while allowing forward-compatible protocol 9', async t => {
   const inventoryProtocol = require('../src/middleware/inventoryProtocol');
   const { requireMigratedInventory } = require('../src/services/InventoryEntries');
   const SCHEMA_GATES = ['INVENTORY_GEM_PROTOCOL_GATE', 'INVENTORY_SOCKETS_PROTOCOL_GATE', 'INVENTORY_IMBUE_PROTOCOL_GATE', 'INVENTORY_PROVENANCE_PROTOCOL_GATE'];
   const NECKLACE_GATE = 'INVENTORY_NECKLACE_PROTOCOL_GATE';
-  const ALL_GATES = ['INVENTORY_PROTOCOL_GATE', 'INVENTORY_INSTANCE_PROTOCOL_GATE', ...SCHEMA_GATES, NECKLACE_GATE];
+  const ALL_GATES = ['INVENTORY_PROTOCOL_GATE', 'INVENTORY_INSTANCE_PROTOCOL_GATE', ...SCHEMA_GATES, NECKLACE_GATE, 'INVENTORY_TRACEABILITY_PROTOCOL_GATE'];
   const saved = Object.fromEntries(ALL_GATES.map(name => [name, process.env[name]]));
   const originalFind = Character.findOne;
   t.after(() => {
@@ -136,21 +136,23 @@ test('H9: protocol 8 refuses clients that do not know the necklace slot, without
   const inventory = version => ({ inventory: { inventorySchemaVersion: version, currency: 0, stash: [], loadout: [],
     preparedEquipment: Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null])), pendingReservation: null } });
 
-  await t.test('gate on: header 7 or lower, or none, is 426; header 8 passes', async () => {
+  await t.test('gate on: header 7 or lower, or none, is 426; header 8 and forward-compatible 9 pass', async () => {
     setGates([...SCHEMA_GATES, NECKLACE_GATE]);
     assert.equal(env.inventoryNecklaceProtocolGate, true);
-    for (const header of [undefined, '2', '6', '7', '9', 'eight']) {
+    for (const header of [undefined, '2', '6', '7', '10', 'eight']) {
       assert.deepEqual(await send(header), { statusCode: 426, errorCode: 'CLIENT_UPGRADE_REQUIRED', message: 'Inventory protocol 8 is required.' }, String(header));
     }
     assert.equal(await send('8'), undefined);
+    assert.equal(await send('9'), undefined);
   });
 
-  await t.test('gate on: the stored schema stays 7 for new characters and for the admitted documents', () => {
+  await t.test('gate on: the stored schema stays 7 for new characters until traceability gate, admitting v7 and v8 documents', () => {
     setGates([...SCHEMA_GATES, NECKLACE_GATE]);
-    assert.equal(env.newInventorySchemaVersion, 7, 'no schema 8 exists');
+    assert.equal(env.newInventorySchemaVersion, 7, 'new characters stay v7 while traceability gate is off');
     assert.doesNotThrow(() => requireMigratedInventory(inventory(7)));
+    assert.doesNotThrow(() => requireMigratedInventory(inventory(8)));
     assert.throws(() => requireMigratedInventory(inventory(6)), { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED' });
-    assert.throws(() => requireMigratedInventory(inventory(8)), { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED' });
+    assert.throws(() => requireMigratedInventory(inventory(9)), { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED' });
   });
 
   await t.test('the flag alone does nothing: it needs the provenance gate, like every later gate needs the earlier one', async () => {

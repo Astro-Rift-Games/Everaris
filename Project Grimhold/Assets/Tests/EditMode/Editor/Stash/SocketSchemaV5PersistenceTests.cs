@@ -283,16 +283,16 @@ public sealed class SocketSchemaV5PersistenceTests
     }
 
     [Test]
-    public void V4_Hydration_RejectsASocketedArmor_AndAnEighthSchemaIsUnsupported()
+    public void V4_Hydration_RejectsASocketedArmor_AndAFutureSchemaIsUnsupported()
     {
         string v4 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":4");
-        string v8 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":8");
+        string v9 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":9");
 
         Hydrate(v4, out bool v4Ok);
-        Hydrate(v8, out bool v8Ok);
+        Hydrate(v9, out bool v9Ok);
 
         Assert.That(v4Ok, Is.False);
-        Assert.That(v8Ok, Is.False);
+        Assert.That(v9Ok, Is.False);
     }
 
     // --- Local save schema 17 (schema 18 raises the inventory schema bound to 6, TASK-348) ---------------------------
@@ -306,8 +306,8 @@ public sealed class SocketSchemaV5PersistenceTests
         string encoded = LocalProfileSaveCodec.Encode(snapshot);
         string asV17 = encoded.Replace(CurrentSchemaField, "\"schemaVersion\": 17");
 
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(20));
-        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(20));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(21));
+        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(21));
         Assert.That(JObject.Parse(encoded).Value<int>("inventorySchemaVersion"), Is.EqualTo(5));
         Assert.That(asV17, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV17, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);
@@ -339,10 +339,10 @@ public sealed class SocketSchemaV5PersistenceTests
     }
 
     [Test]
-    public void LocalSave_Schema18_RejectsAnInventorySchemaBeyondSeven()
+    public void LocalSave_Schema18_RejectsAnInventorySchemaBeyondMaxSupported()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V5Document(), out _));
-        string beyond = encoded.Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 8");
+        string beyond = encoded.Replace("\"inventorySchemaVersion\": 5", $"\"inventorySchemaVersion\": {ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion + 1}");
 
         Assert.That(beyond, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);

@@ -152,6 +152,11 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         }
         _registeredId = Id;
         _isRegistered = _registry.TryRegisterLootReceiver(_registeredId, this);
+        if (_isRegistered && _admittedParticipantId.IsValid && Runner != null &&
+            RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            ledger.BindParticipantEntity(_admittedParticipantId, _registeredId);
+        }
         if (!_isRegistered)
             Debug.LogError($"{nameof(PlayerLootReceiver)}: Failed to register to {nameof(EntityRegistry)} with ID {_registeredId}.", this);
     }
@@ -624,6 +629,11 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
 
         _admittedParticipantId = participantId;
         _admittedProvenance = copy.ToArray();
+        if (_isRegistered && _registeredId.Value != 0 && Runner != null &&
+            RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            ledger.BindParticipantEntity(participantId, _registeredId);
+        }
         return true;
     }
 
@@ -1104,9 +1114,40 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
             return RaidGemSocketFailure.StaleRequest;
         if (!HasStateAuthority || _lootCatalog == null || !TryReadState(slots, records))
             return RaidGemSocketFailure.Unavailable;
+        EquipmentUnitNetworkData oldRecord = records[request.TargetSlot];
+        int installedSocketIndex = FindFirstEmptySocketIndex(_lootCatalog, request.TargetCatalogIndex, oldRecord);
         RaidGemSocketFailure failure = RaidGemSocketRules.TryApply(slots, records, request, CaptureSocketActor(), _lootCatalog);
-        if (failure == RaidGemSocketFailure.None) WriteSlots(slots, records);
+        if (failure == RaidGemSocketFailure.None)
+        {
+            WriteSlots(slots, records);
+            if (Runner != null && installedSocketIndex >= 0 &&
+                RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+            {
+                ledger.RecordSocketGem(Id, request.GemCatalogIndex, request.TargetCatalogIndex,
+                    oldRecord, records[request.TargetSlot], installedSocketIndex);
+            }
+        }
         return failure;
+    }
+
+    private static int FindFirstEmptySocketIndex(LootDefinitionCatalog catalog, int targetCatalogIndex, in EquipmentUnitNetworkData record)
+    {
+        if (catalog == null || !catalog.TryGetByIndex(targetCatalogIndex, out LootDefinition target) || target == null)
+            return -1;
+        if (target.Category == LootCategory.Weapon && target.WeaponDefinition != null &&
+            record.TryResolveWeapon(target.WeaponDefinition.NaturalScalingAttribute, catalog, out WeaponInstanceModifiers mods, out _))
+        {
+            for (int i = 0; i < mods.GemSocketCount; i++)
+                if (mods.TryGetGemSocket(i, out WeaponGemSocket sock) && !sock.IsOccupied) return i;
+            return -1;
+        }
+        if (GemSocketRules.TryGetPieceKind(target.Category, out GemSocketPieceKind kind) &&
+            record.TryResolve(kind, catalog, out GemSocketSet sockets, out _, out _, out _))
+        {
+            for (int i = 0; i < sockets.Count; i++)
+                if (sockets.TryGetSocket(i, out WeaponGemSocket sock) && !sock.IsOccupied) return i;
+        }
+        return -1;
     }
 
     // ---- Dungeon socket Altar (TASK-349 T2) ---------------------------------------------------------------------------

@@ -7,19 +7,30 @@ const { normalizeItems, normalizeLootId } = require('./InventoryLootIdNormalizer
 const { inventoryVersion, hasInstances, requireMigratedInventory, serializeItems, copyEntry } = require('./InventoryEntries');
 const { validatePreparedAbilities } = require('./PreparedAbilityValidation');
 const { requirePreparedWeapon } = require('./PreparedEquipmentValidation');
-const { isProvenanceStackable } = require('./ItemProvenance');
+const { isProvenanceStackable, PROVENANCE_SCHEMA } = require('./ItemProvenance');
+const { TRACEABILITY_SCHEMA, isTraceabilityStackable } = require('./LootTraceability');
+const { isGemLootId } = require('../config/shopCatalog');
 
 const TOWN_TICKET_TTL_SECONDS = 1800; // 30 minutes
 const RAID_TICKET_TTL_SECONDS = 600;  // 10 minutes
 
 // The signed Raid projection is deliberately not a stored inventory entry. IDs and Town
 // slot addresses remain in pendingReservation; only template and weapon modifiers cross.
-function admissionEquipment(item) {
+function admissionEquipment(item, version = 3) {
   if (!item) return null;
   const { lootId, instance } = copyEntry(item);
   // Installed gems cross as catalog lootIds: the Raid never carries gem identity (TASK-343 S3).
-  const gems = instance?.modifiers?.gems?.map(gem => gem && typeof gem === 'object' ? gem.lootId : gem);
-  return { lootId: normalizeLootId(lootId), ...(instance?.modifiers ? { modifiers: gems ? { ...instance.modifiers, gems } : instance.modifiers } : {}) };
+  const rawGems = instance?.modifiers?.gems;
+  const gems = rawGems?.map(gem => gem && typeof gem === 'object' ? gem.lootId : gem);
+  const gemTraceabilities = version >= TRACEABILITY_SCHEMA && Array.isArray(rawGems)
+    ? rawGems.map(gem => (gem && typeof gem === 'object' && gem.traceability) ? copyEntry(gem.traceability) : null)
+    : undefined;
+  return {
+    lootId: normalizeLootId(lootId),
+    ...(instance?.modifiers ? { modifiers: gems ? { ...instance.modifiers, gems } : instance.modifiers } : {}),
+    ...(version >= TRACEABILITY_SCHEMA && instance?.traceability ? { traceability: copyEntry(instance.traceability) } : {}),
+    ...(gemTraceabilities !== undefined ? { gemTraceabilities } : {})
+  };
 }
 
 class SessionTicketService {
@@ -217,17 +228,27 @@ class SessionTicketService {
       // without exposing durable identity in either the response or signed payload. From schema 7 a stackable entry also names its
       // provenance (origin + expeditionId, as admitted), so the Host keeps it on the carried units and never re-stamps them.
       items: hasInstances(inventoryVersion(character))
-        ? serializeItems(reservation.items, true, inventoryVersion(character)).map(item => ({
-          ...admissionEquipment(item), amount: item.amount,
-          ...(isProvenanceStackable(inventoryVersion(character), item.lootId) ? { origin: item.origin, expeditionId: item.expeditionId } : {})
-        }))
+        ? serializeItems(reservation.items, true, inventoryVersion(character)).map(item => {
+          const version = inventoryVersion(character);
+          return {
+            ...admissionEquipment(item, version),
+            amount: item.amount,
+            ...(isTraceabilityStackable(version, item.lootId) ? { lots: copyEntry(item.lots) } : {}),
+            ...(version >= TRACEABILITY_SCHEMA && isGemLootId(item.lootId) && item.instance?.traceability
+              ? { traceability: copyEntry(item.instance.traceability) }
+              : {}),
+            ...(version === PROVENANCE_SCHEMA && isProvenanceStackable(version, item.lootId)
+              ? { origin: item.origin, expeditionId: item.expeditionId }
+              : {})
+          };
+        })
         : inventoryVersion(character) === 2
           ? normalizeItems(reservation.items)
           : (reservation.items || []).map(i => ({ lootId: i.lootId, amount: i.amount })),
       preparedEquipment: hasInstances(inventoryVersion(character))
         // Read named slots: Object.entries on a Mongoose subdocument yields its internals.
         ? Object.fromEntries(EQUIPMENT_SLOTS.map(slot =>
-          [slot, admissionEquipment(reservation.preparedEquipment?.[slot])]))
+          [slot, admissionEquipment(reservation.preparedEquipment?.[slot], inventoryVersion(character))]))
         // Pre-v3 equipment is a map of lootId strings; the slots come from the shared list so a new slot cannot be left out of the signed snapshot.
         : Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, reservation.preparedEquipment?.[slot] || ''])),
       lastAppliedProgressionResultSequence: character.lastAppliedProgressionResultSequence || 0

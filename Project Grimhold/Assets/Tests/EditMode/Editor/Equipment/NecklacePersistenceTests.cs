@@ -197,9 +197,9 @@ namespace Tests.EditMode.Equipment
         // ---- K9: the local save --------------------------------------------------------------------------------------------
 
         [Test]
-        public void LocalSave_IsSchemaTwenty()
+        public void LocalSave_IsSchemaTwentyOne()
         {
-            Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(20), "US-95: the save that may hold a necklace.");
+            Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(21), "US-102: the save that carries per-unit traceability.");
         }
 
         [Test]
@@ -231,7 +231,7 @@ namespace Tests.EditMode.Equipment
             string rewritten = LocalProfileSaveCodec.Encode(snapshot);
 
             JObject document = JObject.Parse(rewritten);
-            Assert.That((int)document["schemaVersion"], Is.EqualTo(20));
+            Assert.That((int)document["schemaVersion"], Is.EqualTo(21));
             Assert.That(((JObject)document["preparedEquipment"]).ContainsKey("necklace"), Is.True);
             Assert.That(LocalProfileSaveCodec.TryDecode(rewritten, Profile, _catalog, out LocalProfileSnapshot again, out _, out error), Is.True, error);
             Assert.That(again.PreparedEquipment.Necklace.IsValid, Is.False);
@@ -271,27 +271,27 @@ namespace Tests.EditMode.Equipment
         }
 
         [Test]
-        public void LocalSave_AVersionAboveTwentyIsStillRefused_AsUnsupported()
+        public void LocalSave_AVersionAboveCurrentIsStillRefused_AsUnsupported()
         {
             JObject document = JObject.Parse(Quote(SchemaNineteenSave));
-            document["schemaVersion"] = 21;
+            document["schemaVersion"] = LocalProfileSnapshot.CurrentSchemaVersion + 1;
 
             bool decoded = LocalProfileSaveCodec.TryDecode(document.ToString(), Profile, _catalog, out _, out LocalProfilePersistenceStatus status, out string error);
 
             Assert.That(decoded, Is.False);
             Assert.That(status, Is.EqualTo(LocalProfilePersistenceStatus.UnsupportedVersion));
-            Assert.That(error, Does.Contain("21"));
+            Assert.That(error, Does.Contain((LocalProfileSnapshot.CurrentSchemaVersion + 1).ToString()));
 
-            document["schemaVersion"] = 20;
+            document["schemaVersion"] = LocalProfileSnapshot.CurrentSchemaVersion;
             Assert.That(LocalProfileSaveCodec.TryDecode(document.ToString(), Profile, _catalog, out _, out _, out error), Is.True, error);
         }
 
         // ---- K10: protocol and canonical string ---------------------------------------------------------------------------
 
         [Test]
-        public void Protocol_IsEight()
+        public void Protocol_IsNine()
         {
-            Assert.That(InventoryProtocol.Version, Is.EqualTo("8"));
+            Assert.That(InventoryProtocol.Version, Is.EqualTo("9"));
         }
 
         [Test]
