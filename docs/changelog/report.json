@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1581,
-  "canonicalEntries": 1578,
+  "rawCommits": 1584,
+  "canonicalEntries": 1581,
   "before": {
+    "Tests": 75,
+    "Bug Fixes": 274,
     "Features": 618,
     "Architecture & Infrastructure": 35,
-    "Tests": 74,
     "Other Changes": 399,
     "Documentation": 164,
-    "Bug Fixes": 272,
     "Performance": 2,
     "Refactoring": 17
   },
   "after": {
+    "Tests": 80,
+    "Bug Fixes": 290,
     "Features": 763,
     "Maintenance": 33,
-    "Tests": 79,
     "Documentation": 182,
-    "Bug Fixes": 288,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,15 +25,15 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Inventory & Loot": 645,
+    "Persistence & Backend": 405,
+    "Tests": 1020,
+    "Build & Tooling": 846,
+    "Documentation": 544,
     "Combat": 543,
     "Extraction": 231,
-    "Inventory & Loot": 642,
     "Networking & Sessions": 459,
     "World & Visibility": 271,
-    "Persistence & Backend": 403,
-    "Build & Tooling": 845,
-    "Documentation": 543,
-    "Tests": 1018,
     "Abilities": 181,
     "Movement": 132,
     "UI": 422,
@@ -44,26 +44,26 @@
   },
   "canonical": {
     "sections": {
+      "Tests": 80,
+      "Bug Fixes": 289,
       "Features": 762,
       "Maintenance": 33,
-      "Tests": 79,
       "Documentation": 182,
-      "Bug Fixes": 287,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Refactoring": 30
     },
     "systems": {
+      "Inventory & Loot": 645,
+      "Persistence & Backend": 405,
+      "Tests": 1018,
+      "Build & Tooling": 844,
+      "Documentation": 542,
       "Combat": 541,
       "Extraction": 231,
-      "Inventory & Loot": 642,
       "Networking & Sessions": 459,
       "World & Visibility": 269,
-      "Persistence & Backend": 403,
-      "Build & Tooling": 843,
-      "Documentation": 541,
-      "Tests": 1016,
       "Abilities": 179,
       "Movement": 132,
       "UI": 421,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 704,
-      "canonicalEntries": 704
+      "originalCommits": 707,
+      "canonicalEntries": 707
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,292 @@
     }
   ],
   "commits": [
+    {
+      "sha": "09fc1faead199a8c3bffbb01f0b871d1edde0dde",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/09fc1faead199a8c3bffbb01f0b871d1edde0dde",
+      "subject": "test(commerce): add clock-controlled FIX-149 tests and update buyback/demand suites",
+      "body": "",
+      "date": "2026-12-14T16:40:12-03:00",
+      "files": [
+        "backend/tests/commerce.cart.test.js",
+        "backend/tests/commerce.demand.fix149.test.js",
+        "backend/tests/economy.telemetry.commerce.test.js",
+        "backend/tests/gem.shop.buyback.test.js",
+        "backend/tests/integration/shop.authoritative.test.js",
+        "backend/tests/integration/shop.trade.test.js",
+        "backend/tests/inventory.buyback.test.js",
+        "backend/tests/inventory.shop.test.js",
+        "backend/tests/shop.catalog.parity.test.js",
+        "backend/tests/shop.sale.gems.test.js"
+      ],
+      "originalType": "test",
+      "originalScope": "commerce",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.buyback.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.shop.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.cart.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.demand.fix149.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.commerce.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.buyback.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.authoritative.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.trade.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.buyback.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.shop.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.catalog.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.sale.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.cart.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.demand.fix149.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.commerce.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.buyback.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.authoritative.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.trade.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.buyback.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.shop.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.catalog.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.sale.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "a751732dbf5d34964c6d9f83bba9b4ddc6c7b6b3",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a751732dbf5d34964c6d9f83bba9b4ddc6c7b6b3",
+      "subject": "fix(commerce): align Unity buyback policy and CommerceArchitecture with Doc 23",
+      "body": "",
+      "date": "2026-12-14T16:40:12-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+        "Project Grimhold/Docs/Architecture/CommerceArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "commerce",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/CommerceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "a29cc62070cef70695bf51f367d7082f9c4f1a65",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a29cc62070cef70695bf51f367d7082f9c4f1a65",
+      "subject": "fix(commerce): use configured demand multiplier, shopSell weekId validation, and Doc 23 buyback rules (FIX-149)",
+      "body": "",
+      "date": "2026-12-14T16:40:12-03:00",
+      "files": [
+        "backend/src/config/shopCatalog.js",
+        "backend/src/routes/inventory.routes.js",
+        "backend/src/services/CommerceRotationService.js",
+        "backend/src/services/InventoryService.js",
+        "backend/src/validators/inventory.validators.js"
+      ],
+      "originalType": "fix",
+      "originalScope": "commerce",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/validators/inventory.validators.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/shopCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/CommerceRotationService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/validators/inventory.validators.js",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "e10fde2d5fca45ab974e69c50bbd93ed937ecb5e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e10fde2d5fca45ab974e69c50bbd93ed937ecb5e",

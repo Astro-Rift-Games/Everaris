@@ -4,32 +4,184 @@
 
 Release: Unreleased
 
-704 original commits; 704 canonical entries.
+707 original commits; 707 canonical entries.
 
 ## Canonical classification
 
-303 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 50 tests; 22 maintenance; 35 other changes
+303 features; 196 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 42 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 206 | 124 | 5 | 2 | 60 | 7 |
+| Build & Tooling | 206 | 125 | 5 | 2 | 60 | 7 |
 | Combat | 130 | 55 | 2 | 0 | 37 | 3 |
-| Documentation | 94 | 67 | 1 | 0 | 36 | 2 |
+| Documentation | 94 | 68 | 1 | 0 | 36 | 2 |
 | Extraction | 50 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 167 | 101 | 4 | 2 | 46 | 6 |
+| Inventory & Loot | 167 | 103 | 4 | 2 | 47 | 6 |
 | Movement | 23 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 106 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 97 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 249 | 167 | 5 | 2 | 70 | 4 |
+| Persistence & Backend | 97 | 87 | 2 | 1 | 29 | 4 |
+| Tests | 249 | 168 | 5 | 2 | 71 | 4 |
 | UI | 78 | 41 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 90 | 38 | 2 | 0 | 15 | 16 |
 
 ## Original commit records
+
+### 09fc1faead199a8c3bffbb01f0b871d1edde0dde
+
+[09fc1faead199a8c3bffbb01f0b871d1edde0dde](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/09fc1faead199a8c3bffbb01f0b871d1edde0dde)
+
+Date: 2026-12-14T16:40:12-03:00 · Classification: Tests (explicit) · Systems: Inventory & Loot, Persistence & Backend, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(commerce): add clock-controlled FIX-149 tests and update buyback/demand suites
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/tests/commerce.cart.test.js
+backend/tests/commerce.demand.fix149.test.js
+backend/tests/economy.telemetry.commerce.test.js
+backend/tests/gem.shop.buyback.test.js
+backend/tests/integration/shop.authoritative.test.js
+backend/tests/integration/shop.trade.test.js
+backend/tests/inventory.buyback.test.js
+backend/tests/inventory.shop.test.js
+backend/tests/shop.catalog.parity.test.js
+backend/tests/shop.sale.gems.test.js
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Inventory &amp; Loot: backend/tests/inventory.buyback.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.shop.test.js
+- path → Persistence &amp; Backend: backend/tests/commerce.cart.test.js
+- path → Persistence &amp; Backend: backend/tests/commerce.demand.fix149.test.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.commerce.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.buyback.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/shop.authoritative.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/shop.trade.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.buyback.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.shop.test.js
+- path → Persistence &amp; Backend: backend/tests/shop.catalog.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/shop.sale.gems.test.js
+- path → Tests: backend/tests/commerce.cart.test.js
+- path → Tests: backend/tests/commerce.demand.fix149.test.js
+- path → Tests: backend/tests/economy.telemetry.commerce.test.js
+- path → Tests: backend/tests/gem.shop.buyback.test.js
+- path → Tests: backend/tests/integration/shop.authoritative.test.js
+- path → Tests: backend/tests/integration/shop.trade.test.js
+- path → Tests: backend/tests/inventory.buyback.test.js
+- path → Tests: backend/tests/inventory.shop.test.js
+- path → Tests: backend/tests/shop.catalog.parity.test.js
+- path → Tests: backend/tests/shop.sale.gems.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### a751732dbf5d34964c6d9f83bba9b4ddc6c7b6b3
+
+[a751732dbf5d34964c6d9f83bba9b4ddc6c7b6b3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a751732dbf5d34964c6d9f83bba9b4ddc6c7b6b3)
+
+Date: 2026-12-14T16:40:12-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(commerce): align Unity buyback policy and CommerceArchitecture with Doc 23
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### a29cc62070cef70695bf51f367d7082f9c4f1a65
+
+[a29cc62070cef70695bf51f367d7082f9c4f1a65](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a29cc62070cef70695bf51f367d7082f9c4f1a65)
+
+Date: 2026-12-14T16:40:12-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(commerce): use configured demand multiplier, shopSell weekId validation, and Doc 23 buyback rules (FIX-149)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/src/config/shopCatalog.js
+backend/src/routes/inventory.routes.js
+backend/src/services/CommerceRotationService.js
+backend/src/services/InventoryService.js
+backend/src/validators/inventory.validators.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/src/validators/inventory.validators.js
+- path → Persistence &amp; Backend: backend/src/config/shopCatalog.js
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/CommerceRotationService.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/validators/inventory.validators.js
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### e10fde2d5fca45ab974e69c50bbd93ed937ecb5e
 
