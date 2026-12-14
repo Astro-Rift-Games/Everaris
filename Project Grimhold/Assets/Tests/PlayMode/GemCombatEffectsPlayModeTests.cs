@@ -218,11 +218,10 @@ namespace Tests.PlayMode.Combat
             yield return WaitUntilRealtime(() => defense.IsDefending && movement.FacingDirection.x < -0.99f,
                 () => "The shield never raised facing the attacker.");
 
-            // Helmet defends 10 physical (constant 100): 50 -> floor(45.45) = 45; Protección Física takes 5% of that
-            // (42.75) and the shield half of what is left. Flooring last, or applying the gem before the floor, gives
-            // a different number.
-            float expected = 45f * (1f - 0.05f) * (1f - shield.DamageReduction);
-            Assert.That(expected, Is.EqualTo(21.375f).Within(0.0001f));
+            // Doc 18 §4.4: Shield absorbs 65% physical of 50 -> 17.5 (costs ceil(50*0.5*(1-0.4)) = 15 Stamina).
+            // Then Helmet defends 10 physical (constant 100): floor(17.5 * 100 / 110) = 15; Protección Física takes 5% of that (14.25).
+            float expected = 15f * (1f - 0.05f);
+            Assert.That(expected, Is.EqualTo(14.25f).Within(0.0001f));
             Assert.That(ApplyDamage(50f, DamageType.Physical).AppliedDamage, Is.EqualTo(expected).Within(0.001f));
             Assert.That(ApplyDamage(1f, DamageType.TrueDamage).AppliedDamage, Is.EqualTo(1f), "True damage bypasses every layer.");
         }

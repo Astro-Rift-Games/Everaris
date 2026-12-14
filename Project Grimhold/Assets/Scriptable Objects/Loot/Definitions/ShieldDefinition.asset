@@ -12,5 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4d26a3b51e1d4e8da971a112e9457c31, type: 3}
   m_Name: ShieldDefinition
   m_EditorClassIdentifier: Assembly-CSharp::ShieldDefinition
-  _damageReduction: 0.5
+  _physicalAbsorption: 0.65
+  _magicalAbsorption: 0.35
+  _guardStability: 0.4
   _defensiveConeDegrees: 120
+  _blockMovementSpeedMultiplier: 0.6
+  _blockStaminaRegenMultiplier: 0.5

@@ -198,7 +198,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         }
         bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
         bool hasAltarRitual = _lootReceiver != null && _lootReceiver.HasActiveAltarRitual;
-        if (isLockpicking || hasAltarRitual)
+        if (isLockpicking || hasAltarRitual || PlayerShieldDefenseGate.IsDefending(_character))
         {
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.TargetUnavailable));
             return false;
@@ -538,6 +538,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         if (_character == null || !_character.IsAlive) return ConsumableFailureReason.TargetDead;
         if (PlayerDownedGate.IsDowned(_character)) return ConsumableFailureReason.Downed;
         if (PlayerStunGate.IsStunned(_character)) return ConsumableFailureReason.Stunned;
+        if (PlayerShieldDefenseGate.IsDefending(_character)) return ConsumableFailureReason.TargetUnavailable;
         if (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) return ConsumableFailureReason.AbilityInProgress;
         bool isLockpicking = _interaction != null && _interaction.IsLockpicking;
         bool hasAltarRitual = _lootReceiver != null && _lootReceiver.HasActiveAltarRitual;

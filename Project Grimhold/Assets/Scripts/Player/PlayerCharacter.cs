@@ -71,14 +71,19 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     /// <summary>True while the authoritative, replicated Stun is active (false while Downed or defeated).</summary>
     public bool IsStunned => _stunEffect != null && _stunEffect.IsActive;
 
+    /// <summary>True while the player is actively raising a shield.</summary>
+    public bool IsDefending => _shieldDefenseController != null && _shieldDefenseController.Object != null &&
+        _shieldDefenseController.Object.IsValid && _shieldDefenseController.IsDefending;
+
     /// <summary>
-    /// State Authority only. Ends the running consumable, lockpicking and assisted revive when an incapacitating
+    /// State Authority only. Ends the running consumable, lockpicking, shield defense and assisted revive when an incapacitating
     /// state starts; ability executions are interrupted separately by their runtime. Nothing resumes afterwards.
     /// </summary>
     public void InterruptActionsOnIncapacitation()
     {
         _consumableController?.CancelConsumption();
         _interactionController?.CancelLockpicking();
+        _shieldDefenseController?.InterruptDefense();
         PlayerReviveGate.InterruptIfReviving(this);
     }
     public float ConsumableMovementSpeedMultiplier =>
@@ -494,14 +499,20 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
                 return request.Amount;
         }
 
-        float mitigatedDamage = request.Amount;
+        // Doc 18 §4.4: Evaluate active directional shield block on incoming damage first.
+        // Remaining damage (or full damage on miss / Guard Break) then goes through armor mitigation and gem protection.
+        float postShieldDamage = _shieldDefenseController != null
+            ? _shieldDefenseController.ResolveIncomingHit(request, request.Amount).RemainingDamage
+            : request.Amount;
+
+        float mitigatedDamage = postShieldDamage;
         if (TryGetRuntimeStatistics(out PlayerRuntimeStatistics statistics))
         {
             int defense = usesPhysicalDefense
                 ? statistics.PhysicalDefense
                 : statistics.MagicalDefense;
             if (EquipmentDamageMitigationCalculator.TryCalculate(
-                    request.Amount,
+                    postShieldDamage,
                     defense,
                     _defenseMitigationConstant,
                     out float armorMitigatedDamage))
@@ -517,19 +528,13 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
             }
         }
 
-        // Protección Física/Mágica (Doc 25 section 8): after the equipment defense, before the shield and the passive multiplier.
-        // Unrounded like those later layers; the equipment defense above is the only step that floors. A configuration that
-        // cannot resolve was already reported by the Equipment controller, so no gem layer applies rather than a default one.
+        // Protección Física/Mágica (Doc 25 section 8): applies after armor mitigation.
         if (_equipmentController != null && _equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects))
         {
             mitigatedDamage = GemProtectionMitigation.Apply(mitigatedDamage, request.DamageType, gemEffects);
         }
 
-        float finalMitigated = _shieldDefenseController != null &&
-            _shieldDefenseController.TryMitigateDamage(request, mitigatedDamage, out float shieldMitigatedDamage)
-                ? shieldMitigatedDamage
-                : mitigatedDamage;
-
+        float finalMitigated = mitigatedDamage;
         if (_passiveEffectsController != null && _passiveEffectsController.HasSanctuaryHeart)
         {
             finalMitigated *= _passiveEffectsController.DamageTakenMultiplier;

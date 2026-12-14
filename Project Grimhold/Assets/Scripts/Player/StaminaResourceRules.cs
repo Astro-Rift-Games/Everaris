@@ -67,6 +67,36 @@ internal static class StaminaResourceRules
         resultingExhaustion = true;
     }
 
+    internal static bool TryResolveBlockSpend(
+        float current,
+        float cost,
+        out float resultingCurrent,
+        out bool guardBroken)
+    {
+        resultingCurrent = IsFinite(current) ? Mathf.Max(0f, current) : 0f;
+        guardBroken = false;
+
+        if (!IsValidCost(cost))
+        {
+            return false;
+        }
+
+        if (cost == 0f)
+        {
+            return true;
+        }
+
+        if (resultingCurrent + 0.0001f < cost)
+        {
+            resultingCurrent = 0f;
+            guardBroken = true;
+            return false;
+        }
+
+        resultingCurrent = Mathf.Max(0f, resultingCurrent - cost);
+        return true;
+    }
+
     internal static float ClampCurrent(float current, float maximum)
     {
         if (!IsFinite(current) || !IsFinite(maximum))

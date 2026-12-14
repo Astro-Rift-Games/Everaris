@@ -494,7 +494,8 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
             (PlayerDownedGate.IsDowned(_playerCharacter) ||
              !CombatActionCompatibilityRules.CanStartAbility(
                  PlayerConsumptionGate.IsConsuming(_playerCharacter), isLockpicking, hasAltarRitual) ||
-             PlayerStunGate.IsStunned(_playerCharacter) || PlayerElevationActionGate.IsActionBlocked(_playerCharacter))) return AbilityActivationFailure.PlayerUnavailable;
+             PlayerStunGate.IsStunned(_playerCharacter) || PlayerShieldDefenseGate.IsDefending(_playerCharacter) ||
+             PlayerElevationActionGate.IsActionBlocked(_playerCharacter))) return AbilityActivationFailure.PlayerUnavailable;
         var match = _spawnManager != null ? _spawnManager.MatchController : null;
         if (match != null && match.Phase != NetworkMatchController.MatchPhase.InProgress)
             return AbilityActivationFailure.PlayerUnavailable;

@@ -315,6 +315,7 @@ public sealed class PlayerDownedRecoveryNetworkController :
         if (!_isConfigurationValid || _downedState == null ||
             reviver == null || reviver == _playerCharacter ||
             reviver.Object == null || !reviver.Object.IsValid ||
+            PlayerStunGate.IsStunned(reviver) || PlayerShieldDefenseGate.IsDefending(reviver) ||
             !MatchesElevationWith(reviver) ||
             !reviver.TryGetComponent(out reviverRecovery) ||
             (reviverRecovery._abilityRuntime != null && reviverRecovery._abilityRuntime.HasActiveExecution))

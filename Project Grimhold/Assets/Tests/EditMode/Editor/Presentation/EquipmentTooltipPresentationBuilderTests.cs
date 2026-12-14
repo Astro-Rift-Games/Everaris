@@ -864,7 +864,7 @@ namespace Tests.EditMode.Presentation
             if (category == LootCategory.Shield)
             {
                 ShieldDefinition shield = Create<ShieldDefinition>();
-                SetPrivateField(shield, "_damageReduction", 0.5f);
+                SetPrivateField(shield, "_physicalAbsorption", 0.5f);
                 SetPrivateField(shield, "_defensiveConeDegrees", 90f);
                 SetPrivateField(loot, "_shieldDefinition", shield);
                 return loot;
