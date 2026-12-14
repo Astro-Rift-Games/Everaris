@@ -226,11 +226,15 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
 
         // Downed is networked state, so reading it here stays resimulation-safe.
         bool isDowned = _downedState != null && _downedState.IsDowned;
+        bool isDefending = hasInput
+            ? (_shieldDefenseController != null && _shieldDefenseController.CanDefend(input.Buttons))
+            : (_shieldDefenseController != null && _shieldDefenseController.IsDefending);
         bool isActionExecuting = (_combatController != null &&
             (_combatController.IsExecutingWeaponAttack || _combatController.HasPendingAttackRelease ||
                 (hasInput && _combatController.IsOffensiveStartRequested(input.Buttons)))) ||
             (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) ||
-            isConsuming;
+            isConsuming ||
+            isDefending;
         bool canSprintVertically = _elevationController == null || _elevationController.CanSprint;
         bool shouldSprint = canSprintVertically && ShouldSprint(in input, hasInput, moveDirection, canMove, isDowned, isActionExecuting);
         bool isSprinting = shouldSprint && CanSprint(Runner.DeltaTime);
@@ -261,6 +265,11 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
             : 0f;
         float effectiveSprintMultiplier = ResolveSprintMultiplier(_sprintSpeedMultiplier, passiveSprintMultiplier, agilityBonus);
 
+        float shieldBlockSpeedMultiplier = !isDowned && isDefending && _equipmentController != null &&
+            _equipmentController.TryGetActiveShieldDefinition(out ShieldDefinition activeShield)
+            ? activeShield.BlockMovementSpeedMultiplier
+            : 1f;
+
         float effectiveSpeed = ResolveVoluntarySpeed(
             _moveSpeed,
             isSprinting,
@@ -268,7 +277,7 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
             isDowned,
             isDowned ? _downedState.DownedMovementSpeedMultiplier : 1f,
             _abilityRuntime != null ? _abilityRuntime.VoluntaryMovementSpeedMultiplier : 1f,
-            consumableSpeedMultiplier);
+            consumableSpeedMultiplier * shieldBlockSpeedMultiplier);
         if (_elevationController != null)
         {
             effectiveSpeed *= _elevationController.CurrentMovementSpeedMultiplier;

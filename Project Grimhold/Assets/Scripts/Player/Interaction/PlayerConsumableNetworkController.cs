@@ -175,6 +175,11 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.Stunned));
             return false;
         }
+        if (PlayerShieldDefenseGate.IsDefending(_character))
+        {
+            _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.TargetUnavailable));
+            return false;
+        }
         if (HasRequestInFlight || IsConsuming)
         {
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.ConsumptionInProgress));
@@ -510,6 +515,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         if (_character == null || !_character.IsAlive) return ConsumableFailureReason.TargetDead;
         if (PlayerDownedGate.IsDowned(_character)) return ConsumableFailureReason.Downed;
         if (PlayerStunGate.IsStunned(_character)) return ConsumableFailureReason.Stunned;
+        if (PlayerShieldDefenseGate.IsDefending(_character)) return ConsumableFailureReason.TargetUnavailable;
         if (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) return ConsumableFailureReason.AbilityInProgress;
         if (IsConsuming) return ConsumableFailureReason.ConsumptionInProgress;
         if (_extraction != null && _extraction.State == ExtractionState.Extracted) return ConsumableFailureReason.TargetUnavailable;

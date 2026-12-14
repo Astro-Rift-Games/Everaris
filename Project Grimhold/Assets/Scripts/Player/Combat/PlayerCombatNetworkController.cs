@@ -309,8 +309,8 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
         }
 
         NetworkButtons currentButtons = input.Buttons;
-        bool defenseRequested = _shieldDefenseController != null &&
-            _shieldDefenseController.CanDefend(currentButtons);
+        bool defenseRequested = PlayerShieldDefenseGate.IsDefending(_character) ||
+            (_shieldDefenseController != null && _shieldDefenseController.CanDefend(currentButtons));
         bool attackPressedThisTick = currentButtons.WasPressed(
             PreviousButtons,
             PlayerInputButton.PrimaryAttack);
@@ -861,7 +861,8 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
 
     private void ProcessHandInput(NetworkButtons buttons, NetworkButtons previous)
     {
-        if (_shieldDefenseController != null && _shieldDefenseController.CanDefend(buttons)) return;
+        if (PlayerShieldDefenseGate.IsDefending(_character) ||
+            (_shieldDefenseController != null && _shieldDefenseController.CanDefend(buttons))) return;
         // Stable Main-first arbitration. Never accept two starts in one tick, including a zero-length window.
         if (TryStartHand(_equipmentController.GetActiveHandSlot(false), PlayerInputButton.PrimaryAttack, buttons, previous)) return;
         TryStartHand(_equipmentController.GetActiveHandSlot(true), PlayerInputButton.SecondaryAction, buttons, previous);

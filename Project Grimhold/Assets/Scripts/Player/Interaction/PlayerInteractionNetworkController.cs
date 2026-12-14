@@ -176,7 +176,7 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
 
         if (_character == null || !_character.IsAlive || (PlayerDownedGate.IsDowned(_character) ||
             PlayerConsumptionGate.IsConsuming(_character) || PlayerStunGate.IsStunned(_character) ||
-            PlayerElevationActionGate.IsActionBlocked(_character)) ||
+            PlayerShieldDefenseGate.IsDefending(_character) || PlayerElevationActionGate.IsActionBlocked(_character)) ||
             (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) ||
             (_extractionController != null && _extractionController.State == ExtractionState.Extracted))
         {
@@ -251,6 +251,7 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
         (_matchController == null || _matchController.Phase == NetworkMatchController.MatchPhase.InProgress) &&
         _character != null && _character.IsAlive && !PlayerDownedGate.IsDowned(_character) &&
         !PlayerConsumptionGate.IsConsuming(_character) && !PlayerStunGate.IsStunned(_character) &&
+        !PlayerShieldDefenseGate.IsDefending(_character) &&
         (_abilityRuntime == null || !_abilityRuntime.HasActiveExecution) &&
         (_combat == null || (!_combat.IsExecutingWeaponAttack && !_combat.HasPendingAttackRelease)) &&
         (_downedRecovery == null || (!_downedRecovery.HasValidSession && !_downedRecovery.IsRevivingAnotherAvatar)) &&
