@@ -23,8 +23,13 @@ namespace Tests.EditMode.Combat
             Assert.That(loot.WeaponDefinition, Is.Null);
             Assert.That(loot.ShieldDefinition, Is.Not.Null);
             Assert.That(loot.TryValidate(out string error), Is.True, error);
-            Assert.That(loot.ShieldDefinition.DamageReduction, Is.EqualTo(0.5f));
+            Assert.That(loot.ShieldDefinition.DamageReduction, Is.EqualTo(0.65f));
+            Assert.That(loot.ShieldDefinition.PhysicalAbsorption, Is.EqualTo(0.65f));
+            Assert.That(loot.ShieldDefinition.MagicalAbsorption, Is.EqualTo(0.35f));
+            Assert.That(loot.ShieldDefinition.GuardStability, Is.EqualTo(0.4f));
             Assert.That(loot.ShieldDefinition.DefensiveConeDegrees, Is.EqualTo(120f));
+            Assert.That(loot.ShieldDefinition.BlockMovementSpeedMultiplier, Is.EqualTo(0.6f));
+            Assert.That(loot.ShieldDefinition.BlockStaminaRegenMultiplier, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -55,19 +60,38 @@ namespace Tests.EditMode.Combat
             Assert.Fail("Shield is not present in the Raid loot container table.");
         }
 
-        [TestCase(0f, 120f)]
-        [TestCase(1f, 120f)]
-        [TestCase(float.NaN, 120f)]
-        [TestCase(0.5f, 0f)]
-        [TestCase(0.5f, 361f)]
-        [TestCase(0.5f, float.PositiveInfinity)]
-        public void InvalidConfiguration_IsRejected(float reduction, float cone)
+        [TestCase(0f, 0.35f, 0.4f, 120f, 0.6f, 0.5f)]
+        [TestCase(1f, 0.35f, 0.4f, 120f, 0.6f, 0.5f)]
+        [TestCase(float.NaN, 0.35f, 0.4f, 120f, 0.6f, 0.5f)]
+        [TestCase(0.65f, -0.1f, 0.4f, 120f, 0.6f, 0.5f)]
+        [TestCase(0.65f, 1f, 0.4f, 120f, 0.6f, 0.5f)]
+        [TestCase(0.65f, 0.35f, -0.1f, 120f, 0.6f, 0.5f)]
+        [TestCase(0.65f, 0.35f, 1.1f, 120f, 0.6f, 0.5f)]
+        [TestCase(0.65f, 0.35f, 0.4f, 0f, 0.6f, 0.5f)]
+        [TestCase(0.65f, 0.35f, 0.4f, 361f, 0.6f, 0.5f)]
+        [TestCase(0.65f, 0.35f, 0.4f, float.PositiveInfinity, 0.6f, 0.5f)]
+        [TestCase(0.65f, 0.35f, 0.4f, 120f, 0f, 0.5f)]
+        [TestCase(0.65f, 0.35f, 0.4f, 120f, 1.1f, 0.5f)]
+        [TestCase(0.65f, 0.35f, 0.4f, 120f, 0.6f, -0.1f)]
+        [TestCase(0.65f, 0.35f, 0.4f, 120f, 0.6f, 1.1f)]
+        public void InvalidConfiguration_IsRejected(
+            float physicalAbsorption,
+            float magicalAbsorption,
+            float guardStability,
+            float cone,
+            float movementMultiplier,
+            float regenMultiplier)
         {
             ShieldDefinition definition = ScriptableObject.CreateInstance<ShieldDefinition>();
             try
             {
-                SetPrivateField(definition, "_damageReduction", reduction);
-                SetPrivateField(definition, "_defensiveConeDegrees", cone);
+                definition.ConfigureForTest(
+                    physicalAbsorption,
+                    magicalAbsorption,
+                    guardStability,
+                    cone,
+                    movementMultiplier,
+                    regenMultiplier);
 
                 Assert.That(definition.TryValidate(out _), Is.False);
             }

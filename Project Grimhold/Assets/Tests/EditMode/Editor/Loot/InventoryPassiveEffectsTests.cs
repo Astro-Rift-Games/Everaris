@@ -94,17 +94,17 @@ namespace Tests.EditMode.Editor.Loot
                 go.AddComponent<PlayerCharacter>();
                 var stamina = go.AddComponent<PlayerStaminaNetworkController>();
 
-                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(15f).Within(0.001f));
+                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(20f).Within(0.001f));
 
                 passiveController.HasPilgrimLight = true;
-                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(20.25f).Within(0.001f));
+                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(27f).Within(0.001f));
 
                 // Immediate revocation upon character death
                 passiveController.AliveOverrideForTesting = false;
                 passiveController.UpdatePassivesIfNeeded();
 
                 Assert.That(passiveController.HasPilgrimLight, Is.False);
-                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(15f).Within(0.001f));
+                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(20f).Within(0.001f));
             }
             finally
             {
@@ -134,7 +134,7 @@ namespace Tests.EditMode.Editor.Loot
                 Assert.That(passiveController.HasVoidBell, Is.True);
                 Assert.That(passiveController.HasWandererEye, Is.True);
                 Assert.That(passiveController.IsMinimapBlocked, Is.True);
-                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(20.25f).Within(0.001f));
+                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(27f).Within(0.001f));
 
                 // Immediate revocation upon extraction
                 passiveController.ExtractedOverrideForTesting = true;
@@ -154,7 +154,7 @@ namespace Tests.EditMode.Editor.Loot
                 Assert.That(passiveController.AggroRangeMultiplier, Is.EqualTo(1f));
                 Assert.That(passiveController.VisionRadiusMultiplier, Is.EqualTo(1f));
                 Assert.That(passiveController.IsMinimapBlocked, Is.False);
-                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(15f).Within(0.001f));
+                Assert.That(stamina.EffectiveRegenerationPerSecond, Is.EqualTo(20f).Within(0.001f));
             }
             finally
             {

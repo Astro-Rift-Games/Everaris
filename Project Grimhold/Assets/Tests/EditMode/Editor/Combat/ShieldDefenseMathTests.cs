@@ -73,23 +73,23 @@ namespace Tests.EditMode.Combat
         }
 
         [Test]
-        public void Mitigate_ComposesAfterArmorMitigation()
+        public void Mitigate_ShieldAppliesBeforeArmorMitigation()
         {
-            Assert.That(EquipmentDamageMitigationCalculator.TryCalculate(
-                100f,
-                100,
-                100f,
-                out float armorMitigatedDamage), Is.True);
             Assert.That(ShieldDefenseMath.TryMitigate(
-                armorMitigatedDamage,
-                0.5f,
+                100f,
+                0.65f,
                 120f,
                 Vector2.up,
                 Vector2.down,
-                out float finalDamage), Is.True);
+                out float postShieldDamage), Is.True);
+            Assert.That(postShieldDamage, Is.EqualTo(35f).Within(0.0001f));
 
-            Assert.That(armorMitigatedDamage, Is.EqualTo(50f));
-            Assert.That(finalDamage, Is.EqualTo(25f));
+            Assert.That(EquipmentDamageMitigationCalculator.TryCalculate(
+                postShieldDamage,
+                100,
+                100f,
+                out float finalDamage), Is.True);
+            Assert.That(finalDamage, Is.EqualTo(17f));
         }
     }
 }

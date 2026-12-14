@@ -57,7 +57,7 @@ namespace Tests.PlayMode.Player
             yield return WaitUntil(
                 () => stamina.CurrentStamina > afterSpend,
                 "Stamina did not regenerate after its configured delay.");
-            float expectedPerTick = 15f * _runner.DeltaTime;
+            float expectedPerTick = 20f * _runner.DeltaTime;
             Assert.That(stamina.CurrentStamina, Is.LessThanOrEqualTo(afterSpend + expectedPerTick * 2f));
         }
 
