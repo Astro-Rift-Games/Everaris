@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1571,
-  "canonicalEntries": 1568,
+  "rawCommits": 1575,
+  "canonicalEntries": 1572,
   "before": {
-    "Features": 611,
+    "Tests": 73,
+    "Features": 614,
     "Other Changes": 399,
     "Documentation": 164,
-    "Tests": 72,
     "Bug Fixes": 272,
     "Performance": 2,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
-    "Features": 756,
+    "Tests": 78,
+    "Features": 759,
     "Documentation": 182,
-    "Tests": 77,
     "Bug Fixes": 288,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
@@ -25,28 +25,28 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 538,
-    "Abilities": 179,
-    "Inventory & Loot": 637,
+    "Combat": 541,
+    "Inventory & Loot": 640,
+    "UI": 421,
+    "Build & Tooling": 843,
+    "Tests": 1016,
+    "Abilities": 180,
+    "Movement": 131,
+    "Unassigned": 65,
     "World & Visibility": 268,
-    "Build & Tooling": 842,
     "Documentation": 542,
-    "Tests": 1015,
     "Audio": 85,
     "Networking & Sessions": 458,
-    "UI": 420,
     "Extraction": 230,
     "Persistence & Backend": 402,
     "Art & Animation": 317,
-    "Movement": 130,
-    "Input": 40,
-    "Unassigned": 64
+    "Input": 40
   },
   "canonical": {
     "sections": {
-      "Features": 755,
+      "Tests": 78,
+      "Features": 758,
       "Documentation": 182,
-      "Tests": 77,
       "Bug Fixes": 287,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
@@ -55,22 +55,22 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 536,
-      "Abilities": 177,
-      "Inventory & Loot": 637,
+      "Combat": 539,
+      "Inventory & Loot": 640,
+      "UI": 420,
+      "Build & Tooling": 841,
+      "Tests": 1014,
+      "Abilities": 178,
+      "Movement": 131,
+      "Unassigned": 65,
       "World & Visibility": 266,
-      "Build & Tooling": 840,
       "Documentation": 540,
-      "Tests": 1013,
       "Audio": 85,
       "Networking & Sessions": 458,
-      "UI": 419,
       "Extraction": 230,
       "Persistence & Backend": 402,
       "Art & Animation": 314,
-      "Movement": 130,
-      "Input": 40,
-      "Unassigned": 64
+      "Input": 40
     }
   },
   "unknownEntries": [
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 694,
-      "canonicalEntries": 694
+      "originalCommits": 698,
+      "canonicalEntries": 698
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,370 @@
     }
   ],
   "commits": [
+    {
+      "sha": "60268669dc104d5f72c2c6c1191985d045d91d16",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/60268669dc104d5f72c2c6c1191985d045d91d16",
+      "subject": "test(combat): add EditMode and PlayMode coverage for US-96 shield block and guard break",
+      "body": "",
+      "date": "2026-12-14T13:39:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerStaminaNetworkControllerPlayModeTests.cs"
+      ],
+      "originalType": "test",
+      "originalScope": "combat",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "UI",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerStaminaNetworkControllerPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "9cb1b519c0e2c4ad9cf24ef294e7c6c8ea8db4f3",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9cb1b519c0e2c4ad9cf24ef294e7c6c8ea8db4f3",
+      "subject": "feat(combat): enforce authoritative shield block, guard break stun, and defense action gates",
+      "body": "",
+      "date": "2026-12-14T13:39:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerDownedRecoveryNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerShieldDefenseGate.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerShieldDefenseGate.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "combat",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Movement",
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "89998898b0b0e326295c082239d4e0308cb6f35f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/89998898b0b0e326295c082239d4e0308cb6f35f",
+      "subject": "feat(stamina): set base regen to 20/s and add block stamina spend rules",
+      "body": "",
+      "date": "2026-12-14T13:39:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab",
+        "Project Grimhold/Assets/Scripts/Player/PlayerStaminaNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/StaminaResourceRules.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "stamina",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unassigned-system",
+          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "06a7c11cac21a4521e6c6b8e3454552574a9e5bd",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/06a7c11cac21a4521e6c6b8e3454552574a9e5bd",
+      "subject": "feat(combat): extend ShieldDefinition and ShieldDefenseMath for directional block and guard break",
+      "body": "",
+      "date": "2026-12-14T13:39:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ShieldDefinition.asset",
+        "Project Grimhold/Assets/Scripts/Combat/ShieldDefenseMath.cs",
+        "Project Grimhold/Assets/Scripts/Combat/ShieldDefinition.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "combat",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/ShieldDefenseMath.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/ShieldDefinition.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ShieldDefinition.asset",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "ce8255f8ffd404634d723757bf20862e916d17f8",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce8255f8ffd404634d723757bf20862e916d17f8",

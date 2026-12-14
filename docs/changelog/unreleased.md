@@ -4,32 +4,233 @@
 
 Release: Unreleased
 
-694 original commits; 694 canonical entries.
+698 original commits; 698 canonical entries.
 
 ## Canonical classification
 
-296 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
+299 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 49 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 40 | 20 | 1 | 0 | 13 | 1 |
+| Abilities | 41 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 205 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 126 | 55 | 2 | 0 | 36 | 3 |
+| Build & Tooling | 205 | 124 | 5 | 2 | 59 | 7 |
+| Combat | 128 | 55 | 2 | 0 | 37 | 3 |
 | Documentation | 93 | 67 | 1 | 0 | 36 | 2 |
 | Extraction | 49 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 163 | 101 | 4 | 2 | 45 | 6 |
-| Movement | 21 | 11 | 0 | 0 | 8 | 1 |
+| Inventory & Loot | 165 | 101 | 4 | 2 | 46 | 6 |
+| Movement | 22 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 105 | 68 | 0 | 0 | 27 | 2 |
 | Persistence & Backend | 96 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 248 | 167 | 5 | 2 | 68 | 4 |
-| UI | 77 | 41 | 2 | 0 | 22 | 9 |
-| Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
+| Tests | 248 | 167 | 5 | 2 | 69 | 4 |
+| UI | 77 | 41 | 2 | 0 | 23 | 9 |
+| Unassigned | 3 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 89 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### 60268669dc104d5f72c2c6c1191985d045d91d16
+
+[60268669dc104d5f72c2c6c1191985d045d91d16](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/60268669dc104d5f72c2c6c1191985d045d91d16)
+
+Date: 2026-12-14T13:39:46-03:00 · Classification: Tests (explicit) · Systems: Combat, Inventory & Loot, UI, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(combat): add EditMode and PlayMode coverage for US-96 shield block and guard break
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/PlayerStaminaNetworkControllerPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldBlockAndGuardBreakTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefenseMathTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ShieldDefinitionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/InventoryPassiveEffectsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerShieldBlockGuardBreakPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerStaminaNetworkControllerPlayModeTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 9cb1b519c0e2c4ad9cf24ef294e7c6c8ea8db4f3
+
+[9cb1b519c0e2c4ad9cf24ef294e7c6c8ea8db4f3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9cb1b519c0e2c4ad9cf24ef294e7c6c8ea8db4f3)
+
+Date: 2026-12-14T13:39:46-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Movement, Inventory & Loot
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(combat): enforce authoritative shield block, guard break stun, and defense action gates
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Scripts/Player/PlayerDownedRecoveryNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerShieldDefenseGate.cs
+Project Grimhold/Assets/Scripts/Player/PlayerShieldDefenseGate.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 89998898b0b0e326295c082239d4e0308cb6f35f
+
+[89998898b0b0e326295c082239d4e0308cb6f35f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/89998898b0b0e326295c082239d4e0308cb6f35f)
+
+Date: 2026-12-14T13:39:46-03:00 · Classification: Features (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(stamina): set base regen to 20/s and add block stamina spend rules
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Player/PlayerStaminaNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/StaminaResourceRules.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### 06a7c11cac21a4521e6c6b8e3454552574a9e5bd
+
+[06a7c11cac21a4521e6c6b8e3454552574a9e5bd](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/06a7c11cac21a4521e6c6b8e3454552574a9e5bd)
+
+Date: 2026-12-14T13:39:45-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(combat): extend ShieldDefinition and ShieldDefenseMath for directional block and guard break
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ShieldDefinition.asset
+Project Grimhold/Assets/Scripts/Combat/ShieldDefenseMath.cs
+Project Grimhold/Assets/Scripts/Combat/ShieldDefinition.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/ShieldDefenseMath.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/ShieldDefinition.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ShieldDefinition.asset
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### ce8255f8ffd404634d723757bf20862e916d17f8
 
