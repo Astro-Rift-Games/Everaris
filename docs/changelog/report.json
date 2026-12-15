@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1586,
-  "canonicalEntries": 1583,
+  "rawCommits": 1588,
+  "canonicalEntries": 1585,
   "before": {
+    "Features": 621,
     "Bug Fixes": 275,
-    "Features": 619,
     "Tests": 75,
     "Architecture & Infrastructure": 35,
     "Other Changes": 399,
@@ -13,8 +13,8 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 766,
     "Bug Fixes": 291,
-    "Features": 764,
     "Tests": 80,
     "Maintenance": 33,
     "Documentation": 182,
@@ -25,12 +25,12 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Build & Tooling": 850,
+    "Tests": 1024,
+    "UI": 424,
+    "Persistence & Backend": 406,
     "Inventory & Loot": 647,
-    "UI": 423,
     "World & Visibility": 273,
-    "Build & Tooling": 848,
-    "Tests": 1022,
-    "Persistence & Backend": 405,
     "Documentation": 544,
     "Combat": 543,
     "Extraction": 231,
@@ -44,8 +44,8 @@
   },
   "canonical": {
     "sections": {
+      "Features": 765,
       "Bug Fixes": 290,
-      "Features": 763,
       "Tests": 80,
       "Maintenance": 33,
       "Documentation": 182,
@@ -55,12 +55,12 @@
       "Refactoring": 30
     },
     "systems": {
+      "Build & Tooling": 848,
+      "Tests": 1022,
+      "UI": 423,
+      "Persistence & Backend": 406,
       "Inventory & Loot": 647,
-      "UI": 422,
       "World & Visibility": 271,
-      "Build & Tooling": 846,
-      "Tests": 1020,
-      "Persistence & Backend": 405,
       "Documentation": 542,
       "Combat": 541,
       "Extraction": 231,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 709,
-      "canonicalEntries": 709
+      "originalCommits": 711,
+      "canonicalEntries": 711
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,243 @@
     }
   ],
   "commits": [
+    {
+      "sha": "d32a99882dd9e8a508dca43c3c0463255a957de7",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d32a99882dd9e8a508dca43c3c0463255a957de7",
+      "subject": "feat(camera): add F8 debug overlay for live camera zoom tuning",
+      "body": "Add a development-only orthographic size override on\nLocalCameraController and an F8-toggled IMGUI overlay\n(CameraZoomDebugOverlay) under UNITY_EDITOR || DEBUG so designers can\niterate on camera zoom live without exposing zoom in player Settings.\n\nIncludes continuous slider (2 to 25), fine step buttons, presets,\nreset to GameplayCameraConfig and an Editor-only save-to-config action.\n\nTests:\n- CameraZoomDebugOverlayTests (5 EditMode tests)\n",
+      "date": "2026-12-15T14:59:21-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Presentation/CameraZoomDebugOverlay.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/CameraZoomDebugOverlay.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalCameraController.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "camera",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "09f01762c3cc85000e20b8ac0f65176a8124bdf4",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/09f01762c3cc85000e20b8ac0f65176a8124bdf4",
+      "subject": "feat(ui): add fullscreen and windowed display mode setting",
+      "body": "Add persistent fullscreen (FullScreenWindow) and windowed (Windowed)\ndisplay mode selection to the shared SettingsPanel prefab so players\ncan switch display mode from the main menu, town and raid menus.\n\nPreferences persist in PlayerPrefs (Grimhold.Display.Mode,\nWindowedWidth, WindowedHeight), reapply on startup before scene load\nwhen configured, remember the previous windowed size and fall back to\n1280x720 clamped to the monitor bounds.\n\nTests:\n- DisplayModePreferencesTests (8 EditMode tests)\n- DisplayModeOptionsViewTests (5 EditMode tests, including prefab\n  composition across MainMenu, TownOptions and RaidMenuPanel)\n\nPlayer-Added: You can now switch between fullscreen and windowed mode from Settings in both the main menu and gameplay.\n",
+      "date": "2026-12-15T14:59:14-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/SettingsPanel.prefab",
+        "Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs",
+        "Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs.meta",
+        "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs",
+        "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs.meta",
+        "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs",
+        "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs.meta",
+        "Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs",
+        "Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs.meta",
+        "Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs",
+        "Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "ui",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "UI",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/SettingsPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "scope",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "028d567a6cd4dd935d0764f2eb9aaa995a6c38d0",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/028d567a6cd4dd935d0764f2eb9aaa995a6c38d0",

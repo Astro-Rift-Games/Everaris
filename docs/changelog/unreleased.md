@@ -4,18 +4,18 @@
 
 Release: Unreleased
 
-709 original commits; 709 canonical entries.
+711 original commits; 711 canonical entries.
 
 ## Canonical classification
 
-304 features; 197 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
+306 features; 197 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 42 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 207 | 126 | 5 | 2 | 60 | 7 |
+| Build & Tooling | 209 | 126 | 5 | 2 | 60 | 7 |
 | Combat | 130 | 55 | 2 | 0 | 37 | 3 |
 | Documentation | 94 | 68 | 1 | 0 | 36 | 2 |
 | Extraction | 50 | 41 | 2 | 0 | 14 | 5 |
@@ -23,13 +23,153 @@ Release: Unreleased
 | Inventory & Loot | 168 | 104 | 4 | 2 | 47 | 6 |
 | Movement | 23 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 106 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 97 | 87 | 2 | 1 | 29 | 4 |
-| Tests | 250 | 169 | 5 | 2 | 71 | 4 |
-| UI | 78 | 42 | 2 | 0 | 23 | 9 |
+| Persistence & Backend | 98 | 87 | 2 | 1 | 29 | 4 |
+| Tests | 252 | 169 | 5 | 2 | 71 | 4 |
+| UI | 79 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 91 | 39 | 2 | 0 | 15 | 16 |
 
 ## Original commit records
+
+### d32a99882dd9e8a508dca43c3c0463255a957de7
+
+[d32a99882dd9e8a508dca43c3c0463255a957de7](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d32a99882dd9e8a508dca43c3c0463255a957de7)
+
+Date: 2026-12-15T14:59:21-03:00 · Classification: Features (explicit) · Systems: Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(camera): add F8 debug overlay for live camera zoom tuning
+```
+
+#### Original body
+
+```text
+Add a development-only orthographic size override on
+LocalCameraController and an F8-toggled IMGUI overlay
+(CameraZoomDebugOverlay) under UNITY_EDITOR || DEBUG so designers can
+iterate on camera zoom live without exposing zoom in player Settings.
+
+Includes continuous slider (2 to 25), fine step buttons, presets,
+reset to GameplayCameraConfig and an Editor-only save-to-config action.
+
+Tests:
+- CameraZoomDebugOverlayTests (5 EditMode tests)
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Presentation/CameraZoomDebugOverlay.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/CameraZoomDebugOverlay.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalCameraController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraZoomDebugOverlayTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 09f01762c3cc85000e20b8ac0f65176a8124bdf4
+
+[09f01762c3cc85000e20b8ac0f65176a8124bdf4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/09f01762c3cc85000e20b8ac0f65176a8124bdf4)
+
+Date: 2026-12-15T14:59:14-03:00 · Classification: Features (explicit) · Systems: UI, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(ui): add fullscreen and windowed display mode setting
+```
+
+#### Original body
+
+```text
+Add persistent fullscreen (FullScreenWindow) and windowed (Windowed)
+display mode selection to the shared SettingsPanel prefab so players
+can switch display mode from the main menu, town and raid menus.
+
+Preferences persist in PlayerPrefs (Grimhold.Display.Mode,
+WindowedWidth, WindowedHeight), reapply on startup before scene load
+when configured, remember the previous windowed size and fall back to
+1280x720 clamped to the monitor bounds.
+
+Tests:
+- DisplayModePreferencesTests (8 EditMode tests)
+- DisplayModeOptionsViewTests (5 EditMode tests, including prefab
+  composition across MainMenu, TownOptions and RaidMenuPanel)
+
+Player-Added: You can now switch between fullscreen and windowed mode from Settings in both the main menu and gameplay.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/SettingsPanel.prefab
+Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs
+Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs
+Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs
+Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs
+Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs
+Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → UI: Project Grimhold/Assets/Prefabs/UI/SettingsPanel.prefab
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/DisplayMode.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/DisplayModeOptionsView.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/DisplayModePreferences.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs.meta
+- scope → UI: ui
+- message-term → UI: ui
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/UI/Settings/IDisplayModeBackend.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/UI/Settings/UnityDisplayModeBackend.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModeOptionsViewTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/DisplayModePreferencesTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 028d567a6cd4dd935d0764f2eb9aaa995a6c38d0
 

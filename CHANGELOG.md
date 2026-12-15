@@ -70,6 +70,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Gems, elemental imbues and upgrades now show as animated effects on your items in the inventory, stash and loot windows, and socketing a gem plays a short flourish.
 - New Necklace equipment slot with five weekly Arcanist necklaces, defensive elemental imbuing, and Dungeon Altar gem socketing.
 - You can now sort your backpack during Raids using the Sort button.
+- You can now switch between fullscreen and windowed mode from Settings in both the main menu and gameplay.
 
 ### Improved
 
