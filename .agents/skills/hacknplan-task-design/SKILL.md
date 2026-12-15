@@ -13,9 +13,13 @@ Use for designing, drafting, creating, or explicitly restructuring HacknPlan wor
 
 ## Hard Rules
 
-- Default generated titles/descriptions to professional Spanish; honor explicit language overrides. Use the templates' seven labels in order, including child tasks.
+- Default generated titles/descriptions to professional Spanish; honor explicit language overrides. Use the templates' seven `###` Markdown headings in order, with `- [ ]` checklists under `### Criterios de aceptación`, including child tasks.
+- Always format referenced documents under `### Documentos de diseño` as real clickable Markdown links `[Título](URL)` (live Google Drive URLs resolved via `grimhold-docs`; verified GitHub `blob` URLs for repository docs), never as bare document names.
+- Keep titles concise (~75–80 chars max, avoiding >85) following `PREFIJO-NÚM — ...` (or `[UI Art] ...` on the UI Art board); move doc/story parentheticals into the body.
+- Reserve `Como/Quiero/Para` in stories for player-facing outcomes; use a direct 1–2 line verifiable `### Objetivo` on technical or infrastructure stories.
+- Tailor `### Validación` to the task's discipline (Programming: RED/GREEN + suites; Art/Design/Sound/QA: visual/design/audio/regression checks) without adding "No aplica TDD" filler to non-code tickets.
 - HacknPlan defines SCOPE (the "WHAT"), never technical recipes (the "HOW"). Do not prescribe class hierarchies, method signatures, internal component interactions, or step-by-step code implementation in Alcance. The technical design must emerge organically during ODD's Explore phase against `Docs/Architecture/` and the live codebase.
-- Tags identify game systems, areas, or governing design documents in uppercase Spanish (`CATACUMBAS`, `COMBATE`, `COLAPSO`, `LOOT`, etc.), NEVER functional roles (`Arte`, `Programación`, `Backend`, `Level Design`, `Game Design`), which belong to title prefixes or category. Always reuse existing tags from the project catalog or create a new tag on demand when introducing an uncataloged system or area.
+- Tags identify game systems, areas, or governing design documents in uppercase Spanish (`CATACUMBAS`, `COMBATE`, `COLAPSO`, `LOOT`, `GEMAS`, `ELEVACION`, `PUEBLO`, etc.), NEVER functional roles (`Arte`, `Programación`, `Backend`, `QA`, `Level Design`, `Game Design`), which belong to title prefixes or category. Always reuse existing tags from the project catalog or create a new tag on demand when introducing an uncataloged system or area.
 - Planning-only requests do not authorize writes. Preserve existing work; do not duplicate stories, reopen completed items, or expand gameplay/infrastructure.
 - Every created story needs executable child work items linked through its actual `parentStoryId`, unless the user explicitly requests no children. A standalone task needs no artificial story.
 - Never invent requirements, asset dimensions, estimates, source links, IDs, ownership, tests, or mutation success. Distinguish confirmed defects, conditional risks, proposals, and pending decisions.
