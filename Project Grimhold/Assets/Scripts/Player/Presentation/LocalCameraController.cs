@@ -41,6 +41,42 @@ public sealed class LocalCameraController : MonoBehaviour
     [SerializeField]
     private float _zDepth = -10f;
 
+#if UNITY_EDITOR || DEBUG
+    public const float MinDebugOrthographicSize = 2f;
+    public const float MaxDebugOrthographicSize = 25f;
+
+    private float? _debugOrthographicSizeOverride;
+#endif
+
+    public GameplayCameraConfig Config => _config;
+
+#if UNITY_EDITOR || DEBUG
+    public float? DebugOrthographicSizeOverride => _debugOrthographicSizeOverride;
+
+    /// <summary>
+    /// Overrides the camera orthographic size in Editor or Debug builds for live iteration without mutating the config asset.
+    /// Pass null to restore the designer-configured size.
+    /// </summary>
+    public void SetDebugOrthographicSizeOverride(float? orthographicSize)
+    {
+        if (!orthographicSize.HasValue)
+        {
+            _debugOrthographicSizeOverride = null;
+            return;
+        }
+
+        if (float.IsNaN(orthographicSize.Value) || float.IsInfinity(orthographicSize.Value))
+        {
+            return;
+        }
+
+        _debugOrthographicSizeOverride = Mathf.Clamp(
+            orthographicSize.Value,
+            MinDebugOrthographicSize,
+            MaxDebugOrthographicSize);
+    }
+#endif
+
     private Transform _target;
     private ICameraCursorSource _cursorSource;
     private bool _followCursor;
@@ -269,6 +305,13 @@ public sealed class LocalCameraController : MonoBehaviour
 
     private void ApplyOrthographicSize()
     {
+#if UNITY_EDITOR || DEBUG
+        if (_debugOrthographicSizeOverride.HasValue)
+        {
+            _camera.orthographicSize = _debugOrthographicSizeOverride.Value;
+            return;
+        }
+#endif
         // Zoom is designer-owned: there is no player override for the orthographic size.
         _camera.orthographicSize = _config.OrthographicSize;
     }
