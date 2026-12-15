@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1585,
-  "canonicalEntries": 1582,
+  "rawCommits": 1586,
+  "canonicalEntries": 1583,
   "before": {
+    "Bug Fixes": 275,
     "Features": 619,
     "Tests": 75,
-    "Bug Fixes": 274,
     "Architecture & Infrastructure": 35,
     "Other Changes": 399,
     "Documentation": 164,
@@ -13,9 +13,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 291,
     "Features": 764,
     "Tests": 80,
-    "Bug Fixes": 290,
     "Maintenance": 33,
     "Documentation": 182,
     "Other Changes": 197,
@@ -25,10 +25,11 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Inventory & Loot": 646,
-    "World & Visibility": 272,
-    "Build & Tooling": 847,
-    "Tests": 1021,
+    "Inventory & Loot": 647,
+    "UI": 423,
+    "World & Visibility": 273,
+    "Build & Tooling": 848,
+    "Tests": 1022,
     "Persistence & Backend": 405,
     "Documentation": 544,
     "Combat": 543,
@@ -36,7 +37,6 @@
     "Networking & Sessions": 459,
     "Abilities": 181,
     "Movement": 132,
-    "UI": 422,
     "Unassigned": 67,
     "Audio": 85,
     "Art & Animation": 317,
@@ -44,9 +44,9 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 290,
       "Features": 763,
       "Tests": 80,
-      "Bug Fixes": 289,
       "Maintenance": 33,
       "Documentation": 182,
       "Other Changes": 196,
@@ -55,10 +55,11 @@
       "Refactoring": 30
     },
     "systems": {
-      "Inventory & Loot": 646,
-      "World & Visibility": 270,
-      "Build & Tooling": 845,
-      "Tests": 1019,
+      "Inventory & Loot": 647,
+      "UI": 422,
+      "World & Visibility": 271,
+      "Build & Tooling": 846,
+      "Tests": 1020,
       "Persistence & Backend": 405,
       "Documentation": 542,
       "Combat": 541,
@@ -66,7 +67,6 @@
       "Networking & Sessions": 459,
       "Abilities": 179,
       "Movement": 132,
-      "UI": 421,
       "Unassigned": 67,
       "Audio": 85,
       "Art & Animation": 314,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 708,
-      "canonicalEntries": 708
+      "originalCommits": 709,
+      "canonicalEntries": 709
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,140 @@
     }
   ],
   "commits": [
+    {
+      "sha": "028d567a6cd4dd935d0764f2eb9aaa995a6c38d0",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/028d567a6cd4dd935d0764f2eb9aaa995a6c38d0",
+      "subject": "fix(ui): prevent raid HUD overlap when opening inventory",
+      "body": "Redistribute the Raid HUD and hide overlapping peripheral panels while\nthe Raid inventory or container loot screen is open.\n\n- Move RaidQuickSlotHud to bottom-center (0, 164) above RaidMainHud,\n  center its Message label, and shift InteractionPrompt (236),\n  InteractionFeedback (260), and RaidDownedHud (296) upward to keep\n  all bottom-center elements clear.\n- Reorder RaidInventoryUI ahead of gameplay HUD blocks (just before\n  SocketAltarHud) inside LocalGameplayHud.prefab.\n- Expose ScreenVisibilityChanged, ContainerVisibilityChanged, and\n  IsContainerPanelVisible on RaidInventoryView and add\n  RaidHudInventoryVisibilityCoordinator to toggle CanvasGroup alpha\n  and raycasts on RaidRightPanel (inventory open) and RaidDuoHud\n  (container open) without mutating GameObject activeSelf.\n- Add RaidHudInventoryRedistributionTests covering render order,\n  CanvasScaler-aware clearance, prefab wiring, and Solo/Duo restore\n  behavior.\n\nPlayer-Fixed: Opening the inventory or looting containers in a raid no longer overlaps with the quick slots, minimap, objectives, or teammate HUD.\n",
+      "date": "2026-12-14T21:08:42-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta"
+      ],
+      "originalType": "fix",
+      "originalScope": "ui",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "scope",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "9ee13051c7377387199d0ba84e3815181d804b4c",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9ee13051c7377387199d0ba84e3815181d804b4c",

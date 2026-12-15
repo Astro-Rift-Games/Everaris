@@ -4,32 +4,108 @@
 
 Release: Unreleased
 
-708 original commits; 708 canonical entries.
+709 original commits; 709 canonical entries.
 
 ## Canonical classification
 
-304 features; 196 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
+304 features; 197 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 42 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 207 | 125 | 5 | 2 | 60 | 7 |
+| Build & Tooling | 207 | 126 | 5 | 2 | 60 | 7 |
 | Combat | 130 | 55 | 2 | 0 | 37 | 3 |
 | Documentation | 94 | 68 | 1 | 0 | 36 | 2 |
 | Extraction | 50 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 168 | 103 | 4 | 2 | 47 | 6 |
+| Inventory & Loot | 168 | 104 | 4 | 2 | 47 | 6 |
 | Movement | 23 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 106 | 68 | 0 | 0 | 27 | 2 |
 | Persistence & Backend | 97 | 87 | 2 | 1 | 29 | 4 |
-| Tests | 250 | 168 | 5 | 2 | 71 | 4 |
-| UI | 78 | 41 | 2 | 0 | 23 | 9 |
+| Tests | 250 | 169 | 5 | 2 | 71 | 4 |
+| UI | 78 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 91 | 38 | 2 | 0 | 15 | 16 |
+| World & Visibility | 91 | 39 | 2 | 0 | 15 | 16 |
 
 ## Original commit records
+
+### 028d567a6cd4dd935d0764f2eb9aaa995a6c38d0
+
+[028d567a6cd4dd935d0764f2eb9aaa995a6c38d0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/028d567a6cd4dd935d0764f2eb9aaa995a6c38d0)
+
+Date: 2026-12-14T21:08:42-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, UI, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(ui): prevent raid HUD overlap when opening inventory
+```
+
+#### Original body
+
+```text
+Redistribute the Raid HUD and hide overlapping peripheral panels while
+the Raid inventory or container loot screen is open.
+
+- Move RaidQuickSlotHud to bottom-center (0, 164) above RaidMainHud,
+  center its Message label, and shift InteractionPrompt (236),
+  InteractionFeedback (260), and RaidDownedHud (296) upward to keep
+  all bottom-center elements clear.
+- Reorder RaidInventoryUI ahead of gameplay HUD blocks (just before
+  SocketAltarHud) inside LocalGameplayHud.prefab.
+- Expose ScreenVisibilityChanged, ContainerVisibilityChanged, and
+  IsContainerPanelVisible on RaidInventoryView and add
+  RaidHudInventoryVisibilityCoordinator to toggle CanvasGroup alpha
+  and raycasts on RaidRightPanel (inventory open) and RaidDuoHud
+  (container open) without mutating GameObject activeSelf.
+- Add RaidHudInventoryRedistributionTests covering render order,
+  CanvasScaler-aware clearance, prefab wiring, and Solo/Duo restore
+  behavior.
+
+Player-Fixed: Opening the inventory or looting containers in a raid no longer overlaps with the quick slots, minimap, objectives, or teammate HUD.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta
+- message-term → Inventory &amp; Loot: inventory
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta
+- scope → UI: ui
+- message-term → UI: ui
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudInventoryVisibilityCoordinator.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudInventoryRedistributionTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 9ee13051c7377387199d0ba84e3815181d804b4c
 

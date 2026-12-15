@@ -260,6 +260,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Items you sold stay available to buy back while you remain in Town; the list now only empties when you start an expedition or log out.
 - Area attacks, bombs and hazards now hit every valid target in range without dropping enemies in dense groups or behind blocked allies.
 - Melee attacks no longer waste target hits on blocked teammates, and valid zero-damage impacts now apply knockback and stun as intended.
+- Opening the inventory or looting containers in a raid no longer overlaps with the quick slots, minimap, objectives, or teammate HUD.
 
 ### Balanced
 
