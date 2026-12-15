@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1588,
-  "canonicalEntries": 1585,
+  "rawCommits": 1589,
+  "canonicalEntries": 1586,
   "before": {
+    "Documentation": 165,
     "Features": 621,
     "Bug Fixes": 275,
     "Tests": 75,
     "Architecture & Infrastructure": 35,
     "Other Changes": 399,
-    "Documentation": 164,
     "Performance": 2,
     "Refactoring": 17
   },
   "after": {
+    "Documentation": 183,
     "Features": 766,
     "Bug Fixes": 291,
     "Tests": 80,
     "Maintenance": 33,
-    "Documentation": 182,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Build & Tooling": 850,
+    "Abilities": 182,
+    "Persistence & Backend": 407,
+    "Build & Tooling": 851,
+    "Documentation": 545,
     "Tests": 1024,
     "UI": 424,
-    "Persistence & Backend": 406,
     "Inventory & Loot": 647,
     "World & Visibility": 273,
-    "Documentation": 544,
     "Combat": 543,
     "Extraction": 231,
     "Networking & Sessions": 459,
-    "Abilities": 181,
     "Movement": 132,
     "Unassigned": 67,
     "Audio": 85,
@@ -44,28 +44,28 @@
   },
   "canonical": {
     "sections": {
+      "Documentation": 183,
       "Features": 765,
       "Bug Fixes": 290,
       "Tests": 80,
       "Maintenance": 33,
-      "Documentation": 182,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Refactoring": 30
     },
     "systems": {
-      "Build & Tooling": 848,
+      "Abilities": 180,
+      "Persistence & Backend": 407,
+      "Build & Tooling": 849,
+      "Documentation": 543,
       "Tests": 1022,
       "UI": 423,
-      "Persistence & Backend": 406,
       "Inventory & Loot": 647,
       "World & Visibility": 271,
-      "Documentation": 542,
       "Combat": 541,
       "Extraction": 231,
       "Networking & Sessions": 459,
-      "Abilities": 179,
       "Movement": 132,
       "Unassigned": 67,
       "Audio": 85,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 711,
-      "canonicalEntries": 711
+      "originalCommits": 712,
+      "canonicalEntries": 712
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,102 @@
     }
   ],
   "commits": [
+    {
+      "sha": "ce11c13148b90c2b1ff618117d03f09a6af49279",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce11c13148b90c2b1ff618117d03f09a6af49279",
+      "subject": "docs(skills): standardize HacknPlan task format and doc links",
+      "body": "Update the hacknplan-task-design skill and templates so work items are\neasier to scan, stay concise on board cards, and link directly to\nauthoritative documentation.\n\n- Switch the seven fixed sections to Markdown ### headings and use\n  - [ ] checklists under Criterios de aceptación.\n- Require clickable Markdown links under Documentos de diseño (live\n  Google Drive URLs via grimhold-docs and verified GitHub blob URLs\n  for repo docs) instead of bare names.\n- Cap titles around 75-80 chars by moving doc/story references into\n  the description body.\n- Make Como/Quiero/Para optional for technical or infrastructure\n  stories in favor of a direct verifiable objective.\n- Tailor Validación by discipline without adding \"No aplica TDD\"\n  filler to non-code tickets, and add QA alongside BACKEND as\n  forbidden role tags while expanding the system/area tag catalog\n  (GEMAS, ELEVACION, PUEBLO, and active project tags).\n\nUpdated files:\n- .agents/skills/hacknplan-task-design/SKILL.md\n- .agents/skills/hacknplan-task-design/assets/task-template.md\n- .agents/skills/hacknplan-task-design/assets/story-template.md\n- .agents/skills/hacknplan-task-design/references/workflow.md\n",
+      "date": "2026-12-15T15:58:32-03:00",
+      "files": [
+        ".agents/skills/hacknplan-task-design/SKILL.md",
+        ".agents/skills/hacknplan-task-design/assets/story-template.md",
+        ".agents/skills/hacknplan-task-design/assets/task-template.md",
+        ".agents/skills/hacknplan-task-design/references/workflow.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "skills",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "Abilities",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/SKILL.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/assets/story-template.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/assets/task-template.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/references/workflow.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "scope",
+          "value": "skills",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "BACKEND",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/SKILL.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/assets/story-template.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/assets/task-template.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": ".agents/skills/hacknplan-task-design/references/workflow.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "skills",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "message-term",
+          "value": "documentation",
+          "supports": "Documentation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
     {
       "sha": "d32a99882dd9e8a508dca43c3c0463255a957de7",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d32a99882dd9e8a508dca43c3c0463255a957de7",

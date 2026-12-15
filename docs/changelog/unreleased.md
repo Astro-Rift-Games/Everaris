@@ -4,32 +4,103 @@
 
 Release: Unreleased
 
-711 original commits; 711 canonical entries.
+712 original commits; 712 canonical entries.
 
 ## Canonical classification
 
-306 features; 197 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 51 tests; 22 maintenance; 35 other changes
+306 features; 197 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 51 tests; 22 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 42 | 20 | 1 | 0 | 13 | 1 |
+| Abilities | 42 | 20 | 1 | 0 | 14 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 209 | 126 | 5 | 2 | 60 | 7 |
+| Build & Tooling | 209 | 126 | 5 | 2 | 61 | 7 |
 | Combat | 130 | 55 | 2 | 0 | 37 | 3 |
-| Documentation | 94 | 68 | 1 | 0 | 36 | 2 |
+| Documentation | 94 | 68 | 1 | 0 | 37 | 2 |
 | Extraction | 50 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
 | Inventory & Loot | 168 | 104 | 4 | 2 | 47 | 6 |
 | Movement | 23 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 106 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 98 | 87 | 2 | 1 | 29 | 4 |
+| Persistence & Backend | 98 | 87 | 2 | 1 | 30 | 4 |
 | Tests | 252 | 169 | 5 | 2 | 71 | 4 |
 | UI | 79 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 91 | 39 | 2 | 0 | 15 | 16 |
 
 ## Original commit records
+
+### ce11c13148b90c2b1ff618117d03f09a6af49279
+
+[ce11c13148b90c2b1ff618117d03f09a6af49279](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce11c13148b90c2b1ff618117d03f09a6af49279)
+
+Date: 2026-12-15T15:58:32-03:00 · Classification: Documentation (explicit) · Systems: Abilities, Persistence & Backend, Build & Tooling, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(skills): standardize HacknPlan task format and doc links
+```
+
+#### Original body
+
+```text
+Update the hacknplan-task-design skill and templates so work items are
+easier to scan, stay concise on board cards, and link directly to
+authoritative documentation.
+
+- Switch the seven fixed sections to Markdown ### headings and use
+  - [ ] checklists under Criterios de aceptación.
+- Require clickable Markdown links under Documentos de diseño (live
+  Google Drive URLs via grimhold-docs and verified GitHub blob URLs
+  for repo docs) instead of bare names.
+- Cap titles around 75-80 chars by moving doc/story references into
+  the description body.
+- Make Como/Quiero/Para optional for technical or infrastructure
+  stories in favor of a direct verifiable objective.
+- Tailor Validación by discipline without adding "No aplica TDD"
+  filler to non-code tickets, and add QA alongside BACKEND as
+  forbidden role tags while expanding the system/area tag catalog
+  (GEMAS, ELEVACION, PUEBLO, and active project tags).
+
+Updated files:
+- .agents/skills/hacknplan-task-design/SKILL.md
+- .agents/skills/hacknplan-task-design/assets/task-template.md
+- .agents/skills/hacknplan-task-design/assets/story-template.md
+- .agents/skills/hacknplan-task-design/references/workflow.md
+```
+
+#### Changed paths
+
+```text
+.agents/skills/hacknplan-task-design/SKILL.md
+.agents/skills/hacknplan-task-design/assets/story-template.md
+.agents/skills/hacknplan-task-design/assets/task-template.md
+.agents/skills/hacknplan-task-design/references/workflow.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Abilities: .agents/skills/hacknplan-task-design/SKILL.md
+- path → Abilities: .agents/skills/hacknplan-task-design/assets/story-template.md
+- path → Abilities: .agents/skills/hacknplan-task-design/assets/task-template.md
+- path → Abilities: .agents/skills/hacknplan-task-design/references/workflow.md
+- scope → Abilities: skills
+- message-term → Persistence &amp; Backend: BACKEND
+- path → Build &amp; Tooling: .agents/skills/hacknplan-task-design/SKILL.md
+- path → Build &amp; Tooling: .agents/skills/hacknplan-task-design/assets/story-template.md
+- path → Build &amp; Tooling: .agents/skills/hacknplan-task-design/assets/task-template.md
+- path → Build &amp; Tooling: .agents/skills/hacknplan-task-design/references/workflow.md
+- scope → Build &amp; Tooling: skills
+- message-term → Documentation: documentation
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### d32a99882dd9e8a508dca43c3c0463255a957de7
 
