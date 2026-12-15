@@ -216,7 +216,11 @@ public sealed class RaidInventoryView : MonoBehaviour
     /// <summary>Local intention: the player asked to unassign the zero-based Quick Slot.</summary>
     public event Action<int> QuickSlotClearRequested;
 
+    public event Action<bool> ScreenVisibilityChanged;
+    public event Action<bool> ContainerVisibilityChanged;
+
     public bool IsOpen => UiPanelVisibility.IsVisible(_screenRoot);
+    public bool IsContainerPanelVisible => _isContainerPanelVisible;
 
     /// <summary>The screen content a host may reparent into its own window.</summary>
     public RectTransform ScreenRootRect => _screenRoot != null ? _screenRoot.transform as RectTransform : null;
@@ -455,6 +459,7 @@ public sealed class RaidInventoryView : MonoBehaviour
             _tooltipView?.Hide();
         }
         UiPanelVisibility.SetVisible(_screenRoot, visible);
+        ScreenVisibilityChanged?.Invoke(visible);
     }
 
     public void SetContainerPanelVisible(bool visible)
@@ -477,6 +482,7 @@ public sealed class RaidInventoryView : MonoBehaviour
         {
             SetTakeAllInteractable(false);
         }
+        ContainerVisibilityChanged?.Invoke(visible);
     }
 
     public void SetEquipmentPanelVisible(bool visible)
