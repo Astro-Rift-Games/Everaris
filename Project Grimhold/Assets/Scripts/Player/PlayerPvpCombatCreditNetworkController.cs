@@ -279,21 +279,25 @@ public sealed class PlayerPvpCombatCreditNetworkController : NetworkBehaviour, I
                 // Ledger acceptance precedes consumption, synchronously in the same authoritative tick.
                 PendingGrantMask &= ~bit;
 
+                RaidParticipantId victim = _participantLink != null && _participantLink.TryResolveParticipant(out NetworkRaidParticipant target)
+                    ? target.RaidParticipantId
+                    : default;
+                string pvpUniqueKey = $"pvp:{participant.RaidGenerationId.Value}:{victim.Value}";
+
+                // GD-31 (CON_D_005, CON_C_005): Both Last Hit and Assist grant PvP mission credit, capped at 1 per victim per raid.
+                var missionLedger = participant.GetComponent<PlayerMissionContributionLedger>();
+                missionLedger?.RecordContribution(
+                    ObjectiveFamily.PvP,
+                    1,
+                    null,
+                    null,
+                    isCompanionContribution: false,
+                    uniqueKey: pvpUniqueKey);
+
                 if (isLastHit)
                 {
-                    var missionLedger = participant.GetComponent<PlayerMissionContributionLedger>();
-                    missionLedger?.RecordContribution(
-                        ObjectiveFamily.PvP,
-                        1,
-                        null,
-                        null,
-                        isCompanionContribution: false);
-
                     // Same gate as the killer's credit: confirmed defeat, ledger accepted, once per kill.
-                    RaidParticipantId victim = _participantLink.TryResolveParticipant(out NetworkRaidParticipant target)
-                        ? target.RaidParticipantId
-                        : default;
-                    DuoPartnerCredit.RecordPvpPartnerCredit(_spawnManager, participant, victim);
+                    DuoPartnerCredit.RecordPvpPartnerCredit(_spawnManager, participant, victim, pvpUniqueKey);
                 }
             }
         }

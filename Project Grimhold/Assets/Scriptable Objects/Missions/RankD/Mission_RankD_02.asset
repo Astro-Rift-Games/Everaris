@@ -10,21 +10,32 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
-  m_Name: Mission_RankD_Test_01
+  m_Name: Mission_RankD_02
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
-  _id: CON_D_TEST_001
-  Title: '[TEST] Caza de Profundidades'
-  Description: "[Misi\xF3n de prueba Rango D] Elimina 5 criaturas hostiles en la mazmorra."
+  _id: CON_D_002
+  Title: Braseros de la fosa
+  Description: "No pago por lo que no se puede ver. Encend\xE9 la fosa. Visit\xE1 la cota -1 y encend\xE9 2 braseros apagados all\xED."
   Type: 0
   RankRequired: 1
   _appearanceWeight: 1
   Phases:
   - Objectives:
-    - Family: 0
+    - Family: 2
       Condition:
         TargetId: 
         ZoneId: 
-        RequiredAmount: 5
+        RequiredAmount: 1
+        ElevationFilter: 1
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+    - Family: 3
+      Condition:
+        TargetId: brazier
+        ZoneId: 
+        RequiredAmount: 2
+        ElevationFilter: 1
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 1
   Rewards:
   - Type: 0
     Amount: 100

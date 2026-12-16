@@ -10,24 +10,35 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
-  m_Name: Mission_RankD_Test_02
+  m_Name: Mission_RankD_01
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
-  _id: CON_D_TEST_002
-  Title: '[TEST] Saqueo de Cofres Antiguos'
-  Description: "[Misi\xF3n de prueba Rango D] Abre 4 cofres en la mazmorra."
+  _id: CON_D_001
+  Title: Limpieza del osario
+  Description: "Los novatos no pasan del osario. Ralealo y la Guild sigue teniendo novatos. Derrota 3 Esqueletos Lanzahuesos y 2 Esqueletos Guerreros en las Catacumbas."
   Type: 0
   RankRequired: 1
   _appearanceWeight: 1
   Phases:
   - Objectives:
-    - Family: 3
+    - Family: 1
       Condition:
-        TargetId: chest
+        TargetId: skeleton-ranged
         ZoneId: 
-        RequiredAmount: 4
+        RequiredAmount: 3
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+    - Family: 1
+      Condition:
+        TargetId: skeleton-warrior
+        ZoneId: 
+        RequiredAmount: 2
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
   Rewards:
   - Type: 0
-    Amount: 100
+    Amount: 110
     ReferenceId: 
   - Type: 2
     Amount: 45

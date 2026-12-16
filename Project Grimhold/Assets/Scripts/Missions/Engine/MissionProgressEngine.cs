@@ -108,23 +108,50 @@ public static class MissionProgressEngine
                 continue;
             }
 
+            // Elevation / Cota Filter (GD-31 CON_D_002, CON_C_001, CON_C_002, CON_C_003, CON_C_006)
+            if (!MatchesElevationFilter(objective.Condition.ElevationFilter, contribution.HasElevationBand, contribution.ElevationBand))
+            {
+                continue;
+            }
+
+            // Dungeon Pressure Phase Filter (GD-31 CON_C_004)
+            if (!MatchesPressurePhaseFilter(objective.Condition.PressurePhaseFilter, contribution.HasPressurePhase, contribution.PressurePhase))
+            {
+                continue;
+            }
+
             if (!state.ObjectiveProgress.TryGetValue(i, out var progress))
             {
                 progress = new ObjectiveProgressState(0, contribution.ZoneId);
             }
 
-            // Single-expedition extraction validation:
-            // ExtraccionDeObjetos requires all items to be extracted in the same expedition.
-            // If the incoming event is from a different expedition, reset counter for the new expedition.
-            if (objective.Family == ObjectiveFamily.ExtraccionDeObjetos)
+            // Unique identity / type deduplication (GD-31 braziers, gravestones, chests, PvP victims, POI types)
+            if (objective.Condition.RequireUniqueKey)
             {
-                if (!string.IsNullOrEmpty(contribution.ZoneId) &&
-                    !string.IsNullOrEmpty(progress.ExpeditionId) &&
+                if (string.IsNullOrWhiteSpace(contribution.UniqueKey) ||
+                    progress.ContainsUniqueKey(contribution.UniqueKey))
+                {
+                    continue;
+                }
+            }
+
+            // Single-expedition extraction validation:
+            // ExtraccionDeObjetos requires all items (including coupled multi-resource objectives)
+            // to be extracted in the same expedition.
+            if (objective.Family == ObjectiveFamily.ExtraccionDeObjetos && !string.IsNullOrEmpty(contribution.ZoneId))
+            {
+                if (ResetCoupledExpeditionIfChanged(phase, state, contribution.ZoneId))
+                {
+                    state.ObjectiveProgress.TryGetValue(i, out progress);
+                    anyProgressMade = true;
+                }
+
+                if (!string.IsNullOrEmpty(progress.ExpeditionId) &&
                     !string.Equals(progress.ExpeditionId, contribution.ZoneId, StringComparison.OrdinalIgnoreCase))
                 {
                     progress = new ObjectiveProgressState(0, contribution.ZoneId);
                 }
-                else if (string.IsNullOrEmpty(progress.ExpeditionId) && !string.IsNullOrEmpty(contribution.ZoneId))
+                else if (string.IsNullOrEmpty(progress.ExpeditionId))
                 {
                     progress.ExpeditionId = contribution.ZoneId;
                 }
@@ -138,7 +165,9 @@ public static class MissionProgressEngine
             int newAmount = Math.Min(progress.CurrentAmount + contribution.Amount, objective.Condition.RequiredAmount);
             if (newAmount > progress.CurrentAmount)
             {
-                progress.CurrentAmount = newAmount;
+                progress = objective.Condition.RequireUniqueKey
+                    ? progress.WithAddedUniqueKey(contribution.UniqueKey, newAmount)
+                    : new ObjectiveProgressState(newAmount, progress.ExpeditionId, progress.RecordedUniqueKeys);
                 state.ObjectiveProgress[i] = progress;
                 anyProgressMade = true;
             }
@@ -190,6 +219,17 @@ public static class MissionProgressEngine
         if (!hasDynamicObjectives) return false;
 
         bool changed = false;
+        List<int> coupledExtractionIndices = null;
+
+        for (int i = 0; i < phase.Objectives.Count; i++)
+        {
+            var objective = phase.Objectives[i];
+            if (objective.Family == ObjectiveFamily.ExtraccionDeObjetos)
+            {
+                coupledExtractionIndices ??= new List<int>(2);
+                coupledExtractionIndices.Add(i);
+            }
+        }
 
         for (int i = 0; i < phase.Objectives.Count; i++)
         {
@@ -206,7 +246,8 @@ public static class MissionProgressEngine
                     changed = true;
                 }
             }
-            else if (objective.Family == ObjectiveFamily.ExtraccionDeObjetos)
+            else if (objective.Family == ObjectiveFamily.ExtraccionDeObjetos &&
+                     (coupledExtractionIndices == null || coupledExtractionIndices.Count <= 1))
             {
                 state.ObjectiveProgress.TryGetValue(i, out var existing);
                 ResolveBestSameExpeditionCount(
@@ -226,6 +267,14 @@ public static class MissionProgressEngine
                     state.ObjectiveProgress[i] = new ObjectiveProgressState(targetAmount, resolvedExpeditionId);
                     changed = true;
                 }
+            }
+        }
+
+        if (coupledExtractionIndices != null && coupledExtractionIndices.Count >= 2)
+        {
+            if (EvaluateCoupledSameExpeditionObjectives(state, phase, coupledExtractionIndices, personalInventory))
+            {
+                changed = true;
             }
         }
 
@@ -274,6 +323,227 @@ public static class MissionProgressEngine
     private static bool IsDynamicResourceObjective(ObjectiveDefinition objective) =>
         objective.Family == ObjectiveFamily.Obtencion ||
         objective.Family == ObjectiveFamily.ExtraccionDeObjetos;
+
+    private static bool MatchesElevationFilter(ObjectiveElevationFilter filter, bool hasBand, ElevationBand band)
+    {
+        return filter switch
+        {
+            ObjectiveElevationFilter.Any => true,
+            ObjectiveElevationFilter.Lower => hasBand && band == ElevationBand.Lower,
+            ObjectiveElevationFilter.Base => hasBand && band == ElevationBand.Base,
+            ObjectiveElevationFilter.Upper => hasBand && band == ElevationBand.Upper,
+            _ => false
+        };
+    }
+
+    private static bool MatchesPressurePhaseFilter(ObjectivePressurePhaseFilter filter, bool hasPhase, DungeonPressurePhase phase)
+    {
+        return filter switch
+        {
+            ObjectivePressurePhaseFilter.Any => true,
+            ObjectivePressurePhaseFilter.CriticalOrCollapse => hasPhase &&
+                (phase == DungeonPressurePhase.CriticalPressure || phase == DungeonPressurePhase.Collapse),
+            ObjectivePressurePhaseFilter.CollapseOnly => hasPhase && phase == DungeonPressurePhase.Collapse,
+            _ => false
+        };
+    }
+
+    private static bool ResetCoupledExpeditionIfChanged(PhaseDefinition phase, MissionInstanceState state, string incomingExpeditionId)
+    {
+        int extractionCount = 0;
+        bool hasMismatch = false;
+        for (int i = 0; i < phase.Objectives.Count; i++)
+        {
+            if (phase.Objectives[i].Family != ObjectiveFamily.ExtraccionDeObjetos) continue;
+            extractionCount++;
+            if (state.ObjectiveProgress.TryGetValue(i, out var prog) &&
+                !string.IsNullOrEmpty(prog.ExpeditionId) &&
+                !string.Equals(prog.ExpeditionId, incomingExpeditionId, StringComparison.OrdinalIgnoreCase))
+            {
+                hasMismatch = true;
+            }
+        }
+
+        if (extractionCount < 2 || !hasMismatch)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < phase.Objectives.Count; i++)
+        {
+            if (phase.Objectives[i].Family != ObjectiveFamily.ExtraccionDeObjetos) continue;
+            state.ObjectiveProgress[i] = new ObjectiveProgressState(0, incomingExpeditionId);
+        }
+
+        return true;
+    }
+
+    private static bool EvaluateCoupledSameExpeditionObjectives(
+        MissionInstanceState state,
+        PhaseDefinition phase,
+        IReadOnlyList<int> indices,
+        IReadOnlyList<StashItem> personalInventory)
+    {
+        var countsByExpedition = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
+        var requiredTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int k = 0; k < indices.Count; k++)
+        {
+            string targetId = phase.Objectives[indices[k]].Condition.TargetId;
+            if (!string.IsNullOrEmpty(targetId))
+            {
+                requiredTargets.Add(targetId);
+            }
+        }
+
+        if (personalInventory != null && requiredTargets.Count > 0)
+        {
+            for (int j = 0; j < personalInventory.Count; j++)
+            {
+                StashItem item = personalInventory[j];
+                string lootId = item.LootId.Value;
+                if (string.IsNullOrEmpty(lootId) || !requiredTargets.Contains(lootId)) continue;
+
+                if (item.HasTraceabilityLots)
+                {
+                    var lots = item.TraceabilityLots;
+                    for (int l = 0; l < lots.Count; l++)
+                    {
+                        LootTraceability trace = lots[l].Traceability;
+                        if (!IsDungeonOrigin(trace.ToCompatOrigin())) continue;
+                        string exp = trace.ToCompatExpeditionId();
+                        if (string.IsNullOrEmpty(exp)) continue;
+                        AccumulateExpeditionLootCount(countsByExpedition, exp, lootId, lots[l].Amount);
+                    }
+                    continue;
+                }
+
+                if (!IsDungeonOrigin(item.Origin) || string.IsNullOrEmpty(item.ExpeditionId))
+                {
+                    continue;
+                }
+
+                AccumulateExpeditionLootCount(countsByExpedition, item.ExpeditionId, lootId, item.Amount);
+            }
+        }
+
+        string preferredExpeditionId = string.Empty;
+        for (int k = 0; k < indices.Count; k++)
+        {
+            if (state.ObjectiveProgress.TryGetValue(indices[k], out var existing) &&
+                !string.IsNullOrEmpty(existing.ExpeditionId))
+            {
+                preferredExpeditionId = existing.ExpeditionId;
+                break;
+            }
+        }
+
+        string bestExpeditionId = string.Empty;
+        bool bestComplete = false;
+        int bestClampedSum = -1;
+
+        foreach (var expEntry in countsByExpedition)
+        {
+            string expId = expEntry.Key;
+            var lootCounts = expEntry.Value;
+            bool allSatisfied = true;
+            int clampedSum = 0;
+
+            for (int k = 0; k < indices.Count; k++)
+            {
+                var obj = phase.Objectives[indices[k]];
+                lootCounts.TryGetValue(obj.Condition.TargetId ?? string.Empty, out int count);
+                int clamped = Math.Min(count, obj.Condition.RequiredAmount);
+                clampedSum += clamped;
+                if (count < obj.Condition.RequiredAmount)
+                {
+                    allSatisfied = false;
+                }
+            }
+
+            bool isPreferred = string.Equals(expId, preferredExpeditionId, StringComparison.Ordinal);
+            bool bestIsPreferred = string.Equals(bestExpeditionId, preferredExpeditionId, StringComparison.Ordinal);
+
+            bool better = false;
+            if (string.IsNullOrEmpty(bestExpeditionId))
+            {
+                better = true;
+            }
+            else if (allSatisfied != bestComplete)
+            {
+                better = allSatisfied;
+            }
+            else if (allSatisfied && isPreferred != bestIsPreferred)
+            {
+                better = isPreferred;
+            }
+            else if (clampedSum != bestClampedSum)
+            {
+                better = clampedSum > bestClampedSum;
+            }
+            else if (isPreferred != bestIsPreferred)
+            {
+                better = isPreferred;
+            }
+            else if (string.CompareOrdinal(expId, bestExpeditionId) < 0)
+            {
+                better = true;
+            }
+
+            if (better)
+            {
+                bestExpeditionId = expId;
+                bestComplete = allSatisfied;
+                bestClampedSum = clampedSum;
+            }
+        }
+
+        bool changed = false;
+        Dictionary<string, int> winningCounts = null;
+        if (!string.IsNullOrEmpty(bestExpeditionId))
+        {
+            countsByExpedition.TryGetValue(bestExpeditionId, out winningCounts);
+        }
+
+        for (int k = 0; k < indices.Count; k++)
+        {
+            int idx = indices[k];
+            var obj = phase.Objectives[idx];
+            int rawCount = 0;
+            if (winningCounts != null && !string.IsNullOrEmpty(obj.Condition.TargetId))
+            {
+                winningCounts.TryGetValue(obj.Condition.TargetId, out rawCount);
+            }
+
+            int targetAmount = Math.Min(rawCount, obj.Condition.RequiredAmount);
+            string resolvedExpId = !string.IsNullOrEmpty(bestExpeditionId) ? bestExpeditionId : string.Empty;
+
+            if (!state.ObjectiveProgress.TryGetValue(idx, out var prev) ||
+                prev.CurrentAmount != targetAmount ||
+                !string.Equals(prev.ExpeditionId ?? string.Empty, resolvedExpId, StringComparison.Ordinal))
+            {
+                state.ObjectiveProgress[idx] = new ObjectiveProgressState(targetAmount, resolvedExpId);
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
+
+    private static void AccumulateExpeditionLootCount(
+        Dictionary<string, Dictionary<string, int>> countsByExpedition,
+        string expeditionId,
+        string lootId,
+        int amount)
+    {
+        if (!countsByExpedition.TryGetValue(expeditionId, out var byLoot))
+        {
+            byLoot = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            countsByExpedition[expeditionId] = byLoot;
+        }
+
+        byLoot.TryGetValue(lootId, out int current);
+        byLoot[lootId] = current + amount;
+    }
 
     private static int CountDungeonItems(IReadOnlyList<StashItem> personalInventory, string targetId)
     {

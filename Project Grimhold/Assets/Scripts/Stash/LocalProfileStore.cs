@@ -1353,98 +1353,12 @@ public sealed class LocalProfileStore : IMissionClaimService
 
             // Check required delivery items from personal inventory (Loadout)
             var requiredItems = GetRequiredDeliveryItems(mission, instance);
-
-            foreach (var req in requiredItems)
+            if (!TryValidateDeliveryRequirements(snapshot.Loadout, snapshot.Stash, requiredItems, out string resolvedSharedExpeditionId, out failureReason))
             {
-                if (req.IsExpeditionItem)
-                {
-                    // 1. Total Dungeon-origin units in possession across Loadout and Stash
-                    int totalPossessed =
-                        FindAmount(snapshot.Loadout, req.LootId, origin: MissionProgressEngine.DungeonOriginToken) +
-                        FindAmount(snapshot.Stash, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
-                    if (totalPossessed < req.Amount)
-                    {
-                        failureReason = $"Las unidades requeridas de {req.LootId.Value} ya no se encuentran en posesión del jugador (inventario/alijo).";
-                        return false;
-                    }
-
-                    // 2. Determine target expedition ID
-                    string targetExpeditionId = req.ExpectedExpeditionId;
-                    if (string.IsNullOrEmpty(targetExpeditionId))
-                    {
-                        // Find if any expedition has >= req.Amount in possession
-                        var countsByExp = new Dictionary<string, int>(StringComparer.Ordinal);
-                        foreach (var item in snapshot.Loadout)
-                        {
-                            if (item.LootId == req.LootId &&
-                                MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
-                                !string.IsNullOrEmpty(item.ExpeditionId))
-                            {
-                                countsByExp.TryGetValue(item.ExpeditionId, out int cur);
-                                countsByExp[item.ExpeditionId] = cur + item.Amount;
-                            }
-                        }
-                        foreach (var item in snapshot.Stash)
-                        {
-                            if (item.LootId == req.LootId &&
-                                MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
-                                !string.IsNullOrEmpty(item.ExpeditionId))
-                            {
-                                countsByExp.TryGetValue(item.ExpeditionId, out int cur);
-                                countsByExp[item.ExpeditionId] = cur + item.Amount;
-                            }
-                        }
-
-                        foreach (var kvp in countsByExp)
-                        {
-                            if (kvp.Value >= req.Amount)
-                            {
-                                targetExpeditionId = kvp.Key;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (string.IsNullOrEmpty(targetExpeditionId))
-                    {
-                        failureReason = $"Los ítems de {req.LootId.Value} fueron extraídos en expediciones distintas.";
-                        return false;
-                    }
-
-                    int inLoadoutFromExp = FindAmount(snapshot.Loadout, req.LootId, targetExpeditionId, MissionProgressEngine.DungeonOriginToken);
-                    int inStashFromExp = FindAmount(snapshot.Stash, req.LootId, targetExpeditionId, MissionProgressEngine.DungeonOriginToken);
-                    if (inLoadoutFromExp + inStashFromExp < req.Amount)
-                    {
-                        failureReason = $"Los ítems de {req.LootId.Value} fueron extraídos en expediciones distintas o no corresponden a la expedición del contrato ({targetExpeditionId}).";
-                        return false;
-                    }
-
-                    if (inLoadoutFromExp < req.Amount)
-                    {
-                        failureReason = $"Los materiales requeridos ({req.LootId.Value}) están en el Alijo. Debes transferirlos a tu inventario personal para entregarlos al NPC.";
-                        return false;
-                    }
-                }
-                else
-                {
-                    int inLoadout = FindAmount(snapshot.Loadout, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
-                    if (inLoadout < req.Amount)
-                    {
-                        int inStash = FindAmount(snapshot.Stash, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
-                        if (inStash >= req.Amount)
-                        {
-                            failureReason = $"Los materiales requeridos ({req.LootId.Value}) están en el Alijo. Debes transferirlos a tu inventario personal para entregarlos al NPC.";
-                        }
-                        else
-                        {
-                            failureReason = $"Materiales elegibles de mazmorra insuficientes en inventario personal para {req.LootId.Value} (Requerido: {req.Amount}, En inventario: {inLoadout}).";
-                        }
-                        return false;
-                    }
-                }
+                return false;
             }
 
-            // Check Stash capacity for regular item/equipment rewards and Loadout capacity for RandomGem rewards
+            // Check Loadout-first with Stash-fallback capacity for Item/Equipment rewards, and Loadout-only for RandomGem rewards
             if (mission.Rewards != null)
             {
                 var itemsToAdd = new List<StashItem>();
@@ -1456,7 +1370,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                         var lootId = new LootId(reward.ReferenceId);
                         if (lootId.IsValid && reward.Amount > 0)
                         {
-                            itemsToAdd.Add(new StashItem(lootId, reward.Amount));
+                            itemsToAdd.Add(CreateTownRewardItem(lootId, reward.Amount, snapshot.InventorySchemaVersion));
                         }
                     }
                     else if (reward.Type == RewardDefinition.RewardType.RandomGem && reward.Amount > 0)
@@ -1465,13 +1379,13 @@ public sealed class LocalProfileStore : IMissionClaimService
                     }
                 }
 
-                if (itemsToAdd.Count > 0 && !CanAdmitStashItems(snapshot.Stash, itemsToAdd))
+                if (itemsToAdd.Count > 0 && !CanAdmitItemsLoadoutThenStash(snapshot.Loadout, snapshot.Stash, itemsToAdd, randomGemSlotsNeeded))
                 {
-                    failureReason = "Espacio insuficiente en el Alijo para recibir las recompensas de items.";
+                    failureReason = "Espacio insuficiente en el Inventario y el Alijo para recibir las recompensas de objetos.";
                     return false;
                 }
 
-                if (randomGemSlotsNeeded > 0 &&
+                if (itemsToAdd.Count == 0 && randomGemSlotsNeeded > 0 &&
                     CountFreeSlots(snapshot.Loadout, LocalProfileSnapshot.MaxLoadoutSlots) < randomGemSlotsNeeded)
                 {
                     failureReason = "Espacio insuficiente en el Inventario para recibir la gema de recompensa.";
@@ -1481,6 +1395,247 @@ public sealed class LocalProfileStore : IMissionClaimService
 
             return true;
         }
+    }
+
+    private StashItem CreateTownRewardItem(LootId lootId, int amount, int schemaVersion)
+    {
+        if (schemaVersion >= ApplicationStashServiceBootstrapper.TraceabilitySchemaVersion)
+        {
+            return new StashItem(
+                lootId,
+                amount,
+                -1,
+                traceabilityLots: new[] { new LootTraceabilityLot(amount, LootTraceability.CreateTown(_profileId.Value)) });
+        }
+
+        return new StashItem(lootId, amount, -1, null, string.Empty, ItemProvenance.TownToken);
+    }
+
+    private bool CanAdmitItemsLoadoutThenStash(
+        IReadOnlyList<StashItem> currentLoadout,
+        IReadOnlyList<StashItem> currentStash,
+        IReadOnlyList<StashItem> itemsToAdd,
+        int reservedLoadoutSlotsForGems)
+    {
+        var simLoadout = new List<StashItem>(currentLoadout);
+        var simStash = new List<StashItem>(currentStash);
+
+        for (int i = 0; i < itemsToAdd.Count; i++)
+        {
+            var single = new[] { itemsToAdd[i] };
+            if (!ExceedsCapacity(simLoadout, single, LocalProfileSnapshot.MaxLoadoutSlots) &&
+                TryMerge(simLoadout, single, LocalProfileSnapshot.MaxLoadoutSlots))
+            {
+                continue;
+            }
+
+            if (CanAdmitStashItems(simStash, single) && TryMerge(simStash, single, StashCapacity))
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        return reservedLoadoutSlotsForGems <= 0 ||
+               CountFreeSlots(simLoadout, LocalProfileSnapshot.MaxLoadoutSlots) >= reservedLoadoutSlotsForGems;
+    }
+
+    private bool TryGrantRewardItemsLoadoutThenStash(List<StashItem> loadout, List<StashItem> stash, IReadOnlyList<StashItem> itemsToAdd)
+    {
+        var simLoadout = new List<StashItem>(loadout);
+        var simStash = new List<StashItem>(stash);
+
+        for (int i = 0; i < itemsToAdd.Count; i++)
+        {
+            var single = new[] { itemsToAdd[i] };
+            if (!ExceedsCapacity(simLoadout, single, LocalProfileSnapshot.MaxLoadoutSlots) &&
+                TryMerge(simLoadout, single, LocalProfileSnapshot.MaxLoadoutSlots))
+            {
+                continue;
+            }
+
+            if (CanAdmitStashItems(simStash, single) && TryMerge(simStash, single, StashCapacity))
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        loadout.Clear();
+        loadout.AddRange(simLoadout);
+        stash.Clear();
+        stash.AddRange(simStash);
+        return true;
+    }
+
+    private static bool TryValidateDeliveryRequirements(
+        IReadOnlyList<StashItem> loadout,
+        IReadOnlyList<StashItem> stash,
+        IReadOnlyList<RequiredDeliveryItem> requiredItems,
+        out string sharedExpeditionId,
+        out string failureReason)
+    {
+        sharedExpeditionId = null;
+        failureReason = null;
+
+        var expeditionReqs = new List<RequiredDeliveryItem>();
+        for (int i = 0; i < requiredItems.Count; i++)
+        {
+            var req = requiredItems[i];
+            if (req.IsExpeditionItem)
+            {
+                expeditionReqs.Add(req);
+            }
+            else
+            {
+                int inLoadout = FindAmount(loadout, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
+                if (inLoadout < req.Amount)
+                {
+                    int inStash = FindAmount(stash, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
+                    failureReason = inStash >= req.Amount
+                        ? $"Los materiales requeridos ({req.LootId.Value}) están en el Alijo. Debes transferirlos a tu inventario personal para entregarlos al NPC."
+                        : $"Materiales elegibles de mazmorra insuficientes en inventario personal para {req.LootId.Value} (Requerido: {req.Amount}, En inventario: {inLoadout}).";
+                    return false;
+                }
+            }
+        }
+
+        if (expeditionReqs.Count == 0)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < expeditionReqs.Count; i++)
+        {
+            var req = expeditionReqs[i];
+            int totalPossessed =
+                FindAmount(loadout, req.LootId, origin: MissionProgressEngine.DungeonOriginToken) +
+                FindAmount(stash, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
+            if (totalPossessed < req.Amount)
+            {
+                failureReason = $"Las unidades requeridas de {req.LootId.Value} ya no se encuentran en posesión del jugador (inventario/alijo).";
+                return false;
+            }
+        }
+
+        // Resolve one single expedition ID that satisfies all expedition requirements simultaneously.
+        sharedExpeditionId = ResolveSharedExpeditionId(loadout, stash, expeditionReqs);
+        if (string.IsNullOrEmpty(sharedExpeditionId))
+        {
+            failureReason = expeditionReqs.Count > 1
+                ? "Los ítems requeridos deben haber sido extraídos juntos en la misma expedición."
+                : $"Los ítems de {expeditionReqs[0].LootId.Value} fueron extraídos en expediciones distintas.";
+            return false;
+        }
+
+        for (int i = 0; i < expeditionReqs.Count; i++)
+        {
+            var req = expeditionReqs[i];
+            int inLoadoutFromExp = FindAmount(loadout, req.LootId, sharedExpeditionId, MissionProgressEngine.DungeonOriginToken);
+            if (inLoadoutFromExp < req.Amount)
+            {
+                failureReason = $"Los materiales requeridos ({req.LootId.Value}) están en el Alijo. Debes transferirlos a tu inventario personal para entregarlos al NPC.";
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static string ResolveSharedExpeditionId(
+        IReadOnlyList<StashItem> loadout,
+        IReadOnlyList<StashItem> stash,
+        IReadOnlyList<RequiredDeliveryItem> expeditionReqs)
+    {
+        var candidateExpeditions = new HashSet<string>(StringComparer.Ordinal);
+        CollectExpeditionIds(loadout, candidateExpeditions);
+        CollectExpeditionIds(stash, candidateExpeditions);
+
+        // Prefer the recorded ExpeditionId if it satisfies every coupled requirement in Loadout+Stash.
+        string preferred = expeditionReqs[0].ExpectedExpeditionId;
+        if (!string.IsNullOrEmpty(preferred) && SatisfiesAllInCombined(loadout, stash, expeditionReqs, preferred))
+        {
+            return preferred;
+        }
+
+        string loadoutOnlyMatch = null;
+        string combinedMatch = null;
+        var sortedCandidates = new List<string>(candidateExpeditions);
+        sortedCandidates.Sort(StringComparer.Ordinal);
+
+        for (int i = 0; i < sortedCandidates.Count; i++)
+        {
+            string expId = sortedCandidates[i];
+            if (SatisfiesAllInList(loadout, expeditionReqs, expId))
+            {
+                loadoutOnlyMatch = expId;
+                break;
+            }
+
+            if (combinedMatch == null && SatisfiesAllInCombined(loadout, stash, expeditionReqs, expId))
+            {
+                combinedMatch = expId;
+            }
+        }
+
+        return loadoutOnlyMatch ?? combinedMatch;
+    }
+
+    private static void CollectExpeditionIds(IReadOnlyList<StashItem> items, HashSet<string> destination)
+    {
+        if (items == null) return;
+        for (int i = 0; i < items.Count; i++)
+        {
+            StashItem item = items[i];
+            if (item.HasTraceabilityLots)
+            {
+                var lots = item.TraceabilityLots;
+                for (int k = 0; k < lots.Count; k++)
+                {
+                    if (!MissionProgressEngine.IsDungeonOrigin(lots[k].Traceability.ToCompatOrigin())) continue;
+                    string exp = lots[k].Traceability.ToCompatExpeditionId();
+                    if (!string.IsNullOrEmpty(exp)) destination.Add(exp);
+                }
+                continue;
+            }
+
+            if (MissionProgressEngine.IsDungeonOrigin(item.Origin) && !string.IsNullOrEmpty(item.ExpeditionId))
+            {
+                destination.Add(item.ExpeditionId);
+            }
+        }
+    }
+
+    private static bool SatisfiesAllInList(IReadOnlyList<StashItem> list, IReadOnlyList<RequiredDeliveryItem> reqs, string expeditionId)
+    {
+        for (int i = 0; i < reqs.Count; i++)
+        {
+            if (FindAmount(list, reqs[i].LootId, expeditionId, MissionProgressEngine.DungeonOriginToken) < reqs[i].Amount)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool SatisfiesAllInCombined(
+        IReadOnlyList<StashItem> loadout,
+        IReadOnlyList<StashItem> stash,
+        IReadOnlyList<RequiredDeliveryItem> reqs,
+        string expeditionId)
+    {
+        for (int i = 0; i < reqs.Count; i++)
+        {
+            int total = FindAmount(loadout, reqs[i].LootId, expeditionId, MissionProgressEngine.DungeonOriginToken) +
+                        FindAmount(stash, reqs[i].LootId, expeditionId, MissionProgressEngine.DungeonOriginToken);
+            if (total < reqs[i].Amount)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private readonly struct RequiredDeliveryItem
@@ -1634,43 +1789,26 @@ public sealed class LocalProfileStore : IMissionClaimService
 
     private bool TryRemoveDeliveryItems(List<StashItem> loadout, List<RequiredDeliveryItem> requiredItems)
     {
+        var expeditionReqs = new List<RequiredDeliveryItem>();
+        for (int i = 0; i < requiredItems.Count; i++)
+        {
+            if (requiredItems[i].IsExpeditionItem)
+            {
+                expeditionReqs.Add(requiredItems[i]);
+            }
+        }
+
+        string sharedExpId = null;
+        if (expeditionReqs.Count > 0)
+        {
+            sharedExpId = ResolveSharedExpeditionId(loadout, Array.Empty<StashItem>(), expeditionReqs);
+        }
+
         foreach (var req in requiredItems)
         {
             if (req.IsExpeditionItem)
             {
-                string targetExpId = req.ExpectedExpeditionId;
-                if (string.IsNullOrEmpty(targetExpId))
-                {
-                    foreach (var item in loadout)
-                    {
-                        if (item.LootId != req.LootId) continue;
-                        if (item.HasTraceabilityLots)
-                        {
-                            var lots = item.TraceabilityLots;
-                            for (int i = 0; i < lots.Count; i++)
-                            {
-                                string compatOrigin = lots[i].Traceability.ToCompatOrigin();
-                                string exp = lots[i].Traceability.ToCompatExpeditionId();
-                                if (MissionProgressEngine.IsDungeonOrigin(compatOrigin) &&
-                                    !string.IsNullOrEmpty(exp) &&
-                                    FindAmount(loadout, req.LootId, exp, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
-                                {
-                                    targetExpId = exp;
-                                    break;
-                                }
-                            }
-                            if (!string.IsNullOrEmpty(targetExpId)) break;
-                        }
-                        else if (MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
-                                 !string.IsNullOrEmpty(item.ExpeditionId) &&
-                                 FindAmount(loadout, req.LootId, item.ExpeditionId, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
-                        {
-                            targetExpId = item.ExpeditionId;
-                            break;
-                        }
-                    }
-                }
-
+                string targetExpId = !string.IsNullOrEmpty(sharedExpId) ? sharedExpId : req.ExpectedExpeditionId;
                 if (!TryRemove(loadout, req.LootId, req.Amount, targetExpId, MissionProgressEngine.DungeonOriginToken))
                 {
                     Debug.LogError($"[MissionBoard] Fallo inesperado al deducir {req.Amount}x {req.LootId.Value} (Exp: {targetExpId}) del inventario personal.");
@@ -1810,7 +1948,8 @@ public sealed class LocalProfileStore : IMissionClaimService
         Grimhold.Backend.InventoryItemData[] authoritativeLoadout = null,
         bool confirmedByBackend = false,
         bool deliveryConsumedByBackend = false,
-        IReadOnlyList<StashItem> authoritativeGrantedItems = null)
+        IReadOnlyList<StashItem> authoritativeGrantedItems = null,
+        bool itemRewardsGrantedByBackend = false)
     {
         lock (_sync)
         {
@@ -1932,8 +2071,8 @@ public sealed class LocalProfileStore : IMissionClaimService
                             var lootId = new LootId(reward.ReferenceId);
                             if (lootId.IsValid && reward.Amount > 0)
                             {
-                                itemsToAdd.Add(new StashItem(lootId, reward.Amount));
-                                Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount}x {reward.ReferenceId} para el Stash.");
+                                itemsToAdd.Add(CreateTownRewardItem(lootId, reward.Amount, next.InventorySchemaVersion));
+                                Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount}x {reward.ReferenceId} (Origin=Town).");
                             }
                         }
                         else if (reward.Type == RewardDefinition.RewardType.Ability)
@@ -1958,21 +2097,21 @@ public sealed class LocalProfileStore : IMissionClaimService
                 {
                     if (authoritativeLists)
                     {
-                        // Applied after the hydration below: the backend claim grants Gold only, so item rewards stay local-only.
-                        deferredRewardItems = itemsToAdd;
+                        // When backend already granted itemRewards into authoritative Loadout/Stash, do not duplicate them locally.
+                        if (!itemRewardsGrantedByBackend)
+                        {
+                            deferredRewardItems = itemsToAdd;
+                        }
                     }
                     else
                     {
-                        if (!CanAdmitStashItems(current.Stash, itemsToAdd))
+                        if (!TryGrantRewardItemsLoadoutThenStash(next.Loadout, next.Stash, itemsToAdd))
                         {
                             if (!confirmedByBackend) return StashOperationResult.InventoryFull;
-                            Debug.LogWarning("[MissionBoard] The Stash cannot admit the reward items of a claim the backend confirmed; the contract closes without them.");
-                            SetClaimWarning("El Alijo está lleno: las recompensas de objetos del contrato no se entregaron.");
+                            Debug.LogWarning("[MissionBoard] Neither Loadout nor Stash can admit the reward items of a claim the backend confirmed; the contract closes without them.");
+                            SetClaimWarning("El Inventario y el Alijo están llenos: las recompensas de objetos del contrato no se entregaron.");
                             itemsToAdd.Clear();
                         }
-                        else if (!TryMerge(next.Stash, itemsToAdd, StashCapacity))
-                            return StashOperationResult.PersistenceFailed;
-                        if (itemsToAdd.Count > 0) Debug.Log($"[MissionBoard] {itemsToAdd.Count} items de recompensa añadidos al Stash local exitosamente.");
                     }
                 }
 
@@ -2045,12 +2184,12 @@ public sealed class LocalProfileStore : IMissionClaimService
                 next.AdmissionPendingReservationId = current.AdmissionPendingReservationId;
                 if (deferredRewardItems != null)
                 {
-                    // The backend claim grants Gold only: Item and Equipment rewards are local-only and apply after the hydration.
-                    if (!CanAdmitStashItems(next.Stash, deferredRewardItems) || !TryMerge(next.Stash, deferredRewardItems, StashCapacity))
+                    // Legacy mock backends that do not return itemRewards apply deferred local item rewards into Loadout first, then Stash fallback.
+                    if (!TryGrantRewardItemsLoadoutThenStash(next.Loadout, next.Stash, deferredRewardItems))
                     {
                         // The backend confirmed the claim: the contract closes anyway and never stays pending forever (FIX-104 N6).
-                        Debug.LogWarning("[MissionBoard] The Stash cannot admit the reward items of a claim the backend confirmed; the contract closes without them.");
-                        SetClaimWarning("El Alijo está lleno: las recompensas de objetos del contrato no se entregaron.");
+                        Debug.LogWarning("[MissionBoard] Neither Loadout nor Stash can admit the reward items of a claim the backend confirmed; the contract closes without them.");
+                        SetClaimWarning("El Inventario y el Alijo están llenos: las recompensas de objetos del contrato no se entregaron.");
                     }
                 }
             }
@@ -3514,7 +3653,8 @@ public sealed class LocalProfileStore : IMissionClaimService
         PreparedEquipmentLoadout preparedEquipment,
         long consolidatedExperience,
         int resultingLevel,
-        long resultingExperience)
+        long resultingExperience,
+        DungeonPressurePhase? extractionPressurePhase = null)
     {
         if (!receipt.IsValid || receipt.ProfileId != _profileId || !HasValidItems(items, allowEmpty: true, allowDuplicates: true))
             return StashOperationResult.InvalidInventory;
@@ -3603,7 +3743,8 @@ public sealed class LocalProfileStore : IMissionClaimService
                     1,
                     _profileId,
                     null,
-                    receipt.RaidId);
+                    receipt.RaidId,
+                    pressurePhase: extractionPressurePhase);
                 MissionProgressEngine.TryApplyProgress(instance, definition, extractionEvent);
 
                 for (int j = 0; j < items.Count; j++)
@@ -3653,6 +3794,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                 next.Loadout.Add(foldedItems[i].AtSlot(i));
             }
         }
+        SynchronizeActiveResourceMissions(next);
         next.AppliedExtractionReceipts.Add(receipt);
         while (next.AppliedExtractionReceipts.Count > LocalProfileSnapshot.MaxAppliedExtractionReceipts)
             next.AppliedExtractionReceipts.RemoveAt(0);

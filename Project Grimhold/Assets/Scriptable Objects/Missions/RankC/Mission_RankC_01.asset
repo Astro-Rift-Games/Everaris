@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
+  m_Name: Mission_RankC_01
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
+  _id: CON_C_001
+  Title: "Lo que guardan las l\xE1pidas"
+  Description: "Le\xE9 las l\xE1pidas. Despu\xE9s hac\xE9 que se callen. Visit\xE1 la cota -1, le\xE9 2 l\xE1pidas distintas, derrot\xE1 3 Espectros en cota -1 y extra\xE9 1 Fragmento de Alma."
+  Type: 0
+  RankRequired: 2
+  _appearanceWeight: 1
+  Phases:
+  - Objectives:
+    - Family: 2
+      Condition:
+        TargetId: 
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 1
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+    - Family: 3
+      Condition:
+        TargetId: gravestone
+        ZoneId: 
+        RequiredAmount: 2
+        ElevationFilter: 1
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 1
+  - Objectives:
+    - Family: 1
+      Condition:
+        TargetId: specter
+        ZoneId: 
+        RequiredAmount: 3
+        ElevationFilter: 1
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+  - Objectives:
+    - Family: 5
+      Condition:
+        TargetId: RES_SOUL_FRAGMENT
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+  Rewards:
+  - Type: 0
+    Amount: 320
+    ReferenceId: 
+  - Type: 2
+    Amount: 130
+    ReferenceId: 
+  - Type: 1
+    Amount: 35
+    ReferenceId: 

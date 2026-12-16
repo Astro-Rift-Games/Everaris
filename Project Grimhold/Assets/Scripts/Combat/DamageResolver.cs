@@ -429,30 +429,30 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
 
         if (_registry.TryGetMissionProgressDefeatSource(request.TargetId, out IMissionProgressDefeatSource source))
         {
+            // GD-31 §2.2: Collapse reinforcements never grant mission defeat progress.
+            if (IsCollapseReinforcementTarget(_registry, request.TargetId))
+            {
+                return;
+            }
+
             string effectiveZoneId = ResolveDefeatZoneId(source);
+            ElevationBand? enemyBand = ResolveTargetElevationBand(_registry, request.TargetId, source);
+            DungeonPressurePhase? pressurePhase = ResolveCurrentPressurePhase(_registry);
+
             PlayerMissionContributionLedger ledger =
                 participant.GetComponent<PlayerMissionContributionLedger>();
             if (ledger != null)
             {
-                ledger.RecordContribution(
-                    ObjectiveFamily.EliminacionPvE,
-                    source.DefeatProgressAmount,
-                    source.TargetId,
+                RecordEnemyDefeatContributions(
+                    ledger,
+                    source,
                     effectiveZoneId,
-                    isCompanionContribution: false);
-
-                if (!string.IsNullOrEmpty(source.TargetId))
-                {
-                    ledger.RecordContribution(
-                        ObjectiveFamily.EliminacionEspecifica,
-                        source.DefeatProgressAmount,
-                        source.TargetId,
-                        effectiveZoneId,
-                        isCompanionContribution: false);
-                }
+                    isCompanionContribution: false,
+                    enemyBand,
+                    pressurePhase);
             }
 
-            TryAwardCompanionDefeatProgress(participant, player, source, effectiveZoneId);
+            TryAwardCompanionDefeatProgress(participant, player, source, effectiveZoneId, enemyBand, pressurePhase);
         }
         else if (_registry.IsPlayerEntity(request.TargetId))
         {
@@ -460,9 +460,6 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 victimDamageable is PlayerCharacter victimPlayer &&
                 victimPlayer.GetComponent<PlayerPvpCombatCreditNetworkController>() == null)
             {
-                var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
-                ledger?.RecordContribution(ObjectiveFamily.PvP, 1, null, null, isCompanionContribution: false);
-
                 RaidParticipantId victimId = default;
                 var victimLink = victimPlayer.GetComponent<RaidAvatarParticipantLink>();
                 if (victimLink != null && victimLink.TryResolveParticipant(out NetworkRaidParticipant victimParticipant))
@@ -470,8 +467,109 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                     victimId = victimParticipant.RaidParticipantId;
                 }
 
+                string pvpKey = $"pvp:{participant.RaidGenerationId.Value}:{(victimId.IsValid ? victimId.Value : request.TargetId.Value)}";
+                var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
+                ledger?.RecordContribution(ObjectiveFamily.PvP, 1, null, null, isCompanionContribution: false, uniqueKey: pvpKey);
+
                 DuoPartnerCredit.RecordPvpPartnerCredit(
-                    Runner != null ? Runner.GetComponent<NetworkSpawnManager>() : null, participant, victimId);
+                    Runner != null ? Runner.GetComponent<NetworkSpawnManager>() : null, participant, victimId, pvpKey);
+            }
+        }
+    }
+
+    internal static bool ShouldSuppressMissionDefeatForOrigin(Spawning.EnemyPopulationOrigin origin) =>
+        origin == Spawning.EnemyPopulationOrigin.Reinforcement;
+
+    private static bool IsCollapseReinforcementTarget(EntityRegistry registry, EntityId targetId)
+    {
+        return registry != null &&
+               registry.TryGetDamageable(targetId, out IDamageable target) &&
+               target is EnemyCharacter enemy &&
+               ShouldSuppressMissionDefeatForOrigin(enemy.PopulationOrigin);
+    }
+
+    private static ElevationBand? ResolveTargetElevationBand(
+        EntityRegistry registry,
+        EntityId targetId,
+        IMissionProgressDefeatSource source)
+    {
+        if (registry != null &&
+            registry.TryGetDamageable(targetId, out IDamageable target) &&
+            target is Component targetComp &&
+            targetComp.TryGetComponent(out IElevationProvider targetElevation))
+        {
+            return targetElevation.EffectiveBand;
+        }
+
+        if (source is Component sourceComp &&
+            sourceComp.TryGetComponent(out IElevationProvider sourceElevation))
+        {
+            return sourceElevation.EffectiveBand;
+        }
+
+        return null;
+    }
+
+    private static DungeonPressurePhase? ResolveCurrentPressurePhase(EntityRegistry registry)
+    {
+        if (registry != null &&
+            registry.TryGetDungeonInstabilitySink(out IDungeonInstabilitySink sink) &&
+            sink is DungeonPressureController pressureController &&
+            pressureController.TryGetPhase(out DungeonPressurePhase phase))
+        {
+            return phase;
+        }
+
+        return null;
+    }
+
+    private static void RecordEnemyDefeatContributions(
+        PlayerMissionContributionLedger ledger,
+        IMissionProgressDefeatSource source,
+        string effectiveZoneId,
+        bool isCompanionContribution,
+        ElevationBand? enemyBand,
+        DungeonPressurePhase? pressurePhase)
+    {
+        ledger.RecordContribution(
+            ObjectiveFamily.EliminacionPvE,
+            source.DefeatProgressAmount,
+            source.TargetId,
+            effectiveZoneId,
+            isCompanionContribution: isCompanionContribution,
+            elevationBand: enemyBand,
+            pressurePhase: pressurePhase);
+
+        var emittedTargets = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(source.TargetId) && emittedTargets.Add(source.TargetId))
+        {
+            ledger.RecordContribution(
+                ObjectiveFamily.EliminacionEspecifica,
+                source.DefeatProgressAmount,
+                source.TargetId,
+                effectiveZoneId,
+                isCompanionContribution: isCompanionContribution,
+                elevationBand: enemyBand,
+                pressurePhase: pressurePhase);
+        }
+
+        var extraTargets = source.AdditionalTargetIds;
+        if (extraTargets != null)
+        {
+            for (int i = 0; i < extraTargets.Count; i++)
+            {
+                string extraId = extraTargets[i];
+                if (!string.IsNullOrEmpty(extraId) && emittedTargets.Add(extraId))
+                {
+                    ledger.RecordContribution(
+                        ObjectiveFamily.EliminacionEspecifica,
+                        source.DefeatProgressAmount,
+                        extraId,
+                        effectiveZoneId,
+                        isCompanionContribution: isCompanionContribution,
+                        elevationBand: enemyBand,
+                        pressurePhase: pressurePhase);
+                }
             }
         }
     }
@@ -501,7 +599,9 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
         NetworkRaidParticipant killer,
         PlayerCharacter killerAvatar,
         IMissionProgressDefeatSource source,
-        string effectiveZoneId)
+        string effectiveZoneId,
+        ElevationBand? enemyBand,
+        DungeonPressurePhase? pressurePhase)
     {
         if (Runner == null) return;
         var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
@@ -528,22 +628,13 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                     var teammateLedger = teammate.GetComponent<PlayerMissionContributionLedger>();
                     if (teammateLedger != null)
                     {
-                        teammateLedger.RecordContribution(
-                            ObjectiveFamily.EliminacionPvE,
-                            source.DefeatProgressAmount,
-                            source.TargetId,
+                        RecordEnemyDefeatContributions(
+                            teammateLedger,
+                            source,
                             effectiveZoneId,
-                            isCompanionContribution: true);
-
-                        if (!string.IsNullOrEmpty(source.TargetId))
-                        {
-                            teammateLedger.RecordContribution(
-                                ObjectiveFamily.EliminacionEspecifica,
-                                source.DefeatProgressAmount,
-                                source.TargetId,
-                                effectiveZoneId,
-                                isCompanionContribution: true);
-                        }
+                            isCompanionContribution: true,
+                            enemyBand,
+                            pressurePhase);
                     }
                 }
             }

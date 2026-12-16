@@ -16,6 +16,15 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     [SerializeField, Tooltip("Unique identifier for this room or zone matching mission objectives.")]
     private string _zoneId = "Catacombs_Main";
 
+    [SerializeField, Tooltip("Optional POI type identifier (e.g., 'POI_CUSTODIOS', 'POI_OSARIO') credited once per type for CON_C_006 / CON_C_003.")]
+    private string _poiTypeId;
+
+    [SerializeField, Tooltip("When true, this trigger only awards exploration credit while the player is on the required elevation band.")]
+    private bool _filterByElevationBand;
+
+    [SerializeField, Tooltip("Required elevation band when elevation filtering is enabled.")]
+    private ElevationBand _requiredElevationBand = ElevationBand.Base;
+
     private readonly HashSet<string> _triggeredProfileIds = new();
     /// <summary>Minimum seconds between authoritative overlap polls (credit is not latency sensitive).</summary>
     internal const float PollIntervalSeconds = 0.25f;
@@ -33,6 +42,12 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     {
         get => _zoneId;
         set => _zoneId = value;
+    }
+
+    public string PoiTypeId
+    {
+        get => _poiTypeId;
+        set => _poiTypeId = value;
     }
 
     private void Reset()
@@ -306,6 +321,15 @@ public sealed class RaidZoneTrigger : MonoBehaviour
             return false;
         }
 
+        ElevationBand? playerBand = player.TryGetComponent(out IElevationProvider elevation)
+            ? elevation.EffectiveBand
+            : (ElevationBand?)null;
+
+        if (_filterByElevationBand && (!playerBand.HasValue || playerBand.Value != _requiredElevationBand))
+        {
+            return false;
+        }
+
         _triggeredProfileIds.Add(profileIdStr);
 
         var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
@@ -316,7 +340,20 @@ public sealed class RaidZoneTrigger : MonoBehaviour
                 1,
                 null,
                 _zoneId,
-                isCompanionContribution: false);
+                isCompanionContribution: false,
+                elevationBand: playerBand);
+
+            if (!string.IsNullOrWhiteSpace(_poiTypeId))
+            {
+                ledger.RecordContribution(
+                    ObjectiveFamily.Exploracion,
+                    1,
+                    "poi",
+                    _zoneId,
+                    isCompanionContribution: false,
+                    elevationBand: playerBand,
+                    uniqueKey: _poiTypeId);
+            }
         }
 
         // Exploration is individual in Duo (Doc 12 8.2): no companion credit.

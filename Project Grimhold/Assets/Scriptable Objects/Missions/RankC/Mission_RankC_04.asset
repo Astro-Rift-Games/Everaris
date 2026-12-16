@@ -10,11 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
-  m_Name: Mission_RankC_Test_01
+  m_Name: Mission_RankC_04
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
-  _id: CON_C_TEST_001
-  Title: '[TEST] Purga Mayor'
-  Description: "[Misi\xF3n de prueba Rango C] Elimina 8 criaturas hostiles en las profundidades."
+  _id: CON_C_004
+  Title: Bajo el Colapso
+  Description: "Todos los que se quedaron hasta el final figuran en mis libros como perdidos. Demostrame que me equivoco. Derrot\xE1 10 enemigos en Deterioro cr\xEDtico o Colapso y luego extra\xE9 durante el Colapso."
   Type: 0
   RankRequired: 2
   _appearanceWeight: 1
@@ -24,14 +24,26 @@ MonoBehaviour:
       Condition:
         TargetId: 
         ZoneId: 
-        RequiredAmount: 8
+        RequiredAmount: 10
+        ElevationFilter: 0
+        PressurePhaseFilter: 1
+        RequireUniqueKey: 0
+  - Objectives:
+    - Family: 6
+      Condition:
+        TargetId: 
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 2
+        RequireUniqueKey: 0
   Rewards:
   - Type: 0
-    Amount: 180
+    Amount: 300
     ReferenceId: 
   - Type: 2
-    Amount: 75
+    Amount: 130
     ReferenceId: 
   - Type: 1
-    Amount: 20
+    Amount: 35
     ReferenceId: 

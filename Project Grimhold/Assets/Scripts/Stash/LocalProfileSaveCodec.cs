@@ -183,6 +183,7 @@ public static class LocalProfileSaveCodec
         public int index;
         public int currentAmount;
         public string expeditionId;
+        public string[] recordedUniqueKeys;
     }
 
     [Serializable]
@@ -761,7 +762,10 @@ public static class LocalProfileSaveCodec
                 {
                     foreach (var objData in missionData.objectiveProgress)
                     {
-                        mission.ObjectiveProgress[objData.index] = new ObjectiveProgressState(objData.currentAmount, objData.expeditionId);
+                        mission.ObjectiveProgress[objData.index] = new ObjectiveProgressState(
+                            objData.currentAmount,
+                            objData.expeditionId,
+                            objData.recordedUniqueKeys);
                     }
                 }
                 candidate.ActiveMissions.Add(mission);
@@ -1264,7 +1268,16 @@ public static class LocalProfileSaveCodec
             int pIdx = 0;
             foreach (var kvp in mission.ObjectiveProgress)
             {
-                progressArray[pIdx++] = new ObjectiveProgressStateData { index = kvp.Key, currentAmount = kvp.Value.CurrentAmount, expeditionId = kvp.Value.ExpeditionId };
+                string[] uniqueKeys = kvp.Value.RecordedUniqueKeys != null && kvp.Value.RecordedUniqueKeys.Count > 0
+                    ? kvp.Value.RecordedUniqueKeys.ToArray()
+                    : null;
+                progressArray[pIdx++] = new ObjectiveProgressStateData
+                {
+                    index = kvp.Key,
+                    currentAmount = kvp.Value.CurrentAmount,
+                    expeditionId = kvp.Value.ExpeditionId,
+                    recordedUniqueKeys = uniqueKeys
+                };
             }
 
             result[i] = new MissionInstanceStateData

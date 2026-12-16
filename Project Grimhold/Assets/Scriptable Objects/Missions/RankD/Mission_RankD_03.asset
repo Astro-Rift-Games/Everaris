@@ -10,28 +10,39 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
-  m_Name: Mission_RankD_Test_03
+  m_Name: Mission_RankD_03
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
-  _id: CON_D_TEST_003
-  Title: "[TEST] Extracci\xF3n de Hierro Negro"
-  Description: "[Misi\xF3n de prueba Rango D] Extrae 3 unidades de hierro negro en una misma expedici\xF3n."
+  _id: CON_D_003
+  Title: "Encargo del oste\xF3logo"
+  Description: "Si lo que vendemos est\xE1 podrido, quiero saberlo antes que el Pueblo. Entreg\xE1 4 Huesos Marchitos y 1 M\xE9dula Corrupta obtenidos en Dungeon."
   Type: 0
   RankRequired: 1
   _appearanceWeight: 1
   Phases:
   - Objectives:
-    - Family: 5
+    - Family: 4
       Condition:
-        TargetId: RES_BLACK_IRON
+        TargetId: RES_WITHERED_BONE
         ZoneId: 
-        RequiredAmount: 3
+        RequiredAmount: 4
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+    - Family: 4
+      Condition:
+        TargetId: RES_CORRUPT_MARROW
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
   Rewards:
   - Type: 0
     Amount: 120
     ReferenceId: 
   - Type: 2
-    Amount: 55
+    Amount: 50
     ReferenceId: 
   - Type: 1
-    Amount: 15
+    Amount: 14
     ReferenceId: 
