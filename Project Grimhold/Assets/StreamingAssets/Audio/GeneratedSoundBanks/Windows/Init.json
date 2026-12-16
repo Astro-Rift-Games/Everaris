@@ -188,6 +188,32 @@
     ],
     "SwitchGroups": [
      {
+      "Id": "306622790",
+      "Name": "PlayerBootsMaterial",
+      "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial",
+      "GUID": "{4180CED3-BE4B-422F-A482-85D925EB33E3}",
+      "Switches": [
+       {
+        "Id": "282449107",
+        "Name": "Plate",
+        "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial\\Plate",
+        "GUID": "{9600AB4F-FE4C-4D77-BA3E-7B5D087DC61D}"
+       },
+       {
+        "Id": "1367384683",
+        "Name": "Cloth",
+        "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial\\Cloth",
+        "GUID": "{F73FB3C7-B9C1-466C-98F2-5E8595F032C6}"
+       },
+       {
+        "Id": "3624926856",
+        "Name": "Leather",
+        "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial\\Leather",
+        "GUID": "{6B47128C-9899-4A09-A571-593DAAA15E6C}"
+       }
+      ]
+     },
+     {
       "Id": "526754303",
       "Name": "DestructibleType",
       "ObjectPath": "\\Switches\\Default Work Unit\\DestructibleType",
@@ -1124,6 +1150,6 @@
     ]
    }
   ],
-  "FileHash": "{EECBC2A6-1EBA-B104-B17E-2B700096759F}"
+  "FileHash": "{2083E1C8-9B3E-652F-0F82-3A0B3E5764EF}"
  }
 }

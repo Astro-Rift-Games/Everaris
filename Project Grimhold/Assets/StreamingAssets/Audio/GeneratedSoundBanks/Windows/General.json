@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{9D12367B-011A-5F7B-32C7-B9898686F28F}",
+    "Hash": "{F7F82790-649A-BD01-EEE8-D601D9F2827C}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -5153,33 +5153,9 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "1367384683",
-         "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}",
-         "Color": "8"
-        },
-        "MediaRefs": [
-         {
-          "Id": "77874317"
-         },
-         {
-          "Id": "497119254"
-         },
-         {
-          "Id": "538175845"
-         },
-         {
-          "Id": "677313057"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
+         "GroupId": "306622790",
          "Id": "282449107",
-         "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}",
-         "Color": "8"
+         "GUID": "{9600AB4F-FE4C-4D77-BA3E-7B5D087DC61D}"
         },
         "MediaRefs": [
          {
@@ -5205,10 +5181,9 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3865314626",
+         "GroupId": "306622790",
          "Id": "3624926856",
-         "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}",
-         "Color": "8"
+         "GUID": "{6B47128C-9899-4A09-A571-593DAAA15E6C}"
         },
         "MediaRefs": [
          {
@@ -5225,6 +5200,28 @@
          },
          {
           "Id": "1063651594"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "306622790",
+         "Id": "1367384683",
+         "GUID": "{F73FB3C7-B9C1-466C-98F2-5E8595F032C6}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "77874317"
+         },
+         {
+          "Id": "497119254"
+         },
+         {
+          "Id": "538175845"
+         },
+         {
+          "Id": "677313057"
          }
         ]
        }
@@ -5748,6 +5745,32 @@
     ],
     "SwitchGroups": [
      {
+      "Id": "306622790",
+      "Name": "PlayerBootsMaterial",
+      "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial",
+      "GUID": "{4180CED3-BE4B-422F-A482-85D925EB33E3}",
+      "Switches": [
+       {
+        "Id": "282449107",
+        "Name": "Plate",
+        "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial\\Plate",
+        "GUID": "{9600AB4F-FE4C-4D77-BA3E-7B5D087DC61D}"
+       },
+       {
+        "Id": "1367384683",
+        "Name": "Cloth",
+        "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial\\Cloth",
+        "GUID": "{F73FB3C7-B9C1-466C-98F2-5E8595F032C6}"
+       },
+       {
+        "Id": "3624926856",
+        "Name": "Leather",
+        "ObjectPath": "\\Switches\\Default Work Unit\\PlayerBootsMaterial\\Leather",
+        "GUID": "{6B47128C-9899-4A09-A571-593DAAA15E6C}"
+       }
+      ]
+     },
+     {
       "Id": "526754303",
       "Name": "DestructibleType",
       "ObjectPath": "\\Switches\\Default Work Unit\\DestructibleType",
@@ -6117,6 +6140,6 @@
     ]
    }
   ],
-  "FileHash": "{6E42E937-5C8F-305B-2038-73DE3B683DFE}"
+  "FileHash": "{5768CFDF-A079-4974-B476-586DBBD1FDBE}"
  }
 }

@@ -112,6 +112,18 @@ namespace AK
             } // namespace SWITCH
         } // namespace MATERIAL
 
+        namespace PLAYERBOOTSMATERIAL
+        {
+            static const AkUniqueID GROUP = 306622790U;
+
+            namespace SWITCH
+            {
+                static const AkUniqueID CLOTH = 1367384683U;
+                static const AkUniqueID LEATHER = 3624926856U;
+                static const AkUniqueID PLATE = 282449107U;
+            } // namespace SWITCH
+        } // namespace PLAYERBOOTSMATERIAL
+
         namespace PROJECTILETYPE
         {
             static const AkUniqueID GROUP = 2011258708U;

@@ -34,6 +34,7 @@ Event	ID	Name			Wwise Object Path	Notes
 	4168432423	Attack_Hit_Projectile			\Default Work Unit\Attacks\Attack_Hit_Projectile	
 
 Switch Group	ID	Name			Wwise Object Path	Notes
+	306622790	PlayerBootsMaterial			\Default Work Unit\PlayerBootsMaterial	
 	526754303	DestructibleType			\Default Work Unit\DestructibleType	
 	959059962	WeaponMain			\Default Work Unit\WeaponMain	
 	3320516260	WeaponOff			\Default Work Unit\WeaponOff	
@@ -41,6 +42,9 @@ Switch Group	ID	Name			Wwise Object Path	Notes
 	3865314626	Material			\Default Work Unit\Material	Celeste: Escenario / Props Naranja: Defensa / Armadura PvP Amarillo: Especial (Ghost)
 
 Switch	ID	Name	Switch Group			Notes
+	282449107	Plate	PlayerBootsMaterial			
+	1367384683	Cloth	PlayerBootsMaterial			
+	3624926856	Leather	PlayerBootsMaterial			
 	322749345	ceramic_jar	DestructibleType			
 	1778046662	wood_crate	DestructibleType			
 	2736592221	breakable_floor	DestructibleType			
