@@ -34,6 +34,11 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     [SerializeField]
     private bool _cancelPreparationOnTargetOrSightLoss = true;
 
+    [Header("Authoritative Recovery (GD-28)")]
+    [Tooltip("Seconds after attack execution during which the enemy stays stationary and cannot move or initiate another attack (0 disables recovery lock).")]
+    [SerializeField, Min(0f)]
+    private float _recoveryDurationSeconds = 0f;
+
     [Header("Dependencies")]
     [SerializeField]
     private MonoBehaviour _characterSource;
@@ -48,10 +53,12 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     private EnemyMovementAIController _movementController;
 
     private EnemyStunNetworkEffect _stun;
+    private EntityElevationNetworkController _elevationController;
     private EnemyContactDamageController _contactDamageController;
     private IDamageResolver _damageResolver;
     private ICharacter _character;
     private IAttack _activeAttack;
+    private IPreparedAttackLifecycleListener _preparedAttackListener;
     private EntityRegistry _entityRegistry;
     private bool _dependenciesValid;
     private int _lastObservedSequence;
@@ -66,6 +73,9 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
 
     [Networked]
     private TickTimer AnticipationTimer { get; set; }
+
+    [Networked]
+    private TickTimer RecoveryTimer { get; set; }
 
     [Networked]
     public NetworkBool IsAttackEnabled { get; private set; }
@@ -119,6 +129,10 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     /// <summary>True on State Authority while AttackCooldown is active.</summary>
     public bool HasActiveAttackCooldown =>
         Runner != null && !AttackCooldown.ExpiredOrNotRunning(Runner);
+
+    /// <summary>True while post-impact recovery holds the enemy stationary (GD-28 §§4, 5).</summary>
+    public bool IsInRecovery =>
+        Object != null && Object.IsValid && Runner != null && !RecoveryTimer.ExpiredOrNotRunning(Runner);
 
     /// <summary>World-space transform used as the attack origin.</summary>
     public Transform AttackOrigin => _attackOrigin != null ? _attackOrigin : transform;
@@ -174,6 +188,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
 
         if (HasStateAuthority)
         {
+            RecoveryTimer = TickTimer.None;
             if (!HostMigrationRestoreUtility.IsRestoreSpawn(this))
             {
                 IsAttackEnabled = false;
@@ -201,6 +216,9 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
 
         bool isAlive = _character.IsAlive;
         bool isStunned = _stun != null && _stun.IsActive;
+        bool blockedByElevation = _elevationController != null && !_elevationController.CanPerformOffensiveActions;
+        bool blockedByActivation = _movementController.IsDormant || _movementController.IsActivating;
+        bool effectiveIsAlive = isAlive && !blockedByElevation && !blockedByActivation;
         bool attackEnabled = IsAttackEnabled;
         bool attackRequested = _movementController.IsAttacking;
         bool isPreparing = IsPreparingAttack && _hasPendingDamage;
@@ -231,10 +249,10 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
                       _movementController.HasLineOfSightTo(targetTransform.position);
 
         bool anticipationExpired = isPreparing && AnticipationTimer.ExpiredOrNotRunning(Runner);
-        bool cooldownReady = AttackCooldown.ExpiredOrNotRunning(Runner);
+        bool cooldownReady = AttackCooldown.ExpiredOrNotRunning(Runner) && !IsInRecovery;
 
         EnemyAnticipationStepOutcome outcome = EnemyAttackAnticipationRules.EvaluateStep(
-            isAlive,
+            effectiveIsAlive,
             isStunned,
             attackEnabled,
             attackRequested,
@@ -361,6 +379,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         PreparedAttackTypeValue = (int)_activeAttack.Type;
         PreparationSequence++;
         AnticipationTimer = TickTimer.CreateFromSeconds(Runner, _anticipationDurationSeconds);
+        _preparedAttackListener?.OnPreparationStarted(in _pendingDamageRequest);
     }
 
     private void ExecutePreparedAttack()
@@ -371,11 +390,14 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
             return;
         }
 
-        // Refresh origin to current world pose while keeping the committed aim direction frozen.
-        Vector2 currentOrigin = _attackOrigin != null ? (Vector2)_attackOrigin.position : (Vector2)transform.position;
+        // Preserve frozen origin for area telegraph attacks whose strike center was locked at preparation start.
+        bool keepFrozenOrigin = _preparedAttackListener != null && _preparedAttackListener.PreserveFrozenOriginOnExecute;
+        Vector2 originToUse = keepFrozenOrigin
+            ? _pendingDamageRequest.Origin
+            : (_attackOrigin != null ? (Vector2)_attackOrigin.position : (Vector2)transform.position);
         AttackRequest request = new AttackRequest(
             _pendingDamageRequest.AttackerId,
-            currentOrigin,
+            originToUse,
             _pendingDamageRequest.Direction,
             (int)Runner.Tick
         );
@@ -386,6 +408,9 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         AttackCooldown = cooldownSeconds > 0f
             ? TickTimer.CreateFromSeconds(Runner, cooldownSeconds)
             : TickTimer.None;
+        RecoveryTimer = _recoveryDurationSeconds > 0f
+            ? TickTimer.CreateFromSeconds(Runner, _recoveryDurationSeconds)
+            : TickTimer.None;
 
         CommitAttack(in request);
         _activeAttack.Execute(in request);
@@ -393,7 +418,13 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
 
     private void CancelPreparation(bool applyCooldownIfConfigured)
     {
+        bool hadPreparation = IsPreparingAttack || _hasPendingDamage;
         ClearPreparationState();
+
+        if (hadPreparation)
+        {
+            _preparedAttackListener?.OnPreparationCancelled();
+        }
 
         if (applyCooldownIfConfigured && _consumeCooldownOnCancel && _activeAttack != null)
         {
@@ -422,9 +453,9 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         }
 
         IsAttackEnabled = enabled;
-        if (!enabled)
+        if (!enabled && (IsPreparingAttack || _hasPendingDamage))
         {
-            ClearPreparationState();
+            CancelPreparation(applyCooldownIfConfigured: true);
         }
         return true;
     }
@@ -446,6 +477,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         {
             _activeAttackSource = attackSource;
             _activeAttack = newAttack;
+            _preparedAttackListener = newAttack as IPreparedAttackLifecycleListener;
             return true;
         }
 
@@ -456,6 +488,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     private void CacheDependencies()
     {
         if (_stun == null) _stun = GetComponent<EnemyStunNetworkEffect>();
+        if (_elevationController == null) _elevationController = GetComponent<EntityElevationNetworkController>();
         if (_contactDamageController == null) _contactDamageController = GetComponent<EnemyContactDamageController>();
         if (_damageResolver == null) _damageResolver = GetComponent<IDamageResolver>() ?? GetComponentInParent<IDamageResolver>();
         if (_characterSource != null)
@@ -481,6 +514,8 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
                 _activeAttackSource = attackMb;
             }
         }
+
+        _preparedAttackListener = _activeAttack as IPreparedAttackLifecycleListener;
 
         if (_attackOrigin == null)
         {
