@@ -128,4 +128,25 @@ public sealed class DungeonPressureControllerLifecycleTests
             DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(1, interval, false, false, false, false, true),
             Is.True);
     }
+
+    [Test]
+    public void DebugOverlay_StartsHidden_AndTogglesVisibility()
+    {
+        var overlayGo = new GameObject("TestDungeonPressureDebugOverlay");
+        try
+        {
+            var overlay = overlayGo.AddComponent<DungeonPressureDebugOverlay>();
+            Assert.That(overlay.IsOverlayVisible, Is.False);
+
+            overlay.ToggleOverlay();
+            Assert.That(overlay.IsOverlayVisible, Is.True);
+
+            overlay.ToggleOverlay();
+            Assert.That(overlay.IsOverlayVisible, Is.False);
+        }
+        finally
+        {
+            Object.DestroyImmediate(overlayGo);
+        }
+    }
 }
