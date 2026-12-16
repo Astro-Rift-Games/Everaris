@@ -513,4 +513,24 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
     }
 
     private int GetLinkId() => Object != null && Object.IsValid ? unchecked((int)Object.Id.Raw) : GetHashCode();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>
+    /// Dev-only sandbox reset clearing any installed ladder/rope or active installation channel.
+    /// </summary>
+    public void SandboxResetAuthoritative()
+    {
+        if (!HasStateAuthority || Object == null || !Object.IsValid)
+        {
+            return;
+        }
+
+        InstalledType = ElevationConnectionType.None;
+        CurrentOccupantEntityIdValue = 0;
+        InstallingEntityIdValue = 0;
+        PendingInstallType = ElevationConnectionType.None;
+        InstallEndTick = 0;
+        _consumeItemCallback = null;
+    }
+#endif
 }

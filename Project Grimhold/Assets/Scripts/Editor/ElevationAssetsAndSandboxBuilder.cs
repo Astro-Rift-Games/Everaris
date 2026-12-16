@@ -139,13 +139,13 @@ public static class ElevationAssetsAndSandboxBuilder
         WireWorldObjectElevation("Assets/Prefabs/Abilities/NetworkTrap.prefab");
         WireAudioManagerPrefab(elevationConfig);
 
-        // 6. Build Catacombs-styled 3-level Test Scene (never mutates Systems.prefab or EditorBuildSettings)
-        BuildElevationTestScene(
-            elevationConfig,
-            breakableFloorPrefab,
-            ladderPickupPrefab,
-            ropePickupPrefab,
-            longBowPickupPrefab);
+        // 6. Build expansive Gun-Range CatacombsElevationTest.unity (never mutates Systems.prefab or EditorBuildSettings)
+        GunRangeSceneBuilder.BuildGunRangeScene();
+        _ = ladderPickupPrefab;
+        _ = ropePickupPrefab;
+        _ = longBowPickupPrefab;
+        _ = elevationConfig;
+        _ = breakableFloorPrefab;
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
