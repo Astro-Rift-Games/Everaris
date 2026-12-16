@@ -29,6 +29,31 @@ public static class EnemyAttackAnticipationRules
         bool anticipationExpired,
         bool cooldownReady)
     {
+        return EvaluateStep(
+            isAlive,
+            isStunned,
+            isAttackEnabled,
+            isAttackRequested,
+            isPreparing,
+            hasValidTarget,
+            hasLineOfSight,
+            anticipationExpired,
+            cooldownReady,
+            cancelOnTargetOrSightLoss: true);
+    }
+
+    public static EnemyAnticipationStepOutcome EvaluateStep(
+        bool isAlive,
+        bool isStunned,
+        bool isAttackEnabled,
+        bool isAttackRequested,
+        bool isPreparing,
+        bool hasValidTarget,
+        bool hasLineOfSight,
+        bool anticipationExpired,
+        bool cooldownReady,
+        bool cancelOnTargetOrSightLoss)
+    {
         if (!isAlive || isStunned || !isAttackEnabled)
         {
             return isPreparing ? EnemyAnticipationStepOutcome.Cancel : EnemyAnticipationStepOutcome.None;
@@ -36,7 +61,7 @@ public static class EnemyAttackAnticipationRules
 
         if (isPreparing)
         {
-            if (!hasValidTarget || !hasLineOfSight)
+            if (cancelOnTargetOrSightLoss && (!hasValidTarget || !hasLineOfSight))
             {
                 return EnemyAnticipationStepOutcome.Cancel;
             }

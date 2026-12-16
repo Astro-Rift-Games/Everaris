@@ -22,11 +22,15 @@ public sealed class RangedAttackConfig : AttackConfig
     [SerializeField]
     private LayerMask _impactLayerMask;
 
+    [SerializeField]
+    private bool _lockSameElevationTrajectory = false;
+
     public float ProjectileSpeed => _projectileSpeed;
     public float LifetimeSeconds => _lifetimeSeconds;
     public float ProjectileSpawnOffset => _projectileSpawnOffset;
     public NetworkPrefabRef ProjectilePrefab => _projectilePrefab;
     public LayerMask ImpactLayerMask => _impactLayerMask;
+    public bool LockSameElevationTrajectory => _lockSameElevationTrajectory;
 
     public override bool TryValidate(out string error)
     {

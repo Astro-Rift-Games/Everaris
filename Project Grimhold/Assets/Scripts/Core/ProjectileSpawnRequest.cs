@@ -44,6 +44,12 @@ public readonly struct ProjectileSpawnRequest
     /// </summary>
     public ImbueElement ElementalElement { get; }
 
+    /// <summary>
+    /// When true (US-105 Skeleton Ranged), the projectile travels strictly horizontally at the shooter's
+    /// cota with zero vertical slope adjustment toward targets on other cotas.
+    /// </summary>
+    public bool LockSameElevationTrajectory { get; }
+
     public bool HasElementalComponent => ElementalElement != ImbueElement.None;
 
     public ProjectileSpawnRequest(
@@ -63,7 +69,8 @@ public readonly struct ProjectileSpawnRequest
         bool enemyOnly = false,
         WeaponAttackTag weaponTag = default,
         EntityId environmentalHazardId = default,
-        ImbueElement elementalElement = ImbueElement.None)
+        ImbueElement elementalElement = ImbueElement.None,
+        bool lockSameElevationTrajectory = false)
     {
         WeaponTag = weaponTag;
         OwnerId        = ownerId;
@@ -83,6 +90,7 @@ public readonly struct ProjectileSpawnRequest
         EnvironmentalHazardId = environmentalHazardId;
         // An undefined element is no elemental component at all.
         ElementalElement = ElementalDamageRules.IsValidComponent(elementalElement) ? elementalElement : ImbueElement.None;
+        LockSameElevationTrajectory = lockSameElevationTrajectory;
     }
 
     public bool TryValidate() =>

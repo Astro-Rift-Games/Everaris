@@ -22,9 +22,17 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     [SerializeField, Min(0.05f)]
     private float _anticipationDurationSeconds = 0.35f;
 
-    [Tooltip("When false (default per TASK-41), canceling a prepared attack before release does not consume full cooldown.")]
+    [Tooltip("When true, consuming AttackCooldown happens on Stun/cancel as well (US-105).")]
     [SerializeField]
     private bool _consumeCooldownOnCancel = false;
+
+    [Tooltip("When true, aim tracks a visible alive target while winding up instead of freezing at preparation start.")]
+    [SerializeField]
+    private bool _trackAimDuringPreparation = false;
+
+    [Tooltip("When false (US-105 Slimes & Skeleton Ranged), target/LOS loss during anticipation does not cancel the committed attack; it resolves along the last valid aim.")]
+    [SerializeField]
+    private bool _cancelPreparationOnTargetOrSightLoss = true;
 
     [Header("Dependencies")]
     [SerializeField]
@@ -40,6 +48,8 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     private EnemyMovementAIController _movementController;
 
     private EnemyStunNetworkEffect _stun;
+    private EnemyContactDamageController _contactDamageController;
+    private IDamageResolver _damageResolver;
     private ICharacter _character;
     private IAttack _activeAttack;
     private EntityRegistry _entityRegistry;
@@ -97,6 +107,18 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
 
     /// <summary>Attack type currently being prepared (for differentiated Melee/Ranged presentation).</summary>
     public AttackType PreparedAttackType => (AttackType)PreparedAttackTypeValue;
+
+    /// <summary>True when winding up without aim tracking (fixed telegraph orientation, e.g. Slimes).</summary>
+    public bool IsHoldingFixedAimDuringPreparation =>
+        IsPreparingAttack && !_trackAimDuringPreparation;
+
+    /// <summary>True when a committed wind-up must complete even if the target leaves range or LOS (until stunned or dead).</summary>
+    public bool IsCommittedToActivePreparation =>
+        IsPreparingAttack && !_cancelPreparationOnTargetOrSightLoss && (_stun == null || !_stun.IsActive);
+
+    /// <summary>True on State Authority while AttackCooldown is active.</summary>
+    public bool HasActiveAttackCooldown =>
+        Runner != null && !AttackCooldown.ExpiredOrNotRunning(Runner);
 
     /// <summary>World-space transform used as the attack origin.</summary>
     public Transform AttackOrigin => _attackOrigin != null ? _attackOrigin : transform;
@@ -220,12 +242,33 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
             targetEligible,
             hasLOS,
             anticipationExpired,
-            cooldownReady);
+            cooldownReady,
+            _cancelPreparationOnTargetOrSightLoss);
 
         switch (outcome)
         {
             case EnemyAnticipationStepOutcome.StartPreparation:
                 BeginPreparation(ResolveAimDirection(targetTransform), targetId);
+                break;
+
+            case EnemyAnticipationStepOutcome.ContinuePreparation:
+                if (_trackAimDuringPreparation && targetEligible && hasLOS && targetTransform != null)
+                {
+                    Vector2 trackedDir = ResolveAimDirection(targetTransform);
+                    if (trackedDir.sqrMagnitude >= 0.0001f)
+                    {
+                        Vector2 normalizedTracked = trackedDir.normalized;
+                        Vector2 currentOrigin = _attackOrigin != null
+                            ? (Vector2)_attackOrigin.position
+                            : (Vector2)transform.position;
+                        _pendingDamageRequest = new AttackRequest(
+                            _character.Id,
+                            currentOrigin,
+                            normalizedTracked,
+                            (int)Runner.Tick);
+                        PreparedAttackDirection = normalizedTracked;
+                    }
+                }
                 break;
 
             case EnemyAnticipationStepOutcome.Execute:
@@ -235,6 +278,21 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
             case EnemyAnticipationStepOutcome.Cancel:
                 CancelPreparation(applyCooldownIfConfigured: true);
                 break;
+        }
+
+        if (_contactDamageController != null && _contactDamageController.IsEnabled && _character != null)
+        {
+            float baseDamage = _activeAttack is MeleeAttack melee ? melee.EffectiveDamage : 0f;
+            _contactDamageController.StepContactDamage(
+                Runner,
+                _character,
+                _character.Id,
+                _movementController,
+                _entityRegistry,
+                _damageResolver,
+                IsPreparingAttack,
+                isStunned,
+                baseDamage);
         }
     }
 
@@ -398,6 +456,8 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     private void CacheDependencies()
     {
         if (_stun == null) _stun = GetComponent<EnemyStunNetworkEffect>();
+        if (_contactDamageController == null) _contactDamageController = GetComponent<EnemyContactDamageController>();
+        if (_damageResolver == null) _damageResolver = GetComponent<IDamageResolver>() ?? GetComponentInParent<IDamageResolver>();
         if (_characterSource != null)
         {
             _character = _characterSource as ICharacter;
@@ -485,7 +545,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     internal void CancelAttackForStun()
     {
         if (!HasStateAuthority || Runner == null || !Runner.IsSimulationUpdating || !Runner.IsForward) return;
-        CancelPreparation(applyCooldownIfConfigured: false);
+        CancelPreparation(applyCooldownIfConfigured: true);
     }
 
     private void ClearPreparationState()

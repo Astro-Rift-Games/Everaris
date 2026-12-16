@@ -29,7 +29,10 @@ public sealed class EnemyAttackState : IEnemyState
             return;
         }
 
-        if (!fsm.MovementController.IsAttacking)
+        bool holdForActivePreparation = fsm.CombatController is EnemyCombatAIController combat &&
+            combat.IsCommittedToActivePreparation;
+
+        if (!fsm.MovementController.IsAttacking && !holdForActivePreparation)
         {
             if (fsm.MovementController.IsOnPursuit)
             {
