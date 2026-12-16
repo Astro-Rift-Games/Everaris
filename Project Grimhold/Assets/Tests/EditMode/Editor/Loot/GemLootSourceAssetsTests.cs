@@ -130,7 +130,8 @@ namespace Tests.EditMode.Loot
         {
             GameObject prefab = Prefab(path);
             var config = prefab.GetComponent<LootContainerRandomContentConfig>();
-            var container = prefab.GetComponent<NetworkLootContainer>();
+            var container = prefab.GetComponent<NetworkLootContainer>()
+                ?? Prefab("Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab").GetComponent<NetworkLootContainer>();
 
             Assert.That(LootContainerContentTableValidation.TryCreateSnapshot(
                 config.Table, container.LootCatalog, container.SlotCapacity, NetworkLootContainer.MaxDistinctLootTypes,

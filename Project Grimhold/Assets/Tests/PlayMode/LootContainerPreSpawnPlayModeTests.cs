@@ -348,7 +348,12 @@ namespace Tests.PlayMode.Loot
         {
             yield return StartRunnerAndLoadPrefab(EnemyMeleePrefabGuid);
 
-            NetworkLootContainer template = _prefab.GetComponent<NetworkLootContainer>();
+            EnemyCharacter enemyTemplate = _prefab.GetComponent<EnemyCharacter>();
+            LootContainerRandomContentConfig randomConfig = _prefab.GetComponent<LootContainerRandomContentConfig>();
+            NetworkPrefabId corpsePrefabId = _runner.Config.PrefabTable.GetId(
+                (NetworkObjectGuid)enemyTemplate.CorpseLootContainerPrefab);
+            NetworkLootContainer template = _runner.Config.PrefabTable.Load(corpsePrefabId, true)
+                .GetComponent<NetworkLootContainer>();
             Assert.That(WeaponInstanceGenerationDefaults.TryGetRules(
                 template.LootCatalog, out WeaponInstanceGenerationRules rules), Is.True);
 
@@ -356,8 +361,14 @@ namespace Tests.PlayMode.Loot
             IReadOnlyList<LootEntry> rolled = null;
             for (ulong candidate = 1; candidate <= 5000 && seed == 0; candidate++)
             {
-                if (!NetworkSpawnManager.TryRollEnemyLootContent(template, candidate, 0,
-                        out IReadOnlyList<LootEntry> content, out _))
+                if (!NetworkSpawnManager.TryRollEnemyLootContent(
+                        randomConfig,
+                        template.LootCatalog,
+                        template.SlotCapacity,
+                        candidate,
+                        0,
+                        out IReadOnlyList<LootEntry> content,
+                        out _))
                 {
                     continue;
                 }
@@ -382,7 +393,19 @@ namespace Tests.PlayMode.Loot
                     configured = NetworkSpawnManager.TryConfigureEnemyLootBeforeSpawn(
                         callbackRunner, instance, seed, 0, out error));
             Assert.That(configured, Is.True, error);
-            NetworkLootContainer container = spawned.GetComponent<NetworkLootContainer>();
+            EnemyCharacter enemy = spawned.GetComponent<EnemyCharacter>();
+            Assert.That(spawned.GetComponent<NetworkLootContainer>(), Is.Null);
+
+            _damageDriver.Target = enemy;
+            _damageDriver.IsRequested = true;
+            int framesRemaining = 120;
+            while (enemy.IsAlive && framesRemaining-- > 0)
+            {
+                yield return null;
+            }
+
+            Assert.That(enemy.IsAlive, Is.False);
+            Assert.That(enemy.TryGetSpawnedCorpseLootContainer(out NetworkLootContainer container), Is.True);
 
             var expected = new List<EquipmentUnitNetworkData>();
             var weaponIndices = new HashSet<int>();
@@ -495,7 +518,7 @@ namespace Tests.PlayMode.Loot
         }
 
         [UnityTest]
-        public IEnumerator FatalEnemy_PersistsAndExposesItsOwnContainer()
+        public IEnumerator FatalEnemy_SpawnsDedicatedCorpseLootContainerAndIsIdempotent()
         {
             yield return StartRunnerAndLoadPrefab(EnemyMeleePrefabGuid);
 
@@ -522,17 +545,13 @@ namespace Tests.PlayMode.Loot
             EnemyCharacter enemy = spawned.GetComponent<EnemyCharacter>();
             EnemyMovementAIController movement = spawned.GetComponent<EnemyMovementAIController>();
             EnemyCombatAIController combat = spawned.GetComponent<EnemyCombatAIController>();
-            NetworkLootContainer container = spawned.GetComponent<NetworkLootContainer>();
-            NetworkLootContainerInteractable interactable = spawned.GetComponent<NetworkLootContainerInteractable>();
             Assert.That(enemy, Is.Not.Null);
-            Assert.That(container, Is.Not.Null);
-            Assert.That(interactable, Is.Not.Null);
-            Assert.That((bool)container.IsInitialized, Is.True);
-            Assert.That((bool)container.IsAvailable, Is.False);
-            Assert.That(container.IsEmpty, Is.False);
-            Assert.That(container.TryGetLootContent(out IReadOnlyList<LootEntry> rolledContent), Is.True);
-            Assert.That(interactable.CanInteract(new InteractionRequest(
-                new EntityId(int.MaxValue), enemy.Id, _runner.Tick)), Is.False);
+            Assert.That(spawned.GetComponent<NetworkLootContainer>(), Is.Null);
+            Assert.That(spawned.GetComponent<NetworkLootContainerInteractable>(), Is.Null);
+            Assert.That(enemy.CorpseLootContainerId.IsValid, Is.False);
+            Assert.That(NetworkSpawnManager.TryValidateEnemyLootConfiguration(
+                _runner, spawned, 145_976UL, 0, out IReadOnlyList<LootEntry> rolledContent, out string rollError),
+                Is.True, rollError);
 
             _damageDriver.Target = enemy;
             _damageDriver.IsRequested = true;
@@ -546,14 +565,18 @@ namespace Tests.PlayMode.Loot
             Assert.That(_damageDriver.LastResult.IsFatal, Is.True);
             Assert.That((bool)movement.IsControlEnabled, Is.False);
             Assert.That((bool)combat.IsAttackEnabled, Is.False);
+            Assert.That(enemy.TryGetSpawnedCorpseLootContainer(out NetworkLootContainer container), Is.True);
+            NetworkLootContainerInteractable interactable = container.GetComponent<NetworkLootContainerInteractable>();
+            Assert.That(interactable, Is.Not.Null);
+            Assert.That(container.Object.Id, Is.Not.EqualTo(originalNetworkId));
+            Assert.That((bool)container.IsInitialized, Is.True);
             Assert.That((bool)container.IsAvailable, Is.True);
             Assert.That(container.TryGetLootContent(out IReadOnlyList<LootEntry> contentAfterDeath), Is.True);
             CollectionAssert.AreEqual(rolledContent, contentAfterDeath);
-            Assert.That(spawned.Id, Is.EqualTo(originalNetworkId));
             Assert.That(_runner.TryFindObject(originalNetworkId, out NetworkObject sameObject), Is.True);
             Assert.That(sameObject, Is.SameAs(spawned));
             Assert.That(interactable.CanInteract(new InteractionRequest(
-                new EntityId(int.MaxValue), enemy.Id, _runner.Tick)), Is.True);
+                new EntityId(int.MaxValue), container.Id, _runner.Tick)), Is.True);
             Assert.That(spawned.gameObject.activeInHierarchy, Is.True);
 
             yield return Interact(interactable);
@@ -575,6 +598,115 @@ namespace Tests.PlayMode.Loot
             Assert.That(body.gameObject.activeSelf, Is.True);
             Assert.That(container.TryGetLootContent(out contentAfterDeath), Is.True);
             CollectionAssert.AreEqual(rolledContent, contentAfterDeath);
+        }
+
+        [UnityTest]
+        public IEnumerator FatalEnemy_WithEmptyLootRoll_StillSpawnsInteractableCorpseContainer()
+        {
+            yield return StartRunnerAndLoadPrefab(EnemyMeleePrefabGuid);
+
+            ulong emptyRollSeed = 0UL;
+            bool foundEmptySeed = false;
+            for (ulong candidateSeed = 1UL; candidateSeed <= 512UL; candidateSeed++)
+            {
+                if (NetworkSpawnManager.TryValidateEnemyLootConfiguration(
+                        _runner,
+                        _prefab,
+                        candidateSeed,
+                        0,
+                        out IReadOnlyList<LootEntry> preview,
+                        out _) &&
+                    preview.Count == 0)
+                {
+                    emptyRollSeed = candidateSeed;
+                    foundEmptySeed = true;
+                    break;
+                }
+            }
+
+            Assert.That(foundEmptySeed, Is.True, "Expected GreenSlime loot table to produce an empty roll seed.");
+
+            bool lootConfigured = false;
+            string lootError = null;
+            NetworkObject spawned = _runner.Spawn(
+                _prefab,
+                Vector3.zero,
+                Quaternion.identity,
+                inputAuthority: null,
+                onBeforeSpawned: (callbackRunner, instance) =>
+                {
+                    lootConfigured = NetworkSpawnManager.TryConfigureEnemyLootBeforeSpawn(
+                        callbackRunner,
+                        instance,
+                        emptyRollSeed,
+                        0,
+                        out lootError);
+                });
+
+            Assert.That(spawned, Is.Not.Null);
+            Assert.That(lootConfigured, Is.True, lootError);
+
+            EnemyCharacter enemy = spawned.GetComponent<EnemyCharacter>();
+            Assert.That(enemy, Is.Not.Null);
+            Assert.That((bool)enemy.EnemyLootDisabled, Is.False);
+
+            _damageDriver.Target = enemy;
+            _damageDriver.IsRequested = true;
+            int framesRemaining = 120;
+            while (enemy.IsAlive && framesRemaining-- > 0)
+            {
+                yield return null;
+            }
+
+            Assert.That(enemy.IsAlive, Is.False);
+            Assert.That(
+                enemy.TryGetSpawnedCorpseLootContainer(out NetworkLootContainer corpseContainer),
+                Is.True,
+                "A defeated enemy with loot enabled must still spawn its corpse loot container even when the table roll is empty.");
+            Assert.That((bool)corpseContainer.IsInitialized, Is.True);
+            Assert.That((bool)corpseContainer.IsAvailable, Is.True);
+            Assert.That(corpseContainer.IsEmpty, Is.True);
+
+            Physics2D.SyncTransforms();
+
+            PlayerInteractionConfig interactionConfig = AssetDatabase.LoadAssetAtPath<PlayerInteractionConfig>(
+                "Assets/Scriptable Objects/PlayerInteractionConfig.asset");
+            Assert.That(interactionConfig, Is.Not.Null);
+
+            EntityRegistry registry = _runner.GetComponent<EntityRegistry>();
+            Assert.That(registry, Is.Not.Null);
+
+            var queryObject = new GameObject("CorpsePromptQuery");
+            queryObject.transform.SetParent(_runner.transform, false);
+            Physics2DInteractionTargetQuery query = queryObject.AddComponent<Physics2DInteractionTargetQuery>();
+            typeof(Physics2DInteractionTargetQuery)
+                .GetField("_registry", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                ?.SetValue(query, registry);
+
+            var interactorId = new EntityId(int.MaxValue);
+            var targetQuery = new InteractionTargetQuery(
+                interactorId,
+                new Vector2(0.5f, 0f),
+                interactionConfig.MaximumDistance,
+                interactionConfig.TargetLayerMask);
+            IReadOnlyList<InteractionTarget> candidates = query.FindTargets(targetQuery);
+
+            bool selected = InteractionResolver.TrySelect(
+                interactorId,
+                _runner.Tick.Raw,
+                interactionConfig.MaximumDistance,
+                candidates,
+                registry.TryGetInteractionHandler,
+                out InteractionTarget selectedTarget,
+                out _,
+                out _);
+
+            Assert.That(selected, Is.True, "Expected the empty corpse container to be selectable via Physics2D interaction query.");
+            Assert.That(selectedTarget.TargetId, Is.EqualTo(corpseContainer.Id));
+
+            InteractionPromptMetadata promptMetadata = corpseContainer.GetComponent<InteractionPromptMetadata>();
+            Assert.That(promptMetadata, Is.Not.Null);
+            Assert.That(promptMetadata.PromptText, Is.EqualTo("Saquear cadaver"));
         }
 
         private IEnumerator StartRunnerAndLoadPrefab(string prefabGuidValue)

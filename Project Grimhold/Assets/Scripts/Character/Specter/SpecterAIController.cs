@@ -754,14 +754,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                 var col = _allColliders[i];
                 if (col == null) continue;
 
-                if (col.gameObject.name == "LootInteraction")
-                {
-                    col.enabled = (CurrentState == SpecterStateType.Muerte);
-                }
-                else
-                {
-                    col.enabled = active;
-                }
+                col.enabled = active;
             }
         }
 

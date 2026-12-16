@@ -394,8 +394,40 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: NetworkedBehaviours.Array.size
-      value: 19
+      value: 16
       objectReference: {fileID: 0}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[0]'
+      value: 
+      objectReference: {fileID: 9008877396842883674}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[1]'
+      value: 
+      objectReference: {fileID: 6626438307980258678}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2792771526607497098}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[3]'
+      value: 
+      objectReference: {fileID: 3004384954316136177}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[4]'
+      value: 
+      objectReference: {fileID: 1838820484432702145}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[5]'
+      value: 
+      objectReference: {fileID: 3860122192013478733}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[14]'
+      value: 
+      objectReference: {fileID: 8011096195516189262}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[15]'
+      value: 
+      objectReference: {fileID: 6989859694336078279}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: 'NetworkedBehaviours.Array.data[16]'
       value: 
@@ -495,6 +527,17 @@ SpriteRenderer:
   m_CorrespondingSourceObject: {fileID: 1066720069559603162, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
   m_PrefabInstance: {fileID: 2227840467814001243}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1838820484432702145 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 535414226061721754, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 2227840467814001243}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2470469409222682095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba6e9ecc0c8b7a941af085f53dd307e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DamageResolver
 --- !u!1 &2470469409222682095 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
@@ -602,6 +645,17 @@ MonoBehaviour:
   _spawnWeight: 15
   _threatCost: 8
   _requiredEnvironment: catacombs
+--- !u!114 &2792771526607497098 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 2227840467814001243}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2470469409222682095}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30d8d8baa21330d4ea0ef973bcc17d01, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMovementAIController
 --- !u!114 &2815384313640626949 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4177264610414068062, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
@@ -613,6 +667,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f89e2c34f2e0d343a793dc08591f946, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPathfindingNavigator
+--- !u!114 &3004384954316136177 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 2227840467814001243}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2470469409222682095}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a1ea97d386d5a84e9130cbe263ddd6a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyCombatAIController
+--- !u!114 &3860122192013478733 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3133108637029622038, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 2227840467814001243}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2470469409222682095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44d6d4f5f32f6b849b26f9e9f50ec82c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Physics2DInteractionTargetQuery
 --- !u!4 &4328843115520209605 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
@@ -655,6 +731,17 @@ Rigidbody2D:
   m_CorrespondingSourceObject: {fileID: 7201000000000000002, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
   m_PrefabInstance: {fileID: 2227840467814001243}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &9008877396842883674 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7201000000000000001, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 2227840467814001243}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2470469409222682095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
 --- !u!114 &9008877396842883679 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7201000000000000004, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}

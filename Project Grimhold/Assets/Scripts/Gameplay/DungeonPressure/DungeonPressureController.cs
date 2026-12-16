@@ -15,10 +15,10 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
     private DungeonPressureConfig _config;
 
     [Networked]
-    public int RemainingTicks { get; set; }
+    private int ReplicatedRemainingTicks { get; set; }
 
     [Networked]
-    public int CollapseRemainingTicks { get; set; }
+    private int ReplicatedCollapseRemainingTicks { get; set; }
 
     [Networked]
     public DungeonPressurePhase Phase { get; set; }
@@ -30,10 +30,85 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
     public int CurrentInstability { get; set; }
 
     [Networked]
-    public int PhaseElapsedTicks { get; set; }
+    private int ReplicatedPhaseElapsedTicks { get; set; }
 
     [Networked]
-    public int TotalElapsedTicks { get; set; }
+    private int ReplicatedTotalElapsedTicks { get; set; }
+
+    private int _exactRemainingTicks;
+    private int _exactCollapseRemainingTicks;
+    private int _exactPhaseElapsedTicks;
+    private int _exactTotalElapsedTicks;
+    private int _ticksSinceLastSync;
+    private bool _hasAuthoritativeClock;
+
+    public int RemainingTicks
+    {
+        get => _hasAuthoritativeClock
+            ? _exactRemainingTicks
+            : (HasReadableState ? ReplicatedRemainingTicks : 0);
+        set
+        {
+            _exactRemainingTicks = value;
+            if (HasReadableState && HasStateAuthority)
+            {
+                _hasAuthoritativeClock = true;
+                ReplicatedRemainingTicks = value;
+                _ticksSinceLastSync = 0;
+            }
+        }
+    }
+
+    public int CollapseRemainingTicks
+    {
+        get => _hasAuthoritativeClock
+            ? _exactCollapseRemainingTicks
+            : (HasReadableState ? ReplicatedCollapseRemainingTicks : 0);
+        set
+        {
+            _exactCollapseRemainingTicks = value;
+            if (HasReadableState && HasStateAuthority)
+            {
+                _hasAuthoritativeClock = true;
+                ReplicatedCollapseRemainingTicks = value;
+                _ticksSinceLastSync = 0;
+            }
+        }
+    }
+
+    public int PhaseElapsedTicks
+    {
+        get => _hasAuthoritativeClock
+            ? _exactPhaseElapsedTicks
+            : (HasReadableState ? ReplicatedPhaseElapsedTicks : 0);
+        set
+        {
+            _exactPhaseElapsedTicks = value;
+            if (HasReadableState && HasStateAuthority)
+            {
+                _hasAuthoritativeClock = true;
+                ReplicatedPhaseElapsedTicks = value;
+                _ticksSinceLastSync = 0;
+            }
+        }
+    }
+
+    public int TotalElapsedTicks
+    {
+        get => _hasAuthoritativeClock
+            ? _exactTotalElapsedTicks
+            : (HasReadableState ? ReplicatedTotalElapsedTicks : 0);
+        set
+        {
+            _exactTotalElapsedTicks = value;
+            if (HasReadableState && HasStateAuthority)
+            {
+                _hasAuthoritativeClock = true;
+                ReplicatedTotalElapsedTicks = value;
+                _ticksSinceLastSync = 0;
+            }
+        }
+    }
 
     private NetworkMatchController _matchController;
     private NetworkSpawnManager _spawnManager;
@@ -67,6 +142,7 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
     private void OnDestroy()
     {
         _isSpawned = false;
+        _hasAuthoritativeClock = false;
     }
 
     public bool IsRunning => HasReadableState && State == DungeonPressureState.Running;
@@ -97,29 +173,41 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
                 State = DungeonPressureState.NotStarted;
                 Phase = DungeonPressurePhase.Normal;
                 CurrentInstability = 0;
-                PhaseElapsedTicks = 0;
-                TotalElapsedTicks = 0;
+                _exactPhaseElapsedTicks = 0;
+                _exactTotalElapsedTicks = 0;
                 
                 if (_config == null)
                 {
                     Debug.LogError("[DungeonPressureController] _config is NULL! Timer will not start.");
                     State = DungeonPressureState.Stopped;
-                    RemainingTicks = 0;
-                    CollapseRemainingTicks = 0;
+                    _exactRemainingTicks = 0;
+                    _exactCollapseRemainingTicks = 0;
                 }
                 else if (!_config.Validate(out string error))
                 {
                     Debug.LogError($"[DungeonPressureController] Config is invalid! Timer will not start. Reason: {error}");
                     State = DungeonPressureState.Stopped;
-                    RemainingTicks = 0;
-                    CollapseRemainingTicks = 0;
+                    _exactRemainingTicks = 0;
+                    _exactCollapseRemainingTicks = 0;
                 }
                 else
                 {
-                    RemainingTicks = Mathf.CeilToInt(_config.TotalDurationSeconds / Runner.DeltaTime);
-                    CollapseRemainingTicks = Mathf.CeilToInt(_config.CollapseDurationSeconds / Runner.DeltaTime);
-                    Debug.Log($"[DungeonPressureController] Initialized RemainingTicks to {RemainingTicks} and CollapseRemainingTicks to {CollapseRemainingTicks}");
+                    _exactRemainingTicks = Mathf.CeilToInt(_config.TotalDurationSeconds / Runner.DeltaTime);
+                    _exactCollapseRemainingTicks = Mathf.CeilToInt(_config.CollapseDurationSeconds / Runner.DeltaTime);
+                    Debug.Log($"[DungeonPressureController] Initialized RemainingTicks to {_exactRemainingTicks} and CollapseRemainingTicks to {_exactCollapseRemainingTicks}");
                 }
+
+                _hasAuthoritativeClock = true;
+                SyncReplicatedClock();
+            }
+            else
+            {
+                _exactRemainingTicks = ReplicatedRemainingTicks;
+                _exactCollapseRemainingTicks = ReplicatedCollapseRemainingTicks;
+                _exactPhaseElapsedTicks = ReplicatedPhaseElapsedTicks;
+                _exactTotalElapsedTicks = ReplicatedTotalElapsedTicks;
+                _ticksSinceLastSync = 0;
+                _hasAuthoritativeClock = true;
             }
         }
     }
@@ -127,6 +215,7 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
         _isSpawned = false;
+        _hasAuthoritativeClock = false;
         if (_registry != null)
         {
             _registry.TryUnregisterDungeonInstabilitySink(this);
@@ -189,11 +278,12 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
 
         var state = State;
         var phase = Phase;
-        var remainingTicks = RemainingTicks;
-        var collapseRemainingTicks = CollapseRemainingTicks;
+        var remainingTicks = _exactRemainingTicks;
+        var collapseRemainingTicks = _exactCollapseRemainingTicks;
         var currentInstability = CurrentInstability;
-        var phaseElapsedTicks = PhaseElapsedTicks;
-        var totalElapsedTicks = TotalElapsedTicks;
+        var phaseElapsedTicks = _exactPhaseElapsedTicks;
+        var totalElapsedTicks = _exactTotalElapsedTicks;
+        bool editorTimeSkipped = false;
         
         bool isInProgress = _matchController.Phase == NetworkMatchController.MatchPhase.InProgress;
         bool isClosingOrFinished = _matchController.Phase == NetworkMatchController.MatchPhase.Closing || 
@@ -216,11 +306,12 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
             AdvancePhaseInternal();
             phase = Phase;
             state = State;
-            remainingTicks = RemainingTicks;
-            collapseRemainingTicks = CollapseRemainingTicks;
+            remainingTicks = _exactRemainingTicks;
+            collapseRemainingTicks = _exactCollapseRemainingTicks;
             currentInstability = CurrentInstability;
-            phaseElapsedTicks = PhaseElapsedTicks;
-            totalElapsedTicks = TotalElapsedTicks;
+            phaseElapsedTicks = _exactPhaseElapsedTicks;
+            totalElapsedTicks = _exactTotalElapsedTicks;
+            editorTimeSkipped = true;
         }
 
         if (EditorTimeMultiplier > 1f && state == DungeonPressureState.Running)
@@ -229,6 +320,7 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
             int ticksToDeduct = Mathf.FloorToInt(_editorAccumulatedExtraTime / Runner.DeltaTime);
             if (ticksToDeduct > 0)
             {
+                editorTimeSkipped = true;
                 if (phase == DungeonPressurePhase.Collapse)
                 {
                     collapseRemainingTicks -= ticksToDeduct;
@@ -267,7 +359,11 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
                                              state == DungeonPressureState.Stopped &&
                                              phase == DungeonPressurePhase.Collapse;
 
-        if (State != state)
+        bool stateChanged = State != state;
+        bool phaseChanged = Phase != phase;
+        bool instabilityChanged = CurrentInstability != currentInstability;
+
+        if (stateChanged)
         {
             State = state;
             if (state == DungeonPressureState.Running)
@@ -280,17 +376,43 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
             }
         }
         
-        if (Phase != phase)
+        if (phaseChanged)
         {
             Phase = phase;
             Debug.Log($"[DungeonPressureController] Phase changed to {phase}.");
         }
-        
-        RemainingTicks = remainingTicks;
-        CollapseRemainingTicks = collapseRemainingTicks;
-        CurrentInstability = currentInstability;
-        PhaseElapsedTicks = phaseElapsedTicks;
-        TotalElapsedTicks = totalElapsedTicks;
+
+        if (instabilityChanged)
+        {
+            CurrentInstability = currentInstability;
+        }
+
+        bool ticksChanged = remainingTicks != _exactRemainingTicks ||
+                            collapseRemainingTicks != _exactCollapseRemainingTicks ||
+                            phaseElapsedTicks != _exactPhaseElapsedTicks ||
+                            totalElapsedTicks != _exactTotalElapsedTicks;
+
+        _exactRemainingTicks = remainingTicks;
+        _exactCollapseRemainingTicks = collapseRemainingTicks;
+        _exactPhaseElapsedTicks = phaseElapsedTicks;
+        _exactTotalElapsedTicks = totalElapsedTicks;
+        if (ticksChanged)
+        {
+            _ticksSinceLastSync++;
+        }
+
+        int syncIntervalTicks = DungeonPressureClockSyncPolicy.ResolveSyncIntervalTicks(Runner.DeltaTime);
+        if (DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(
+                _ticksSinceLastSync,
+                syncIntervalTicks,
+                stateChanged,
+                phaseChanged,
+                instabilityChanged,
+                editorTimeSkipped,
+                shouldTriggerAbsoluteClosure))
+        {
+            SyncReplicatedClock();
+        }
 
         if (shouldTriggerAbsoluteClosure)
         {
@@ -298,6 +420,15 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
             _hazardDirector?.HandleAbsoluteClosure();
             _spawnManager.DefeatRemainingRaidingParticipantsForAbsoluteClosure();
         }
+    }
+
+    private void SyncReplicatedClock()
+    {
+        ReplicatedRemainingTicks = _exactRemainingTicks;
+        ReplicatedCollapseRemainingTicks = _exactCollapseRemainingTicks;
+        ReplicatedPhaseElapsedTicks = _exactPhaseElapsedTicks;
+        ReplicatedTotalElapsedTicks = _exactTotalElapsedTicks;
+        _ticksSinceLastSync = 0;
     }
 
 #if UNITY_EDITOR
@@ -336,36 +467,38 @@ public sealed class DungeonPressureController : NetworkBehaviour, IDungeonInstab
         }
 
         CurrentInstability = 0;
-        PhaseElapsedTicks = 0;
+        _exactPhaseElapsedTicks = 0;
 
         if (Phase == DungeonPressurePhase.Normal)
         {
             Phase = DungeonPressurePhase.Reinforcements;
-            RemainingTicks = Mathf.CeilToInt(_config.ReinforcementsThresholdSeconds / Runner.DeltaTime);
-            Debug.Log($"[DungeonPressureController] Advanced phase to {Phase}. RemainingTicks: {RemainingTicks}");
+            _exactRemainingTicks = Mathf.CeilToInt(_config.ReinforcementsThresholdSeconds / Runner.DeltaTime);
+            Debug.Log($"[DungeonPressureController] Advanced phase to {Phase}. RemainingTicks: {_exactRemainingTicks}");
         }
         else if (Phase == DungeonPressurePhase.Reinforcements)
         {
             Phase = DungeonPressurePhase.CriticalPressure;
-            RemainingTicks = Mathf.CeilToInt(_config.CriticalPressureThresholdSeconds / Runner.DeltaTime);
-            Debug.Log($"[DungeonPressureController] Advanced phase to {Phase}. RemainingTicks: {RemainingTicks}");
+            _exactRemainingTicks = Mathf.CeilToInt(_config.CriticalPressureThresholdSeconds / Runner.DeltaTime);
+            Debug.Log($"[DungeonPressureController] Advanced phase to {Phase}. RemainingTicks: {_exactRemainingTicks}");
         }
         else if (Phase == DungeonPressurePhase.CriticalPressure)
         {
             Phase = DungeonPressurePhase.Collapse;
-            RemainingTicks = 0;
+            _exactRemainingTicks = 0;
             int totalClosureTicks = Mathf.CeilToInt((_config.TotalDurationSeconds + _config.CollapseDurationSeconds) / Runner.DeltaTime);
-            CollapseRemainingTicks = Mathf.Max(0, totalClosureTicks - TotalElapsedTicks);
-            Debug.Log($"[DungeonPressureController] Advanced phase to {Phase}. CollapseRemainingTicks: {CollapseRemainingTicks}");
+            _exactCollapseRemainingTicks = Mathf.Max(0, totalClosureTicks - _exactTotalElapsedTicks);
+            Debug.Log($"[DungeonPressureController] Advanced phase to {Phase}. CollapseRemainingTicks: {_exactCollapseRemainingTicks}");
         }
         else if (Phase == DungeonPressurePhase.Collapse)
         {
-            CollapseRemainingTicks = 0;
+            _exactCollapseRemainingTicks = 0;
             State = DungeonPressureState.Stopped;
             _hazardDirector?.HandleAbsoluteClosure();
             _spawnManager?.DefeatRemainingRaidingParticipantsForAbsoluteClosure();
             Debug.Log("[DungeonPressureController] Advanced phase past Collapse -> Absolute Closure executed.");
         }
+
+        SyncReplicatedClock();
     }
 #endif
 }

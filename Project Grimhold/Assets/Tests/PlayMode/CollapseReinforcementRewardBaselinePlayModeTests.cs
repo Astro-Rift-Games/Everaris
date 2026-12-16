@@ -92,13 +92,15 @@ namespace Tests.PlayMode.Progression
             yield return StartRunnerAndSpawnParticipants();
             NetworkObject collapseReinforcement =
                 SpawnSlime(Vector3.up * 3f, EnemyPopulationOrigin.Reinforcement, emptyLoot: true);
-            Assert.That(collapseReinforcement.GetComponent<NetworkLootContainer>().OccupiedSlotCount, Is.Zero,
+            Assert.That((bool)collapseReinforcement.GetComponent<EnemyCharacter>().EnemyLootDisabled, Is.True,
                 "Precondition: empty loot override.");
 
             RewardState before = Capture();
             yield return KillWithOneAssist(collapseReinforcement);
 
             AssertRewardedOnce(before, Capture(), ReinforcementSlimeKillExperience, ReinforcementSlimeAssistExperience, "Reinforcement enemy spawned without loot");
+            Assert.That(collapseReinforcement.GetComponent<EnemyCharacter>().CorpseLootContainerId.IsValid, Is.False,
+                "Collapse reinforcement without loot must not spawn a corpse container.");
         }
 
         [UnityTest]
@@ -408,10 +410,7 @@ namespace Tests.PlayMode.Progression
                     character.ThreatCost = threatCost;
                     if (emptyLoot)
                     {
-                        Assert.That(
-                            instance.GetComponent<NetworkLootContainer>()
-                                .TrySetInitialContentOverride(callbackRunner, instance, Array.Empty<LootEntry>()),
-                            Is.True);
+                        character.EnemyLootDisabled = true;
                     }
                 });
             Assert.That(enemy, Is.Not.Null);

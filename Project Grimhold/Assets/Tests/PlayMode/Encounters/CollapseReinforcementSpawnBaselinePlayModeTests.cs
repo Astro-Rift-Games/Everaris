@@ -93,7 +93,8 @@ namespace Tests.PlayMode.Encounters
             yield return DirectorWave(DungeonPressurePhase.CriticalPressure);
 
             Assert.That(_wave, Is.Not.Empty);
-            int occupiedAtSpawn = _wave[0].GetComponent<NetworkLootContainer>().OccupiedSlotCount;
+            ulong seedAtSpawn = _wave[0].EnemyLootSeed;
+            Assert.That(seedAtSpawn, Is.Not.Zero);
             foreach (EnemyCharacter enemy in _wave)
             {
                 Assert.That(enemy.PopulationOrigin, Is.EqualTo(EnemyPopulationOrigin.Reinforcement));
@@ -107,7 +108,7 @@ namespace Tests.PlayMode.Encounters
                 AssertLootInitialized(enemy, "E2 Reinforcement after the Collapse started");
             }
 
-            Assert.That(_wave[0].GetComponent<NetworkLootContainer>().OccupiedSlotCount, Is.EqualTo(occupiedAtSpawn));
+            Assert.That(_wave[0].EnemyLootSeed, Is.EqualTo(seedAtSpawn));
         }
 
         [UnityTest]
@@ -215,11 +216,9 @@ namespace Tests.PlayMode.Encounters
 
         private static void AssertLootInitialized(EnemyCharacter enemy, string label)
         {
-            NetworkLootContainer container = enemy.GetComponent<NetworkLootContainer>();
-            Assert.That(container, Is.Not.Null, label);
-            Assert.That((bool)container.IsInitialized, Is.True, $"{label}: the container is initialized.");
-            Assert.That((bool)container.IsAvailable, Is.False, $"{label}: the container opens only on death.");
-            Assert.That(container.OccupiedSlotCount, Is.InRange(0, container.SlotCapacity), $"{label}: valid slot count (empty allowed).");
+            Assert.That(enemy.GetComponent<NetworkLootContainer>(), Is.Null, $"{label}: living enemies carry no container.");
+            Assert.That((bool)enemy.EnemyLootDisabled, Is.False, $"{label}: loot enabled at spawn.");
+            Assert.That(enemy.EnemyLootSeed, Is.Not.Zero, $"{label}: deterministic loot seed stamped at spawn.");
         }
 
         private IEnumerator Begin()

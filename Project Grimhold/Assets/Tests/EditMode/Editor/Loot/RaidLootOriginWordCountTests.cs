@@ -66,9 +66,13 @@ namespace Tests.EditMode.Loot
         // before spawn by State Authority and restored by the state copy on Host Migration) so the population tracker discounts
         // exactly what the reinforcement plan accounted for: enemy 1584 -> 1585 (+1 word, +4 B). Measured. The player,
         // container and pickup pins are unchanged.
+        // Decoupled enemy corpse container: living enemies no longer carry NetworkLootContainer (557),
+        // ContainerRaidLootOriginState (913), or NetworkLootContainerInteractable (35), adding only 5 words on
+        // EnemyCharacter (seed, luck, disabled flag, corpse container id): 1611 - 1505 + 5 = 111 words (measured).
         [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2130, 2130)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1508, 1508)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1611, 1611)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 111, 111)]
+        [TestCase("Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab", 820, 1508, 1508)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]
         public void ProductivePrefab_UsesMeasuredCompactBudget(
             string prefabPath,

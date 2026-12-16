@@ -65,4 +65,67 @@ public sealed class DungeonPressureControllerLifecycleTests
             Assert.That(minInterval, Is.EqualTo(0));
         });
     }
+
+    [Test]
+    public void SyncPolicy_ResolveSyncIntervalTicks_UsesOneSecondCadence()
+    {
+        Assert.That(DungeonPressureClockSyncPolicy.ResolveSyncIntervalTicks(1f / 64f), Is.EqualTo(64));
+        Assert.That(DungeonPressureClockSyncPolicy.ResolveSyncIntervalTicks(1f / 60f), Is.EqualTo(60));
+        Assert.That(DungeonPressureClockSyncPolicy.ResolveSyncIntervalTicks(0f), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void SyncPolicy_SkipsIntermediateTicksWithoutTransitions_AndSyncsAtIntervalOrTransition()
+    {
+        const int interval = 64;
+
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(
+                ticksSinceLastSync: 1,
+                syncIntervalTicks: interval,
+                stateChanged: false,
+                phaseChanged: false,
+                instabilityChanged: false,
+                editorTimeSkipped: false,
+                absoluteClosureTriggered: false),
+            Is.False);
+
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(
+                ticksSinceLastSync: 63,
+                syncIntervalTicks: interval,
+                stateChanged: false,
+                phaseChanged: false,
+                instabilityChanged: false,
+                editorTimeSkipped: false,
+                absoluteClosureTriggered: false),
+            Is.False);
+
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(
+                ticksSinceLastSync: 64,
+                syncIntervalTicks: interval,
+                stateChanged: false,
+                phaseChanged: false,
+                instabilityChanged: false,
+                editorTimeSkipped: false,
+                absoluteClosureTriggered: false),
+            Is.True);
+
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(1, interval, true, false, false, false, false),
+            Is.True);
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(1, interval, false, true, false, false, false),
+            Is.True);
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(1, interval, false, false, true, false, false),
+            Is.True);
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(1, interval, false, false, false, true, false),
+            Is.True);
+        Assert.That(
+            DungeonPressureClockSyncPolicy.ShouldSyncReplicatedTicks(1, interval, false, false, false, false, true),
+            Is.True);
+    }
 }
