@@ -68,7 +68,7 @@ namespace Tests.EditMode.Enemies
         }
 
         [Test]
-        public void SystemsPrefab_ContainsOnlyTheFourUniqueMvpPrefabs()
+        public void SystemsPrefab_ContainsOnlyTheFiveUniqueMvpPrefabs()
         {
             GameObject systems = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Systems.prefab");
             Assert.That(systems, Is.Not.Null);
@@ -81,7 +81,7 @@ namespace Tests.EditMode.Enemies
             Assert.That(field, Is.Not.Null);
             NetworkPrefabRef[] refs = field.GetValue(launcher) as NetworkPrefabRef[];
             Assert.That(refs, Is.Not.Null);
-            Assert.That(refs.Length, Is.EqualTo(4));
+            Assert.That(refs.Length, Is.EqualTo(5));
 
             var guids = new HashSet<string>();
             foreach (NetworkPrefabRef prefabRef in refs)
