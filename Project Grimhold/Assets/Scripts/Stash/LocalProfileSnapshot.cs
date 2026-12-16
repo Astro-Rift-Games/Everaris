@@ -119,7 +119,7 @@ public sealed class LocalProfileSnapshot
             };
             foreach (var kvp in mission.ObjectiveProgress)
             {
-                clonedMission.ObjectiveProgress.Add(kvp.Key, new ObjectiveProgressState(kvp.Value.CurrentAmount, kvp.Value.ExpeditionId));
+                clonedMission.ObjectiveProgress.Add(kvp.Key, kvp.Value.Clone());
             }
             clone.ActiveMissions.Add(clonedMission);
         }

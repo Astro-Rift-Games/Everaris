@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Fusion;
 
@@ -10,6 +12,9 @@ public sealed class EnemyMissionProgressDefeatSource : NetworkBehaviour, IMissio
 {
     [SerializeField, Tooltip("The target ID matching the mission objective (e.g., 'skeleton').")]
     private string _targetId;
+
+    [SerializeField, Tooltip("Additional specific target IDs credited when defeated (e.g., 'skeleton-ranged' on a 'skeleton' enemy).")]
+    private string[] _additionalTargetIds = Array.Empty<string>();
 
     [SerializeField, Tooltip("The zone ID where this enemy resides (e.g., 'crypt_f1').")]
     private string _zoneId;
@@ -26,6 +31,7 @@ public sealed class EnemyMissionProgressDefeatSource : NetworkBehaviour, IMissio
         : default;
 
     public string TargetId => _targetId;
+    public IReadOnlyList<string> AdditionalTargetIds => _additionalTargetIds ?? Array.Empty<string>();
     public string ZoneId => _zoneId;
     public int DefeatProgressAmount => _defeatProgressAmount;
 
