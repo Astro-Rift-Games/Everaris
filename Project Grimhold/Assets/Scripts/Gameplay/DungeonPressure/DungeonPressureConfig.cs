@@ -217,9 +217,9 @@ public sealed class DungeonPressureConfig : ScriptableObject
                 return false;
             }
 
-            if (policy.PopulationBudget > _maxGlobalEnemies)
+            if (policy.PopulationBudget < 0)
             {
-                error = $"Policy for phase {phase} has PopulationBudget ({policy.PopulationBudget}) exceeding MaxGlobalEnemies ({_maxGlobalEnemies}).";
+                error = $"Policy for phase {phase} has a negative PopulationBudget ({policy.PopulationBudget}).";
                 return false;
             }
 

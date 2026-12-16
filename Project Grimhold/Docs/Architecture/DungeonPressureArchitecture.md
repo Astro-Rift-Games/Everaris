@@ -81,21 +81,21 @@ The Dungeon Pressure timeline progresses through two concurrent drivers: elapsed
   - Absolute closure remains strictly anchored at `TotalDurationSeconds + CollapseDurationSeconds` (default: 900s + 120s = 1020s / 17:00). When early Collapse triggers at or after 08:00, `CollapseRemainingTicks` extends to `(TotalDurationSeconds + CollapseDurationSeconds) - totalElapsedSeconds`, ensuring the 17:00 hard closure deadline is never compromised.
   - Instability thresholds must be strictly positive (`> 0`); values `<= 0` are rejected by `DungeonPressureConfig.Validate()`.
 
-### 5.2 Reinforcement Rewards (Doc 10 §5.2, Doc 20 §8, TASK-376)
+### 5.2 Reinforcement Rewards (Doc 10 §9.2, Doc 20 §9, US-105)
 
 Every enemy spawned by `EnemyReinforcementDirector` carries `[Networked] EnemyCharacter.PopulationOrigin = Reinforcement`, set before `Spawned()`; room encounter enemies, including reactivations, carry `Bootstrap`. The origin survives Host Migration restore as networked state.
 
-Game Design decision (TASK-376, 2026-12-11): reinforcements grant the same defeat rewards as encounter enemies. There is no origin check in the reward paths.
+Authoritative design parity (Doc 10 §9.2, Doc 20 §9, US-105, superseding Sprint 21 TASK-376): reinforcements across phases E1-E3 (`Reinforcements`, `CriticalPressure`, `Collapse`) grant reduced defeat rewards, while pre-existing `Bootstrap` encounter enemies keep 100% of their rewards.
 
-| Reward | Reinforcement behavior | Owner |
+| Reward | Reinforcement behavior (E1-E3) | Owner |
 | :--- | :--- | :--- |
-| Loot | Rolled at spawn; empty only when spawned while the phase is `Collapse` (`DungeonPhaseResolver.GeneratesWithoutLoot`). A reinforcement spawned earlier keeps its loot into `Collapse`. | `EnemyReinforcementDirector`, `NetworkSpawnManager` |
-| Kill and assist XP | Same as an encounter enemy; one-shot through `KillExperienceSource`. | `DamageResolver` |
+| Loot | Rolled at spawn using dedicated enemy loot tables with a `x0.25` probability multiplier applied independently per rolled stack (preserving stack quantities, allowing empty corpses when no stack passes). | `EnemyReinforcementDirector`, `NetworkSpawnManager`, `LootContainerContentRoller`, `EnemyReinforcementRewardRules` |
+| Kill and assist XP | `25%` of base XP (`KillExperienceSource._killExperience` stored as `float`, preserving decimals during calculation and rounded `AwayFromZero` on grant); one-shot per kill/assist. | `EnemyReinforcementRewardRules`, `KillExperienceSource`, `DamageResolver` |
 | Expedition Progress | Same as an encounter enemy; once per defeat through the single fatal transition. | `DamageResolver` |
 | Mission progress | Same as an encounter enemy. | `EnemyMissionProgressDefeatSource` |
 | Instability | `_reinforcementEnemyPoints` regardless of tier; rejected during `Collapse` like every source. | `DungeonPressureConfig`, `DungeonPressureController` |
 
-The decision relies on pacing, not on a per-raid total: `PopulationBudget` caps only living reinforcements (`PvePopulationTracker.GetAvailableCapacity`) and refills as they die, so throughput is bounded only by the cadence: at most `MaxSpawnsPerAttempt` spawns every `EvaluationIntervalSeconds` per phase. Changing these policies changes the maximum reward a raid can yield from reinforcements; the TASK-376 tracker records the upper-bound calculation for the shipped config.
+`DefaultDungeonPressureConfig.asset` scales reinforcement `PopulationBudget` (`20` / `40` / `48` for E1 / E2 / E3) to match the MVP threat costs (`GreenSlime = 4`, `RedSlime = 5`, `SkeletonRanged = 6`, `SkeletonWarrior = 6`, `Specter = 8`, `BoneGolem = 12`). Pacing remains bounded by `MaxSpawnsPerAttempt`, `EvaluationIntervalSeconds`, and `MaxGlobalEnemies`.
 
 ## 6. Verification Criteria Mapping
 

@@ -1,9 +1,14 @@
-using System;
+using Spawning;
 
 public static class EnemyThreatCost
 {
-    public const int DefaultCost = 1;
-    public const int SpecterCost = 2;
+    public const int GreenSlimeCost = 4;
+    public const int RedSlimeCost = 5;
+    public const int SkeletonRangedCost = 6;
+    public const int SkeletonWarriorCost = 6;
+    public const int SpecterCost = 8;
+    public const int BoneGolemCost = 12;
+    public const int DefaultCost = GreenSlimeCost;
 
     public static int GetCost()
     {
@@ -12,10 +17,11 @@ public static class EnemyThreatCost
 
     public static int GetCost(string enemyId)
     {
-        if (string.Equals(enemyId, "specter", StringComparison.OrdinalIgnoreCase))
+        if (MvpEnemyCatalog.TryGetProfile(enemyId, out MvpEnemyProfile profile))
         {
-            return SpecterCost;
+            return profile.ThreatCost;
         }
+
         return DefaultCost;
     }
 }

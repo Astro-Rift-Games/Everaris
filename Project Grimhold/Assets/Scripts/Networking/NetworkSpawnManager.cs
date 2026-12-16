@@ -4877,11 +4877,14 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                         }
                         else
                         {
+                            float dropProbabilityMultiplier =
+                                EnemyReinforcementRewardRules.ResolveLootDropProbabilityMultiplier(origin);
                             lootConfigured = TryConfigureEnemyLootBeforeSpawn(
                                 callbackRunner,
                                 instance,
                                 enemyLootSeed,
                                 additionalLootChanceBasisPoints,
+                                dropProbabilityMultiplier,
                                 out lootError);
                             if (!lootConfigured)
                             {
@@ -4924,11 +4927,10 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         NetworkLootContainer spawnedContainer = enemyObject.GetComponent<NetworkLootContainer>();
         if (!lootConfigured || spawnedContainer == null ||
             !(bool)spawnedContainer.IsInitialized ||
-            (bool)spawnedContainer.IsAvailable ||
-            (!disableLoot && spawnedContainer.OccupiedSlotCount == 0))
+            (bool)spawnedContainer.IsAvailable)
         {
             Debug.LogError(
-                $"Cannot retain spawned enemy because its Loot container initialization failed or its content is invalid. Expected {(disableLoot ? "empty" : "populated")} unavailable content. {lootError}",
+                $"Cannot retain spawned enemy because its Loot container initialization failed or its content is invalid. {lootError}",
                 enemyObject);
             runner.Despawn(enemyObject);
             return false;
@@ -4943,6 +4945,23 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         NetworkLootContainer container,
         ulong seed,
         int additionalLootChanceBasisPoints,
+        out IReadOnlyList<LootEntry> content,
+        out string error)
+    {
+        return TryRollEnemyLootContent(
+            container,
+            seed,
+            additionalLootChanceBasisPoints,
+            dropProbabilityMultiplier: 1f,
+            out content,
+            out error);
+    }
+
+    internal static bool TryRollEnemyLootContent(
+        NetworkLootContainer container,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        float dropProbabilityMultiplier,
         out IReadOnlyList<LootEntry> content,
         out string error)
     {
@@ -4978,6 +4997,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 seed,
                 additionalLootChanceBasisPoints,
                 hasChaosCoin: false,
+                dropProbabilityMultiplier: dropProbabilityMultiplier,
                 out content,
                 out error) ||
             !LootContainerInitializationRules.TryBuild(
@@ -4991,7 +5011,13 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return false;
         }
 
-        return content.Count > 0;
+        if (content.Count == 0 && !snapshot.AllowEmpty && dropProbabilityMultiplier >= 1f)
+        {
+            error = "Non-empty enemy loot table produced zero entries.";
+            return false;
+        }
+
+        return true;
     }
 
     internal static bool TryConfigureEnemyLootBeforeSpawn(
@@ -4999,6 +5025,23 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         NetworkObject instance,
         ulong seed,
         int additionalLootChanceBasisPoints,
+        out string error)
+    {
+        return TryConfigureEnemyLootBeforeSpawn(
+            runner,
+            instance,
+            seed,
+            additionalLootChanceBasisPoints,
+            dropProbabilityMultiplier: 1f,
+            out error);
+    }
+
+    internal static bool TryConfigureEnemyLootBeforeSpawn(
+        NetworkRunner runner,
+        NetworkObject instance,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        float dropProbabilityMultiplier,
         out string error)
     {
         error = null;
@@ -5013,6 +5056,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 container,
                 seed,
                 additionalLootChanceBasisPoints,
+                dropProbabilityMultiplier,
                 out IReadOnlyList<LootEntry> content,
                 out error))
         {

@@ -54,6 +54,17 @@ namespace Spawning
 
             if (gameObject.TryGetComponent<EnemySpawnMetadata>(out var metadata))
             {
+                if (MvpEnemyCatalog.IsExcludedLegacyEnemy(metadata.EnemyId))
+                {
+                    Debug.LogWarning($"[{nameof(EnemySpawnCandidateResolver)}] Legacy enemy '{metadata.EnemyId}' is excluded from the MVP catalog.");
+                    return new EnemySpawnCandidate<T>(
+                        item,
+                        metadata.EnemyId,
+                        weight: 0,
+                        threatCost: metadata.ThreatCost,
+                        requiredEnvironment: metadata.RequiredEnvironment);
+                }
+
                 return new EnemySpawnCandidate<T>(
                     item,
                     metadata.EnemyId,
@@ -65,10 +76,13 @@ namespace Spawning
             if (gameObject.TryGetComponent<ProjectGrimhold.Gameplay.Enemies.Specter.SpecterAIController>(out _) ||
                 (!string.IsNullOrEmpty(gameObject.name) && gameObject.name.ToLowerInvariant().Contains("specter")))
             {
+                MvpEnemyProfile specter = MvpEnemyCatalog.TryGetProfile(MvpEnemyCatalog.SpecterId, out var found)
+                    ? found
+                    : default;
                 return new EnemySpawnCandidate<T>(
                     item,
-                    "specter",
-                    weight: 10,
+                    MvpEnemyCatalog.SpecterId,
+                    weight: specter.BaseSpawnWeight > 0 ? specter.BaseSpawnWeight : 15,
                     threatCost: EnemyThreatCost.SpecterCost,
                     requiredEnvironment: DungeonEnvironmentResolver.Catacombs);
             }
@@ -76,6 +90,22 @@ namespace Spawning
             if (gameObject.TryGetComponent<EnemyMissionProgressDefeatSource>(out var defeatSource) &&
                 !string.IsNullOrEmpty(defeatSource.TargetId))
             {
+                if (MvpEnemyCatalog.IsExcludedLegacyEnemy(defeatSource.TargetId))
+                {
+                    Debug.LogWarning($"[{nameof(EnemySpawnCandidateResolver)}] Legacy enemy '{defeatSource.TargetId}' is excluded from the MVP catalog.");
+                    return new EnemySpawnCandidate<T>(item, defeatSource.TargetId, weight: 0, threatCost: EnemyThreatCost.DefaultCost, requiredEnvironment: defeatSource.ZoneId);
+                }
+
+                if (MvpEnemyCatalog.TryGetProfile(defeatSource.TargetId, out MvpEnemyProfile resolved))
+                {
+                    return new EnemySpawnCandidate<T>(
+                        item,
+                        resolved.ProfileId,
+                        weight: resolved.BaseSpawnWeight,
+                        threatCost: resolved.ThreatCost,
+                        requiredEnvironment: string.IsNullOrEmpty(resolved.RequiredEnvironment) ? defeatSource.ZoneId : resolved.RequiredEnvironment);
+                }
+
                 return new EnemySpawnCandidate<T>(
                     item,
                     defeatSource.TargetId,
