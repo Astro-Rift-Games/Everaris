@@ -1,0 +1,1003 @@
+fileFormatVersion: 2
+guid: 6a6828ceca7373447905ae0a8d3d0440
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7555313519866388929
+    second: Town-Tileset_0
+  - first:
+      213: 565218011402350033
+    second: Town-Tileset_1
+  - first:
+      213: 6719391092691379808
+    second: Town-Tileset_2
+  - first:
+      213: -7629075762904848196
+    second: Town-Tileset_3
+  - first:
+      213: -4770322323248509737
+    second: Town-Tileset_4
+  - first:
+      213: 72795754028105024
+    second: Town-Tileset_5
+  - first:
+      213: 477846974662528836
+    second: Town-Tileset_6
+  - first:
+      213: 240919524044590560
+    second: Town-Tileset_7
+  - first:
+      213: -2973373934780419910
+    second: Town-Tileset_8
+  - first:
+      213: -6788226083784856874
+    second: Town-Tileset_9
+  - first:
+      213: -4107016652393066662
+    second: Town-Tileset_10
+  - first:
+      213: 4182409605657747262
+    second: Town-Tileset_11
+  - first:
+      213: 5668044246119335213
+    second: Town-Tileset_12
+  - first:
+      213: 6006605202723561486
+    second: Town-Tileset_13
+  - first:
+      213: 8683170373566526260
+    second: Town-Tileset_14
+  - first:
+      213: 1063922464779143486
+    second: Town-Tileset_15
+  - first:
+      213: 4029486619787253453
+    second: Town-Tileset_16
+  - first:
+      213: 4151223851346244831
+    second: Town-Tileset_17
+  - first:
+      213: -8980119844143893231
+    second: Town-Tileset_18
+  - first:
+      213: 373133006476791391
+    second: Town-Tileset_19
+  - first:
+      213: 7323367237847311191
+    second: Town-Tileset_20
+  - first:
+      213: -1948778561929498422
+    second: Town-Tileset_21
+  - first:
+      213: 5011977196082449029
+    second: Town-Tileset_22
+  - first:
+      213: -6991979549968480068
+    second: Town-Tileset_23
+  - first:
+      213: -8942802424257952316
+    second: Town-Tileset_24
+  - first:
+      213: -64115916673508507
+    second: Town-Tileset_25
+  - first:
+      213: 3541941685940795022
+    second: Town-Tileset_26
+  - first:
+      213: -7275897079156650916
+    second: Town-Tileset_27
+  - first:
+      213: -2803342367674012074
+    second: Town-Tileset_28
+  - first:
+      213: -9103436723868955850
+    second: Town-Tileset_29
+  - first:
+      213: -6129416809322061665
+    second: Town-Tileset_30
+  - first:
+      213: -1528760029296412764
+    second: Town-Tileset_31
+  - first:
+      213: -3780882232512584855
+    second: Town-Tileset_32
+  - first:
+      213: 6522678122467558192
+    second: Town-Tileset_33
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Town-Tileset_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1839
+        width: 65
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3e58a92262262790800000000000000
+      internalID: -7555313519866388929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_1
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 1839
+        width: 66
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1dd2a4669ce08d700800000000000000
+      internalID: 565218011402350033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_2
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 1839
+        width: 66
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0662bc21992104d50800000000000000
+      internalID: 6719391092691379808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_3
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1839
+        width: 66
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb8a383a304102690800000000000000
+      internalID: -7629075762904848196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_4
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 1775
+        width: 258
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dc08aa0f196ccdb0800000000000000
+      internalID: -4770322323248509737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_5
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04d70044a5f920100800000000000000
+      internalID: 72795754028105024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_6
+      rect:
+        serializedVersion: 2
+        x: 671
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44f41cdaa47a1a600800000000000000
+      internalID: 477846974662528836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_7
+      rect:
+        serializedVersion: 2
+        x: 751
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ed422ad70be75300800000000000000
+      internalID: 240919524044590560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_8
+      rect:
+        serializedVersion: 2
+        x: 831
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab0f101f8247cb6d0800000000000000
+      internalID: -2973373934780419910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_9
+      rect:
+        serializedVersion: 2
+        x: 911
+        y: 1775
+        width: 258
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6da66f4a7506bc1a0800000000000000
+      internalID: -6788226083784856874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_10
+      rect:
+        serializedVersion: 2
+        x: 1183
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5f4f735d12f007c0800000000000000
+      internalID: -4107016652393066662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_11
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3f59628067ea0a30800000000000000
+      internalID: 4182409605657747262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_12
+      rect:
+        serializedVersion: 2
+        x: 1343
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d25c3251630f8ae40800000000000000
+      internalID: 5668044246119335213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_13
+      rect:
+        serializedVersion: 2
+        x: 1423
+        y: 1839
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e00e9568b9fbb5350800000000000000
+      internalID: 6006605202723561486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_14
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1743
+        width: 65
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 433f0a80371d08870800000000000000
+      internalID: 8683170373566526260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_15
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 1743
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3908b548dfc3ce00800000000000000
+      internalID: 1063922464779143486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_16
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 1743
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc6db974bbc9be730800000000000000
+      internalID: 4029486619787253453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_17
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1743
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd43f92491c1c9930800000000000000
+      internalID: 4151223851346244831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_18
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 115fd599494306380800000000000000
+      internalID: -8980119844143893231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_19
+      rect:
+        serializedVersion: 2
+        x: 671
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5ec5011e72ad2500800000000000000
+      internalID: 373133006476791391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_20
+      rect:
+        serializedVersion: 2
+        x: 751
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7536f93b3b3d1a560800000000000000
+      internalID: 7323367237847311191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_21
+      rect:
+        serializedVersion: 2
+        x: 831
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac0bb46193c84f4e0800000000000000
+      internalID: -1948778561929498422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_22
+      rect:
+        serializedVersion: 2
+        x: 1183
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58a4ada84be1e8540800000000000000
+      internalID: 5011977196082449029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_23
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb84557f4af77fe90800000000000000
+      internalID: -6991979549968480068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_24
+      rect:
+        serializedVersion: 2
+        x: 1343
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c54a9d7398c4e380800000000000000
+      internalID: -8942802424257952316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_25
+      rect:
+        serializedVersion: 2
+        x: 1423
+        y: 1759
+        width: 66
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56b1a3ad9e63c1ff0800000000000000
+      internalID: -64115916673508507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_26
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1647
+        width: 65
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8636a58231872130800000000000000
+      internalID: 3541941685940795022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_27
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 1647
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5cc096e722d60b90800000000000000
+      internalID: -7275897079156650916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_28
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 1647
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65eecf628f68819d0800000000000000
+      internalID: -2803342367674012074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_29
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1647
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63b8b8e18881aa180800000000000000
+      internalID: -9103436723868955850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_30
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1551
+        width: 65
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f90ec0013efefeaa0800000000000000
+      internalID: -6129416809322061665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_31
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 1551
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a7b8f26ad0c8cae0800000000000000
+      internalID: -1528760029296412764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_32
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 1551
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 963608934ab978bc0800000000000000
+      internalID: -3780882232512584855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Town-Tileset_33
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1551
+        width: 66
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03304e99135358a50800000000000000
+      internalID: 6522678122467558192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Town-Tileset_0: -7555313519866388929
+      Town-Tileset_1: 565218011402350033
+      Town-Tileset_10: -4107016652393066662
+      Town-Tileset_11: 4182409605657747262
+      Town-Tileset_12: 5668044246119335213
+      Town-Tileset_13: 6006605202723561486
+      Town-Tileset_14: 8683170373566526260
+      Town-Tileset_15: 1063922464779143486
+      Town-Tileset_16: 4029486619787253453
+      Town-Tileset_17: 4151223851346244831
+      Town-Tileset_18: -8980119844143893231
+      Town-Tileset_19: 373133006476791391
+      Town-Tileset_2: 6719391092691379808
+      Town-Tileset_20: 7323367237847311191
+      Town-Tileset_21: -1948778561929498422
+      Town-Tileset_22: 5011977196082449029
+      Town-Tileset_23: -6991979549968480068
+      Town-Tileset_24: -8942802424257952316
+      Town-Tileset_25: -64115916673508507
+      Town-Tileset_26: 3541941685940795022
+      Town-Tileset_27: -7275897079156650916
+      Town-Tileset_28: -2803342367674012074
+      Town-Tileset_29: -9103436723868955850
+      Town-Tileset_3: -7629075762904848196
+      Town-Tileset_30: -6129416809322061665
+      Town-Tileset_31: -1528760029296412764
+      Town-Tileset_32: -3780882232512584855
+      Town-Tileset_33: 6522678122467558192
+      Town-Tileset_4: -4770322323248509737
+      Town-Tileset_5: 72795754028105024
+      Town-Tileset_6: 477846974662528836
+      Town-Tileset_7: 240919524044590560
+      Town-Tileset_8: -2973373934780419910
+      Town-Tileset_9: -6788226083784856874
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
