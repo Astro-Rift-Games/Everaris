@@ -262,6 +262,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Area attacks, bombs and hazards now hit every valid target in range without dropping enemies in dense groups or behind blocked allies.
 - Melee attacks no longer waste target hits on blocked teammates, and valid zero-damage impacts now apply knockback and stun as intended.
 - Opening the inventory or looting containers in a raid no longer overlaps with the quick slots, minimap, objectives, or teammate HUD.
+- Fixed an out-of-memory network crash during multiplayer raids.
+- Ranged enemies no longer jitter, stall after cooldown, or lose their target when backing into walls.
 
 ### Balanced
 

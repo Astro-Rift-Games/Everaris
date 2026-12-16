@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1594,
-  "canonicalEntries": 1591,
+  "rawCommits": 1598,
+  "canonicalEntries": 1595,
   "before": {
+    "Architecture & Infrastructure": 37,
+    "Bug Fixes": 277,
+    "Features": 625,
     "Tests": 76,
-    "Architecture & Infrastructure": 36,
-    "Features": 624,
     "Documentation": 165,
-    "Bug Fixes": 275,
     "Other Changes": 399,
     "Performance": 2,
     "Refactoring": 17
   },
   "after": {
+    "Maintenance": 35,
+    "Bug Fixes": 293,
+    "Features": 770,
     "Tests": 81,
-    "Maintenance": 34,
-    "Features": 769,
     "Documentation": 183,
-    "Bug Fixes": 291,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,51 +25,51 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Networking & Sessions": 464,
+    "World & Visibility": 278,
+    "Build & Tooling": 856,
+    "Tests": 1029,
+    "Movement": 134,
+    "Art & Animation": 318,
+    "Extraction": 232,
+    "Inventory & Loot": 651,
+    "Documentation": 547,
     "Combat": 547,
     "Abilities": 183,
-    "Inventory & Loot": 650,
-    "Networking & Sessions": 461,
-    "World & Visibility": 276,
-    "Build & Tooling": 852,
-    "Tests": 1025,
-    "Documentation": 546,
-    "Movement": 133,
     "Persistence & Backend": 407,
     "UI": 424,
-    "Extraction": 231,
     "Unassigned": 67,
     "Audio": 85,
-    "Art & Animation": 317,
     "Input": 40
   },
   "canonical": {
     "sections": {
+      "Maintenance": 35,
+      "Bug Fixes": 292,
+      "Features": 769,
       "Tests": 81,
-      "Maintenance": 34,
-      "Features": 768,
       "Documentation": 183,
-      "Bug Fixes": 290,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Refactoring": 30
     },
     "systems": {
+      "Networking & Sessions": 464,
+      "World & Visibility": 276,
+      "Build & Tooling": 854,
+      "Tests": 1027,
+      "Movement": 134,
+      "Art & Animation": 315,
+      "Extraction": 232,
+      "Inventory & Loot": 651,
+      "Documentation": 545,
       "Combat": 545,
       "Abilities": 181,
-      "Inventory & Loot": 650,
-      "Networking & Sessions": 461,
-      "World & Visibility": 274,
-      "Build & Tooling": 850,
-      "Tests": 1023,
-      "Documentation": 544,
-      "Movement": 133,
       "Persistence & Backend": 407,
       "UI": 423,
-      "Extraction": 231,
       "Unassigned": 67,
       "Audio": 85,
-      "Art & Animation": 314,
       "Input": 40
     }
   },
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 717,
-      "canonicalEntries": 717
+      "originalCommits": 721,
+      "canonicalEntries": 721
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,536 @@
     }
   ],
   "commits": [
+    {
+      "sha": "698068951001c889d5f7ce83d332d60aca320d09",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/698068951001c889d5f7ce83d332d60aca320d09",
+      "subject": "chore(debug): hide dungeon pressure F9 overlay by default",
+      "body": "Keep the editor-only DungeonPressureDebugOverlay hidden on startup so it\nonly appears when explicitly toggled with F9.\n\n- Default DungeonPressureDebugOverlay._showOverlay to false and expose\n  IsOverlayVisible and ToggleOverlay() invoked on F9.\n- Add DebugOverlay_StartsHidden_AndTogglesVisibility EditMode test in\n  DungeonPressureControllerLifecycleTests.\n",
+      "date": "2026-12-16T02:24:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Debug/DungeonPressureDebugOverlay.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs"
+      ],
+      "originalType": "chore",
+      "originalScope": "debug",
+      "originalSection": "Architecture & Infrastructure",
+      "breaking": false,
+      "reverts": null,
+      "section": "Maintenance",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "chore",
+          "supports": "Maintenance"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Debug/DungeonPressureDebugOverlay.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "4cb892f599933334efcb9740d3c69df45e512390",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4cb892f599933334efcb9740d3c69df45e512390",
+      "subject": "fix(ai): stabilize ranged cooldown positioning and A* return-home exit",
+      "body": "Fix erratic ranged enemy pathfinding, premature target abandonment, and\nrepeated 8000-iteration A* return-home loops introduced with cooldown\nspacing in US-105 while keeping all US-105 prefab parameters unchanged.\n\n- Add EnemyRangedPositioningRules.EvaluateCooldownSpacingIntent and\n  ShouldKeepActiveDestination so cooldown spacing never interrupts\n  active attack wind-ups, never poisons post-cooldown emergency retreat\n  hysteresis, and reuses valid tactical destinations instead of\n  recomputing relative to self every tick.\n- Cancel only the active ranged tactical destination when stuck during\n  retreat or LOS repositioning so cornered ranged enemies hold and\n  fight instead of dropping the target with a leash lockout.\n- Expose EnemyPathfindingNavigator.LastSearchHitIterationLimit and\n  complete ReturnHome when an unreachable home node exhausts A*\n  iterations.\n- Add EditMode tests in EnemyCrowdAndRangedTests and\n  EnemyPathfindingNavigatorRobustnessTests.\n\nPlayer-Fixed: Ranged enemies no longer jitter, stall after cooldown, or lose their target when backing into walls.\n",
+      "date": "2026-12-16T02:20:29-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyRangedPositioningRules.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Movement/EnemyPathfindingNavigatorRobustnessTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/EnemyCrowdAndRangedTests.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "ai",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Movement",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyRangedPositioningRules.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Movement/EnemyPathfindingNavigatorRobustnessTests.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/EnemyCrowdAndRangedTests.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Movement/EnemyPathfindingNavigatorRobustnessTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/EnemyCrowdAndRangedTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Movement/EnemyPathfindingNavigatorRobustnessTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/EnemyCrowdAndRangedTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "66de6c13d6c81d82c0fdf79377d226515d17aa8e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/66de6c13d6c81d82c0fdf79377d226515d17aa8e",
+      "subject": "feat(camera): configure 640x360 pixel-perfect URP camera base",
+      "body": "Establish a 640x360 at 16 PPU pixel-perfect camera and quality baseline\nusing URP PixelPerfectCamera so pixel art scales cleanly by integer\nmultiples across 1080p (3x), 1440p (4x), and 4K (6x) without fractional\npixel distortion or diagonal sprite snapping jitter.\n\nConfiguration and contracts:\n- Gameplay Camera prefab and Lobby-Town scene camera: PixelPerfectCamera\n  set to 16 PPU, 640x360 reference resolution, GridSnapping.None,\n  CropFrame.Windowbox, orthographicSize 11.25, and HDR/MSAA/dynamic\n  resolution disabled.\n- GameplayCameraConfig.asset: orthographicSize updated to 11.25.\n- LocalCameraController: defers orthographicSize to active\n  PixelPerfectCamera, uses its orthographicSize for ViewHalfExtents, and\n  temporarily disables it while an F8 debug zoom override is active.\n- QualitySettings.asset: antiAliasing and anisotropicTextures disabled\n  across all quality tiers.\n\nTests added/updated:\n- LocalCameraControllerTests: PixelPerfectCamera coordination and F8\n  debug override disable/restore behavior.\n- GameplayCameraSceneCompositionTests: prefab, scene, config, and\n  QualitySettings pixel-perfect assertions.\n\nPlayer-Improved: Pixel art now renders with crisp, uniform scaling and\nblack bars on non-standard aspect ratios instead of uneven pixels or\nblurriness.\n",
+      "date": "2026-12-16T02:02:13-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Gameplay Camera.prefab",
+        "Project Grimhold/Assets/Scenes/Lobby-Town.unity",
+        "Project Grimhold/Assets/Scriptable Objects/GameplayCameraConfig.asset",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalCameraController.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GameplayCameraSceneCompositionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/LocalCameraControllerTests.cs",
+        "Project Grimhold/ProjectSettings/QualitySettings.asset"
+      ],
+      "originalType": "feat",
+      "originalScope": "camera",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/Lobby-Town.unity",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Lobby",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "sprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GameplayCameraSceneCompositionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/LocalCameraControllerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GameplayCameraSceneCompositionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/LocalCameraControllerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "2d828e0bcb32948b9ecdb7d1c6dc82062ca25be0",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2d828e0bcb32948b9ecdb7d1c6dc82062ca25be0",
+      "subject": "fix(networking): eliminate Fusion heap exhaustion in multiplayer raids",
+      "body": "Prevent Fusion native allocator OutOfMemoryException during multiplayer\nraids by removing high-frequency snapshot churn and oversized living\nenemy payloads, and sizing the runner heap for active raid populations.\n\n- Sync DungeonPressureController tick counters on NetworkMatchController\n  at 1 Hz plus immediate sync on state, phase, instability, skip, and\n  closure transitions via DungeonPressureClockSyncPolicy.\n- Decouple NetworkLootContainer, ContainerRaidLootOriginState, and\n  NetworkLootContainerInteractable from all six living enemy prefabs\n  (reducing living enemy woven state from ~6.5 KB to ~528-580 B) onto a\n  static EnemyCorpseLootContainer prefab spawned authoritatively on\n  death whenever loot is enabled, including empty loot table rolls.\n- Set NetworkProjectConfig.fusion heap to PageShift=15, PageCount=1024\n  (32 MB per runner).\n- Update LootInteractionArchitecture.md and EditMode/PlayMode test\n  suites, including empty-roll corpse interaction regression coverage.\n\nPlayer-Fixed: Fixed an out-of-memory network crash during multiplayer raids.\n",
+      "date": "2026-12-16T01:58:21-03:00",
+      "files": [
+        "Project Grimhold/Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion",
+        "Project Grimhold/Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemy.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/RedSlime.prefab",
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureClockSyncPolicy.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureClockSyncPolicy.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureController.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemySpawner.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LockedLootContainerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NetworkSpawnManagerLootTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+        "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+        "odd/tasks/fusion-heap-structural-fix.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "networking",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LockedLootContainerTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NetworkSpawnManagerLootTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/fusion-heap-structural-fix.md",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "scope",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureClockSyncPolicy.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureClockSyncPolicy.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureController.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LockedLootContainerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NetworkSpawnManagerLootTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LockedLootContainerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/NetworkSpawnManagerLootTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureControllerLifecycleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "7a90c02dfe76628465baf922f46b1e5c23e76789",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a90c02dfe76628465baf922f46b1e5c23e76789",
