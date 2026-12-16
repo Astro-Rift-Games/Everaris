@@ -186,5 +186,114 @@ namespace Tests.EditMode.Editor.Player.Movement
             Assert.That(EnemyLeashRules.IsBeyondLeash(vantage, homePos, 14f), Is.False,
                 "Vantage point must stay within Leash.");
         }
+
+        [Test]
+        public void RangedRules_CooldownSpacingIntent_NeverInterruptsPreparationOrLeavesRetreatPoisoned()
+        {
+            Assert.That(
+                EnemyRangedPositioningRules.EvaluateCooldownSpacingIntent(
+                    distanceToTarget: 2.5f,
+                    optimalDistance: 3.75f,
+                    hasLineOfSight: true,
+                    hasActiveAttackCooldown: true,
+                    isPreparingAttack: true,
+                    positionToOptimalRangeOnCooldown: true),
+                Is.EqualTo(EnemyRangedMovementIntent.HoldAndAttack),
+                "Active attack preparation must never be interrupted by cooldown spacing.");
+
+            Assert.That(
+                EnemyRangedPositioningRules.EvaluateCooldownSpacingIntent(
+                    distanceToTarget: 2.8f,
+                    optimalDistance: 3.75f,
+                    hasLineOfSight: true,
+                    hasActiveAttackCooldown: true,
+                    isPreparingAttack: false,
+                    positionToOptimalRangeOnCooldown: true),
+                Is.EqualTo(EnemyRangedMovementIntent.Retreat));
+
+            Assert.That(
+                EnemyRangedPositioningRules.EvaluateCooldownSpacingIntent(
+                    distanceToTarget: 4.5f,
+                    optimalDistance: 3.75f,
+                    hasLineOfSight: true,
+                    hasActiveAttackCooldown: true,
+                    isPreparingAttack: false,
+                    positionToOptimalRangeOnCooldown: true),
+                Is.EqualTo(EnemyRangedMovementIntent.Approach));
+
+            Assert.That(
+                EnemyRangedPositioningRules.EvaluateCooldownSpacingIntent(
+                    distanceToTarget: 2.8f,
+                    optimalDistance: 3.75f,
+                    hasLineOfSight: true,
+                    hasActiveAttackCooldown: false,
+                    isPreparingAttack: false,
+                    positionToOptimalRangeOnCooldown: true),
+                Is.EqualTo(EnemyRangedMovementIntent.HoldAndAttack),
+                "Once cooldown ends at 2.8m (> retreatDistance 2.0m), ranged enemy must immediately hold and fire.");
+
+            Assert.That(
+                EnemyRangedPositioningRules.EvaluateIntent(
+                    distanceToTarget: 2.8f,
+                    hasLineOfSight: true,
+                    retreatDistance: 2.0f,
+                    preferredMinDistance: 3.75f,
+                    attackRange: 5.0f,
+                    wasRetreating: false),
+                Is.EqualTo(EnemyRangedMovementIntent.HoldAndAttack));
+        }
+
+        [Test]
+        public void RangedRules_ShouldKeepActiveDestination_PreventsPerTickRetargetingUntilReachedOrInvalid()
+        {
+            Vector2 enemyPos = new Vector2(0f, 0f);
+            Vector2 homePos = Vector2.zero;
+            Vector2 dest = new Vector2(-1.5f, 0f);
+
+            Assert.That(
+                EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    hasActiveDestination: true,
+                    enemyPos: enemyPos,
+                    activeDestination: dest,
+                    arrivalRadius: 0.3f,
+                    homePos: homePos,
+                    leashRadius: 14f,
+                    isPositionWalkable: _ => true),
+                Is.True,
+                "Unreached walkable destination inside leash must be kept instead of recomputing from current enemyPos every tick.");
+
+            Assert.That(
+                EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    hasActiveDestination: true,
+                    enemyPos: new Vector2(-1.4f, 0f),
+                    activeDestination: dest,
+                    arrivalRadius: 0.3f,
+                    homePos: homePos,
+                    leashRadius: 14f,
+                    isPositionWalkable: _ => true),
+                Is.False);
+
+            Assert.That(
+                EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    hasActiveDestination: true,
+                    enemyPos: enemyPos,
+                    activeDestination: new Vector2(-15f, 0f),
+                    arrivalRadius: 0.3f,
+                    homePos: homePos,
+                    leashRadius: 14f,
+                    isPositionWalkable: _ => true),
+                Is.False);
+
+            Assert.That(
+                EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    hasActiveDestination: true,
+                    enemyPos: enemyPos,
+                    activeDestination: dest,
+                    arrivalRadius: 0.3f,
+                    homePos: homePos,
+                    leashRadius: 14f,
+                    isPositionWalkable: _ => false),
+                Is.False);
+        }
     }
 }

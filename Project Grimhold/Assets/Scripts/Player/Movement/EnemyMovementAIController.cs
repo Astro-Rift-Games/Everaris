@@ -1088,7 +1088,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         // Ranged positioning (TASK-319 / US-105): preferred combat band, cooldown spacing, retreat, and LOS vantage search.
         if (_useRangedPositioning && distance <= _disengageRange)
         {
-            if (TryEvaluateRangedPositioning(enemyPos, targetPos, distance, hasLOS, effectiveAttackRange, isStunned, wasAttacking))
+            if (TryEvaluateRangedPositioning(enemyPos, targetPos, distance, hasLOS, effectiveAttackRange, isStunned, wasAttacking, isPreparingAttack))
             {
                 return;
             }
@@ -1493,6 +1493,14 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
             if (_pathfindingNavigator.IsStuck && !IsAttacking)
             {
+                if (_useRangedPositioning && _hasActiveRangedDestination)
+                {
+                    _hasActiveRangedDestination = false;
+                    _isRangedRetreating = false;
+                    _pathfindingNavigator.InvalidatePath();
+                    return Vector2.zero;
+                }
+
                 AbandonTargetAndBeginReturn(leashedTargetId: _currentTarget.Id);
                 return Vector2.zero;
             }
@@ -1510,8 +1518,15 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         bool hasLOS,
         float effectiveAttackRange,
         bool isStunned,
-        bool wasAttacking)
+        bool wasAttacking,
+        bool isPreparingAttack)
     {
+        if (isPreparingAttack)
+        {
+            _hasActiveRangedDestination = false;
+            return false;
+        }
+
         PathfindingGrid grid = _pathfindingNavigator != null ? _pathfindingNavigator.Grid : null;
         byte enemyFloor = ElevationFloorIndex;
         ElevationBand enemyBand = ElevationEffectiveBand;
@@ -1528,6 +1543,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (intent == EnemyRangedMovementIntent.Retreat)
         {
+            if (EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    _hasActiveRangedDestination, enemyPos, _activeRangedDestination,
+                    _waypointReachRadius, HomeAreaPosition, _leashRadius, IsWalkable))
+            {
+                return ApplyRangedMovementOverride(isRetreating: true, hasDestination: true, _activeRangedDestination);
+            }
+
             if (EnemyRangedPositioningRules.TryComputeRetreatDestination(
                 enemyPos,
                 targetPos,
@@ -1538,14 +1560,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 HasLos,
                 out Vector2 retreatPos))
             {
-                _isRangedRetreating = true;
-                _hasActiveRangedDestination = true;
-                _activeRangedDestination = retreatPos;
-                _pursuitLostTickCount = 0;
-                IsOnPursuit = true;
-                IsAttacking = false;
-                MinAttackStayTimer = TickTimer.None;
-                return true;
+                return ApplyRangedMovementOverride(isRetreating: true, hasDestination: true, retreatPos);
             }
 
             // Cornered against wall/leash with clear LOS: hold position and fire back.
@@ -1556,7 +1571,14 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (intent == EnemyRangedMovementIntent.RepositionForLos)
         {
-            _isRangedRetreating = false;
+            if (EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    _hasActiveRangedDestination, enemyPos, _activeRangedDestination,
+                    _waypointReachRadius, HomeAreaPosition, _leashRadius, IsWalkable) &&
+                HasLos(_activeRangedDestination, targetPos))
+            {
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, _activeRangedDestination);
+            }
+
             if (EnemyRangedPositioningRules.TryFindVantagePointWithLos(
                 enemyPos,
                 targetPos,
@@ -1569,41 +1591,39 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 HasLos,
                 out Vector2 vantagePos))
             {
-                _hasActiveRangedDestination = true;
-                _activeRangedDestination = vantagePos;
-                _pursuitLostTickCount = 0;
-                IsOnPursuit = true;
-                IsAttacking = false;
-                MinAttackStayTimer = TickTimer.None;
-                return true;
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, vantagePos);
             }
 
             // No vantage point found around cover: fall through to standard LOS grace/disengage.
+            _isRangedRetreating = false;
             _hasActiveRangedDestination = false;
             return false;
         }
 
-        if (_positionToOptimalRangeOnCooldown &&
-            _combatAIController != null &&
-            _combatAIController.HasActiveAttackCooldown &&
-            hasLOS &&
-            distance > _rangedOptimalDistance + 0.5f)
+        bool hasActiveCooldown = _combatAIController != null && _combatAIController.HasActiveAttackCooldown;
+        EnemyRangedMovementIntent cooldownIntent = EnemyRangedPositioningRules.EvaluateCooldownSpacingIntent(
+            distance,
+            _rangedOptimalDistance,
+            hasLOS,
+            hasActiveCooldown,
+            isPreparingAttack,
+            _positionToOptimalRangeOnCooldown);
+
+        if (cooldownIntent == EnemyRangedMovementIntent.Approach)
         {
-            _isRangedRetreating = false;
-            _hasActiveRangedDestination = false;
-            _pursuitLostTickCount = 0;
-            IsOnPursuit = true;
-            IsAttacking = false;
-            MinAttackStayTimer = TickTimer.None;
-            return true;
+            return ApplyRangedMovementOverride(isRetreating: false, hasDestination: false, default);
         }
 
-        if (_positionToOptimalRangeOnCooldown &&
-            _combatAIController != null &&
-            _combatAIController.HasActiveAttackCooldown &&
-            hasLOS &&
-            distance < _rangedOptimalDistance - 0.5f &&
-            EnemyRangedPositioningRules.TryComputeRetreatDestination(
+        if (cooldownIntent == EnemyRangedMovementIntent.Retreat)
+        {
+            if (EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    _hasActiveRangedDestination, enemyPos, _activeRangedDestination,
+                    _waypointReachRadius, HomeAreaPosition, _leashRadius, IsWalkable))
+            {
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, _activeRangedDestination);
+            }
+
+            if (EnemyRangedPositioningRules.TryComputeRetreatDestination(
                 enemyPos,
                 targetPos,
                 HomeAreaPosition,
@@ -1612,20 +1632,30 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 IsWalkable,
                 HasLos,
                 out Vector2 spacingRetreatPos))
-        {
-            _isRangedRetreating = true;
-            _hasActiveRangedDestination = true;
-            _activeRangedDestination = spacingRetreatPos;
-            _pursuitLostTickCount = 0;
-            IsOnPursuit = true;
-            IsAttacking = false;
-            MinAttackStayTimer = TickTimer.None;
-            return true;
+            {
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, spacingRetreatPos);
+            }
         }
 
         _isRangedRetreating = false;
         _hasActiveRangedDestination = false;
         return false;
+    }
+
+    private bool ApplyRangedMovementOverride(bool isRetreating, bool hasDestination, Vector2 destination)
+    {
+        _isRangedRetreating = isRetreating;
+        _hasActiveRangedDestination = hasDestination;
+        if (hasDestination)
+        {
+            _activeRangedDestination = destination;
+        }
+
+        _pursuitLostTickCount = 0;
+        IsOnPursuit = true;
+        IsAttacking = false;
+        MinAttackStayTimer = TickTimer.None;
+        return true;
     }
 
     private Vector2 ComputeReturnHomeDirection()
@@ -1641,7 +1671,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(
                 myPos, HomeAreaPosition, Runner.Tick, _homeAreaBand, _verticalCapabilities);
-            if (_pathfindingNavigator.HasReachedDestination || _pathfindingNavigator.IsStuck)
+            if (_pathfindingNavigator.HasReachedDestination ||
+                _pathfindingNavigator.IsStuck ||
+                _pathfindingNavigator.LastSearchHitIterationLimit)
             {
                 CompleteReturnHome();
                 return Vector2.zero;

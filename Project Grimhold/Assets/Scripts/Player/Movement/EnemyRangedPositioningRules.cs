@@ -55,6 +55,73 @@ public static class EnemyRangedPositioningRules
     }
 
     /// <summary>
+    /// Evaluates optimal-range spacing while attack cooldown is active without disturbing
+    /// an active wind-up or poisoning post-cooldown retreat hysteresis.
+    /// </summary>
+    public static EnemyRangedMovementIntent EvaluateCooldownSpacingIntent(
+        float distanceToTarget,
+        float optimalDistance,
+        bool hasLineOfSight,
+        bool hasActiveAttackCooldown,
+        bool isPreparingAttack,
+        bool positionToOptimalRangeOnCooldown,
+        float spacingDeadzone = 0.5f)
+    {
+        if (!positionToOptimalRangeOnCooldown ||
+            !hasActiveAttackCooldown ||
+            isPreparingAttack ||
+            !hasLineOfSight)
+        {
+            return EnemyRangedMovementIntent.HoldAndAttack;
+        }
+
+        float safeDeadzone = Mathf.Max(0.05f, spacingDeadzone);
+        if (distanceToTarget > optimalDistance + safeDeadzone)
+        {
+            return EnemyRangedMovementIntent.Approach;
+        }
+
+        if (distanceToTarget < optimalDistance - safeDeadzone)
+        {
+            return EnemyRangedMovementIntent.Retreat;
+        }
+
+        return EnemyRangedMovementIntent.HoldAndAttack;
+    }
+
+    /// <summary>
+    /// Returns true while an active tactical ranged destination remains unreached, inside leash,
+    /// and walkable so callers reuse it instead of recalculating relative to self every tick.
+    /// </summary>
+    public static bool ShouldKeepActiveDestination(
+        bool hasActiveDestination,
+        Vector2 enemyPos,
+        Vector2 activeDestination,
+        float arrivalRadius,
+        Vector2 homePos,
+        float leashRadius,
+        Func<Vector2, bool> isPositionWalkable)
+    {
+        if (!hasActiveDestination)
+        {
+            return false;
+        }
+
+        float safeArrival = Mathf.Max(0.1f, arrivalRadius);
+        if (Vector2.SqrMagnitude(activeDestination - enemyPos) <= safeArrival * safeArrival)
+        {
+            return false;
+        }
+
+        if (EnemyLeashRules.IsBeyondLeash(activeDestination, homePos, leashRadius))
+        {
+            return false;
+        }
+
+        return isPositionWalkable == null || isPositionWalkable(activeDestination);
+    }
+
+    /// <summary>
     /// Finds a walkable retreat destination away from <paramref name="targetPos"/> within
     /// <paramref name="leashRadius"/> without passing through walls. Prefers spots that keep LOS.
     /// Returns <see langword="false"/> when cornered against walls/leash so the enemy holds and fights.

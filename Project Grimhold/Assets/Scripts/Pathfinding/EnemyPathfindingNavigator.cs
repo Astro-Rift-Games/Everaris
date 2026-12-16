@@ -64,6 +64,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     private bool _forceRepathOnNextQuery;
     private bool _hasReachedDestination;
     private bool _isStuck;
+    private bool _lastSearchHitIterationLimit;
     private AStarPathStatus _lastPathStatus;
 
     private int _lastRepathTick = int.MinValue;
@@ -92,6 +93,9 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
 
     /// <summary>True when no meaningful progress has been made for the configured stuck timeout.</summary>
     public bool IsStuck => _isStuck;
+
+    /// <summary>True when the most recent A* search hit the iteration limit.</summary>
+    public bool LastSearchHitIterationLimit => _lastSearchHitIterationLimit;
 
     /// <summary>Active scene pathfinding grid discovered during initialization.</summary>
     public PathfindingGrid Grid => _grid;
@@ -283,6 +287,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         _waypointIndex = 0;
         _hasReachedDestination = false;
         _isStuck = false;
+        _lastSearchHitIterationLimit = false;
         _lastPathStatus = AStarPathStatus.NoPath;
         _forceRepathOnNextQuery = true;
         _progressAnchorTick = int.MinValue;
@@ -420,15 +425,18 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                         _waypointBuffer.Add(layeredGraph.GetWorldPosition(node.X, node.Y));
                     }
                     status = AStarPathStatus.Complete;
+                    _lastSearchHitIterationLimit = false;
                 }
                 else
                 {
                     status = AStarPathStatus.NoPath;
+                    _lastSearchHitIterationLimit = false;
                 }
             }
             else
             {
                 status = AStarPathStatus.NoPath;
+                _lastSearchHitIterationLimit = false;
             }
 
             // When no cross-cota path exists, fall back to a same-cota partial approach so enemies advance
@@ -446,6 +454,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                     logIterationWarning: false,
                     elevationBand: agentBand,
                     floorIndex: agentFloor);
+                _lastSearchHitIterationLimit = _solver.LastSearchHitIterationLimit;
                 if (status == AStarPathStatus.Complete)
                 {
                     status = AStarPathStatus.Partial;
@@ -465,8 +474,9 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                 logIterationWarning: false,
                 elevationBand: agentBand,
                 floorIndex: agentFloor);
+            _lastSearchHitIterationLimit = _solver.LastSearchHitIterationLimit;
 
-            if (_solver.LastSearchHitIterationLimit &&
+            if (_lastSearchHitIterationLimit &&
                 (_lastWarningTick == int.MinValue || (currentTick - _lastWarningTick) >= WarningCooldownTicks))
             {
                 _lastWarningTick = currentTick;
@@ -546,6 +556,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         _forceRepathOnNextQuery = false;
         _hasReachedDestination = false;
         _isStuck = false;
+        _lastSearchHitIterationLimit = false;
         _lastPathStatus = AStarPathStatus.NoPath;
         _lastRepathTick = int.MinValue;
         _lastWaypointAdvanceTick = int.MinValue;
