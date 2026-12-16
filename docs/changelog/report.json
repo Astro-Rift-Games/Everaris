@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1589,
-  "canonicalEntries": 1586,
+  "rawCommits": 1594,
+  "canonicalEntries": 1591,
   "before": {
+    "Tests": 76,
+    "Architecture & Infrastructure": 36,
+    "Features": 624,
     "Documentation": 165,
-    "Features": 621,
     "Bug Fixes": 275,
-    "Tests": 75,
-    "Architecture & Infrastructure": 35,
     "Other Changes": 399,
     "Performance": 2,
     "Refactoring": 17
   },
   "after": {
+    "Tests": 81,
+    "Maintenance": 34,
+    "Features": 769,
     "Documentation": 183,
-    "Features": 766,
     "Bug Fixes": 291,
-    "Tests": 80,
-    "Maintenance": 33,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,18 +25,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Abilities": 182,
+    "Combat": 547,
+    "Abilities": 183,
+    "Inventory & Loot": 650,
+    "Networking & Sessions": 461,
+    "World & Visibility": 276,
+    "Build & Tooling": 852,
+    "Tests": 1025,
+    "Documentation": 546,
+    "Movement": 133,
     "Persistence & Backend": 407,
-    "Build & Tooling": 851,
-    "Documentation": 545,
-    "Tests": 1024,
     "UI": 424,
-    "Inventory & Loot": 647,
-    "World & Visibility": 273,
-    "Combat": 543,
     "Extraction": 231,
-    "Networking & Sessions": 459,
-    "Movement": 132,
     "Unassigned": 67,
     "Audio": 85,
     "Art & Animation": 317,
@@ -44,29 +44,29 @@
   },
   "canonical": {
     "sections": {
+      "Tests": 81,
+      "Maintenance": 34,
+      "Features": 768,
       "Documentation": 183,
-      "Features": 765,
       "Bug Fixes": 290,
-      "Tests": 80,
-      "Maintenance": 33,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Refactoring": 30
     },
     "systems": {
-      "Abilities": 180,
+      "Combat": 545,
+      "Abilities": 181,
+      "Inventory & Loot": 650,
+      "Networking & Sessions": 461,
+      "World & Visibility": 274,
+      "Build & Tooling": 850,
+      "Tests": 1023,
+      "Documentation": 544,
+      "Movement": 133,
       "Persistence & Backend": 407,
-      "Build & Tooling": 849,
-      "Documentation": 543,
-      "Tests": 1022,
       "UI": 423,
-      "Inventory & Loot": 647,
-      "World & Visibility": 271,
-      "Combat": 541,
       "Extraction": 231,
-      "Networking & Sessions": 459,
-      "Movement": 132,
       "Unassigned": 67,
       "Audio": 85,
       "Art & Animation": 314,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 712,
-      "canonicalEntries": 712
+      "originalCommits": 717,
+      "canonicalEntries": 717
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,685 @@
     }
   ],
   "commits": [
+    {
+      "sha": "7a90c02dfe76628465baf922f46b1e5c23e76789",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a90c02dfe76628465baf922f46b1e5c23e76789",
+      "subject": "test(enemies): add US-105 parity suites and update baseline tests",
+      "body": "",
+      "date": "2026-12-16T00:29:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs.meta"
+      ],
+      "originalType": "test",
+      "originalScope": "enemies",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "7a640a01164b6fb53504b68ad040dd59e0b661e4",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a640a01164b6fb53504b68ad040dd59e0b661e4",
+      "subject": "chore(enemies): configure MVP enemy prefabs, attack configs, pressure budgets, and dedicated loot tables",
+      "body": "",
+      "date": "2026-12-16T00:29:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/RedSlime.prefab",
+        "Project Grimhold/Assets/Prefabs/Systems.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/DefaultDungeonPressureConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SpecterLootContainerContentTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/RangeEnemyAttackConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/SlimeAttackConfig.asset"
+      ],
+      "originalType": "chore",
+      "originalScope": "enemies",
+      "originalSection": "Architecture & Infrastructure",
+      "breaking": false,
+      "reverts": null,
+      "section": "Maintenance",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "World & Visibility"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "chore",
+          "supports": "Maintenance"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/RangeEnemyAttackConfig.asset",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/SlimeAttackConfig.asset",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SpecterLootContainerContentTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/DefaultDungeonPressureConfig.asset",
+          "supports": "World & Visibility"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "91cb0f4677a7ca9a1c8335bf5144ce2c5e477179",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/91cb0f4677a7ca9a1c8335bf5144ce2c5e477179",
+      "subject": "feat(spawning): add 7-profile MVP enemy catalog, spatial rules, and reinforcement reward scaling",
+      "body": "",
+      "date": "2026-12-16T00:29:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPhaseResolver.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentRoller.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentTableValidation.cs",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+        "Project Grimhold/Assets/Scripts/Progression/EnemyReinforcementRewardRules.cs",
+        "Project Grimhold/Assets/Scripts/Progression/EnemyReinforcementRewardRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Progression/KillExperienceSource.cs",
+        "Project Grimhold/Assets/Scripts/Spawning.meta",
+        "Project Grimhold/Assets/Scripts/Spawning/EnemySpawnSpatialRules.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/EnemySpawnSpatialRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs.meta",
+        "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "spawning",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Documentation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentRoller.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentTableValidation.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPhaseResolver.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureConfig.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "Documentation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "72c7011fbc5df3ed9b07b591da457416d96b5a39",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/72c7011fbc5df3ed9b07b591da457416d96b5a39",
+      "subject": "feat(specter): add optional hybrid damage support and stun channel cooldown",
+      "body": "",
+      "date": "2026-12-16T00:29:51-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/CharacterBase.cs",
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterRules.cs",
+        "Project Grimhold/Assets/Scripts/Core/DamageRequest.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "specter",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/DamageRequest.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "39c674478115c022acfc55b086d5ae59bc487c4a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/39c674478115c022acfc55b086d5ae59bc487c4a",
+      "subject": "feat(combat): add enemy contact damage, wind-up rules, and PvE friendly-fire block",
+      "body": "",
+      "date": "2026-12-16T00:29:51-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs",
+        "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+        "Project Grimhold/Assets/Scripts/Combat/RangedAttack.cs",
+        "Project Grimhold/Assets/Scripts/Combat/RangedAttackConfig.cs",
+        "Project Grimhold/Assets/Scripts/Core/ProjectileSpawnRequest.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyAttackAnticipationRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "combat",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Movement"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/RangedAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/RangedAttackConfig.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/ProjectileSpawnRequest.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyAttackAnticipationRules.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "ce11c13148b90c2b1ff618117d03f09a6af49279",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce11c13148b90c2b1ff618117d03f09a6af49279",

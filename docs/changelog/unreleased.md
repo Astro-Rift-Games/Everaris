@@ -4,32 +4,363 @@
 
 Release: Unreleased
 
-712 original commits; 712 canonical entries.
+717 original commits; 717 canonical entries.
 
 ## Canonical classification
 
-306 features; 197 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 51 tests; 22 maintenance; 35 other changes
+309 features; 197 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 52 tests; 23 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 42 | 20 | 1 | 0 | 14 | 1 |
+| Abilities | 42 | 20 | 1 | 0 | 15 | 1 |
 | Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 209 | 126 | 5 | 2 | 61 | 7 |
-| Combat | 130 | 55 | 2 | 0 | 37 | 3 |
-| Documentation | 94 | 68 | 1 | 0 | 37 | 2 |
+| Build & Tooling | 209 | 126 | 5 | 2 | 62 | 7 |
+| Combat | 132 | 55 | 2 | 0 | 39 | 3 |
+| Documentation | 95 | 68 | 1 | 0 | 37 | 2 |
 | Extraction | 50 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 168 | 104 | 4 | 2 | 47 | 6 |
-| Movement | 23 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 106 | 68 | 0 | 0 | 27 | 2 |
+| Inventory & Loot | 169 | 104 | 4 | 2 | 49 | 6 |
+| Movement | 24 | 11 | 0 | 0 | 8 | 1 |
+| Networking & Sessions | 107 | 68 | 0 | 0 | 28 | 2 |
 | Persistence & Backend | 98 | 87 | 2 | 1 | 30 | 4 |
-| Tests | 252 | 169 | 5 | 2 | 71 | 4 |
+| Tests | 252 | 169 | 5 | 2 | 72 | 4 |
 | UI | 79 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 91 | 39 | 2 | 0 | 15 | 16 |
+| World & Visibility | 92 | 39 | 2 | 0 | 17 | 16 |
 
 ## Original commit records
+
+### 7a90c02dfe76628465baf922f46b1e5c23e76789
+
+[7a90c02dfe76628465baf922f46b1e5c23e76789](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a90c02dfe76628465baf922f46b1e5c23e76789)
+
+Date: 2026-12-16T00:29:52-03:00 · Classification: Tests (explicit) · Systems: Combat, Abilities, Inventory & Loot, Networking & Sessions, World & Visibility, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(enemies): add US-105 parity suites and update baseline tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies.meta
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/EnemyAuthoritativeAttackTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SkeletonRangedParityTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SlimeParityTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105SpecterImbuingParityTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerPrefabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPhaseResolverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureConfigTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/EnemySpawnIntegrationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CollapseReinforcementRewardBaselinePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Encounters/CollapseReinforcementSpawnBaselinePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Encounters/ReinforcementThreatCostPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us105EnemyParityPlayModeTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 7a640a01164b6fb53504b68ad040dd59e0b661e4
+
+[7a640a01164b6fb53504b68ad040dd59e0b661e4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a640a01164b6fb53504b68ad040dd59e0b661e4)
+
+Date: 2026-12-16T00:29:52-03:00 · Classification: Maintenance (explicit) · Systems: Combat, Inventory & Loot, World & Visibility
+
+Flags: secondary
+
+#### Original subject
+
+```text
+chore(enemies): configure MVP enemy prefabs, attack configs, pressure budgets, and dedicated loot tables
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab
+Project Grimhold/Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab
+Project Grimhold/Assets/Prefabs/Enemies/Slimes/RedSlime.prefab
+Project Grimhold/Assets/Prefabs/Systems.prefab
+Project Grimhold/Assets/Scriptable Objects/DefaultDungeonPressureConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SpecterLootContainerContentTable.asset
+Project Grimhold/Assets/Scriptable Objects/RangeEnemyAttackConfig.asset
+Project Grimhold/Assets/Scriptable Objects/SlimeAttackConfig.asset
+```
+
+#### Classification evidence
+
+- type → Maintenance: chore
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/RangeEnemyAttackConfig.asset
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/SlimeAttackConfig.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GreenSlimeLootTable.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/RedSlimeLootTable.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonRangedLootTable.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SpecterLootContainerContentTable.asset
+- message-term → Inventory &amp; Loot: loot
+- path → World &amp; Visibility: Project Grimhold/Assets/Scriptable Objects/DefaultDungeonPressureConfig.asset
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 91cb0f4677a7ca9a1c8335bf5144ce2c5e477179
+
+[91cb0f4677a7ca9a1c8335bf5144ce2c5e477179](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/91cb0f4677a7ca9a1c8335bf5144ce2c5e477179)
+
+Date: 2026-12-16T00:29:52-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Networking & Sessions, World & Visibility, Documentation
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(spawning): add 7-profile MVP enemy catalog, spatial rules, and reinforcement reward scaling
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPhaseResolver.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs
+Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionPlanner.cs
+Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentRoller.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentTableValidation.cs
+Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs
+Project Grimhold/Assets/Scripts/Progression/EnemyReinforcementRewardRules.cs
+Project Grimhold/Assets/Scripts/Progression/EnemyReinforcementRewardRules.cs.meta
+Project Grimhold/Assets/Scripts/Progression/KillExperienceSource.cs
+Project Grimhold/Assets/Scripts/Spawning.meta
+Project Grimhold/Assets/Scripts/Spawning/EnemySpawnSpatialRules.cs
+Project Grimhold/Assets/Scripts/Spawning/EnemySpawnSpatialRules.cs.meta
+Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs
+Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs.meta
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentRoller.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentTableValidation.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPhaseResolver.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureConfig.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyReinforcementDirector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/EnemyThreatCost.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/ReinforcementSpawnPlanner.cs
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 72c7011fbc5df3ed9b07b591da457416d96b5a39
+
+[72c7011fbc5df3ed9b07b591da457416d96b5a39](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/72c7011fbc5df3ed9b07b591da457416d96b5a39)
+
+Date: 2026-12-16T00:29:51-03:00 · Classification: Features (explicit) · Systems: Combat
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(specter): add optional hybrid damage support and stun channel cooldown
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/CharacterBase.cs
+Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterRules.cs
+Project Grimhold/Assets/Scripts/Core/DamageRequest.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Core/DamageRequest.cs
+- message-term → Combat: damage
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 39c674478115c022acfc55b086d5ae59bc487c4a
+
+[39c674478115c022acfc55b086d5ae59bc487c4a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/39c674478115c022acfc55b086d5ae59bc487c4a)
+
+Date: 2026-12-16T00:29:51-03:00 · Classification: Features (explicit) · Systems: Combat, Movement
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(combat): add enemy contact damage, wind-up rules, and PvE friendly-fire block
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Combat/RangedAttack.cs
+Project Grimhold/Assets/Scripts/Combat/RangedAttackConfig.cs
+Project Grimhold/Assets/Scripts/Core/ProjectileSpawnRequest.cs
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyAttackAnticipationRules.cs
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/RangedAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/RangedAttackConfig.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/ProjectileSpawnRequest.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyAttackAnticipationRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageController.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyContactDamageRules.cs.meta
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### ce11c13148b90c2b1ff618117d03f09a6af49279
 
