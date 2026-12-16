@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{C1A49BEA-6F3D-3C5E-D1F9-C43AF370A733}",
+    "Hash": "{9D12367B-011A-5F7B-32C7-B9898686F28F}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -870,6 +870,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit_Main",
       "GUID": "{34BB08B1-C7DE-4555-968C-03F5A39ED9DD}",
       "Color": "10",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.14081776",
       "DurationMax": "0.6683125",
@@ -2218,6 +2219,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit_Off",
       "GUID": "{E2534C27-AADF-45A3-850D-0DF7BAC2F994}",
       "Color": "10",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.14081776",
       "DurationMax": "0.6683125",
@@ -3566,6 +3568,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit_Projectile",
       "GUID": "{F11E51AD-599D-4205-B064-0C50B10CC84B}",
       "Color": "10",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.1036818",
       "DurationMax": "0.26736736",
@@ -4580,6 +4583,7 @@
       "Name": "Equip_Weapon_Main",
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Equip_Weapon_Main",
       "GUID": "{8E049EF1-D8C4-470E-A8FA-DE4A21DB4079}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.040458247",
       "DurationMax": "0.4748125",
@@ -4924,6 +4928,7 @@
       "Name": "Equip_Weapon_Off",
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Equip_Weapon_Off",
       "GUID": "{89D8102B-EF6A-4568-B335-ACA85F607272}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.040458247",
       "DurationMax": "0.4748125",
@@ -5285,6 +5290,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\ShieldAttackBlocked",
       "GUID": "{61446788-9ED7-4F31-90A1-F8477ED095BD}",
       "Color": "10",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.6384375",
       "DurationMax": "0.69777083",
@@ -5514,6 +5520,7 @@
       "Name": "Weapon_Release_Main",
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Release_Main",
       "GUID": "{13B51E93-F246-4437-9F60-9D41C513FA3A}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.31487215",
       "DurationMax": "0.59034",
@@ -5677,6 +5684,7 @@
       "Name": "Weapon_Release_Off",
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Release_Off",
       "GUID": "{0B722E9B-B5BB-49A2-BECE-B9A5100F9E1D}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.31487215",
       "DurationMax": "0.59034",
@@ -6109,6 +6117,6 @@
     ]
    }
   ],
-  "FileHash": "{CEFD28BE-5F17-49E6-9DA3-2293F1F34F28}"
+  "FileHash": "{6F2D55C0-1CA9-DC00-E1DA-7D360ACFF0C6}"
  }
 }
