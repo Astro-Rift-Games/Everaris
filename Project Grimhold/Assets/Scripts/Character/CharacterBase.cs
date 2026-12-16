@@ -261,13 +261,16 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
     /// </summary>
     protected virtual float ResolveReceivedHealing(float requestedAmount) => requestedAmount;
 
+    /// <summary>True when this character ignores all received knockback effects.</summary>
+    public virtual bool IsKnockbackImmune => false;
+
     /// <summary>Current eligibility, captured by callers before damage is applied.</summary>
-    public virtual bool IsKnockbackEligible => IsAlive;
+    public virtual bool IsKnockbackEligible => IsAlive && !IsKnockbackImmune;
 
     /// <summary>Mitigates original PE by RE and delegates using the pre-damage eligibility snapshot.</summary>
     public KnockbackDecision ReceiveKnockback(in KnockbackRequest request)
     {
-        if (_knockbackMotor == null)
+        if (IsKnockbackImmune || _knockbackMotor == null)
         {
             return KnockbackDecision.Absorbed;
         }
@@ -282,7 +285,9 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
 
     /// <summary>Computes effective knockback power after this character's knockback resistance (RE).</summary>
     internal float ComputeEffectiveKnockbackPower(float originalPower) =>
-        KnockbackRules.ComputeEffectivePower(originalPower, ResolveKnockbackResistance());
+        IsKnockbackImmune
+            ? 0f
+            : KnockbackRules.ComputeEffectivePower(originalPower, ResolveKnockbackResistance());
 
     /// <summary>
     /// Allows calculation of specific damage mitigations.

@@ -143,6 +143,7 @@ public sealed class EnemyFSM : NetworkBehaviour
         RegisterState(new EnemyAttackState());
         RegisterState(new EnemyReturnHomeState());
         RegisterState(new EnemyDeadState());
+        RegisterState(new EnemyActivatingState());
     }
 
     private void CacheDependencies()

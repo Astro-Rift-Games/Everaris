@@ -40,7 +40,7 @@ public sealed class EnemyStunNetworkEffect : NetworkBehaviour, IStunStatus
     public bool TryApply(float seconds)
     {
         if (!CanMutate || _character == null || !_character.IsAlive || !_character.CanReceiveDamage ||
-            !(seconds > 0f) || float.IsInfinity(seconds)) return false;
+            _character.IsStunImmune || !(seconds > 0f) || float.IsInfinity(seconds)) return false;
         ExpiryTimer = TickTimer.CreateFromSeconds(Runner, seconds);
         _combat?.CancelAttackForStun();
         _specter?.InterruptChannelForStun();

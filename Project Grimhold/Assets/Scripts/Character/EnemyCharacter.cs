@@ -78,6 +78,14 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     [Tooltip("Knockback Resistance (RE)")]
     [SerializeField, Min(0f)] private float _knockbackResistance;
 
+    [Header("Control Immunities (GD-28)")]
+    [SerializeField] private bool _isKnockbackImmune;
+    [SerializeField] private bool _isStunImmune;
+
+    public override bool IsKnockbackImmune => _isKnockbackImmune;
+    public bool IsStunImmune => _isStunImmune;
+    public override bool IsKnockbackEligible => base.IsKnockbackEligible && !_isKnockbackImmune;
+
     [Header("Elemental Affinity (Doc 25 section 10)")]
     [Tooltip("PvE affinity against each imbuing element: Vulnerable x2, Normal x1, Resistant x0.5, Immune x0. Every element is Normal until Game Design assigns values (GD-28, FIX-162).")]
     [SerializeField] private ElementalAffinityProfile _elementalAffinity;

@@ -30,7 +30,7 @@ public sealed class EnemyAttackState : IEnemyState
         }
 
         bool holdForActivePreparation = fsm.CombatController is EnemyCombatAIController combat &&
-            combat.IsCommittedToActivePreparation;
+            (combat.IsCommittedToActivePreparation || combat.IsInRecovery);
 
         if (!fsm.MovementController.IsAttacking && !holdForActivePreparation)
         {

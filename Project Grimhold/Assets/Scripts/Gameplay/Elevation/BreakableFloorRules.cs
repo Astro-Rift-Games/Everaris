@@ -34,18 +34,25 @@ public static class BreakableFloorRules
         BreakableFloorWearSource source,
         ElevationConfig config = null)
     {
-        if (state != BreakableFloorState.Intact)
+        return TryApplyIntegrityDamage(ref state, ref currentIntegrity, ResolveWearCost(source, config));
+    }
+
+    /// <summary>
+    /// Applies an explicit integer integrity reduction to an Intact breakable floor (GD-28 §§4, 7).
+    /// Returns true when the floor transitions from Intact into Warning (integrity reached 0).
+    /// Broken and Inactive floors are never mutated.
+    /// </summary>
+    public static bool TryApplyIntegrityDamage(
+        ref BreakableFloorState state,
+        ref int currentIntegrity,
+        int damage)
+    {
+        if (state != BreakableFloorState.Intact || damage <= 0)
         {
             return false;
         }
 
-        int cost = ResolveWearCost(source, config);
-        if (cost <= 0)
-        {
-            return false;
-        }
-
-        currentIntegrity = Mathf.Max(0, currentIntegrity - cost);
+        currentIntegrity = Mathf.Max(0, currentIntegrity - damage);
         if (currentIntegrity == 0)
         {
             state = BreakableFloorState.Warning;

@@ -309,6 +309,11 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 killerParticipantId = p.RaidParticipantId;
             }
         }
+        else if (request.AttackerId.Value == 0 &&
+                 TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out RaidParticipantId primaryId, out _, out _))
+        {
+            killerParticipantId = primaryId;
+        }
 
         var contributors = new System.Collections.Generic.HashSet<RaidParticipantId>();
         tracker.GetValidContributors(request.SimulationTick, contributors);
@@ -348,33 +353,56 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
     {
         if (!HasStateAuthority || !result.IsApplied || !result.IsFatal || _registry == null ||
             !_registry.TryGetKillExperienceSource(request.TargetId, out IKillExperienceSource source) ||
-            !source.IsAvailable ||
-            !_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
-            attacker is not PlayerCharacter player)
+            !source.IsAvailable)
         {
             return;
         }
 
-        RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
-        if (participantLink == null ||
-            !participantLink.TryResolveParticipant(out NetworkRaidParticipant participant) ||
-            !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
-            currentAvatar != player.Object)
+        NetworkRaidParticipant participant = null;
+        if (request.AttackerId.Value != 0)
+        {
+            if (!_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
+                attacker is not PlayerCharacter player)
+            {
+                return;
+            }
+
+            RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
+            if (participantLink == null ||
+                !participantLink.TryResolveParticipant(out participant) ||
+                !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
+                currentAvatar != player.Object)
+            {
+                return;
+            }
+        }
+        else if (!TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out _, out participant, out _))
         {
             return;
         }
 
         PlayerExpeditionExperienceLedger ledger =
-            participant.GetComponent<PlayerExpeditionExperienceLedger>();
+            participant != null ? participant.GetComponent<PlayerExpeditionExperienceLedger>() : null;
         source.TryGrantTo(ledger);
     }
 
     private void TryAwardFatalProgress(in DamageRequest request, in DamageResult result)
     {
         if (!HasStateAuthority || !result.IsApplied || !result.IsFatal ||
-            request.AttackerId.Value == 0 || request.TargetId.Value == 0 || _registry == null)
+            request.TargetId.Value == 0 || _registry == null)
         {
             return;
+        }
+
+        EntityId receiverEntityId = request.AttackerId;
+        if (receiverEntityId.Value == 0)
+        {
+            if (!TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out _, out _, out NetworkObject primaryAvatar))
+            {
+                return;
+            }
+
+            receiverEntityId = new EntityId(unchecked((int)primaryAvatar.Id.Raw));
         }
 
         if (!_registry.TryGetExtractionProgressDefeatSource(
@@ -382,7 +410,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 out IExtractionProgressDefeatSource defeatSource) ||
             defeatSource.DefeatProgressReward <= 0 ||
             !_registry.TryGetExtractionProgressReceiver(
-                request.AttackerId,
+                receiverEntityId,
                 out IExtractionProgressReceiver receiver))
         {
             return;
@@ -393,6 +421,60 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             request.TargetId,
             defeatSource.DefeatProgressReward,
             request.SimulationTick));
+    }
+
+    private bool TryResolvePrimaryContributor(
+        EntityId targetId,
+        int simulationTick,
+        out RaidParticipantId primaryId,
+        out NetworkRaidParticipant primaryParticipant,
+        out NetworkObject primaryAvatar)
+    {
+        primaryId = default;
+        primaryParticipant = null;
+        primaryAvatar = null;
+
+        if (!HasStateAuthority || _registry == null || _spawnManager == null ||
+            targetId.Value == 0 || _registry.IsPlayerEntity(targetId) ||
+            !_registry.TryGetCombatContributionTracker(targetId, out ICombatContributionTracker tracker))
+        {
+            return false;
+        }
+
+        var contributors = new System.Collections.Generic.HashSet<RaidParticipantId>();
+        tracker.GetValidContributors(simulationTick, contributors);
+        if (contributors.Count == 0)
+        {
+            return false;
+        }
+
+        int bestTick = int.MinValue;
+        foreach (RaidParticipantId contributorId in contributors)
+        {
+            if (!_spawnManager.TryGetRaidParticipant(contributorId, out NetworkRaidParticipant candidateParticipant) ||
+                candidateParticipant == null ||
+                !candidateParticipant.RaidParticipantId.IsValid ||
+                !candidateParticipant.TryResolveCurrentAvatar(out NetworkObject candidateAvatar) ||
+                candidateAvatar == null || !candidateAvatar.Id.IsValid)
+            {
+                continue;
+            }
+
+            int contribTick = 0;
+            tracker.TryGetLatestContribution(contributorId, out contribTick, out _);
+            bool isBetter = primaryParticipant == null ||
+                            contribTick > bestTick ||
+                            (contribTick == bestTick && contributorId.Value < primaryId.Value);
+            if (isBetter)
+            {
+                bestTick = contribTick;
+                primaryId = contributorId;
+                primaryParticipant = candidateParticipant;
+                primaryAvatar = candidateAvatar;
+            }
+        }
+
+        return primaryParticipant != null && primaryAvatar != null;
     }
 
     private DamageResult CompleteResolution(in DamageRequest request, in DamageResult result)
@@ -412,17 +494,32 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             return;
         }
 
-        if (!_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
-            attacker is not PlayerCharacter player)
+        NetworkRaidParticipant participant = null;
+        PlayerCharacter player = null;
+        if (request.AttackerId.Value != 0)
         {
-            return;
-        }
+            if (!_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
+                attacker is not PlayerCharacter attackerPlayer)
+            {
+                return;
+            }
 
-        RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
-        if (participantLink == null ||
-            !participantLink.TryResolveParticipant(out NetworkRaidParticipant participant) ||
-            !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
-            currentAvatar != player.Object)
+            player = attackerPlayer;
+            RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
+            if (participantLink == null ||
+                !participantLink.TryResolveParticipant(out participant) ||
+                !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
+                currentAvatar != player.Object)
+            {
+                return;
+            }
+        }
+        else if (TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out _, out participant, out NetworkObject primaryAvatar) &&
+                 primaryAvatar != null)
+        {
+            player = primaryAvatar.GetComponent<PlayerCharacter>();
+        }
+        else
         {
             return;
         }

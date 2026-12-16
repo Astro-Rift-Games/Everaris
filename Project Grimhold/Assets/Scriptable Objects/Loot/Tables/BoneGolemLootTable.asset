@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4a4c79346ce4d73a7f87a57452b74b6, type: 3}
+  m_Name: BoneGolemLootTable
+  m_EditorClassIdentifier: Assembly-CSharp::LootContainerContentTable
+  _entries:
+  - _definition: {fileID: 11400000, guid: 0f0ff331a4157418202ef2eaafd61344, type: 2}
+    _weight: 55
+    _minimumAmount: 1
+    _maximumAmount: 2
+  - _definition: {fileID: 11400000, guid: a8446c75cc962743d3093d8f1564073b, type: 2}
+    _weight: 20
+    _minimumAmount: 1
+    _maximumAmount: 1
+  - _definition: {fileID: 11400000, guid: 2a9ee76ef4965e4d9d88034bf39e0fcf, type: 2}
+    _weight: 15
+    _minimumAmount: 1
+    _maximumAmount: 2
+  - _definition: {fileID: 11400000, guid: 24a3850db41a2b33d4435b816dd4e4a5, type: 2}
+    _weight: 10
+    _minimumAmount: 1
+    _maximumAmount: 1
+  _minimumDistinctStacks: 0
+  _maximumDistinctStacks: 3
+  _allowEmpty: 1
+  _chaosCoinChanceBasisPoints: 3500

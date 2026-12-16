@@ -22,6 +22,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
     private static void ResetStaticState()
     {
         ActiveFloors.Clear();
+        AnyFloorBrokenAuthoritative = null;
     }
 
     [SerializeField] private ElevationConfig _config;
@@ -55,6 +56,9 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
 
     /// <summary>Raised on State Authority when this floor irreversibly breaks.</summary>
     public event Action<NetworkBreakableFloor> FloorBrokenAuthoritative;
+
+    /// <summary>Raised on State Authority whenever any breakable floor irreversibly breaks.</summary>
+    public static event Action<NetworkBreakableFloor> AnyFloorBrokenAuthoritative;
 
     public static IReadOnlyList<NetworkBreakableFloor> Active => ActiveFloors;
 
@@ -248,7 +252,16 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
     /// </summary>
     public bool TryApplyWearAuthoritative(BreakableFloorWearSource source)
     {
-        if (!HasStateAuthority || !HasNetworkState || Runner == null)
+        return TryApplyIntegrityDamageAuthoritative(BreakableFloorRules.ResolveWearCost(source, _config));
+    }
+
+    /// <summary>
+    /// Applies explicit authoritative integrity damage (e.g. GD-28 Seismic Slam = 3 points once per surface).
+    /// Respects the standard 0.5s warning window before irreversible rupture.
+    /// </summary>
+    public bool TryApplyIntegrityDamageAuthoritative(int integrityDamage)
+    {
+        if (!HasStateAuthority || !HasNetworkState || Runner == null || integrityDamage <= 0)
         {
             return false;
         }
@@ -257,7 +270,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
         int integrity = CurrentIntegrity;
         int beforeIntegrity = integrity;
 
-        bool enteredWarning = BreakableFloorRules.TryApplyWear(ref state, ref integrity, source, _config);
+        bool enteredWarning = BreakableFloorRules.TryApplyIntegrityDamage(ref state, ref integrity, integrityDamage);
         CurrentIntegrity = integrity;
         FloorState = state;
 
@@ -268,6 +281,22 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
         }
 
         return integrity != beforeIntegrity;
+    }
+
+    public Vector2 ClosestPointOnFootprint(Vector2 worldPos)
+    {
+        Vector2 pos = transform.position;
+        Vector2 half = _footprintHalfExtents;
+        return new Vector2(
+            Mathf.Clamp(worldPos.x, pos.x - half.x, pos.x + half.x),
+            Mathf.Clamp(worldPos.y, pos.y - half.y, pos.y + half.y));
+    }
+
+    public bool IntersectsCircle(Vector2 center, float radius)
+    {
+        float clampedRadius = Mathf.Max(0f, radius);
+        Vector2 closest = ClosestPointOnFootprint(center);
+        return (center - closest).sqrMagnitude <= clampedRadius * clampedRadius;
     }
 
     /// <summary>
@@ -519,6 +548,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             Runner != null ? (int)Runner.Tick : 0));
 
         FloorBrokenAuthoritative?.Invoke(this);
+        AnyFloorBrokenAuthoritative?.Invoke(this);
     }
 
     private void SyncEdgeBlocker()

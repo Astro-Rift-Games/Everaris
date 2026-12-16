@@ -52,6 +52,7 @@ public static class WwiseIdHash
     public static readonly uint EnemyTypeSkeletonSwitchId = Compute("skeleton");
     public static readonly uint EnemyTypeSlimeSwitchId = Compute("slime");
     public static readonly uint EnemyTypeSpecterSwitchId = Compute("specter");
+    public static readonly uint EnemyTypeBoneGolemSwitchId = Compute("bone_golem");
 
     public static readonly uint EnemyDamageTakenEventId = Compute("Enemy_Damage_Taken");
     public static readonly uint EnemyDamageImmuneEventId = Compute("Enemy_Damage_Immune");
@@ -92,6 +93,7 @@ public static class WwiseIdHash
         EnemyAudioType.Skeleton => EnemyTypeSkeletonSwitchId,
         EnemyAudioType.Slime => EnemyTypeSlimeSwitchId,
         EnemyAudioType.Specter => EnemyTypeSpecterSwitchId,
+        EnemyAudioType.BoneGolem => EnemyTypeBoneGolemSwitchId,
         _ => InvalidId
     };
 
