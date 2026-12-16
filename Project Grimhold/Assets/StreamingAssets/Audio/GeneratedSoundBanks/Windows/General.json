@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{F7F82790-649A-BD01-EEE8-D601D9F2827C}",
+    "Hash": "{B84546C8-10C7-87F7-AC12-F7A2BD80705E}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -4307,6 +4307,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Destructibles\\Destructible_Break",
       "GUID": "{581C4278-D5D8-48BF-9A1F-2821360F3FDC}",
       "Color": "10",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.31354168",
       "DurationMax": "0.46830764",
@@ -4345,6 +4346,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Destructibles\\Destructible_Damage",
       "GUID": "{E59BD951-34B1-4FB4-BF26-7F261B4A0B11}",
       "Color": "10",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.2048889",
       "DurationMax": "0.29454613",
@@ -5131,6 +5133,7 @@
       "Name": "Open_Coffin",
       "ObjectPath": "\\Events\\Default Work Unit\\Destructibles\\Open_Coffin",
       "GUID": "{BD610F70-D4F3-46A3-815F-4619919F8E50}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.434375",
       "DurationMax": "0.434375",
@@ -5146,6 +5149,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Player\\Player_Step",
       "GUID": "{21F6ADC5-910C-49DC-B9D1-6CFD7DD55AA5}",
       "Color": "10",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.15585417",
       "DurationMax": "0.37152085",
@@ -5232,6 +5236,7 @@
       "Name": "PlayerHealth_DamageTaken",
       "ObjectPath": "\\Events\\Default Work Unit\\Player\\PlayerHealth_DamageTaken",
       "GUID": "{79A836AD-CB82-4039-8E4A-6599B2813D81}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.88171875",
       "DurationMax": "1.1296146",
@@ -5258,6 +5263,7 @@
       "Name": "PlayerHealth_Death",
       "ObjectPath": "\\Events\\Default Work Unit\\Player\\PlayerHealth_Death",
       "GUID": "{C4FAE0A9-D4B7-4128-B08B-76788C47875F}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "4.00861",
       "DurationMax": "4.00861",
@@ -5272,6 +5278,7 @@
       "Name": "PlayerHealth_Downed",
       "ObjectPath": "\\Events\\Default Work Unit\\Player\\PlayerHealth_Downed",
       "GUID": "{4F676BB9-2E1D-4AE2-8B70-27AE1025F956}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "3.892323",
       "DurationMax": "3.892323",
@@ -6140,6 +6147,6 @@
     ]
    }
   ],
-  "FileHash": "{5768CFDF-A079-4974-B476-586DBBD1FDBE}"
+  "FileHash": "{8A4037BC-75AD-3544-9FAB-270812C4B247}"
  }
 }
