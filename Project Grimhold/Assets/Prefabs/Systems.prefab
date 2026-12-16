@@ -88,10 +88,8 @@ MonoBehaviour:
     RawGuidValue: c39d451563bae6e43934008a0dadc6d6l
   _enemyPrefabs:
   - RawGuidValue: 5deca87613df0fa409d98702aec643d4l
+  - RawGuidValue: e67f9247cfa1c6948b390f8306c1a8afl
   - RawGuidValue: 6f7ab2fe6d6193a4ea17a843ff58f94bl
-  - RawGuidValue: a559f183b6c025f41bdca5fdd17eda02l
-  - RawGuidValue: e67f9247cfa1c6948b390f8306c1a8afl
-  - RawGuidValue: e67f9247cfa1c6948b390f8306c1a8afl
   - RawGuidValue: 35da693761f9d7244bac33c1559a3918l
   _matchControllerPrefab:
     RawGuidValue: b91f8c7e96a4d784a92c3bd1a88dfec8l

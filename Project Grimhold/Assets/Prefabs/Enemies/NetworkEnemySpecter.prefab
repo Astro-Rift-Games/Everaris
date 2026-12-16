@@ -486,6 +486,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7481010338249812300}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2826084662397433533}
   m_SourcePrefab: {fileID: 100100000, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
 --- !u!212 &1163935701019551105 stripped
 SpriteRenderer:
@@ -515,6 +518,7 @@ MonoBehaviour:
   _attackRange: 5
   _leashRadius: 15
   _homeArrivalThreshold: 1
+  _obstacleClearanceRadius: 0.4
   _detonationDamage: 25
   _detonationKnockback: 2
   _playerLayer:
@@ -582,6 +586,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioProperties
   audioSurface: 10
+--- !u!114 &2826084662397433533
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2470469409222682095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c63986f3dc8d254fa5d8d9613ac0920, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Spawning.EnemySpawnMetadata
+  _enemyId: specter
+  _spawnWeight: 15
+  _threatCost: 8
+  _requiredEnvironment: catacombs
 --- !u!114 &2815384313640626949 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4177264610414068062, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}

@@ -17,6 +17,21 @@ MonoBehaviour:
   _criticalPressureThresholdSeconds: 60
   _collapseDurationSeconds: 120
   _maxGlobalEnemies: 20
+  _e0InstabilityThreshold: 100
+  _e0MinIntervalSeconds: 180
+  _e1InstabilityThreshold: 100
+  _e1MinIntervalSeconds: 120
+  _e2InstabilityThreshold: 100
+  _e2MinIntervalSeconds: 60
+  _minCollapseStartElapsedSeconds: 480
+  _ordinaryEnemyPoints: 5
+  _eliteEnemyPoints: 15
+  _bossEnemyPoints: 50
+  _reinforcementEnemyPoints: 2
+  _conventionalTreasurePoints: 10
+  _divineTreasurePoints: 20
+  _cursedTreasurePoints: 25
+  _chaosTreasurePoints: 30
   _normalPolicy:
     PopulationBudget: 0
     EvaluationIntervalSeconds: 10
@@ -24,19 +39,19 @@ MonoBehaviour:
     MaxSpawnsPerAttempt: 1
     MinDistanceToPlayer: 1
   _reinforcementsPolicy:
-    PopulationBudget: 5
+    PopulationBudget: 20
     EvaluationIntervalSeconds: 15
     MinSecondsBetweenSpawns: 4
     MaxSpawnsPerAttempt: 1
     MinDistanceToPlayer: 5
   _criticalPressurePolicy:
-    PopulationBudget: 10
+    PopulationBudget: 40
     EvaluationIntervalSeconds: 5
     MinSecondsBetweenSpawns: 1
     MaxSpawnsPerAttempt: 1
     MinDistanceToPlayer: 5
   _collapsePolicy:
-    PopulationBudget: 12
+    PopulationBudget: 48
     EvaluationIntervalSeconds: 4
     MinSecondsBetweenSpawns: 1
     MaxSpawnsPerAttempt: 2

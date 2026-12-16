@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: _targetId
       value: skeleton
       objectReference: {fileID: 0}
+    - target: {fileID: 987654321012345678, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _table
+      value: 
+      objectReference: {fileID: 11400000, guid: f93db40d6ea43f0478576a83652c8163, type: 2}
     - target: {fileID: 1066720069559603162, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -157,8 +161,20 @@ PrefabInstance:
       value: 
       objectReference: {fileID: -7543650336435950344}
     - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _consumeCooldownOnCancel
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _trackAimDuringPreparation
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _anticipationDurationSeconds
-      value: 0.4
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _cancelPreparationOnTargetOrSightLoss
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _attackRange
@@ -185,8 +201,12 @@ PrefabInstance:
       value: 0.75
       objectReference: {fileID: 0}
     - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _rangedOptimalDistance
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _rangedRetreatDistance
-      value: 2.5
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _rangedVantageSearchRadius
@@ -198,7 +218,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _rangedPreferredMinDistance
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _requireSameElevationForAttack
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _lostTargetSearchDurationSeconds
       value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _positionToOptimalRangeOnCooldown
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _targetReevaluationIntervalSeconds
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: m_Name
@@ -224,6 +260,10 @@ PrefabInstance:
       propertyPath: _audioConfig
       value: 
       objectReference: {fileID: 11400000, guid: b95f4f9b2595e164db54116ecb24553c, type: 2}
+    - target: {fileID: 4980760815071069997, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _maxHealth
+      value: 80
+      objectReference: {fileID: 0}
     - target: {fileID: 5232659655046367733, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: m_Controller
       value: 
@@ -342,6 +382,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3126052149844608079}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4247705216260183465}
     - targetCorrespondingSourceObject: {fileID: 1221760144332657486, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8888888888888888882}
@@ -460,14 +503,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RangedAttack
   _config: {fileID: 11400000, guid: 72c2830a8240480099febce01129a88f, type: 2}
   _defaultParameters:
-    _damage: 10
+    _damage: 7.5
     _damageType: 0
-    _cooldownSeconds: 0.5
+    _cooldownSeconds: 3
     _range: 10
     _knockbackForce: 6
     _releaseDelaySeconds: 0
     _hasProjectileSpawnDistance: 0
     _projectileSpawnDistance: 0
+    _wearsBreakableFloorAsHeavyAttack: 0
   _projectileSpawnerSource: {fileID: 3126052149844608079}
 --- !u!114 &3126052149844608079
 MonoBehaviour:
@@ -483,6 +527,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FusionProjectileSpawner
   _config: {fileID: 11400000, guid: 72c2830a8240480099febce01129a88f, type: 2}
   _damageResolverSource: {fileID: 474837780548594562}
+--- !u!114 &4247705216260183465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4421098701350888620}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c63986f3dc8d254fa5d8d9613ac0920, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Spawning.EnemySpawnMetadata
+  _enemyId: skeleton-ranged
+  _spawnWeight: 40
+  _threatCost: 6
+  _requiredEnvironment: 
 --- !u!114 &4965198276244417589 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4980760815071069997, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}

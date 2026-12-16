@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: _targetId
       value: green-slime
       objectReference: {fileID: 0}
+    - target: {fileID: 987654321012345678, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _table
+      value: 
+      objectReference: {fileID: 11400000, guid: f2e3d31e659d4e54d9d4a3fe177697c8, type: 2}
     - target: {fileID: 1066720069559603162, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -176,6 +180,18 @@ PrefabInstance:
       propertyPath: _activeAttackSource
       value: 
       objectReference: {fileID: 6249109546555964142}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _consumeCooldownOnCancel
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _anticipationDurationSeconds
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _cancelPreparationOnTargetOrSightLoss
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _attackRange
       value: 1.25
@@ -191,6 +207,22 @@ PrefabInstance:
     - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _aggroAlertDuration
       value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _chaseDuringAttackCooldown
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _requireSameElevationForAttack
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _lostTargetSearchDurationSeconds
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _targetReevaluationIntervalSeconds
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: m_Name
@@ -353,6 +385,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3623087706174243918}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1089335918129220363}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 578719885660011924}
     - targetCorrespondingSourceObject: {fileID: 1221760144332657486, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8975162442718285891}
@@ -494,16 +532,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b2497378f8e8fc4f85bf69fb76bbcf0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MeleeAttack
-  _config: {fileID: 11400000, guid: 51a16f09a8a5c954dbf55fa2549aed51, type: 2}
+  _config: {fileID: 11400000, guid: 9e9a3c2ba91ae4c4695953134d59af28, type: 2}
   _defaultParameters:
     _damage: 10
     _damageType: 0
-    _cooldownSeconds: 0.5
+    _cooldownSeconds: 2
     _range: 1.5
     _knockbackForce: 7
     _releaseDelaySeconds: 0
     _hasProjectileSpawnDistance: 0
     _projectileSpawnDistance: 0
+    _wearsBreakableFloorAsHeavyAttack: 0
   _targetQuerySource: {fileID: 142597065861624644}
   _damageResolverSource: {fileID: 8746061331448358488}
 --- !u!114 &142597065861624644
@@ -534,6 +573,41 @@ MonoBehaviour:
   _attackOrigin: {fileID: 3622679648598810352}
   _attack: {fileID: 6249109546555964142}
   _movementControllerSource: {fileID: 5054560393642584851}
+--- !u!114 &1089335918129220363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4804307104267446646}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72cf40177abb4ad47be4a5a317284633, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyContactDamageController
+  _enabled: 1
+  _contactDamageRatio: 0.2
+  _perPlayerCooldownSeconds: 1
+  _contactRadius: 0.55
+  _playerLayer:
+    serializedVersion: 2
+    m_Bits: 0
+--- !u!114 &578719885660011924
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4804307104267446646}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c63986f3dc8d254fa5d8d9613ac0920, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Spawning.EnemySpawnMetadata
+  _enemyId: green-slime
+  _spawnWeight: 40
+  _threatCost: 4
+  _requiredEnvironment: 
 --- !u!114 &4854276181518498371 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4419076183045921921, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
