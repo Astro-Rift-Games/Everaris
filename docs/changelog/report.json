@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1598,
-  "canonicalEntries": 1595,
+  "rawCommits": 1603,
+  "canonicalEntries": 1600,
   "before": {
+    "Tests": 77,
+    "Features": 629,
     "Architecture & Infrastructure": 37,
     "Bug Fixes": 277,
-    "Features": 625,
-    "Tests": 76,
     "Documentation": 165,
     "Other Changes": 399,
     "Performance": 2,
     "Refactoring": 17
   },
   "after": {
+    "Tests": 82,
+    "Features": 774,
     "Maintenance": 35,
     "Bug Fixes": 293,
-    "Features": 770,
-    "Tests": 81,
     "Documentation": 183,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
@@ -25,18 +25,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Extraction": 235,
+    "Persistence & Backend": 410,
+    "Build & Tooling": 857,
+    "Tests": 1031,
+    "Combat": 548,
+    "Inventory & Loot": 652,
     "Networking & Sessions": 464,
     "World & Visibility": 278,
-    "Build & Tooling": 856,
-    "Tests": 1029,
     "Movement": 134,
     "Art & Animation": 318,
-    "Extraction": 232,
-    "Inventory & Loot": 651,
     "Documentation": 547,
-    "Combat": 547,
     "Abilities": 183,
-    "Persistence & Backend": 407,
     "UI": 424,
     "Unassigned": 67,
     "Audio": 85,
@@ -44,10 +44,10 @@
   },
   "canonical": {
     "sections": {
+      "Tests": 82,
+      "Features": 773,
       "Maintenance": 35,
       "Bug Fixes": 292,
-      "Features": 769,
-      "Tests": 81,
       "Documentation": 183,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
@@ -55,18 +55,18 @@
       "Refactoring": 30
     },
     "systems": {
+      "Extraction": 235,
+      "Persistence & Backend": 410,
+      "Build & Tooling": 855,
+      "Tests": 1029,
+      "Combat": 546,
+      "Inventory & Loot": 652,
       "Networking & Sessions": 464,
       "World & Visibility": 276,
-      "Build & Tooling": 854,
-      "Tests": 1027,
       "Movement": 134,
       "Art & Animation": 315,
-      "Extraction": 232,
-      "Inventory & Loot": 651,
       "Documentation": 545,
-      "Combat": 545,
       "Abilities": 181,
-      "Persistence & Backend": 407,
       "UI": 423,
       "Unassigned": 67,
       "Audio": 85,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 721,
-      "canonicalEntries": 721
+      "originalCommits": 726,
+      "canonicalEntries": 726
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,421 @@
     }
   ],
   "commits": [
+    {
+      "sha": "bac71cfd7d1bbe30f03c32d60ec1faad56b98b26",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bac71cfd7d1bbe30f03c32d60ec1faad56b98b26",
+      "subject": "test(missions): add Rank D/C catalog, item reward, and regression tests",
+      "body": "",
+      "date": "2026-12-16T13:13:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs",
+        "backend/tests/mission.catalog.parity.test.js",
+        "backend/tests/mission.item.rewards.test.js"
+      ],
+      "originalType": "test",
+      "originalScope": "missions",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.catalog.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.item.rewards.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.catalog.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.item.rewards.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "43ba1b8cee322c87ef3544075efed10665e27251",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/43ba1b8cee322c87ef3544075efed10665e27251",
+      "subject": "feat(missions): replace Rank D/C placeholder assets with canonical GD-31 contracts",
+      "body": "",
+      "date": "2026-12-16T13:13:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_01.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_01.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_02.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_02.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_03.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_03.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_04.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_04.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_05.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_05.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_06.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_06.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_01.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_01.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_02.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_02.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_03.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_03.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_04.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_04.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_05.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_05.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_06.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_06.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission_RankD_Test_02.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission_RankD_Test_03.asset.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "missions",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission_RankD_Test_02.asset.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission_RankD_Test_03.asset.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "ab9eb782ce94687064e7e05aa6637f0f57eda7ec",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ab9eb782ce94687064e7e05aa6637f0f57eda7ec",
+      "subject": "feat(missions): add authoritative Rank D/C backend catalog and Loadout-first item reward claims",
+      "body": "",
+      "date": "2026-12-16T13:13:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidMissionTrackerPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildView.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+        "backend/src/config/missionCatalog.js",
+        "backend/src/services/MissionClaimService.js"
+      ],
+      "originalType": "feat",
+      "originalScope": "missions",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/missionCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/MissionClaimService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "b744e48e8788acaa2f9adcfffba7df9bc9090246",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b744e48e8788acaa2f9adcfffba7df9bc9090246",
+      "subject": "feat(missions): wire GD-31 raid emitters, interactable prefabs, and reinforcement exclusion",
+      "body": "",
+      "date": "2026-12-16T13:13:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab",
+        "Project Grimhold/Assets/Prefabs/Interactables.meta",
+        "Project Grimhold/Assets/Prefabs/Interactables/Gravestone.prefab",
+        "Project Grimhold/Assets/Prefabs/Interactables/Gravestone.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Lighting Props/InteractableBrazier.prefab",
+        "Project Grimhold/Assets/Prefabs/Lighting Props/InteractableBrazier.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab",
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkBrazierInteractable.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkBrazierInteractable.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkGravestoneInteractable.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkGravestoneInteractable.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainerInteractable.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "missions",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainerInteractable.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "ba9caf2e1424901220e1508b48ee04a62a1a6aa8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ba9caf2e1424901220e1508b48ee04a62a1a6aa8",
+      "subject": "feat(missions): extend mission progress engine for elevation, pressure, unique keys, and coupled extraction",
+      "body": "",
+      "date": "2026-12-16T13:13:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/ObjectiveCondition.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/DuoPartnerCredit.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/EnemyMissionProgressDefeatSource.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/IMissionProgressDefeatSource.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/MissionContributionEvent.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/PlayerElevationMissionTracker.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/PlayerElevationMissionTracker.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RaidZoneTrigger.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/ObjectiveProgressState.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "missions",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "698068951001c889d5f7ce83d332d60aca320d09",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/698068951001c889d5f7ce83d332d60aca320d09",

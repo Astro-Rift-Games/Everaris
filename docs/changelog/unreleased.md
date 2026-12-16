@@ -4,32 +4,309 @@
 
 Release: Unreleased
 
-721 original commits; 721 canonical entries.
+726 original commits; 726 canonical entries.
 
 ## Canonical classification
 
-310 features; 199 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 52 tests; 24 maintenance; 35 other changes
+314 features; 199 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 53 tests; 24 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 42 | 20 | 1 | 0 | 15 | 1 |
 | Art & Animation | 64 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 210 | 128 | 5 | 2 | 63 | 7 |
-| Combat | 132 | 55 | 2 | 0 | 39 | 3 |
+| Build & Tooling | 210 | 128 | 5 | 2 | 64 | 7 |
+| Combat | 133 | 55 | 2 | 0 | 39 | 3 |
 | Documentation | 95 | 69 | 1 | 0 | 37 | 2 |
-| Extraction | 50 | 42 | 2 | 0 | 14 | 5 |
+| Extraction | 52 | 42 | 2 | 0 | 15 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 169 | 105 | 4 | 2 | 49 | 6 |
+| Inventory & Loot | 170 | 105 | 4 | 2 | 49 | 6 |
 | Movement | 24 | 12 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 108 | 69 | 0 | 0 | 29 | 2 |
-| Persistence & Backend | 98 | 87 | 2 | 1 | 30 | 4 |
-| Tests | 253 | 171 | 5 | 2 | 73 | 4 |
+| Persistence & Backend | 100 | 87 | 2 | 1 | 31 | 4 |
+| Tests | 254 | 171 | 5 | 2 | 74 | 4 |
 | UI | 79 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 92 | 40 | 2 | 0 | 18 | 16 |
 
 ## Original commit records
+
+### bac71cfd7d1bbe30f03c32d60ec1faad56b98b26
+
+[bac71cfd7d1bbe30f03c32d60ec1faad56b98b26](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bac71cfd7d1bbe30f03c32d60ec1faad56b98b26)
+
+Date: 2026-12-16T13:13:46-03:00 · Classification: Tests (explicit) · Systems: Extraction, Persistence & Backend, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(missions): add Rank D/C catalog, item reward, and regression tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+backend/tests/mission.catalog.parity.test.js
+backend/tests/mission.item.rewards.test.js
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+- path → Persistence &amp; Backend: backend/tests/mission.catalog.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/mission.item.rewards.test.js
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankDAndCContractsCatalogTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+- path → Tests: backend/tests/mission.catalog.parity.test.js
+- path → Tests: backend/tests/mission.item.rewards.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 43ba1b8cee322c87ef3544075efed10665e27251
+
+[43ba1b8cee322c87ef3544075efed10665e27251](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/43ba1b8cee322c87ef3544075efed10665e27251)
+
+Date: 2026-12-16T13:13:46-03:00 · Classification: Features (explicit) · Systems: Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): replace Rank D/C placeholder assets with canonical GD-31 contracts
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_01.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_01.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_02.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_02.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_03.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_03.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_04.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_04.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_05.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_05.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_06.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankC/Mission_RankC_06.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_01.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_01.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_02.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_02.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_03.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_03.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_04.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_04.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_05.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_05.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_06.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/RankD/Mission_RankD_06.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission_RankD_Test_02.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission_RankD_Test_03.asset.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Tests: Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission\_RankD\_Test\_02.asset.meta
+- path → Tests: Project Grimhold/Assets/Scriptable Objects/Missions/Test/Mission\_RankD\_Test\_03.asset.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ab9eb782ce94687064e7e05aa6637f0f57eda7ec
+
+[ab9eb782ce94687064e7e05aa6637f0f57eda7ec](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ab9eb782ce94687064e7e05aa6637f0f57eda7ec)
+
+Date: 2026-12-16T13:13:45-03:00 · Classification: Features (explicit) · Systems: Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): add authoritative Rank D/C backend catalog and Loadout-first item reward claims
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidMissionTrackerPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildView.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+backend/src/config/missionCatalog.js
+backend/src/services/MissionClaimService.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: backend/src/config/missionCatalog.js
+- path → Persistence &amp; Backend: backend/src/services/MissionClaimService.js
+- message-term → Persistence &amp; Backend: backend
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b744e48e8788acaa2f9adcfffba7df9bc9090246
+
+[b744e48e8788acaa2f9adcfffba7df9bc9090246](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b744e48e8788acaa2f9adcfffba7df9bc9090246)
+
+Date: 2026-12-16T13:13:45-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): wire GD-31 raid emitters, interactable prefabs, and reinforcement exclusion
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab
+Project Grimhold/Assets/Prefabs/Interactables.meta
+Project Grimhold/Assets/Prefabs/Interactables/Gravestone.prefab
+Project Grimhold/Assets/Prefabs/Interactables/Gravestone.prefab.meta
+Project Grimhold/Assets/Prefabs/Lighting Props/InteractableBrazier.prefab
+Project Grimhold/Assets/Prefabs/Lighting Props/InteractableBrazier.prefab.meta
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkBrazierInteractable.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkBrazierInteractable.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/NetworkGravestoneInteractable.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkGravestoneInteractable.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainerInteractable.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainerInteractable.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ba9caf2e1424901220e1508b48ee04a62a1a6aa8
+
+[ba9caf2e1424901220e1508b48ee04a62a1a6aa8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ba9caf2e1424901220e1508b48ee04a62a1a6aa8)
+
+Date: 2026-12-16T13:13:45-03:00 · Classification: Features (explicit) · Systems: Extraction, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): extend mission progress engine for elevation, pressure, unique keys, and coupled extraction
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Missions/Definitions/ObjectiveCondition.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/DuoPartnerCredit.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/EnemyMissionProgressDefeatSource.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/IMissionProgressDefeatSource.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/MissionContributionEvent.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/PlayerElevationMissionTracker.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/PlayerElevationMissionTracker.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RaidZoneTrigger.cs
+Project Grimhold/Assets/Scripts/Missions/State/ObjectiveProgressState.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Extraction: extraction
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 698068951001c889d5f7ce83d332d60aca320d09
 
