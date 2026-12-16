@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{DE520AF8-72CA-848D-049A-BDCBD22B115C}",
+    "Hash": "{C1A49BEA-6F3D-3C5E-D1F9-C43AF370A733}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -62,6 +62,14 @@
       "Location": "Memory",
       "ShortName": "SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02.wav",
       "CachePath": "BA/{BA60773E-7A85-CC0D-427F-97F7EA76887F}.wem"
+     },
+     {
+      "Id": "71020389",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898 2.wav",
+      "CachePath": "CE/{CE1CC061-D36E-5AA0-D9F8-F0C1B359949C}.wem"
      },
      {
       "Id": "76461759",
@@ -176,6 +184,14 @@
       "CachePath": "B0/{B0211A00-AD42-00DF-A435-072944D9F6B7}.wem"
      },
      {
+      "Id": "246704101",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Voices, Male, EXPLICIT, Angry, Threatening, Various Lines, Asshole, Fuck You SND115899.wav",
+      "CachePath": "CE/{CE55AC37-8B47-61A6-C9F9-FD1123CD57D9}.wem"
+     },
+     {
       "Id": "252969364",
       "Language": "SFX",
       "Streaming": "false",
@@ -230,6 +246,22 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Hit_SoftPunch_02.wav",
       "CachePath": "80/{801CDF0A-DD46-C22B-3A8A-5B41BDB6D1AB}.wem"
+     },
+     {
+      "Id": "312169877",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Designed, Impact, Flutter, Helicopter, Metal, Dramatic SND145671.wav",
+      "CachePath": "DB/{DBD873F9-B6A4-03EA-0A9B-E5E914CA2FC6}.wem"
+     },
+     {
+      "Id": "336615386",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Voices, Male, Screaming, No, Upset, Loss, Scifi, Meme Redesign SND140159 2.wav",
+      "CachePath": "48/{481AE666-850E-95F6-42EE-DC0A129D6120}.wem"
      },
      {
       "Id": "363250941",
@@ -344,6 +376,14 @@
       "CachePath": "6D/{6DEB6D31-DDD0-D539-C8CD-1D1679214B4A}.wem"
      },
      {
+      "Id": "491941614",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898.wav",
+      "CachePath": "54/{545931D5-5EEC-F5EE-9B38-E4A1D74271ED}.wem"
+     },
+     {
       "Id": "492261366",
       "Language": "SFX",
       "Streaming": "false",
@@ -366,6 +406,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Footstep_Cloth_02.wav",
       "CachePath": "90/{904A65A6-EA53-9FE6-0D37-3EAFFB51B54A}.wem"
+     },
+     {
+      "Id": "506249218",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Voices, Male, EXPLICIT, Angry, Threatening, Various Lines, Asshole, Fuck You SND115899 1.wav",
+      "CachePath": "D2/{D2D78047-B9FD-E252-3166-3D14BE92B794}.wem"
      },
      {
       "Id": "531203373",
@@ -550,6 +598,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Equip_Wood_02.wav",
       "CachePath": "52/{52F04439-ADE3-8A0C-7E37-7E057DA6A527}.wem"
+     },
+     {
+      "Id": "760651120",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898 1.wav",
+      "CachePath": "DD/{DDD88786-9163-4E76-FB34-7330872CA413}.wem"
      },
      {
       "Id": "801657380",
@@ -815,7 +871,7 @@
       "GUID": "{34BB08B1-C7DE-4555-968C-03F5A39ED9DD}",
       "Color": "10",
       "DurationType": "OneShot",
-      "DurationMin": "0",
+      "DurationMin": "0.14081776",
       "DurationMax": "0.6683125",
       "SwitchContainers": [
        {
@@ -2025,6 +2081,130 @@
            },
            {
             "Id": "940607260"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "959059962",
+         "Id": "1692362604",
+         "GUID": "{58EC51E7-B6A3-46C8-B3BE-EAD2DCC98818}",
+         "Color": "10"
+        },
+        "Children": [
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "1367384683",
+           "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "600313012"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "1842129769",
+           "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "118760033"
+           },
+           {
+            "Id": "235331405"
+           },
+           {
+            "Id": "600313012"
+           },
+           {
+            "Id": "713599070"
+           },
+           {
+            "Id": "815084375"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "1771326556",
+           "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "600313012"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "282449107",
+           "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "118760033"
+           },
+           {
+            "Id": "235331405"
+           },
+           {
+            "Id": "713599070"
+           },
+           {
+            "Id": "815084375"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "2108779961",
+           "GUID": "{33E764B7-0A5C-42D8-9BA1-DA8E2BE5689D}"
+          },
+          "MediaRefs": [
+           {
+            "Id": "118760033"
+           },
+           {
+            "Id": "235331405"
+           },
+           {
+            "Id": "713599070"
+           },
+           {
+            "Id": "815084375"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "3624926856",
+           "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "600313012"
            }
           ]
          }
@@ -2039,7 +2219,7 @@
       "GUID": "{E2534C27-AADF-45A3-850D-0DF7BAC2F994}",
       "Color": "10",
       "DurationType": "OneShot",
-      "DurationMin": "0",
+      "DurationMin": "0.14081776",
       "DurationMax": "0.6683125",
       "SwitchContainers": [
        {
@@ -3249,6 +3429,130 @@
            },
            {
             "Id": "940607260"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "959059962",
+         "Id": "1692362604",
+         "GUID": "{58EC51E7-B6A3-46C8-B3BE-EAD2DCC98818}",
+         "Color": "10"
+        },
+        "Children": [
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "1367384683",
+           "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "600313012"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "1842129769",
+           "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "118760033"
+           },
+           {
+            "Id": "235331405"
+           },
+           {
+            "Id": "600313012"
+           },
+           {
+            "Id": "713599070"
+           },
+           {
+            "Id": "815084375"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "1771326556",
+           "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "600313012"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "282449107",
+           "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "118760033"
+           },
+           {
+            "Id": "235331405"
+           },
+           {
+            "Id": "713599070"
+           },
+           {
+            "Id": "815084375"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "2108779961",
+           "GUID": "{33E764B7-0A5C-42D8-9BA1-DA8E2BE5689D}"
+          },
+          "MediaRefs": [
+           {
+            "Id": "118760033"
+           },
+           {
+            "Id": "235331405"
+           },
+           {
+            "Id": "713599070"
+           },
+           {
+            "Id": "815084375"
+           }
+          ]
+         },
+         {
+          "SwitchValue": {
+           "GroupType": "Switch",
+           "GroupId": "3865314626",
+           "Id": "3624926856",
+           "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}",
+           "Color": "8"
+          },
+          "MediaRefs": [
+           {
+            "Id": "600313012"
            }
           ]
          }
@@ -4922,6 +5226,60 @@
       ]
      },
      {
+      "Id": "3329409625",
+      "Name": "PlayerHealth_DamageTaken",
+      "ObjectPath": "\\Events\\Default Work Unit\\Player\\PlayerHealth_DamageTaken",
+      "GUID": "{79A836AD-CB82-4039-8E4A-6599B2813D81}",
+      "DurationType": "OneShot",
+      "DurationMin": "0.88171875",
+      "DurationMax": "1.1296146",
+      "MediaRefs": [
+       {
+        "Id": "71020389"
+       },
+       {
+        "Id": "246704101"
+       },
+       {
+        "Id": "491941614"
+       },
+       {
+        "Id": "506249218"
+       },
+       {
+        "Id": "760651120"
+       }
+      ]
+     },
+     {
+      "Id": "1885175403",
+      "Name": "PlayerHealth_Death",
+      "ObjectPath": "\\Events\\Default Work Unit\\Player\\PlayerHealth_Death",
+      "GUID": "{C4FAE0A9-D4B7-4128-B08B-76788C47875F}",
+      "DurationType": "OneShot",
+      "DurationMin": "4.00861",
+      "DurationMax": "4.00861",
+      "MediaRefs": [
+       {
+        "Id": "312169877"
+       }
+      ]
+     },
+     {
+      "Id": "3298169184",
+      "Name": "PlayerHealth_Downed",
+      "ObjectPath": "\\Events\\Default Work Unit\\Player\\PlayerHealth_Downed",
+      "GUID": "{4F676BB9-2E1D-4AE2-8B70-27AE1025F956}",
+      "DurationType": "OneShot",
+      "DurationMin": "3.892323",
+      "DurationMax": "3.892323",
+      "MediaRefs": [
+       {
+        "Id": "336615386"
+       }
+      ]
+     },
+     {
       "Id": "603880810",
       "Name": "ShieldAttackBlocked",
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\ShieldAttackBlocked",
@@ -5751,6 +6109,6 @@
     ]
    }
   ],
-  "FileHash": "{11A97330-661C-5C54-3A00-17602F8AB422}"
+  "FileHash": "{5D3A9A6F-6915-081B-611A-EC60F1289F75}"
  }
 }

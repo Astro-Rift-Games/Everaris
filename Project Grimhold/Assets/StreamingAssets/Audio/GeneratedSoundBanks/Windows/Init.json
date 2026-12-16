@@ -347,6 +347,32 @@
       ]
      },
      {
+      "Id": "2011258708",
+      "Name": "ProjectileType",
+      "ObjectPath": "\\Switches\\Default Work Unit\\ProjectileType",
+      "GUID": "{86C19346-D4A3-45FB-9181-1A6EFC2B52FE}",
+      "Switches": [
+       {
+        "Id": "1197258740",
+        "Name": "Arrow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\ProjectileType\\Arrow",
+        "GUID": "{439E3228-E4D8-42C2-AF32-A3B44407FFFA}"
+       },
+       {
+        "Id": "1744723399",
+        "Name": "Bone",
+        "ObjectPath": "\\Switches\\Default Work Unit\\ProjectileType\\Bone",
+        "GUID": "{8DA2F1C5-2446-4EA8-9645-D957E50532FA}"
+       },
+       {
+        "Id": "1880439950",
+        "Name": "Magic",
+        "ObjectPath": "\\Switches\\Default Work Unit\\ProjectileType\\Magic",
+        "GUID": "{7943901E-2B1E-43C1-8DD6-B803199A9B9F}"
+       }
+      ]
+     },
+     {
       "Id": "2494897972",
       "Name": "xxxWeaponMain",
       "ObjectPath": "\\Switches\\Default Work Unit\\xxxWeaponMain",
@@ -1098,6 +1124,6 @@
     ]
    }
   ],
-  "FileHash": "{96CA4CA4-777B-62D5-718D-6B224BC63F15}"
+  "FileHash": "{EECBC2A6-1EBA-B104-B17E-2B700096759F}"
  }
 }

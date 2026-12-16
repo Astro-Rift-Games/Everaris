@@ -35,6 +35,9 @@ namespace AK
         static const AkUniqueID EQUIP_WEAPON_OFF = 1790517804U;
         static const AkUniqueID OPEN_COFFIN = 2710052903U;
         static const AkUniqueID PLAYER_STEP = 3461836331U;
+        static const AkUniqueID PLAYERHEALTH_DAMAGETAKEN = 3329409625U;
+        static const AkUniqueID PLAYERHEALTH_DEATH = 1885175403U;
+        static const AkUniqueID PLAYERHEALTH_DOWNED = 3298169184U;
         static const AkUniqueID SHIELDATTACKBLOCKED = 603880810U;
         static const AkUniqueID SKELETON_ATTACKCHARGE = 1107606179U;
         static const AkUniqueID SKELETON_ATTACKTHROW = 3606714829U;
@@ -108,6 +111,18 @@ namespace AK
                 static const AkUniqueID WOOD = 2058049674U;
             } // namespace SWITCH
         } // namespace MATERIAL
+
+        namespace PROJECTILETYPE
+        {
+            static const AkUniqueID GROUP = 2011258708U;
+
+            namespace SWITCH
+            {
+                static const AkUniqueID ARROW = 1197258740U;
+                static const AkUniqueID BONE = 1744723399U;
+                static const AkUniqueID MAGIC = 1880439950U;
+            } // namespace SWITCH
+        } // namespace PROJECTILETYPE
 
         namespace WEAPONMAIN
         {

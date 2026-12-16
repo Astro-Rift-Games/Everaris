@@ -12,6 +12,7 @@ Event	ID	Name			Wwise Object Path	Notes
 	1781417190	Enemy_Attack			\Default Work Unit\Enemies\Enemy_Attack	
 	1790517804	Equip_Weapon_Off			\Default Work Unit\Attacks\Equip_Weapon_Off	
 	1816003667	Bow_NewArrow			\Default Work Unit\Attacks\Bow_NewArrow	
+	1885175403	PlayerHealth_Death			\Default Work Unit\Player\PlayerHealth_Death	
 	2260571858	Bow_Charge			\Default Work Unit\Attacks\Bow_Charge	Todas las armas verdes
 	2267473127	Destructible_Break			\Default Work Unit\Destructibles\Destructible_Break	
 	2322772043	Enemy_Damage_Immune			\Default Work Unit\Enemies\Enemy_Damage_Immune	
@@ -20,6 +21,8 @@ Event	ID	Name			Wwise Object Path	Notes
 	2684651110	Attack_Swing_Main			\Default Work Unit\Attacks\Attack_Swing_Main	
 	2710052903	Open_Coffin			\Default Work Unit\Destructibles\Open_Coffin	
 	2811640634	Weapon_Charge_Off			\Default Work Unit\Attacks\Weapon_Charge_Off	Todas las armas verdes
+	3298169184	PlayerHealth_Downed			\Default Work Unit\Player\PlayerHealth_Downed	
+	3329409625	PlayerHealth_DamageTaken			\Default Work Unit\Player\PlayerHealth_DamageTaken	
 	3434276988	Enemy_Step			\Default Work Unit\Enemies\Enemy_Step	
 	3461836331	Player_Step			\Default Work Unit\Player\Player_Step	
 	3606714829	Skeleton_AttackThrow			\Default Work Unit\Enemies\Skeleton_AttackThrow	
@@ -97,6 +100,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	39357413	Sfx_Everaris_Skeleton_Defeated_02	.cache\45\{45DC8978-687E-580A-7CC2-7072768BDDFF}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDeath\SkeletonDefeated\Sfx_Everaris_Skeleton_Defeated_02		252552
 	50438195	Sfx_Everaris_BonePick_02	.cache\5F\{5FF70EAF-BC23-6E91-5074-5DF212EDDEC4}.wem		\Containers\Default Work Unit\Sfx\Enemies\_bonePick\Sfx_Everaris_BonePick_02		22672
 	67048294	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02	.cache\BA\{BA60773E-7A85-CC0D-427F-97F7EA76887F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02		117696
+	71020389	Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898 2	.cache\CE\{CE1CC061-D36E-5AA0-D9F8-F0C1B359949C}.wem		\Containers\Default Work Unit\Sfx\Player\Health\HurtPlaceHolder\Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898 2		203428
 	76461759	Sfx_Everaris_Equipe_Blade_02	.cache\24\{24CDA35F-4C89-1329-8E14-6B95FBB42E92}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipOff\Blades\Sfx_Everaris_Equipe_Blade_02		70636
 	77874317	Sfx_Everaris_Footstep_Cloth_03	.cache\7B\{7B60AFB0-7862-7EF9-2282-5DE99CB4A1E7}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Cloth\Sfx_Everaris_Footstep_Cloth_03		62380
 	89610162	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_01	.cache\B4\{B403B5BF-9E9F-D91C-9AE4-9C8849FF6562}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_01		117696
@@ -111,6 +115,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	208971959	Sfx_Everaris_Footstep_Leather_05	.cache\A3\{A3ED0DDF-F9DC-C52F-E572-6D7908FC5525}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Leather\Sfx_Everaris_Footstep_Leather_05		55196
 	220801728	Sfx_Everaris_Hit_Hammer_Plate_04	.cache\51\{51D66758-D908-5177-2993-C22B819FE680}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\GreatHammer\HammerPlate\Sfx_Everaris_Hit_Hammer_Plate_04		93300
 	235331405	Sfx_Everaris_Hit_Sword_Plate_01	.cache\B0\{B0211A00-AD42-00DF-A435-072944D9F6B7}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\LongSword\SwordPlate\Sfx_Everaris_Hit_Sword_Plate_01		59228
+	246704101	Voices, Male, EXPLICIT, Angry, Threatening, Various Lines, Asshole, Fuck You SND115899	.cache\CE\{CE55AC37-8B47-61A6-C9F9-FD1123CD57D9}.wem		\Containers\Default Work Unit\Sfx\Player\Health\HurtPlaceHolder\Voices, Male, EXPLICIT, Angry, Threatening, Various Lines, Asshole, Fuck You SND115899		169384
 	252969364	Sfx_Everaris_ArrowHit_Wall_01	.cache\60\{606D08CB-C016-88CD-B977-293BF0A99DF3}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\Arrow_Wall\Sfx_Everaris_ArrowHit_Wall_01		25840
 	256806172	SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_03	.cache\FC\{FC5A51AC-EF56-8184-03C6-26D59FEE5FCE}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\LongSword\SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_03		58896
 	263543704	Sfx_Everaris_Hit_SoftPunch_01	.cache\BE\{BE432041-2A3A-5F4E-9857-452CDACE043A}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\LongSword\SoftPunch\Sfx_Everaris_Hit_SoftPunch_01		36188
@@ -118,6 +123,8 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	297433546	Pages_01	.cache\89\{892DB5C1-9F2B-BBC1-BE85-2AB12B2BF887}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipMain\Pages\Pages_01		40864
 	300216809	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03	.cache\6E\{6E6AAFC0-95E5-6D8C-9F7C-987971F4F5AE}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03		117696
 	304463123	Sfx_Everaris_Hit_SoftPunch_02	.cache\80\{801CDF0A-DD46-C22B-3A8A-5B41BDB6D1AB}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\LongSword\SoftPunch\Sfx_Everaris_Hit_SoftPunch_02		40752
+	312169877	DeathPlaceholder	.cache\DB\{DBD873F9-B6A4-03EA-0A9B-E5E914CA2FC6}.wem		\Containers\Default Work Unit\Sfx\Player\Health\DeathPlaceholder		769748
+	336615386	DownedPlaceholder	.cache\48\{481AE666-850E-95F6-42EE-DC0A129D6120}.wem		\Containers\Default Work Unit\Sfx\Player\Health\DownedPlaceholder		747420
 	363250941	Sfx_Everaris_Skeleton_Step_04	.cache\EF\{EF1C7B4C-8F33-962D-6266-A53F2566DDD5}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyStep\_skeletonStep\Sfx_Everaris_Skeleton_Step_04		45816
 	369612815	Sfx_Everaris_HitPunch_01	.cache\91\{915B3FA6-1A20-870C-3EFD-D26F76598931}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\Sfx_Everaris_HitPunch_01		65904
 	384469124	Sfx_Everaris_Skeleton_Step_02	.cache\65\{6531B12E-2507-4220-F159-A203EDD7F7D9}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyStep\_skeletonStep\Sfx_Everaris_Skeleton_Step_02		34540
@@ -132,9 +139,11 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	473005401	Sfx_Everaris_Slime_Attack_02	.cache\33\{33D8DCAA-EC07-EA50-4D17-E47D12DAC41F}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyAttack\_slimeAttack\Sfx_Everaris_Slime_Attack_02		133964
 	475111678	SlimeDefeated	.cache\AD\{AD80F00C-66CF-9947-E6FA-05549922B0FE}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDeath\SlimeDefeated		146392
 	484272096	Sfx_Everaris_Magic_Charge	.cache\6D\{6DEB6D31-DDD0-D539-C8CD-1D1679214B4A}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsOff\Sfx_Everaris_Magic_Charge		182256
+	491941614	Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898	.cache\54\{545931D5-5EEC-F5EE-9B38-E4A1D74271ED}.wem		\Containers\Default Work Unit\Sfx\Player\Health\HurtPlaceHolder\Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898		216980
 	492261366	Sfx_Everaris_Hit_Arrow_Plate_01	.cache\26\{2649E33B-3E4A-0947-2349-A679AD11FE8C}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\ArrowPlate\Sfx_Everaris_Hit_Arrow_Plate_01		35688
 	496407065	Sfx_Everaris_Equip_LeatherTouch_01	.cache\D2\{D28A2B2D-18EC-E2BC-A779-D9B535D34B1F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipMain\LeatherTouch\Sfx_Everaris_Equip_LeatherTouch_01		7428
 	497119254	Sfx_Everaris_Footstep_Cloth_02	.cache\90\{904A65A6-EA53-9FE6-0D37-3EAFFB51B54A}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Cloth\Sfx_Everaris_Footstep_Cloth_02		63408
+	506249218	Voices, Male, EXPLICIT, Angry, Threatening, Various Lines, Asshole, Fuck You SND115899 1	.cache\D2\{D2D78047-B9FD-E252-3166-3D14BE92B794}.wem		\Containers\Default Work Unit\Sfx\Player\Health\HurtPlaceHolder\Voices, Male, EXPLICIT, Angry, Threatening, Various Lines, Asshole, Fuck You SND115899 1		180892
 	531203373	Sfx_Everaris_Skeleton_Damage_01	.cache\7A\{7A98E406-592B-66DF-691F-0D5DB37739AD}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDamageTaken\_skeletonDamage\Sfx_Everaris_Skeleton_Damage_01		38008
 	538175845	Sfx_Everaris_Footstep_Cloth_01	.cache\4F\{4F399AB9-0529-D10B-A63E-D150D7EC6F10}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Cloth\Sfx_Everaris_Footstep_Cloth_01		71428
 	539077264	Sfx_Everaris_WoodBox_Break	.cache\7D\{7DDA6473-8EE1-AC60-4E35-B7A11FDF9E1A}.wem		\Containers\Default Work Unit\Sfx\Destructibles\_destructibleBreak\Sfx_Everaris_WoodBox_Break		82548
@@ -158,6 +167,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	742694163	Sfx_Everaris_Skeleton_Step_03	.cache\10\{104D29FE-E2CF-378D-BB90-4D0BB331769E}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyStep\_skeletonStep\Sfx_Everaris_Skeleton_Step_03		41732
 	744892663	SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_01	.cache\F9\{F9F445C4-8D41-C068-4AB0-7387CDC34A61}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\LongSword\SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_01		66244
 	756001269	Sfx_Everaris_Equip_Wood_02	.cache\52\{52F04439-ADE3-8A0C-7E37-7E057DA6A527}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipOff\Wood\Sfx_Everaris_Equip_Wood_02		55036
+	760651120	Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898 1	.cache\DD\{DDD88786-9163-4E76-FB34-7330872CA413}.wem		\Containers\Default Work Unit\Sfx\Player\Health\HurtPlaceHolder\Voices, Male, EXPLICIT, Angry, Various Lines, Get The Fuck Out Of Here SND115898 1		179704
 	801657380	Sfx_Everaris_Footstep_Leather_02	.cache\09\{09883511-8C08-DA62-481E-41E7A57093EA}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Leather\Sfx_Everaris_Footstep_Leather_02		38804
 	814957239	Sfx_Everaris_Footstep_Plate_Layer01_01	.cache\18\{18CF2D36-A70C-3B33-22A4-742EF6B25003}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Plate\Layer01\Sfx_Everaris_Footstep_Plate_Layer01_01		57440
 	815084375	Sfx_Everaris_Hit_Sword_Plate_02	.cache\44\{44A6EED3-C9B2-915A-E18E-D4969FA0720F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\Rapier\SwordPlate\Sfx_Everaris_Hit_Sword_Plate_02		59116
