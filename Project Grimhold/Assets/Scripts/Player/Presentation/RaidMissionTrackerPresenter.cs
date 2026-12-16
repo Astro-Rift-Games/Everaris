@@ -273,23 +273,75 @@ public sealed class RaidMissionTrackerPresenter : MonoBehaviour
 
     private static string FormatObjectiveSummary(ObjectiveDefinition objDef)
     {
+        string cotaSuffix = objDef.Condition.ElevationFilter switch
+        {
+            ObjectiveElevationFilter.Lower => " (cota -1)",
+            ObjectiveElevationFilter.Base => " (cota 0)",
+            ObjectiveElevationFilter.Upper => " (cota +1)",
+            _ => string.Empty
+        };
+
+        string pressureSuffix = objDef.Condition.PressurePhaseFilter switch
+        {
+            ObjectivePressurePhaseFilter.CriticalOrCollapse => " (Deterioro crítico/Colapso)",
+            ObjectivePressurePhaseFilter.CollapseOnly => " (durante el Colapso)",
+            _ => string.Empty
+        };
+
         switch (objDef.Family)
         {
             case ObjectiveFamily.EliminacionPvE:
-                return "Eliminar enemigos";
+                return $"Eliminar enemigos{cotaSuffix}{pressureSuffix}";
             case ObjectiveFamily.EliminacionEspecifica:
-                return string.IsNullOrEmpty(objDef.Condition.TargetId) ? "Eliminar objetivo" : $"Eliminar {objDef.Condition.TargetId}";
+            {
+                string label = FormatTargetLabel(objDef.Condition.TargetId, "objetivo");
+                return $"Eliminar {label}{cotaSuffix}{pressureSuffix}";
+            }
             case ObjectiveFamily.Exploracion:
-                return string.IsNullOrEmpty(objDef.Condition.ZoneId) ? "Explorar zona" : $"Explorar {objDef.Condition.ZoneId}";
+            {
+                if (string.Equals(objDef.Condition.TargetId, "poi", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Descubrir sectores (POI) distintos";
+                }
+                if (objDef.Condition.ElevationFilter == ObjectiveElevationFilter.Lower &&
+                    string.IsNullOrEmpty(objDef.Condition.ZoneId))
+                {
+                    return "Explorar la Fosa (cota -1)";
+                }
+                return string.IsNullOrEmpty(objDef.Condition.ZoneId)
+                    ? $"Explorar zona{cotaSuffix}"
+                    : $"Explorar {objDef.Condition.ZoneId}{cotaSuffix}";
+            }
             case ObjectiveFamily.Interaccion:
-                return "Saquear cofres";
+            {
+                string target = objDef.Condition.TargetId ?? string.Empty;
+                if (string.Equals(target, "brazier", StringComparison.OrdinalIgnoreCase))
+                    return $"Encender braseros apagados{cotaSuffix}";
+                if (string.Equals(target, "gravestone", StringComparison.OrdinalIgnoreCase))
+                    return $"Leer lápidas{cotaSuffix}";
+                return $"Saquear cofres{cotaSuffix}";
+            }
             case ObjectiveFamily.Obtencion:
+                return string.IsNullOrEmpty(objDef.Condition.TargetId) ? "Entregar recursos" : $"Entregar {objDef.Condition.TargetId}";
             case ObjectiveFamily.ExtraccionDeObjetos:
                 return string.IsNullOrEmpty(objDef.Condition.TargetId) ? "Extraer objetos" : $"Extraer {objDef.Condition.TargetId}";
+            case ObjectiveFamily.Extraccion:
+                return $"Completar extracción{pressureSuffix}";
             case ObjectiveFamily.PvP:
-                return "Bajas PvP";
+                return "Derrotas definitivas PvP";
             default:
                 return objDef.Family.ToString();
         }
     }
+
+    private static string FormatTargetLabel(string targetId, string fallback) => targetId switch
+    {
+        "skeleton" => "Esqueletos",
+        "skeleton-ranged" => "Esqueletos Lanzahuesos",
+        "skeleton-warrior" => "Esqueletos Guerreros",
+        "specter" => "Espectros",
+        "bone-golem" => "Gólem de Osamentas",
+        null or "" => fallback,
+        _ => targetId
+    };
 }
