@@ -163,12 +163,15 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void SpecterTable_DropsTheAttunementGem_AsAProvisionalSingleUnit()
+        public void SpecterTable_ContainsOnlySpectralEssenceAndSoulFragment_WhileGemsComeFromProfile()
         {
-            LootContainerContentTableEntry entry = AssertTableDrops("SpecterLootContainerContentTable", "RES_ATTUNEMENT_GEM");
+            LootContainerContentTableEntry essence = AssertTableDrops("SpecterLootContainerContentTable", "RES_SPECTRAL_ESSENCE");
+            LootContainerContentTableEntry soul = AssertTableDrops("SpecterLootContainerContentTable", "RES_SOUL_FRAGMENT");
 
-            Assert.That(entry.MinimumAmount, Is.EqualTo(1));
-            Assert.That(entry.MaximumAmount, Is.EqualTo(1));
+            Assert.That(essence.MinimumAmount, Is.EqualTo(1));
+            Assert.That(essence.MaximumAmount, Is.EqualTo(2));
+            Assert.That(soul.MinimumAmount, Is.EqualTo(1));
+            Assert.That(soul.MaximumAmount, Is.EqualTo(1));
         }
 
         [Test]

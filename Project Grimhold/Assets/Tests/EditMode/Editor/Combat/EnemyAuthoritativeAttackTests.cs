@@ -8,8 +8,8 @@ namespace Tests.EditMode.Editor.Combat
     [TestFixture]
     public sealed class EnemyAuthoritativeAttackTests
     {
-        [TestCase("Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab", 0.35f, 0.35f)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab", 0.40f, 0.75f)]
+        [TestCase("Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab", 0.50f, 0.35f)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab", 0.75f, 0.75f)]
         public void EnemyPrefabs_HaveConfigurableAnticipationDurationAndRangeHysteresis(
             string prefabPath,
             float expectedAnticipation,

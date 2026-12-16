@@ -195,7 +195,14 @@ namespace Tests.EditMode.Loot
             Assert.That(randomConfig, Is.Not.Null, prefabPath);
             Assert.That(randomConfig.enabled, Is.True, prefabPath);
             Assert.That(randomConfig.Table, Is.Not.Null, prefabPath);
-            Assert.That(randomConfig.Table.name, Is.EqualTo("EnemyLootContainerContentTable"), prefabPath);
+            string expectedTableName = prefabPath.EndsWith("GreenSlime.prefab")
+                ? "GreenSlimeLootTable"
+                : prefabPath.EndsWith("RedSlime.prefab")
+                    ? "RedSlimeLootTable"
+                    : prefabPath.EndsWith("NetworkEnemyRanged.prefab")
+                        ? "SkeletonRangedLootTable"
+                        : "EnemyLootContainerContentTable";
+            Assert.That(randomConfig.Table.name, Is.EqualTo(expectedTableName), prefabPath);
             Assert.That(LootContainerContentTableValidation.TryCreateSnapshot(
                 randomConfig.Table,
                 container.LootCatalog,

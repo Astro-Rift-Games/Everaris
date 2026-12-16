@@ -28,9 +28,11 @@ namespace Tests.PlayMode.Progression
         private const string ParticipantPrefabGuid = "c39d451563bae6e43934008a0dadc6d6";
         private const string GreenSlimePrefabGuid = "5deca87613df0fa409d98702aec643d4";
 
-        // Green Slime prefab values (kill XP 10, Expedition Progress 10); the assist is half the kill XP.
+        // Green Slime prefab values (kill XP 10, assist 5 for Bootstrap; 25% rounded for Reinforcement -> 3 / 1).
         private const long SlimeKillExperience = 10;
         private const long SlimeAssistExperience = 5;
+        private const long ReinforcementSlimeKillExperience = 3;
+        private const long ReinforcementSlimeAssistExperience = 1;
         private const int SlimeDefeatProgress = 10;
 
         private NetworkRunner _runner;
@@ -64,7 +66,7 @@ namespace Tests.PlayMode.Progression
         // ---- A2: defeat rewards do not depend on the origin ------------------------------------------------
 
         [UnityTest]
-        public IEnumerator DefeatRewards_OfAReinforcementEqualThoseOfAnEncounterEnemy()
+        public IEnumerator DefeatRewards_OfAReinforcementGrantQuarterXp_AndFullProgress()
         {
             yield return StartRunnerAndSpawnParticipants();
             NetworkObject encounterEnemy = SpawnSlime(Vector3.up * 3f, EnemyPopulationOrigin.Bootstrap);
@@ -78,26 +80,25 @@ namespace Tests.PlayMode.Progression
             yield return KillWithOneAssist(reinforcement);
             RewardState afterReinforcement = Capture();
 
-            AssertRewardedOnce(beforeEncounter, afterEncounter, "encounter (Bootstrap) enemy");
-            AssertRewardedOnce(afterEncounter, afterReinforcement, "Reinforcement enemy");
+            AssertRewardedOnce(beforeEncounter, afterEncounter, SlimeKillExperience, SlimeAssistExperience, "encounter (Bootstrap) enemy");
+            AssertRewardedOnce(afterEncounter, afterReinforcement, ReinforcementSlimeKillExperience, ReinforcementSlimeAssistExperience, "Reinforcement enemy");
             Assert.That((bool)reinforcement.GetComponent<KillExperienceSource>().IsGranted, Is.True);
             Assert.That((bool)reinforcement.GetComponent<KillExperienceSource>().IsAssistResolutionCompleted, Is.True);
         }
 
         [UnityTest]
-        public IEnumerator DefeatRewards_OfAReinforcementSpawnedWithoutLoot_StillEqualThoseOfAnEncounterEnemy()
+        public IEnumerator DefeatRewards_OfAReinforcementSpawnedWithoutLoot_StillGrantQuarterXpAndFullProgress()
         {
-            // A Reinforcement spawned in Collapse (E3) carries an empty loot container. The gate is loot only (baseline matrix).
             yield return StartRunnerAndSpawnParticipants();
             NetworkObject collapseReinforcement =
                 SpawnSlime(Vector3.up * 3f, EnemyPopulationOrigin.Reinforcement, emptyLoot: true);
             Assert.That(collapseReinforcement.GetComponent<NetworkLootContainer>().OccupiedSlotCount, Is.Zero,
-                "Precondition: the empty loot override of a Collapse spawn.");
+                "Precondition: empty loot override.");
 
             RewardState before = Capture();
             yield return KillWithOneAssist(collapseReinforcement);
 
-            AssertRewardedOnce(before, Capture(), "Reinforcement enemy spawned without loot");
+            AssertRewardedOnce(before, Capture(), ReinforcementSlimeKillExperience, ReinforcementSlimeAssistExperience, "Reinforcement enemy spawned without loot");
         }
 
         [UnityTest]
@@ -160,7 +161,7 @@ namespace Tests.PlayMode.Progression
             Assert.That(first.IsApplied && first.IsFatal, Is.True);
             Assert.That(second.IsApplied, Is.False, "The second hit of the tick finds the enemy already defeated.");
             RewardState after = Capture();
-            Assert.That(after.FirstKillExperience - before.FirstKillExperience, Is.EqualTo(SlimeKillExperience));
+            Assert.That(after.FirstKillExperience - before.FirstKillExperience, Is.EqualTo(ReinforcementSlimeKillExperience));
             Assert.That(after.SecondKillExperience - before.SecondKillExperience, Is.Zero);
             Assert.That(after.FirstPveKills - before.FirstPveKills, Is.EqualTo(1));
             Assert.That(after.PoolProgress - before.PoolProgress, Is.EqualTo(SlimeDefeatProgress));
@@ -227,14 +228,19 @@ namespace Tests.PlayMode.Progression
 
         // ---- Assertions ---------------------------------------------------------------------------------------
 
-        /// <summary>Killer (first player) +10 kill XP and +1 kill, assister (second player) +5 assist XP and +1 assist, team pool +10.</summary>
-        private static void AssertRewardedOnce(RewardState before, RewardState after, string enemy)
+        /// <summary>Killer +kill XP and +1 kill, assister +assist XP and +1 assist, team pool +10.</summary>
+        private static void AssertRewardedOnce(
+            RewardState before,
+            RewardState after,
+            long expectedKillXp,
+            long expectedAssistXp,
+            string enemy)
         {
-            Assert.That(after.FirstKillExperience - before.FirstKillExperience, Is.EqualTo(SlimeKillExperience), $"{enemy}: killer kill XP");
+            Assert.That(after.FirstKillExperience - before.FirstKillExperience, Is.EqualTo(expectedKillXp), $"{enemy}: killer kill XP");
             Assert.That(after.FirstAssistExperience - before.FirstAssistExperience, Is.Zero, $"{enemy}: killer assist XP");
             Assert.That(after.FirstPveKills - before.FirstPveKills, Is.EqualTo(1), $"{enemy}: killer kill count");
             Assert.That(after.SecondKillExperience - before.SecondKillExperience, Is.Zero, $"{enemy}: assister kill XP");
-            Assert.That(after.SecondAssistExperience - before.SecondAssistExperience, Is.EqualTo(SlimeAssistExperience), $"{enemy}: assister assist XP");
+            Assert.That(after.SecondAssistExperience - before.SecondAssistExperience, Is.EqualTo(expectedAssistXp), $"{enemy}: assister assist XP");
             Assert.That(after.SecondPveAssists - before.SecondPveAssists, Is.EqualTo(1), $"{enemy}: assister assist count");
             Assert.That(after.PoolProgress - before.PoolProgress, Is.EqualTo(SlimeDefeatProgress), $"{enemy}: Expedition Progress");
             Assert.That(after.AppliedContributions - before.AppliedContributions, Is.EqualTo(1), $"{enemy}: progress contributions");

@@ -83,8 +83,8 @@ public class DungeonPhaseResolverTests
     }
 
     [Test]
-    public void GeneratesWithoutLoot_CollapsePhase_ReturnsTrue()
+    public void GeneratesWithoutLoot_CollapsePhase_ReturnsFalseUnderUs105()
     {
-        Assert.IsTrue(DungeonPhaseResolver.GeneratesWithoutLoot(DungeonPressurePhase.Collapse));
+        Assert.IsFalse(DungeonPhaseResolver.GeneratesWithoutLoot(DungeonPressurePhase.Collapse));
     }
 }

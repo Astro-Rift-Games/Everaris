@@ -26,24 +26,32 @@ namespace Grimhold.Tests.Networking
         }
 
         [Test]
-        public void EnemyThreatCost_ReturnsCorrectCost_ForStandardAndSpecter()
+        public void EnemyThreatCost_ReturnsCorrectCost_ForMvpProfilesAndFallback()
         {
-            Assert.That(EnemyThreatCost.DefaultCost, Is.EqualTo(1));
-            Assert.That(EnemyThreatCost.SpecterCost, Is.EqualTo(2));
+            Assert.That(EnemyThreatCost.DefaultCost, Is.EqualTo(4));
+            Assert.That(EnemyThreatCost.GreenSlimeCost, Is.EqualTo(4));
+            Assert.That(EnemyThreatCost.RedSlimeCost, Is.EqualTo(5));
+            Assert.That(EnemyThreatCost.SkeletonRangedCost, Is.EqualTo(6));
+            Assert.That(EnemyThreatCost.SkeletonWarriorCost, Is.EqualTo(6));
+            Assert.That(EnemyThreatCost.SpecterCost, Is.EqualTo(8));
+            Assert.That(EnemyThreatCost.BoneGolemCost, Is.EqualTo(12));
 
-            Assert.That(EnemyThreatCost.GetCost("specter"), Is.EqualTo(2));
-            Assert.That(EnemyThreatCost.GetCost("Specter"), Is.EqualTo(2));
-            Assert.That(EnemyThreatCost.GetCost("SPECTER"), Is.EqualTo(2));
+            Assert.That(EnemyThreatCost.GetCost("specter"), Is.EqualTo(8));
+            Assert.That(EnemyThreatCost.GetCost("Specter"), Is.EqualTo(8));
+            Assert.That(EnemyThreatCost.GetCost("SPECTER"), Is.EqualTo(8));
+            Assert.That(EnemyThreatCost.GetCost("green-slime"), Is.EqualTo(4));
+            Assert.That(EnemyThreatCost.GetCost("red-slime"), Is.EqualTo(5));
+            Assert.That(EnemyThreatCost.GetCost("skeleton-ranged"), Is.EqualTo(6));
+            Assert.That(EnemyThreatCost.GetCost("skeleton-warrior-defensive"), Is.EqualTo(6));
+            Assert.That(EnemyThreatCost.GetCost("skeleton-warrior-offensive"), Is.EqualTo(6));
+            Assert.That(EnemyThreatCost.GetCost("bone-golem"), Is.EqualTo(12));
 
-            Assert.That(EnemyThreatCost.GetCost("slime"), Is.EqualTo(1));
-            Assert.That(EnemyThreatCost.GetCost("skeleton"), Is.EqualTo(1));
-            Assert.That(EnemyThreatCost.GetCost("goblin"), Is.EqualTo(1));
-            Assert.That(EnemyThreatCost.GetCost((string)null), Is.EqualTo(1));
-            Assert.That(EnemyThreatCost.GetCost(""), Is.EqualTo(1));
+            Assert.That(EnemyThreatCost.GetCost((string)null), Is.EqualTo(EnemyThreatCost.DefaultCost));
+            Assert.That(EnemyThreatCost.GetCost(""), Is.EqualTo(EnemyThreatCost.DefaultCost));
         }
 
         [Test]
-        public void EnemySpawnCandidateResolver_ResolvesSpecterComponent_WithCatacombsAndCostTwo()
+        public void EnemySpawnCandidateResolver_ResolvesSpecterComponent_WithCatacombsAndCostEight()
         {
             var go = new GameObject("TestSpecterPrefab");
             try
@@ -52,8 +60,8 @@ namespace Grimhold.Tests.Networking
                 var candidate = EnemySpawnCandidateResolver.ResolveCandidateFromGameObject("specter_ref", go);
 
                 Assert.That(candidate.EnemyId, Is.EqualTo("specter"));
-                Assert.That(candidate.Weight, Is.EqualTo(10));
-                Assert.That(candidate.ThreatCost, Is.EqualTo(2));
+                Assert.That(candidate.Weight, Is.EqualTo(15));
+                Assert.That(candidate.ThreatCost, Is.EqualTo(8));
                 Assert.That(candidate.RequiredEnvironment, Is.EqualTo("catacombs"));
             }
             finally
@@ -94,7 +102,7 @@ namespace Grimhold.Tests.Networking
 
                 Assert.That(candidate.EnemyId, Is.EqualTo("enemy"));
                 Assert.That(candidate.Weight, Is.EqualTo(45));
-                Assert.That(candidate.ThreatCost, Is.EqualTo(1));
+                Assert.That(candidate.ThreatCost, Is.EqualTo(EnemyThreatCost.DefaultCost));
                 Assert.That(candidate.RequiredEnvironment, Is.Null);
                 Assert.That(candidate.HasDefinedThreatCost, Is.True, "The archetype default is the current configuration, not a missing cost.");
             }

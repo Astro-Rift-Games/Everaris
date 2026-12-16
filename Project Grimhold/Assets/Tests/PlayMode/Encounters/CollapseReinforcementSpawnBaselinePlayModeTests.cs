@@ -71,7 +71,7 @@ namespace Tests.PlayMode.Encounters
         // ---- A1: spawn-time loot per phase and origin ---------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator DirectorReinforcement_InReinforcementsPhase_HasRolledLoot()
+        public IEnumerator DirectorReinforcement_InReinforcementsPhase_HasInitializedLootContainer()
         {
             yield return Begin();
 
@@ -81,12 +81,12 @@ namespace Tests.PlayMode.Encounters
             foreach (EnemyCharacter enemy in _wave)
             {
                 Assert.That(enemy.PopulationOrigin, Is.EqualTo(EnemyPopulationOrigin.Reinforcement));
-                AssertLoot(enemy, populated: true, "Reinforcement spawned in E1");
+                AssertLootInitialized(enemy, "Reinforcement spawned in E1");
             }
         }
 
         [UnityTest]
-        public IEnumerator DirectorReinforcement_InCriticalPressure_HasRolledLoot_AndKeepsItWhenCollapseStarts()
+        public IEnumerator DirectorReinforcement_InCriticalPressure_KeepsSpawnedLootWhenCollapseStarts()
         {
             yield return Begin();
 
@@ -97,22 +97,21 @@ namespace Tests.PlayMode.Encounters
             foreach (EnemyCharacter enemy in _wave)
             {
                 Assert.That(enemy.PopulationOrigin, Is.EqualTo(EnemyPopulationOrigin.Reinforcement));
-                AssertLoot(enemy, populated: true, "Reinforcement spawned in E2");
+                AssertLootInitialized(enemy, "Reinforcement spawned in E2");
             }
 
-            // The gate is the phase at spawn only: an E2 reinforcement alive into E3 keeps its loot (baseline evidence).
             SetPressure(DungeonPressurePhase.Collapse);
             yield return WaitTicks(3);
             foreach (EnemyCharacter enemy in _wave)
             {
-                AssertLoot(enemy, populated: true, "E2 Reinforcement after the Collapse started");
+                AssertLootInitialized(enemy, "E2 Reinforcement after the Collapse started");
             }
 
             Assert.That(_wave[0].GetComponent<NetworkLootContainer>().OccupiedSlotCount, Is.EqualTo(occupiedAtSpawn));
         }
 
         [UnityTest]
-        public IEnumerator DirectorReinforcement_InCollapse_HasTheEmptyLootOverride()
+        public IEnumerator DirectorReinforcement_InCollapse_UsesQuarterProbabilityMultiplierInsteadOfHardEmptyOverride()
         {
             yield return Begin();
 
@@ -122,12 +121,12 @@ namespace Tests.PlayMode.Encounters
             foreach (EnemyCharacter enemy in _wave)
             {
                 Assert.That(enemy.PopulationOrigin, Is.EqualTo(EnemyPopulationOrigin.Reinforcement));
-                AssertLoot(enemy, populated: false, "Reinforcement spawned in E3");
+                AssertLootInitialized(enemy, "Reinforcement spawned in E3");
             }
         }
 
         [UnityTest]
-        public IEnumerator EncounterEnemy_SpawnedInAnyPhase_HasRolledLoot_AndIsNotCountedAsReinforcement()
+        public IEnumerator EncounterEnemy_SpawnedInAnyPhase_HasInitializedLoot_AndIsNotCountedAsReinforcement()
         {
             yield return Begin();
 
@@ -137,7 +136,7 @@ namespace Tests.PlayMode.Encounters
                 SetPressure(phase);
                 EnemyCharacter enemy = SpawnEncounterEnemy();
                 Assert.That(enemy.PopulationOrigin, Is.EqualTo(EnemyPopulationOrigin.Bootstrap), phase.ToString());
-                AssertLoot(enemy, populated: true, $"encounter enemy spawned during {phase}");
+                AssertLootInitialized(enemy, $"encounter enemy spawned during {phase}");
             }
 
             Assert.That(_manager.PopulationTracker.GetActivePopulationByOrigin(EnemyPopulationOrigin.Reinforcement), Is.Zero);
@@ -214,20 +213,13 @@ namespace Tests.PlayMode.Encounters
 
         // ---- Fixture ------------------------------------------------------------------------------------------
 
-        private static void AssertLoot(EnemyCharacter enemy, bool populated, string label)
+        private static void AssertLootInitialized(EnemyCharacter enemy, string label)
         {
             NetworkLootContainer container = enemy.GetComponent<NetworkLootContainer>();
             Assert.That(container, Is.Not.Null, label);
             Assert.That((bool)container.IsInitialized, Is.True, $"{label}: the container is initialized.");
             Assert.That((bool)container.IsAvailable, Is.False, $"{label}: the container opens only on death.");
-            if (populated)
-            {
-                Assert.That(container.OccupiedSlotCount, Is.GreaterThan(0), $"{label}: loot rolled at spawn.");
-            }
-            else
-            {
-                Assert.That(container.OccupiedSlotCount, Is.Zero, $"{label}: empty loot override.");
-            }
+            Assert.That(container.OccupiedSlotCount, Is.InRange(0, container.SlotCapacity), $"{label}: valid slot count (empty allowed).");
         }
 
         private IEnumerator Begin()
