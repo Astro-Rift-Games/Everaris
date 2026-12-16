@@ -1546,6 +1546,8 @@ GameObject:
   - component: {fileID: 5193406234477809910}
   - component: {fileID: 7479485323662629310}
   - component: {fileID: 6004044996327264440}
+  - component: {fileID: 9004137945946208448}
+  - component: {fileID: -4785727439295317392}
   m_Layer: 7
   m_Name: SocialPlayer
   m_TagString: Player
@@ -1643,6 +1645,8 @@ MonoBehaviour:
   _querySource: {fileID: 1836968044176270091}
   _movementController: {fileID: 2352702510446743587}
   _interactionOrigin: {fileID: 891612859894551732}
+  _IsChannelingManaFountain:
+    RawValue: 0
   _IsInteractHeld:
     RawValue: 0
 --- !u!114 &4885434492284130459
@@ -2255,6 +2259,43 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TownNarrativeChainPresenter
   _maxInteractionDistance: 3.5
   _dialoguePresenter: {fileID: 5001776840842009073}
+--- !u!114 &9004137945946208448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4667844824871072886}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ced1d4d7824d4de4b800a4e1f4c3792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AK.Wwise.Unity.MonoBehaviour::AkGameObj
+  m_listeners:
+    initialListenerList: []
+    useDefaultListeners: 1
+  isEnvironmentAware: 0
+  isStaticObject: 0
+  usePositionOffsetData: 0
+  m_positionOffsetData:
+    KeepMe: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+  scalingFactor: 1
+  m_posOffsetData: {fileID: 0}
+  listenerMask: 1
+--- !u!114 &-4785727439295317392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4667844824871072886}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f6ffd67049ff2540bc0fe12a5e91105, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalPlayerWwiseListenerAnchor
+  _networkObject: {fileID: 1121585008503664421}
 --- !u!1 &4839046221378639172
 GameObject:
   m_ObjectHideFlags: 0

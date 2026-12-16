@@ -31,12 +31,14 @@ public sealed class WwiseGlobalSingletonGuard : MonoBehaviour
         }
 
         _activeInstance = this;
+        WwisePersistentAudioListener.EnsureHost(transform);
     }
 
     private void OnDestroy()
     {
         if (_activeInstance == this)
         {
+            WwisePersistentAudioListener.DetachFromPlayer(WwisePersistentAudioListener.AttachedPlayer);
             _activeInstance = null;
         }
     }

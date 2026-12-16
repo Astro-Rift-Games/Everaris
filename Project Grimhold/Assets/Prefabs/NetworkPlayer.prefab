@@ -6971,6 +6971,7 @@ GameObject:
   - component: {fileID: 5101599299651850185}
   - component: {fileID: 2178406970009506151}
   - component: {fileID: 338140271751897699}
+  - component: {fileID: -5309705775363751562}
   m_Layer: 7
   m_Name: NetworkPlayer
   m_TagString: Player
@@ -7143,6 +7144,8 @@ MonoBehaviour:
   _querySource: {fileID: 3133108637029622038}
   _movementController: {fileID: 7201000000000000005}
   _interactionOrigin: {fileID: 2520259848855165086}
+  _IsChannelingManaFountain:
+    RawValue: 0
   _IsInteractHeld:
     RawValue: 0
 --- !u!114 &7490000000000000001
@@ -7997,11 +8000,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e67952f415ac4dc79541af210a97e3ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerShieldDefenseNetworkController
+  _blockStaminaCostCoefficient: 0.5
+  _guardBreakStunDurationSeconds: 1
   _equipmentController: {fileID: 8300000000000000005}
   _characterSource: {fileID: 729366679366126330}
   _movementStateSource: {fileID: 7201000000000000005}
   _IsDefending:
     RawValue: 0
+  _GuardBreakSequence: 0
+  _BlockSequence: 0
 --- !u!114 &176522636574861152
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8663,6 +8670,7 @@ MonoBehaviour:
   _equipmentSource: {fileID: 8300000000000000005}
   _combatController: {fileID: 2769229401594790361}
   _movementController: {fileID: 7201000000000000005}
+  _shieldDefenseController: {fileID: 8400000000000000005}
   _entityRegistry: {fileID: 0}
   _obstacleLayers:
     serializedVersion: 2
@@ -8705,6 +8713,14 @@ MonoBehaviour:
     valueGuidInternal: 
     WwiseObjectReference: {fileID: 0}
   _weaponReleaseOffEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _playerStepEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _shieldAttackBlockedEvent:
     idInternal: 0
     valueGuidInternal: 
     WwiseObjectReference: {fileID: 0}
@@ -8826,6 +8842,19 @@ MonoBehaviour:
   scalingFactor: 1
   m_posOffsetData: {fileID: 0}
   listenerMask: 1
+--- !u!114 &-5309705775363751562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4369124737019072436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f6ffd67049ff2540bc0fe12a5e91105, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalPlayerWwiseListenerAnchor
+  _networkObject: {fileID: 3593981370069743005}
 --- !u!1 &5024972822067771918
 GameObject:
   m_ObjectHideFlags: 0
