@@ -41,6 +41,19 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     [Tooltip("Maximum facing rotation rate in degrees/s to avoid instantaneous orientation snaps.")]
     [SerializeField, Min(1f)] private float _turnSpeedDegreesPerSecond = 420f;
 
+    [Tooltip("When true (GD-28 Bone Golem), moves immediately at target speed with zero acceleration/deceleration ramp.")]
+    [SerializeField] private bool _useConstantSpeedWithoutAcceleration = false;
+
+    [Header("Dormant Activation (GD-28)")]
+    [Tooltip("When true, enemy starts immobile as a bone pile until detecting or taking damage from a player.")]
+    [SerializeField] private bool _startsDormant = false;
+
+    [Tooltip("Seconds spent incorporating from dormant rest before movement/attacks are allowed (vulnerable throughout).")]
+    [SerializeField, Min(0.05f)] private float _activationDurationSeconds = 1.0f;
+
+    [Tooltip("When true and _startsDormant is enabled, returns to dormant rest upon reaching Home Area.")]
+    [SerializeField] private bool _returnToDormantOnHomeArrival = true;
+
     [Header("Patrol")]
     [SerializeField] private EnemyPatrolRoute _patrolRoute;
     [SerializeField, Min(0f)] private float _waypointReachRadius = 0.3f;
@@ -248,6 +261,11 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     [Networked] public Vector2 FacingDirection { get; private set; }
     [Networked] public NetworkBool IsMoving { get; private set; }
     [Networked] private Vector2 CurrentVelocity { get; set; }
+    [Networked] public NetworkBool IsDormant { get; private set; }
+    [Networked] public NetworkBool IsActivating { get; private set; }
+    [Networked] private TickTimer ActivationTimer { get; set; }
+    [Networked] private TickTimer SlowTimer { get; set; }
+    [Networked] private float SlowSpeedMultiplier { get; set; }
 
     /// <summary>
     /// True while an external effect (for example the Trap's immobilize) holds the enemy in place. Independent of
@@ -318,10 +336,25 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
     private float PursuitSpeed => _patrolSpeed * _pursuitSpeedMultiplier;
 
+    public float ActivationDurationSeconds => _activationDurationSeconds;
+
+    public bool IsSlowed =>
+        Object != null && Object.IsValid && Runner != null && !SlowTimer.ExpiredOrNotRunning(Runner);
+
+    public float ActiveMovementSpeedMultiplier
+    {
+        get
+        {
+            float slowMult = IsSlowed ? Mathf.Clamp(SlowSpeedMultiplier, 0.05f, 1f) : 1f;
+            float elevMult = _elevationController != null ? _elevationController.CurrentMovementSpeedMultiplier : 1f;
+            return slowMult * elevMult;
+        }
+    }
+
     /// <summary>
     /// True when a patrol route component is present and has at least one waypoint.
     /// </summary>
-    public bool HasPatrolRoute => _patrolRoute != null && _patrolRoute.HasWaypoints;
+    public bool HasPatrolRoute => !IsDormant && !IsActivating && _patrolRoute != null && _patrolRoute.HasWaypoints;
 
     /// <summary>
     /// Current index in the patrol route. Modified only by the State Authority during patrol.
@@ -374,10 +407,18 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 _homeAreaBand = _elevationController.EffectiveBand;
             }
 
+            NetworkBreakableFloor.AnyFloorBrokenAuthoritative -= HandleAnyBreakableFloorBroken;
+            NetworkBreakableFloor.AnyFloorBrokenAuthoritative += HandleAnyBreakableFloorBroken;
+
             if (!HostMigrationRestoreUtility.IsRestoreSpawn(this))
             {
                 IsControlEnabled = true;
                 IsImmobilized = false;
+                IsDormant = _startsDormant;
+                IsActivating = false;
+                ActivationTimer = TickTimer.None;
+                SlowTimer = TickTimer.None;
+                SlowSpeedMultiplier = 1f;
 
                 Vector2 initialFacing = _defaultFacingDirection.sqrMagnitude > 0.001f
                     ? _defaultFacingDirection.normalized
@@ -409,6 +450,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 PatrolWaitTimer = TickTimer.None;
                 LeashReengageLockoutTimer = TickTimer.None;
                 MinAttackStayTimer = TickTimer.None;
+                ActivationTimer = TickTimer.None;
+                SlowTimer = TickTimer.None;
+                if (SlowSpeedMultiplier <= 0f) SlowSpeedMultiplier = 1f;
                 
                 // Clear transient local state
                 _pursuitLostTickCount = 0;
@@ -428,6 +472,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             _elevationController.FallLandedAuthoritative -= HandleElevationFallLanded;
         }
+        NetworkBreakableFloor.AnyFloorBrokenAuthoritative -= HandleAnyBreakableFloorBroken;
         _crowdCoordinator?.Unregister(this);
         _crowdCoordinator = null;
         base.Despawned(runner, hasState);
@@ -439,8 +484,22 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             _elevationController.FallLandedAuthoritative -= HandleElevationFallLanded;
         }
+        NetworkBreakableFloor.AnyFloorBrokenAuthoritative -= HandleAnyBreakableFloorBroken;
         _crowdCoordinator?.Unregister(this);
         _crowdCoordinator = null;
+    }
+
+    private void HandleAnyBreakableFloorBroken(NetworkBreakableFloor brokenFloor)
+    {
+        if (!HasStateAuthority || brokenFloor == null)
+        {
+            return;
+        }
+
+        if (brokenFloor.FloorIndex == ElevationFloorIndex)
+        {
+            _pathfindingNavigator?.InvalidatePath();
+        }
     }
 
     private void HandleElevationFallLanded(EntityId entityId, float fallDistance, float appliedDamage)
@@ -466,9 +525,18 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 in originalHome,
                 out SpatialIdentity resolvedHome))
         {
-            HomeAreaPosition = resolvedHome.Position;
-            _homeAreaBand = resolvedHome.EffectiveBand;
-            _patrolRoute = FindClosestPatrolRoute(resolvedHome.Position, resolvedHome.FloorIndex, resolvedHome.EffectiveBand);
+            SpatialIdentity safeHome = resolvedHome;
+            if (_startsDormant && EnemyVerticalPursuitRules.TryResolveSafeAlternativeHomeAnchor(
+                    in resolvedHome,
+                    pos => IsSafeNonFragileRestPoint(pos, resolvedHome.FloorIndex, resolvedHome.EffectiveBand),
+                    out SpatialIdentity nonFragileAnchor))
+            {
+                safeHome = nonFragileAnchor;
+            }
+
+            HomeAreaPosition = safeHome.Position;
+            _homeAreaBand = safeHome.EffectiveBand;
+            _patrolRoute = FindClosestPatrolRoute(safeHome.Position, safeHome.FloorIndex, safeHome.EffectiveBand);
             PatrolWaypointIndex = 0;
             _pathfindingNavigator?.InvalidatePath();
         }
@@ -534,6 +602,16 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             return;
         }
 
+        if (IsActivating && ActivationTimer.ExpiredOrNotRunning(Runner))
+        {
+            IsActivating = false;
+        }
+
+        if (!IsSlowed && SlowSpeedMultiplier != 1f)
+        {
+            SlowSpeedMultiplier = 1f;
+        }
+
         if (_elevationController != null && _elevationController.VerticalState == VerticalMovementState.Falling)
         {
             IsMoving = false;
@@ -550,17 +628,19 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         Vector2 moveDirection = ComputeMoveDirection();
 
         bool isAlive = _characterBase == null || _characterBase.IsAlive;
+        bool blockedByRecovery = _combatAIController != null && _combatAIController.IsInRecovery;
+        bool blockedByLanding = _elevationController != null && _elevationController.VerticalState == VerticalMovementState.Landing;
         // IsImmobilized is deliberately separate from IsControlEnabled (rewritten by every FSM state Enter). It
         // zeroes only the voluntary displacement below: the knockback block stays untouched, and attacking never
         // reads this value. Feeding it into canMove also makes an attacking, held enemy keep facing its target
         // (UpdateFacingDirection) and stops pursuit facing from following a path it cannot walk.
-        bool canMove = IsControlEnabled && isAlive && !IsImmobilized && !stunned;
+        bool canMove = IsControlEnabled && isAlive && !IsImmobilized && !stunned && !IsDormant && !IsActivating && !blockedByRecovery && !blockedByLanding;
 
         UpdateFacingDirection(moveDirection, canMove, isAlive);
 
-        float speed = IsOnPursuit ? PursuitSpeed : _patrolSpeed;
+        float speed = (IsOnPursuit ? PursuitSpeed : _patrolSpeed) * ActiveMovementSpeedMultiplier;
         Vector2 displacement;
-        if (!isAlive || IsImmobilized || stunned)
+        if (!isAlive || IsImmobilized || stunned || IsDormant || IsActivating || blockedByRecovery || blockedByLanding)
         {
             CurrentVelocity = Vector2.zero;
             displacement = Vector2.zero;
@@ -571,12 +651,19 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 ? moveDirection.normalized * speed
                 : Vector2.zero;
 
-            CurrentVelocity = EnemyLocomotionRules.StepVelocity(
-                CurrentVelocity,
-                targetVelocity,
-                _acceleration,
-                _deceleration,
-                Runner.DeltaTime);
+            if (_useConstantSpeedWithoutAcceleration)
+            {
+                CurrentVelocity = targetVelocity;
+            }
+            else
+            {
+                CurrentVelocity = EnemyLocomotionRules.StepVelocity(
+                    CurrentVelocity,
+                    targetVelocity,
+                    _acceleration,
+                    _deceleration,
+                    Runner.DeltaTime);
+            }
 
             displacement = CurrentVelocity * Runner.DeltaTime;
         }
@@ -721,6 +808,33 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     }
 
     /// <summary>
+    /// Applies an authoritative movement speed slow multiplier (e.g. 0.5f for 50% speed) for
+    /// <paramref name="durationSeconds"/>. Compatible with enemies immune to stun and knockback (GD-28 §3, CA-15).
+    /// </summary>
+    public bool TryApplySlowAuthoritative(float speedMultiplier, float durationSeconds)
+    {
+        if (!HasStateAuthority || Object == null || !Object.IsValid || Runner == null || !Runner.IsForward ||
+            (_characterBase != null && !_characterBase.IsAlive) ||
+            !(durationSeconds > 0f) || float.IsInfinity(durationSeconds))
+        {
+            return false;
+        }
+
+        float clampedMultiplier = Mathf.Clamp(speedMultiplier, 0.05f, 1f);
+        if (IsSlowed)
+        {
+            SlowSpeedMultiplier = Mathf.Min(SlowSpeedMultiplier, clampedMultiplier);
+        }
+        else
+        {
+            SlowSpeedMultiplier = clampedMultiplier;
+        }
+
+        SlowTimer = TickTimer.CreateFromSeconds(Runner, durationSeconds);
+        return true;
+    }
+
+    /// <summary>
     /// Starts or strictly replaces effective-PE travel along positive direction. Without authority,
     /// KeptActive means no mutation (not absorption); only Started/Replaced confirms application.
     /// </summary>
@@ -796,6 +910,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         _currentTarget = new EnemyTargetReference(attackerId, attackerTransform);
         _pursuitLostTickCount = 0;
         AggroAlertTimer = TickTimer.CreateFromSeconds(Runner, _aggroAlertDuration);
+        BeginActivationIfDormant();
     }
 
     /// <summary>
@@ -874,7 +989,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             IsOnPursuit = false;
             IsAttacking = false;
 
-            if (IsReturningHome && EnemyLeashRules.HasArrivedAtHome(transform.position, HomeAreaPosition, _homeArrivalRadius))
+            if (!IsActivating && IsReturningHome && EnemyLeashRules.HasArrivedAtHome(transform.position, HomeAreaPosition, _homeArrivalRadius))
             {
                 CompleteReturnHome();
             }
@@ -1149,6 +1264,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         }
 
         _pursuitLostTickCount = decision.NextPursuitLostTickCount;
+        if (IsActivating)
+        {
+            IsOnPursuit = false;
+            IsAttacking = false;
+            return;
+        }
+
         IsOnPursuit = decision.IsOnPursuit;
         IsAttacking = decision.IsAttacking;
     }
@@ -1254,6 +1376,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             LeashedTargetIdValue = 0;
             LeashReengageLockoutTimer = TickTimer.None;
             _currentTarget = new EnemyTargetReference(bestId, bestTransform);
+            BeginActivationIfDormant();
             // ScanTimer will restart on the next EvaluateSensors call with no target;
             // since we now have a target, EvaluateActiveTarget takes over next tick.
         }
@@ -1287,6 +1410,18 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private void UpdateFacingDirection(Vector2 moveDirection, bool canMove, bool isAlive)
     {
         bool holdingFixedAim = _combatAIController != null && _combatAIController.IsHoldingFixedAimDuringPreparation;
+        if (isAlive && holdingFixedAim &&
+            _combatAIController.PreparedAttackDirection.sqrMagnitude > ValidDirectionSqrThreshold)
+        {
+            FacingDirection = _combatAIController.PreparedAttackDirection.normalized;
+            return;
+        }
+
+        if (IsDormant || IsActivating || (_combatAIController != null && _combatAIController.IsInRecovery))
+        {
+            return;
+        }
+
         if (isAlive &&
             !canMove &&
             IsAttacking &&
@@ -1671,10 +1806,15 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(
                 myPos, HomeAreaPosition, Runner.Tick, _homeAreaBand, _verticalCapabilities);
-            if (_pathfindingNavigator.HasReachedDestination ||
-                _pathfindingNavigator.IsStuck ||
-                _pathfindingNavigator.LastSearchHitIterationLimit)
+            if (_pathfindingNavigator.HasReachedDestination)
             {
+                CompleteReturnHome();
+                return Vector2.zero;
+            }
+
+            if (_pathfindingNavigator.IsStuck || _pathfindingNavigator.LastSearchHitIterationLimit)
+            {
+                EstablishSafeAlternativeHomeAnchor();
                 CompleteReturnHome();
                 return Vector2.zero;
             }
@@ -1735,7 +1875,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         }
         else
         {
-            IsReturningHome = false;
+            CompleteReturnHome();
         }
 
         if (leashedTargetId.Value != 0)
@@ -1747,12 +1887,67 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         }
     }
 
+    private void BeginActivationIfDormant()
+    {
+        if (!ProjectGrimhold.Gameplay.Enemies.BoneGolem.BoneGolemActivationRules.ShouldBeginActivation(
+                _startsDormant, IsDormant, IsActivating, hasTargetOrAggro: true))
+        {
+            return;
+        }
+
+        IsDormant = false;
+        IsActivating = true;
+        IsOnPursuit = false;
+        IsAttacking = false;
+        ActivationTimer = TickTimer.CreateFromSeconds(Runner, _activationDurationSeconds);
+    }
+
+    private bool IsSafeNonFragileRestPoint(Vector2 position, byte floorIndex, ElevationBand band)
+    {
+        if (Spawning.EnemySpawnSpatialRules.IsPointOnFragileFloor(position, floorIndex, band))
+        {
+            return false;
+        }
+
+        PathfindingGrid grid = _pathfindingNavigator != null ? _pathfindingNavigator.Grid : null;
+        if (grid != null && grid.IsBuilt && !grid.IsWalkableWorldPosition(position, band))
+        {
+            return false;
+        }
+
+        return Spawning.EnemySpawnSpatialRules.HasClearanceAtPoint(position, 0.4f, _obstacleLayer, floorIndex, band);
+    }
+
+    private void EstablishSafeAlternativeHomeAnchor()
+    {
+        byte floorIdx = ElevationFloorIndex;
+        ElevationBand currentBand = ElevationEffectiveBand;
+        var currentIdentity = new SpatialIdentity(floorIdx, transform.position, currentBand, (float)currentBand);
+        EnemyVerticalPursuitRules.TryResolveSafeAlternativeHomeAnchor(
+            in currentIdentity,
+            pos => IsSafeNonFragileRestPoint(pos, floorIdx, currentBand),
+            out SpatialIdentity resolvedAnchor);
+
+        HomeAreaPosition = resolvedAnchor.Position;
+        _homeAreaBand = resolvedAnchor.EffectiveBand;
+        _patrolRoute = FindClosestPatrolRoute(resolvedAnchor.Position, resolvedAnchor.FloorIndex, resolvedAnchor.EffectiveBand);
+        PatrolWaypointIndex = 0;
+    }
+
     private void CompleteReturnHome()
     {
         IsReturningHome = false;
         LeashedTargetIdValue = 0;
         LeashReengageLockoutTimer = TickTimer.None;
         _pathfindingNavigator?.InvalidatePath();
+
+        if (ProjectGrimhold.Gameplay.Enemies.BoneGolem.BoneGolemActivationRules.ShouldReturnToDormant(
+                _startsDormant, _returnToDormantOnHomeArrival, hasArrivedAtHome: true))
+        {
+            IsDormant = true;
+            IsActivating = false;
+            ActivationTimer = TickTimer.None;
+        }
     }
 
     private bool ShouldBlockReengage(EntityId candidateId)

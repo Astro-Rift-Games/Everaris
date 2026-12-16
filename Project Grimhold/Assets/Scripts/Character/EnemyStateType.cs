@@ -8,5 +8,6 @@ public enum EnemyStateType
     Attack = 2,
     Dead = 3,
     Patrol = 4,
-    ReturnHome = 5
+    ReturnHome = 5,
+    Activating = 6
 }
