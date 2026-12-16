@@ -12,6 +12,14 @@ PrefabInstance:
       propertyPath: _targetId
       value: skeleton
       objectReference: {fileID: 0}
+    - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _additionalTargetIds.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _additionalTargetIds.Array.data[0]
+      value: skeleton-ranged
+      objectReference: {fileID: 0}
     - target: {fileID: 987654321012345678, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _table
       value: 
