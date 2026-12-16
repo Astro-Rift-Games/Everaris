@@ -4,32 +4,275 @@
 
 Release: Unreleased
 
-726 original commits; 726 canonical entries.
+731 original commits; 731 canonical entries.
 
 ## Canonical classification
 
-314 features; 199 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 53 tests; 24 maintenance; 35 other changes
+318 features; 199 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 54 tests; 24 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 42 | 20 | 1 | 0 | 15 | 1 |
+| Abilities | 43 | 20 | 1 | 0 | 15 | 1 |
 | Art & Animation | 64 | 19 | 3 | 0 | 12 | 10 |
-| Audio | 31 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 210 | 128 | 5 | 2 | 64 | 7 |
-| Combat | 133 | 55 | 2 | 0 | 39 | 3 |
+| Audio | 32 | 6 | 0 | 0 | 8 | 10 |
+| Build & Tooling | 210 | 128 | 5 | 2 | 65 | 7 |
+| Combat | 136 | 55 | 2 | 0 | 39 | 3 |
 | Documentation | 95 | 69 | 1 | 0 | 37 | 2 |
-| Extraction | 52 | 42 | 2 | 0 | 15 | 5 |
+| Extraction | 53 | 42 | 2 | 0 | 15 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 170 | 105 | 4 | 2 | 49 | 6 |
-| Movement | 24 | 12 | 0 | 0 | 8 | 1 |
+| Inventory & Loot | 171 | 105 | 4 | 2 | 49 | 6 |
+| Movement | 25 | 12 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 108 | 69 | 0 | 0 | 29 | 2 |
-| Persistence & Backend | 100 | 87 | 2 | 1 | 31 | 4 |
-| Tests | 254 | 171 | 5 | 2 | 74 | 4 |
+| Persistence & Backend | 101 | 87 | 2 | 1 | 31 | 4 |
+| Tests | 254 | 171 | 5 | 2 | 75 | 4 |
 | UI | 79 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 92 | 40 | 2 | 0 | 18 | 16 |
 
 ## Original commit records
+
+### f22355f482cd3fea63e45873961c7edf1e664b52
+
+[f22355f482cd3fea63e45873961c7edf1e664b52](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f22355f482cd3fea63e45873961c7edf1e664b52)
+
+Date: 2026-12-16T13:59:03-03:00 · Classification: Tests (explicit) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(us-104): add Bone Golem EditMode and PlayMode verification suites
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 9c0194a5af82d39bfb41424f64ad89a15cc6410c
+
+[9c0194a5af82d39bfb41424f64ad89a15cc6410c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9c0194a5af82d39bfb41424f64ad89a15cc6410c)
+
+Date: 2026-12-16T13:59:03-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(us-104): wire Bone Golem prefab, loot, audio hooks, diegetic VFX and fall rewards (TASK-393)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/BoneGolem.prefab
+Project Grimhold/Assets/Prefabs/Enemies/BoneGolem.prefab.meta
+Project Grimhold/Assets/Prefabs/Systems.prefab
+Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOLEM_CORE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset.meta
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamVfxPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamVfxPresenter.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_GOLEM\_CORE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset.meta
+- message-term → Inventory &amp; Loot: loot
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 924847153fe8bfa80a16e4f6f5b242f9e00a6c7d
+
+[924847153fe8bfa80a16e4f6f5b242f9e00a6c7d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/924847153fe8bfa80a16e4f6f5b242f9e00a6c7d)
+
+Date: 2026-12-16T13:59:02-03:00 · Classification: Features (explicit) · Systems: Combat, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(us-104): implement seismic slam 3-zone attack, recovery and wave persistence (TASK-391)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/BoneGolemSeismicSlamConfig.asset
+Project Grimhold/Assets/Scriptable Objects/BoneGolemSeismicSlamConfig.asset.meta
+Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs
+Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamConfig.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+- message-term → Persistence &amp; Backend: persistence
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 4457913955e248e1d2ddf4d90ccaaba662829450
+
+[4457913955e248e1d2ddf4d90ccaaba662829450](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4457913955e248e1d2ddf4d90ccaaba662829450)
+
+Date: 2026-12-16T13:59:02-03:00 · Classification: Features (explicit) · Systems: Abilities, Extraction, Movement
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(us-104): add Bone Golem AI lifecycle, immunities and constant-speed movement (TASK-390)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Effects/EnemyStunNetworkEffect.cs
+Project Grimhold/Assets/Scripts/Character/CharacterBase.cs
+Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs
+Project Grimhold/Assets/Scripts/Character/EnemyFSM.cs
+Project Grimhold/Assets/Scripts/Character/EnemyStateType.cs
+Project Grimhold/Assets/Scripts/Character/States/EnemyActivatingState.cs
+Project Grimhold/Assets/Scripts/Character/States/EnemyActivatingState.cs.meta
+Project Grimhold/Assets/Scripts/Character/States/EnemyIdleState.cs
+Project Grimhold/Assets/Scripts/Character/States/EnemyReturnHomeState.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemActivationRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemActivationRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Effects/EnemyStunNetworkEffect.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Character/States/EnemyReturnHomeState.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+- message-term → Movement: movement
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 12fecfc848da7492b4020f8e40588b5ef99c21e0
+
+[12fecfc848da7492b4020f8e40588b5ef99c21e0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/12fecfc848da7492b4020f8e40588b5ef99c21e0)
+
+Date: 2026-12-16T13:59:02-03:00 · Classification: Features (explicit) · Systems: Combat
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(us-104): add breakable floor integrity damage and safe vertical rest anchors (TASK-392)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalPursuitRules.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### bac71cfd7d1bbe30f03c32d60ec1faad56b98b26
 

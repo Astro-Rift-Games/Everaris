@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1603,
-  "canonicalEntries": 1600,
+  "rawCommits": 1608,
+  "canonicalEntries": 1605,
   "before": {
-    "Tests": 77,
-    "Features": 629,
+    "Tests": 78,
+    "Features": 633,
     "Architecture & Infrastructure": 37,
     "Bug Fixes": 277,
     "Documentation": 165,
@@ -13,8 +13,8 @@
     "Refactoring": 17
   },
   "after": {
-    "Tests": 82,
-    "Features": 774,
+    "Tests": 83,
+    "Features": 778,
     "Maintenance": 35,
     "Bug Fixes": 293,
     "Documentation": 183,
@@ -25,27 +25,27 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Extraction": 235,
-    "Persistence & Backend": 410,
-    "Build & Tooling": 857,
-    "Tests": 1031,
-    "Combat": 548,
-    "Inventory & Loot": 652,
+    "Build & Tooling": 858,
+    "Tests": 1032,
+    "Combat": 551,
+    "Inventory & Loot": 653,
+    "Audio": 86,
+    "Persistence & Backend": 411,
+    "Abilities": 184,
+    "Extraction": 236,
+    "Movement": 135,
     "Networking & Sessions": 464,
     "World & Visibility": 278,
-    "Movement": 134,
     "Art & Animation": 318,
     "Documentation": 547,
-    "Abilities": 183,
     "UI": 424,
     "Unassigned": 67,
-    "Audio": 85,
     "Input": 40
   },
   "canonical": {
     "sections": {
-      "Tests": 82,
-      "Features": 773,
+      "Tests": 83,
+      "Features": 777,
       "Maintenance": 35,
       "Bug Fixes": 292,
       "Documentation": 183,
@@ -55,21 +55,21 @@
       "Refactoring": 30
     },
     "systems": {
-      "Extraction": 235,
-      "Persistence & Backend": 410,
-      "Build & Tooling": 855,
-      "Tests": 1029,
-      "Combat": 546,
-      "Inventory & Loot": 652,
+      "Build & Tooling": 856,
+      "Tests": 1030,
+      "Combat": 549,
+      "Inventory & Loot": 653,
+      "Audio": 86,
+      "Persistence & Backend": 411,
+      "Abilities": 182,
+      "Extraction": 236,
+      "Movement": 135,
       "Networking & Sessions": 464,
       "World & Visibility": 276,
-      "Movement": 134,
       "Art & Animation": 315,
       "Documentation": 545,
-      "Abilities": 181,
       "UI": 423,
       "Unassigned": 67,
-      "Audio": 85,
       "Input": 40
     }
   },
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 726,
-      "canonicalEntries": 726
+      "originalCommits": 731,
+      "canonicalEntries": 731
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,359 @@
     }
   ],
   "commits": [
+    {
+      "sha": "f22355f482cd3fea63e45873961c7edf1e664b52",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f22355f482cd3fea63e45873961c7edf1e664b52",
+      "subject": "test(us-104): add Bone Golem EditMode and PlayMode verification suites",
+      "body": "",
+      "date": "2026-12-16T13:59:03-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs.meta"
+      ],
+      "originalType": "test",
+      "originalScope": "us-104",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us104BoneGolemTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us104BoneGolemPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "9c0194a5af82d39bfb41424f64ad89a15cc6410c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9c0194a5af82d39bfb41424f64ad89a15cc6410c",
+      "subject": "feat(us-104): wire Bone Golem prefab, loot, audio hooks, diegetic VFX and fall rewards (TASK-393)",
+      "body": "",
+      "date": "2026-12-16T13:59:03-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/BoneGolem.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/BoneGolem.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Systems.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOLEM_CORE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset.meta",
+        "Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs",
+        "Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs",
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamVfxPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamVfxPresenter.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "us-104",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOLEM_CORE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/BoneGolemLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/BoneGolemAudioConfig.asset.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "924847153fe8bfa80a16e4f6f5b242f9e00a6c7d",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/924847153fe8bfa80a16e4f6f5b242f9e00a6c7d",
+      "subject": "feat(us-104): implement seismic slam 3-zone attack, recovery and wave persistence (TASK-391)",
+      "body": "",
+      "date": "2026-12-16T13:59:02-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/BoneGolemSeismicSlamConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/BoneGolemSeismicSlamConfig.asset.meta",
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+        "Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs",
+        "Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "us-104",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IPreparedAttackLifecycleListener.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamAttack.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "persistence",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "4457913955e248e1d2ddf4d90ccaaba662829450",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4457913955e248e1d2ddf4d90ccaaba662829450",
+      "subject": "feat(us-104): add Bone Golem AI lifecycle, immunities and constant-speed movement (TASK-390)",
+      "body": "",
+      "date": "2026-12-16T13:59:02-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Abilities/Effects/EnemyStunNetworkEffect.cs",
+        "Project Grimhold/Assets/Scripts/Character/CharacterBase.cs",
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Character/EnemyFSM.cs",
+        "Project Grimhold/Assets/Scripts/Character/EnemyStateType.cs",
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyActivatingState.cs",
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyActivatingState.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyIdleState.cs",
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyReturnHomeState.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemActivationRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemActivationRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "us-104",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Abilities",
+        "Extraction",
+        "Movement"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Effects/EnemyStunNetworkEffect.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/States/EnemyReturnHomeState.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "12fecfc848da7492b4020f8e40588b5ef99c21e0",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/12fecfc848da7492b4020f8e40588b5ef99c21e0",
+      "subject": "feat(us-104): add breakable floor integrity damage and safe vertical rest anchors (TASK-392)",
+      "body": "",
+      "date": "2026-12-16T13:59:02-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalPursuitRules.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "us-104",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "bac71cfd7d1bbe30f03c32d60ec1faad56b98b26",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bac71cfd7d1bbe30f03c32d60ec1faad56b98b26",
