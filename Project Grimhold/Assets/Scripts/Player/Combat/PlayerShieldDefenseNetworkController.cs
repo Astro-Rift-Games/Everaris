@@ -33,6 +33,9 @@ public sealed class PlayerShieldDefenseNetworkController : NetworkBehaviour
     [Networked]
     public int GuardBreakSequence { get; private set; }
 
+    [Networked]
+    public int BlockSequence { get; private set; }
+
     public float BlockStaminaCostCoefficient => _blockStaminaCostCoefficient;
     public float GuardBreakStunDurationSeconds => _guardBreakStunDurationSeconds;
 
@@ -136,6 +139,7 @@ public sealed class PlayerShieldDefenseNetworkController : NetworkBehaviour
         if (_staminaController == null)
         {
             float fallbackAbsorption = Mathf.Clamp(shield.GetAbsorption(request.DamageType), 0f, 1f);
+            BlockSequence++;
             return new ShieldBlockResolution(
                 ShieldBlockOutcome.Blocked,
                 incomingDamage * (1f - fallbackAbsorption),
@@ -168,6 +172,7 @@ public sealed class PlayerShieldDefenseNetworkController : NetworkBehaviour
 
         float absorption = Mathf.Clamp(shield.GetAbsorption(request.DamageType), 0f, 1f);
         float remainingDamage = incomingDamage * (1f - absorption);
+        BlockSequence++;
         return new ShieldBlockResolution(
             ShieldBlockOutcome.Blocked,
             remainingDamage,

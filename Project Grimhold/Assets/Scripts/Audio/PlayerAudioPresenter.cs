@@ -35,6 +35,8 @@ public class PlayerAudioPresenter : MonoBehaviour
 
     private IMovementState _movementState;
     private IElevationProvider _elevationProvider;
+    private PlayerAudio _wwisePlayerAudio;
+    private IEquipmentVisualSource _equipmentVisualSource;
     private readonly HealthAudioObserver _healthObserver = new();
     private float _stepTimer;
     private ObservedMotion _motion;
@@ -199,7 +201,35 @@ public class PlayerAudioPresenter : MonoBehaviour
     /// </summary>
     public void PlayAudio(string soundKey)
     {
-        if (AudioManager.Instance == null || _audioConfig == null || string.IsNullOrEmpty(soundKey))
+        if (string.IsNullOrEmpty(soundKey))
+        {
+            return;
+        }
+
+        if (string.Equals(soundKey, AudioKeys.Step, System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (_wwisePlayerAudio != null)
+            {
+                _wwisePlayerAudio.PostPlayerStep();
+                return;
+            }
+
+            if (AkUnitySoundEngine.IsInitialized())
+            {
+                AudioSurface bootsSurface = AudioMaterialResolver.ResolveSlotArmorSurface(
+                    _equipmentVisualSource, EquipmentSlot.Boots, AudioSurface.Cloth);
+                uint bootsSwitchId = WwiseIdHash.GetPlayerClothLeatherPlateSwitchId(bootsSurface);
+                uint groundSwitchId = WwiseIdHash.GetMaterialSwitchId(
+                    AudioMaterialResolver.ResolveGroundSurface(transform.position, AudioSurface.Stone));
+
+                AkUnitySoundEngine.SetSwitch(WwiseIdHash.PlayerBootsMaterialSwitchGroupId, bootsSwitchId, gameObject);
+                AkUnitySoundEngine.SetSwitch(WwiseIdHash.GroundMaterialSwitchGroupId, groundSwitchId, gameObject);
+                AkUnitySoundEngine.PostEvent(WwiseIdHash.PlayerStepEventId, gameObject);
+                return;
+            }
+        }
+
+        if (AudioManager.Instance == null || _audioConfig == null)
         {
             return;
         }
@@ -232,6 +262,16 @@ public class PlayerAudioPresenter : MonoBehaviour
         if (_elevationProvider == null)
         {
             _elevationProvider = GetComponentInParent<IElevationProvider>();
+        }
+
+        if (_wwisePlayerAudio == null)
+        {
+            _wwisePlayerAudio = GetComponent<PlayerAudio>() ?? GetComponentInParent<PlayerAudio>();
+        }
+
+        if (_equipmentVisualSource == null)
+        {
+            _equipmentVisualSource = GetComponent<IEquipmentVisualSource>() ?? GetComponentInParent<IEquipmentVisualSource>();
         }
     }
 
