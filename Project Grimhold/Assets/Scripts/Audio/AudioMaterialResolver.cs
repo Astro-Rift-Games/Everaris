@@ -162,6 +162,22 @@ public static class AudioMaterialResolver
         return fallback;
     }
 
+    public static AudioSurface ResolveSlotArmorSurface(
+        IEquipmentVisualSource equipment,
+        EquipmentSlot slot,
+        AudioSurface fallback = AudioSurface.Cloth)
+    {
+        if (equipment != null &&
+            equipment.TryGetSlotDefinition(slot, out LootDefinition definition) &&
+            definition != null &&
+            definition.ArmorDefinition != null)
+        {
+            return definition.ArmorDefinition.MaterialSurface;
+        }
+
+        return fallback;
+    }
+
     public static AudioSurface ResolveGeometrySurface(
         Vector2 worldPoint,
         int layerMask = 0,
@@ -237,7 +253,7 @@ public static class AudioMaterialResolver
         return fallback;
     }
 
-    private static bool IsBlockingWithShield(Transform target, Vector2 incomingDirection)
+    public static bool IsBlockingWithShield(Transform target, Vector2 incomingDirection)
     {
         PlayerShieldDefenseNetworkController defense = target.GetComponent<PlayerShieldDefenseNetworkController>()
             ?? target.GetComponentInParent<PlayerShieldDefenseNetworkController>();

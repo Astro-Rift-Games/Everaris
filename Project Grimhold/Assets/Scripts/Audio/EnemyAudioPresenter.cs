@@ -78,14 +78,14 @@ public class EnemyAudioPresenter : MonoBehaviour
 
         if (_audioConfig.TryResolveUnifiedEvent(cue, out uint eventId, out uint enemyTypeSwitchId))
         {
-            PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId, detached: cue == EnemyAudioCue.Death);
+            PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId);
             return;
         }
 
         string fallbackKey = CueToLegacyKey(cue);
         if (fallbackKey != null)
         {
-            PlayLegacyOrOverride(fallbackKey, detached: cue == EnemyAudioCue.Death);
+            PlayLegacyOrOverride(fallbackKey);
         }
     }
 
@@ -103,18 +103,18 @@ public class EnemyAudioPresenter : MonoBehaviour
         if (cue != EnemyAudioCue.None &&
             _audioConfig.TryResolveUnifiedEvent(cue, out uint eventId, out uint enemyTypeSwitchId))
         {
-            PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId, detached: cue == EnemyAudioCue.Death);
+            PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId);
             return;
         }
 
-        PlayLegacyOrOverride(soundKey, detached: string.Equals(soundKey, AudioKeys.Death, System.StringComparison.OrdinalIgnoreCase));
+        PlayLegacyOrOverride(soundKey);
     }
 
-    private void PlayLegacyOrOverride(string soundKey, bool detached)
+    private void PlayLegacyOrOverride(string soundKey)
     {
         if (_audioConfig.TryGetWwiseEventId(soundKey, out uint wwiseEventId))
         {
-            PostWwiseEvent(wwiseEventId, WwiseIdHash.InvalidId, WwiseIdHash.InvalidId, detached);
+            PostWwiseEvent(wwiseEventId, WwiseIdHash.InvalidId, WwiseIdHash.InvalidId);
             return;
         }
 
@@ -124,7 +124,7 @@ public class EnemyAudioPresenter : MonoBehaviour
         }
     }
 
-    private void PostWwiseEvent(uint eventId, uint switchGroupId, uint switchId, bool detached)
+    private void PostWwiseEvent(uint eventId, uint switchGroupId, uint switchId)
     {
         IWwiseEnemyAudioSink sink = ActiveWwiseSink;
         if (sink == null || eventId == WwiseIdHash.InvalidId)
@@ -132,14 +132,7 @@ public class EnemyAudioPresenter : MonoBehaviour
             return;
         }
 
-        if (detached)
-        {
-            sink.PostEnemyDetachedEvent(eventId, switchGroupId, switchId, transform.position);
-        }
-        else
-        {
-            sink.PostEnemyEvent(eventId, switchGroupId, switchId, gameObject);
-        }
+        sink.PostEnemyEvent(eventId, switchGroupId, switchId, gameObject);
     }
 
     private void PlayClipAtElevation(in CustomClip clip)
@@ -216,11 +209,11 @@ public class EnemyAudioPresenter : MonoBehaviour
         {
             if (_audioConfig.TryResolveUnifiedEvent(EnemyAudioCue.Attack, out uint eventId, out uint enemyTypeSwitchId))
             {
-                PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId, detached: false);
+                PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId);
             }
             else
             {
-                PlayLegacyOrOverride(AudioKeys.Shoot, detached: false);
+                PlayLegacyOrOverride(AudioKeys.Shoot);
             }
         }
     }

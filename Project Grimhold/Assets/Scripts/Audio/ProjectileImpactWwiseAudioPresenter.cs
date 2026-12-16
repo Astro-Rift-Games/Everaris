@@ -3,10 +3,10 @@ using UnityEngine;
 /// <summary>
 /// Presentation-layer Wwise presenter for ranged/magic/thrown projectile impacts
 /// (<see cref="WwiseIdHash.AttackHitProjectileEventId"/> + <c>Material</c> switch group).
-/// Observes <see cref="NetworkProjectile.ImpactResolved"/> and dispatches via a pooled
-/// 3D emitter so audio survives immediate projectile despawn.
-/// Suppresses <c>Attack_Hit_Projectile</c> on destructibles (Option B: <c>Destructible_*</c>)
-/// and enemies (<c>Enemy_*</c>) to prevent double-hit layering.
+/// Observes <see cref="NetworkProjectile.ImpactResolved"/> and posts on the projectile's
+/// own <see cref="AkGameObj"/> at the contact point (Wwise lets one-shots finish after unregister).
+/// Suppresses <c>Attack_Hit_Projectile</c> on destructibles (Option B: <c>Destructible_*</c>),
+/// enemies (<c>Enemy_*</c>), and active shield blocks (<c>ShieldAttackBlocked</c>).
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ProjectileImpactWwiseAudioPresenter : MonoBehaviour
@@ -87,7 +87,8 @@ public sealed class ProjectileImpactWwiseAudioPresenter : MonoBehaviour
         }
         else if (!isGeometryImpact && target != null)
         {
-            if (AudioMaterialResolver.ShouldSuppressWeaponImpactAudio(target))
+            if (AudioMaterialResolver.ShouldSuppressWeaponImpactAudio(target) ||
+                AudioMaterialResolver.IsBlockingWithShield(target, transform.right))
             {
                 return;
             }
@@ -112,6 +113,7 @@ public sealed class ProjectileImpactWwiseAudioPresenter : MonoBehaviour
             eventId,
             WwiseIdHash.MaterialSwitchGroupId,
             materialSwitchId,
+            gameObject,
             new Vector3(contactPoint.x, contactPoint.y, transform.position.z));
     }
 

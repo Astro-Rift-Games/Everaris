@@ -84,7 +84,7 @@ public sealed class BreakableWwiseAudioPresenter : MonoBehaviour
         if (cue == DestructibleAudioCue.Break)
         {
             uint breakEventId = ResolveEventId(_breakEvent, WwiseIdHash.DestructibleBreakEventId);
-            sink.PostDestructibleDetachedEvent(breakEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, switchId, transform.position);
+            sink.PostDestructibleEvent(breakEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, switchId, gameObject);
         }
         else if (cue == DestructibleAudioCue.Damage)
         {

@@ -1,13 +1,12 @@
 using UnityEngine;
 
 /// <summary>
-/// Presentation sink abstraction for posting unified enemy Wwise events with the
-/// <c>EnemyType</c> switch group in live runtime and EditMode tests (zero runtime strings).
+/// Presentation sink abstraction for posting unified enemy Wwise events directly on the
+/// enemy's <see cref="AkGameObj"/> with the <c>EnemyType</c> switch group (zero runtime strings).
 /// </summary>
 public interface IWwiseEnemyAudioSink
 {
     void PostEnemyEvent(uint eventId, uint switchGroupId, uint enemyTypeSwitchId, GameObject emitter);
-    void PostEnemyDetachedEvent(uint eventId, uint switchGroupId, uint enemyTypeSwitchId, Vector3 worldPosition);
 }
 
 public sealed class WwiseEnemyAudioSink : IWwiseEnemyAudioSink
@@ -29,10 +28,5 @@ public sealed class WwiseEnemyAudioSink : IWwiseEnemyAudioSink
         }
 
         AkUnitySoundEngine.PostEvent(eventId, emitter);
-    }
-
-    public void PostEnemyDetachedEvent(uint eventId, uint switchGroupId, uint enemyTypeSwitchId, Vector3 worldPosition)
-    {
-        WwiseOneShotEmitterPool.PostAtPosition(worldPosition, eventId, switchGroupId, enemyTypeSwitchId);
     }
 }

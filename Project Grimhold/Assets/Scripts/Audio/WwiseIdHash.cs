@@ -28,7 +28,12 @@ public static class WwiseIdHash
     public static readonly uint AttackHitOffEventId = Compute("Attack_Hit_Off");
     public static readonly uint AttackHitProjectileEventId = Compute("Attack_Hit_Projectile");
 
+    public static readonly uint PlayerStepEventId = Compute("Player_Step");
+    public static readonly uint ShieldAttackBlockedEventId = Compute("ShieldAttackBlocked");
+
     public static readonly uint MaterialSwitchGroupId = Compute("Material");
+    public static readonly uint PlayerBootsMaterialSwitchGroupId = Compute("PlayerBootsMaterial");
+    public static readonly uint GroundMaterialSwitchGroupId = Compute("GroundMaterial");
     public static readonly uint MaterialWallSwitchId = Compute("Wall");
     public static readonly uint MaterialClothSwitchId = Compute("Cloth");
     public static readonly uint MaterialLeatherSwitchId = Compute("Leather");
@@ -85,6 +90,17 @@ public static class WwiseIdHash
         AudioSurface.Ceramic => MaterialCeramicSwitchId,
         AudioSurface.Metal => MaterialMetalSwitchId,
         _ => MaterialWallSwitchId
+    };
+
+    /// <summary>
+    /// Maps player armor and boot <see cref="AudioSurface"/> values to the three Wwise armor
+    /// material switches requested by Audio Design (<c>cloth</c>, <c>leather</c>, <c>plate</c>).
+    /// </summary>
+    public static uint GetPlayerClothLeatherPlateSwitchId(AudioSurface surface) => surface switch
+    {
+        AudioSurface.Plate or AudioSurface.ChainMail => MaterialPlateSwitchId,
+        AudioSurface.Leather or AudioSurface.LeatherCloth => MaterialLeatherSwitchId,
+        _ => MaterialClothSwitchId
     };
 
     public static uint GetEnemyTypeSwitchId(EnemyAudioType enemyType) => enemyType switch
