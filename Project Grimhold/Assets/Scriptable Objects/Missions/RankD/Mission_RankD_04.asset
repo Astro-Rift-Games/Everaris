@@ -10,34 +10,39 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
-  m_Name: Mission_RankC_Test_02
+  m_Name: Mission_RankD_04
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
-  _id: CON_C_TEST_002
-  Title: "[TEST] Incursi\xF3n en Catacumbas"
-  Description: "[Misi\xF3n de prueba Rango C] Explora las Catacumbas y elimina 4 esqueletos en la zona."
+  _id: CON_D_004
+  Title: Salida acreditada
+  Description: "Un contrato vale lo que vale la salida. Volv\xE9 dos veces y te creo. Complet\xE1 2 extracciones exitosas y derrot\xE1 8 enemigos."
   Type: 0
-  RankRequired: 2
+  RankRequired: 1
   _appearanceWeight: 1
   Phases:
   - Objectives:
-    - Family: 2
+    - Family: 6
       Condition:
         TargetId: 
-        ZoneId: Catacombs_Main
-        RequiredAmount: 1
-  - Objectives:
-    - Family: 1
+        ZoneId: 
+        RequiredAmount: 2
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+    - Family: 0
       Condition:
-        TargetId: skeleton
-        ZoneId: Catacombs_Main
-        RequiredAmount: 4
+        TargetId: 
+        ZoneId: 
+        RequiredAmount: 8
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
   Rewards:
   - Type: 0
-    Amount: 200
+    Amount: 130
     ReferenceId: 
   - Type: 2
-    Amount: 85
+    Amount: 55
     ReferenceId: 
   - Type: 1
-    Amount: 22
+    Amount: 15
     ReferenceId: 

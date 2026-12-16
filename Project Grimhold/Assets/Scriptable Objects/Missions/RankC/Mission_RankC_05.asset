@@ -10,33 +10,40 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
-  m_Name: Mission_RankC_Test_03
+  m_Name: Mission_RankC_05
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
-  _id: CON_C_TEST_003
-  Title: "[TEST] Bot\xEDn de Expedici\xF3n"
-  Description: "[Misi\xF3n de prueba Rango C] Abre 5 cofres y completa una extracci\xF3n exitosa."
+  _id: CON_C_005
+  Title: Rivales en las Catacumbas
+  Description: "Que sepan de qui\xE9n son las Catacumbas. Y volv\xE9, que un trofeo sin due\xF1o no vale nada. Provoc\xE1 2 derrotas definitivas PvP y luego complet\xE1 1 extracci\xF3n."
   Type: 0
   RankRequired: 2
-  _appearanceWeight: 1
+  _appearanceWeight: 0.35
   Phases:
   - Objectives:
-    - Family: 3
+    - Family: 7
       Condition:
-        TargetId: chest
+        TargetId: 
         ZoneId: 
-        RequiredAmount: 5
+        RequiredAmount: 2
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 1
+  - Objectives:
     - Family: 6
       Condition:
         TargetId: 
         ZoneId: 
         RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
   Rewards:
   - Type: 0
-    Amount: 220
+    Amount: 360
     ReferenceId: 
   - Type: 2
-    Amount: 100
+    Amount: 150
     ReferenceId: 
   - Type: 1
-    Amount: 25
+    Amount: 40
     ReferenceId: 

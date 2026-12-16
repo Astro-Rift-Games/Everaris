@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
+  m_Name: Mission_RankC_03
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
+  _id: CON_C_003
+  Title: Rastro de los Custodios
+  Description: "Tra\xE9 el sello y la p\xE1gina. Juntos. Y no se los muestres a nadie. Entr\xE1 al sector de los Custodios, le\xE9 su l\xE1pida, abr\xED 2 cofres en cota -1 y extra\xE9 juntos P\xE1gina y Sello."
+  Type: 0
+  RankRequired: 2
+  _appearanceWeight: 1
+  Phases:
+  - Objectives:
+    - Family: 2
+      Condition:
+        TargetId: 
+        ZoneId: POI_CUSTODIOS
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+    - Family: 3
+      Condition:
+        TargetId: gravestone
+        ZoneId: POI_CUSTODIOS
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 1
+  - Objectives:
+    - Family: 3
+      Condition:
+        TargetId: chest
+        ZoneId: 
+        RequiredAmount: 2
+        ElevationFilter: 1
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 1
+  - Objectives:
+    - Family: 5
+      Condition:
+        TargetId: RES_LOST_GRIMOIRE_PAGE
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+    - Family: 5
+      Condition:
+        TargetId: RES_CUSTODIAN_SEAL
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+  Rewards:
+  - Type: 0
+    Amount: 400
+    ReferenceId: 
+  - Type: 2
+    Amount: 170
+    ReferenceId: 
+  - Type: 1
+    Amount: 45
+    ReferenceId: 
