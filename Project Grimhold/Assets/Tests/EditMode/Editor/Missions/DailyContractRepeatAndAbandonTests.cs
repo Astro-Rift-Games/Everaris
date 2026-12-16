@@ -185,16 +185,27 @@ namespace Tests.EditMode.Missions
             var catalog = CreateCatalog(weekly);
             var store = CreateStore("test-weekly-claimed", catalog, clock);
 
-            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.Success));
+            Assert.That(store.EnsureWeeklyMissionsCurrent(catalog), Is.True);
+            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.InvalidInventory));
             Assert.That(store.TryApplyMissionProgress(new MissionContributionEvent(ObjectiveFamily.EliminacionPvE, 1, store.ProfileId)),
                 Is.EqualTo(StashOperationResult.Success));
             Assert.That(store.TryClaimMission(weekly), Is.EqualTo(StashOperationResult.Success));
 
-            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.BlockedInCurrentRotation));
+            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.InvalidInventory));
 
             clock.UtcNow = new DateTimeOffset(2026, 12, 8, 1, 0, 0, TimeSpan.Zero);
-            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.BlockedInCurrentRotation),
-                "A weekly stays closed beyond the daily window: there is no weekly window concept to re-open it.");
+            store.EnsureWeeklyMissionsCurrent(catalog);
+            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.InvalidInventory));
+
+            var claimedInstance = store.GetActiveMissions().Single(m => m.MissionId == weekly.MissionId);
+            Assert.That(claimedInstance.State, Is.EqualTo(MissionState.Reclamada));
+            Assert.That(
+                MissionLifecycleRules.IsBlockedInCurrentRotation(
+                    MissionType.Semanal,
+                    claimedInstance,
+                    store.GetCurrentDailyRotationWindow().WindowId),
+                Is.True,
+                "A weekly stays closed beyond the daily window: there is no daily re-open rule for claimed weeklies.");
         }
 
         [Test]
