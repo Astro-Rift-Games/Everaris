@@ -21,7 +21,7 @@ MonoBehaviour:
   _snapOnTargetAssigned: 1
   _sprintLookAheadDistance: 1
   _sprintLookAheadSmoothTime: 0.25
-  _orthographicSize: 10
+  _orthographicSize: 11.25
   _maxOffsetDistanceRange: {x: 0, y: 6}
   _smoothTimeRange: {x: 0, y: 0.5}
   _followSpeedRange: {x: 5, y: 100}

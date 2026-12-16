@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Local gameplay camera (03 - Player Design §8). Follows a target with a cursor-driven
@@ -46,6 +47,7 @@ public sealed class LocalCameraController : MonoBehaviour
     public const float MaxDebugOrthographicSize = 25f;
 
     private float? _debugOrthographicSizeOverride;
+    private bool _pixelPerfectDisabledForDebugOverride;
 #endif
 
     public GameplayCameraConfig Config => _config;
@@ -62,6 +64,11 @@ public sealed class LocalCameraController : MonoBehaviour
         if (!orthographicSize.HasValue)
         {
             _debugOrthographicSizeOverride = null;
+            if (_pixelPerfectDisabledForDebugOverride && _pixelPerfectCamera != null)
+            {
+                _pixelPerfectCamera.enabled = true;
+                _pixelPerfectDisabledForDebugOverride = false;
+            }
             return;
         }
 
@@ -74,6 +81,12 @@ public sealed class LocalCameraController : MonoBehaviour
             orthographicSize.Value,
             MinDebugOrthographicSize,
             MaxDebugOrthographicSize);
+
+        if (_pixelPerfectCamera != null && _pixelPerfectCamera.enabled)
+        {
+            _pixelPerfectCamera.enabled = false;
+            _pixelPerfectDisabledForDebugOverride = true;
+        }
     }
 #endif
 
@@ -83,6 +96,7 @@ public sealed class LocalCameraController : MonoBehaviour
     private Vector2 _followPosition;
     private Vector2 _followVelocity;
     private Camera _camera;
+    private PixelPerfectCamera _pixelPerfectCamera;
     private CameraShakeController _shakeController;
     private Func<bool> _isSprinting;
     private ObservedMotion _targetMotion;
@@ -92,6 +106,7 @@ public sealed class LocalCameraController : MonoBehaviour
     private void Awake()
     {
         _camera = GetComponent<Camera>();
+        _pixelPerfectCamera = GetComponent<PixelPerfectCamera>();
         _shakeController = GetComponent<CameraShakeController>();
         _followPosition = transform.position;
 
@@ -312,6 +327,11 @@ public sealed class LocalCameraController : MonoBehaviour
             return;
         }
 #endif
+        if (_pixelPerfectCamera != null && _pixelPerfectCamera.enabled)
+        {
+            return;
+        }
+
         // Zoom is designer-owned: there is no player override for the orthographic size.
         _camera.orthographicSize = _config.OrthographicSize;
     }
@@ -331,7 +351,10 @@ public sealed class LocalCameraController : MonoBehaviour
 
     private Vector2 ViewHalfExtents()
     {
-        return GameplayCameraMath.OrthographicHalfExtents(_camera.orthographicSize, _camera.aspect);
+        float orthoSize = (_pixelPerfectCamera != null && _pixelPerfectCamera.enabled && _pixelPerfectCamera.orthographicSize > 0f)
+            ? _pixelPerfectCamera.orthographicSize
+            : _camera.orthographicSize;
+        return GameplayCameraMath.OrthographicHalfExtents(orthoSize, _camera.aspect);
     }
 
     private void ApplyTransform()
