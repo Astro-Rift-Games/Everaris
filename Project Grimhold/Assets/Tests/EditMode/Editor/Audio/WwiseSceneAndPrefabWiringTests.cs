@@ -11,12 +11,14 @@ namespace Tests.EditMode.Audio
     /// <summary>
     /// Ensures every enabled build scene can initialize Wwise and load its SoundBanks directly
     /// (without depending on booting from MainMenu), and verifies Wwise component wiring on
-    /// WwiseGlobal, NetworkPlayer and Gameplay Camera prefabs.
+    /// WwiseGlobal, NetworkPlayer, SocialPlayer and Gameplay Camera prefabs plus the single
+    /// persistent AkAudioListener transfer between WwiseGlobal and the local player.
     /// </summary>
     public sealed class WwiseSceneAndPrefabWiringTests
     {
         private const string WwiseGlobalPrefabPath = "Assets/Prefabs/Audio/WwiseGlobal.prefab";
         private const string NetworkPlayerPrefabPath = "Assets/Prefabs/NetworkPlayer.prefab";
+        private const string SocialPlayerPrefabPath = "Assets/Prefabs/SocialPlayer.prefab";
         private const string GameplayCameraPrefabPath = "Assets/Prefabs/Gameplay Camera.prefab";
 
         [Test]
@@ -64,7 +66,7 @@ namespace Tests.EditMode.Audio
         }
 
         [Test]
-        public void NetworkPlayerPrefab_HasNonEnvironmentAwareAkGameObj()
+        public void NetworkPlayerPrefab_HasNonEnvironmentAwareAkGameObj_ListenerAnchor_AndShieldWiring()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(NetworkPlayerPrefabPath);
             Assert.That(prefab, Is.Not.Null, $"Expected prefab at '{NetworkPlayerPrefabPath}'.");
@@ -73,6 +75,63 @@ namespace Tests.EditMode.Audio
                 "NetworkPlayer.prefab must explicitly carry AkGameObj to avoid lazy AddComponent overhead.");
             Assert.That(akGameObj.isEnvironmentAware, Is.False,
                 "NetworkPlayer AkGameObj should have isEnvironmentAware = false in 2D gameplay.");
+            Assert.That(prefab.GetComponent<LocalPlayerWwiseListenerAnchor>(), Is.Not.Null,
+                "NetworkPlayer.prefab must carry LocalPlayerWwiseListenerAnchor.");
+
+            var playerAudio = prefab.GetComponent<PlayerAudio>();
+            Assert.That(playerAudio, Is.Not.Null);
+            var shieldProp = new SerializedObject(playerAudio).FindProperty("_shieldDefenseController");
+            Assert.That(shieldProp, Is.Not.Null);
+            Assert.That(shieldProp.objectReferenceValue, Is.SameAs(prefab.GetComponent<PlayerShieldDefenseNetworkController>()),
+                "PlayerAudio._shieldDefenseController must be wired to PlayerShieldDefenseNetworkController.");
+        }
+
+        [Test]
+        public void SocialPlayerPrefab_HasNonEnvironmentAwareAkGameObj_AndListenerAnchor()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SocialPlayerPrefabPath);
+            Assert.That(prefab, Is.Not.Null, $"Expected prefab at '{SocialPlayerPrefabPath}'.");
+            var akGameObj = prefab.GetComponent<AkGameObj>();
+            Assert.That(akGameObj, Is.Not.Null,
+                "SocialPlayer.prefab must carry AkGameObj for Town Player_Step.");
+            Assert.That(akGameObj.isEnvironmentAware, Is.False);
+            Assert.That(prefab.GetComponent<LocalPlayerWwiseListenerAnchor>(), Is.Not.Null,
+                "SocialPlayer.prefab must carry LocalPlayerWwiseListenerAnchor.");
+        }
+
+        [Test]
+        public void PersistentWwiseListener_MovesBetweenWwiseGlobalAndPlayer_WithoutDestruction()
+        {
+            WwisePersistentAudioListener.ResetForTests();
+            var wwiseGlobalGo = new GameObject("TestWwiseGlobal");
+            var playerGo = new GameObject("TestLocalPlayer");
+
+            try
+            {
+                AkAudioListener listener = WwisePersistentAudioListener.EnsureHost(wwiseGlobalGo.transform);
+                Assert.That(listener, Is.Not.Null);
+                Assert.That(listener.transform.parent, Is.SameAs(wwiseGlobalGo.transform));
+                Assert.That(listener.isDefaultListener, Is.True);
+
+                AkAudioListener attached = WwisePersistentAudioListener.AttachToLocalPlayer(playerGo.transform);
+                Assert.That(attached, Is.SameAs(listener), "Must reuse the exact same AkAudioListener instance.");
+                Assert.That(listener.transform.parent, Is.SameAs(playerGo.transform));
+                Assert.That(listener.transform.localPosition, Is.EqualTo(Vector3.zero));
+
+                // Returning to WwiseGlobal before player destruction preserves the listener
+                WwisePersistentAudioListener.DetachFromPlayer(playerGo.transform);
+                Object.DestroyImmediate(playerGo);
+                playerGo = null;
+
+                Assert.That(listener != null, Is.True, "Single AkAudioListener must survive player destruction.");
+                Assert.That(listener.transform.parent, Is.SameAs(wwiseGlobalGo.transform));
+            }
+            finally
+            {
+                if (playerGo != null) Object.DestroyImmediate(playerGo);
+                WwisePersistentAudioListener.ResetForTests();
+                if (wwiseGlobalGo != null) Object.DestroyImmediate(wwiseGlobalGo);
+            }
         }
 
         [Test]

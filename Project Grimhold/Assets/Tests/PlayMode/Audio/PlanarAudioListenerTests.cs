@@ -103,7 +103,7 @@ namespace Tests.PlayMode.Audio
         }
 
         [UnityTest]
-        public IEnumerator CameraAtMinusTen_YieldsPlanarWwiseListenerAtZeroZ_AndDisablesCameraWwiseListener()
+        public IEnumerator CameraAtMinusTen_DisablesCameraWwiseListener_WithoutCreatingDuplicateWwiseListener()
         {
             Assume.That(EnabledListeners(), Is.Empty, "Another AudioListener is already enabled.");
             GameObject camera = NewCamera(new Vector3(3f, -4f, -10f), withOwnListener: true);
@@ -113,24 +113,9 @@ namespace Tests.PlayMode.Audio
 
             Assert.That(cameraWwiseListener.enabled, Is.False,
                 "Any AkAudioListener on the z = -10 camera must be disabled.");
-            Assert.That(planar.WwiseListener, Is.Not.Null,
-                "PlanarAudioListener must create and manage a planar AkAudioListener.");
-            Assert.That(planar.WwiseListener.enabled, Is.True);
-            Assert.That(planar.WwiseListener.isDefaultListener, Is.True);
-            Assert.That(planar.WwiseListener.transform.position, Is.EqualTo(new Vector3(3f, -4f, 0f)));
-            var akGameObj = planar.WwiseListener.GetComponent<AkGameObj>();
-            Assert.That(akGameObj, Is.Not.Null);
-            Assert.That(akGameObj.isEnvironmentAware, Is.False);
-
-            planar.enabled = false;
-            yield return null;
-            Assert.That(planar.WwiseListener.enabled, Is.False);
-
-            planar.enabled = true;
-            camera.transform.position = new Vector3(-5f, 8f, -10f);
-            yield return null;
-            Assert.That(planar.WwiseListener.enabled, Is.True);
-            Assert.That(planar.WwiseListener.transform.position, Is.EqualTo(new Vector3(-5f, 8f, 0f)));
+            Assert.That(planar.GetComponentsInChildren<AkAudioListener>(true), Has.Length.EqualTo(1),
+                "PlanarAudioListener must not create a second AkAudioListener (managed by WwisePersistentAudioListener).");
+            Assert.That(planar.Listener.transform.position, Is.EqualTo(new Vector3(3f, -4f, 0f)));
         }
     }
 }

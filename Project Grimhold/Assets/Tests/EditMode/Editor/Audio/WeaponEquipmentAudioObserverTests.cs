@@ -14,16 +14,24 @@ namespace Tests.EditMode.Audio
             public void SetWeaponSwitch(WeaponAudioHand hand, uint weaponSwitchId) =>
                 Calls.Add(("Switch", hand, weaponSwitchId));
 
+            public void SetPlayerArmorMaterialSwitch(uint materialSwitchId) { }
+
+            public void SetPlayerBootsMaterialSwitch(uint bootsMaterialSwitchId) { }
+
             public void PostWeaponEquip(WeaponAudioHand hand) =>
                 Calls.Add(("Equip", hand, 0u));
 
             public void PostAttackSwing(WeaponAudioHand hand) { }
 
-            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, UnityEngine.Vector3 worldPosition) { }
+            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, UnityEngine.GameObject targetEmitter, UnityEngine.Vector3 worldPosition) { }
 
             public uint PostWeaponCharge(WeaponAudioHand hand) => 0u;
 
             public void PostWeaponRelease(WeaponAudioHand hand) { }
+
+            public void PostPlayerStep(uint groundMaterialSwitchId) { }
+
+            public void PostShieldAttackBlocked() { }
 
             public void StopPlayingId(uint playingId, int fadeOutMs) { }
         }

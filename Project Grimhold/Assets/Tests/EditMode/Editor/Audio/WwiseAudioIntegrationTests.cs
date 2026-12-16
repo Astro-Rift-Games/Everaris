@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
-using ProjectGrimhold.Gameplay.Enemies.Specter;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -23,45 +22,47 @@ namespace Tests.EditMode.Audio
 
         private sealed class RecordingEnemySink : IWwiseEnemyAudioSink
         {
-            public readonly List<(bool Detached, uint EventId, uint GroupId, uint SwitchId, GameObject Emitter, Vector3 Position)> Calls = new();
+            public readonly List<(uint EventId, uint GroupId, uint SwitchId, GameObject Emitter)> Calls = new();
 
             public void PostEnemyEvent(uint eventId, uint switchGroupId, uint enemyTypeSwitchId, GameObject emitter) =>
-                Calls.Add((false, eventId, switchGroupId, enemyTypeSwitchId, emitter, emitter != null ? emitter.transform.position : Vector3.zero));
-
-            public void PostEnemyDetachedEvent(uint eventId, uint switchGroupId, uint enemyTypeSwitchId, Vector3 worldPosition) =>
-                Calls.Add((true, eventId, switchGroupId, enemyTypeSwitchId, null, worldPosition));
+                Calls.Add((eventId, switchGroupId, enemyTypeSwitchId, emitter));
         }
 
         private sealed class RecordingDestructibleSink : IWwiseDestructibleAudioSink
         {
-            public readonly List<(bool Detached, uint EventId, uint GroupId, uint SwitchId, GameObject Emitter, Vector3 Position)> Calls = new();
+            public readonly List<(uint EventId, uint GroupId, uint SwitchId, GameObject Emitter)> Calls = new();
 
             public void PostDestructibleEvent(uint eventId, uint switchGroupId, uint destructibleSwitchId, GameObject emitter) =>
-                Calls.Add((false, eventId, switchGroupId, destructibleSwitchId, emitter, emitter != null ? emitter.transform.position : Vector3.zero));
-
-            public void PostDestructibleDetachedEvent(uint eventId, uint switchGroupId, uint destructibleSwitchId, Vector3 worldPosition) =>
-                Calls.Add((true, eventId, switchGroupId, destructibleSwitchId, null, worldPosition));
+                Calls.Add((eventId, switchGroupId, destructibleSwitchId, emitter));
         }
 
         private sealed class RecordingProjectileSink : IWwiseProjectileImpactAudioSink
         {
-            public readonly List<(uint EventId, uint GroupId, uint SwitchId, Vector3 Position)> Calls = new();
+            public readonly List<(uint EventId, uint GroupId, uint SwitchId, GameObject Emitter, Vector3 Position)> Calls = new();
 
-            public void PostProjectileImpact(uint eventId, uint switchGroupId, uint materialSwitchId, Vector3 worldPosition) =>
-                Calls.Add((eventId, switchGroupId, materialSwitchId, worldPosition));
+            public void PostProjectileImpact(uint eventId, uint switchGroupId, uint materialSwitchId, GameObject emitter, Vector3 worldPosition) =>
+                Calls.Add((eventId, switchGroupId, materialSwitchId, emitter, worldPosition));
         }
 
         private sealed class RecordingWeaponSink : IWwiseWeaponAudioSink
         {
-            public readonly List<(WeaponAudioHand Hand, uint WeaponSwitchId, uint MaterialSwitchId, Vector3 Position)> Hits = new();
+            public readonly List<(WeaponAudioHand Hand, uint WeaponSwitchId, uint MaterialSwitchId, GameObject TargetEmitter, Vector3 Position)> Hits = new();
+            public readonly List<uint> ArmorMaterials = new();
+            public readonly List<uint> BootsMaterials = new();
+            public readonly List<uint> PlayerStepGrounds = new();
+            public int ShieldBlockCount;
 
             public void SetWeaponSwitch(WeaponAudioHand hand, uint weaponSwitchId) { }
+            public void SetPlayerArmorMaterialSwitch(uint materialSwitchId) => ArmorMaterials.Add(materialSwitchId);
+            public void SetPlayerBootsMaterialSwitch(uint bootsMaterialSwitchId) => BootsMaterials.Add(bootsMaterialSwitchId);
             public void PostWeaponEquip(WeaponAudioHand hand) { }
             public void PostAttackSwing(WeaponAudioHand hand) { }
-            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, Vector3 worldPosition) =>
-                Hits.Add((hand, weaponSwitchId, materialSwitchId, worldPosition));
+            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, GameObject targetEmitter, Vector3 worldPosition) =>
+                Hits.Add((hand, weaponSwitchId, materialSwitchId, targetEmitter, worldPosition));
             public uint PostWeaponCharge(WeaponAudioHand hand) => 0u;
             public void PostWeaponRelease(WeaponAudioHand hand) { }
+            public void PostPlayerStep(uint groundMaterialSwitchId) => PlayerStepGrounds.Add(groundMaterialSwitchId);
+            public void PostShieldAttackBlocked() => ShieldBlockCount++;
             public void StopPlayingId(uint playingId, int fadeOutMs) { }
         }
 
@@ -94,9 +95,9 @@ namespace Tests.EditMode.Audio
         }
 
         [Test]
-        public void WwiseIdHash_MaterialVolumeEnemyDestructibleAndImpactIds_AreDeterministicAndUnique()
+        public void WwiseIdHash_MaterialVolumeEnemyDestructibleAndPlayerIds_MatchWwiseGeneratedIds()
         {
-            // Material group & existing Wwise switches
+            // Material group & Wwise switches
             Assert.That(WwiseIdHash.MaterialSwitchGroupId, Is.EqualTo(3865314626u));
             Assert.That(WwiseIdHash.MaterialWallSwitchId, Is.EqualTo(2108779961u));
             Assert.That(WwiseIdHash.MaterialClothSwitchId, Is.EqualTo(1367384683u));
@@ -109,9 +110,22 @@ namespace Tests.EditMode.Audio
             Assert.That(WwiseIdHash.MaterialGravelSwitchId, Is.EqualTo(2185786256u));
             Assert.That(WwiseIdHash.MaterialStoneSwitchId, Is.EqualTo(1216965916u));
             Assert.That(WwiseIdHash.MaterialGhostSwitchId, Is.EqualTo(4023194814u));
-            Assert.That(WwiseIdHash.MaterialWoodSwitchId, Is.EqualTo(WwiseIdHash.Compute("Wood")));
-            Assert.That(WwiseIdHash.MaterialCeramicSwitchId, Is.EqualTo(WwiseIdHash.Compute("Ceramic")));
-            Assert.That(WwiseIdHash.MaterialMetalSwitchId, Is.EqualTo(WwiseIdHash.Compute("Metal")));
+            Assert.That(WwiseIdHash.MaterialWoodSwitchId, Is.EqualTo(2058049674u));
+            Assert.That(WwiseIdHash.MaterialCeramicSwitchId, Is.EqualTo(1968058251u));
+            Assert.That(WwiseIdHash.MaterialMetalSwitchId, Is.EqualTo(2473969246u));
+
+            // Player step, boots, ground, and shield block IDs match Wwise_IDs.h
+            Assert.That(WwiseIdHash.PlayerStepEventId, Is.EqualTo(3461836331u));
+            Assert.That(WwiseIdHash.ShieldAttackBlockedEventId, Is.EqualTo(603880810u));
+            Assert.That(WwiseIdHash.PlayerBootsMaterialSwitchGroupId, Is.EqualTo(WwiseIdHash.Compute("PlayerBootsMaterial")));
+            Assert.That(WwiseIdHash.GroundMaterialSwitchGroupId, Is.EqualTo(WwiseIdHash.Compute("GroundMaterial")));
+
+            // 5 armor AudioSurfaces map cleanly to cloth / leather / plate
+            Assert.That(WwiseIdHash.GetPlayerClothLeatherPlateSwitchId(AudioSurface.Cloth), Is.EqualTo(WwiseIdHash.MaterialClothSwitchId));
+            Assert.That(WwiseIdHash.GetPlayerClothLeatherPlateSwitchId(AudioSurface.Leather), Is.EqualTo(WwiseIdHash.MaterialLeatherSwitchId));
+            Assert.That(WwiseIdHash.GetPlayerClothLeatherPlateSwitchId(AudioSurface.LeatherCloth), Is.EqualTo(WwiseIdHash.MaterialLeatherSwitchId));
+            Assert.That(WwiseIdHash.GetPlayerClothLeatherPlateSwitchId(AudioSurface.ChainMail), Is.EqualTo(WwiseIdHash.MaterialPlateSwitchId));
+            Assert.That(WwiseIdHash.GetPlayerClothLeatherPlateSwitchId(AudioSurface.Plate), Is.EqualTo(WwiseIdHash.MaterialPlateSwitchId));
 
             // Volume RTPCs
             Assert.That(WwiseIdHash.VolumeMasterRtpcId, Is.EqualTo(3695994288u));
@@ -121,30 +135,29 @@ namespace Tests.EditMode.Audio
             // Melee + Projectile impact events
             Assert.That(WwiseIdHash.AttackHitMainEventId, Is.EqualTo(2610636565u));
             Assert.That(WwiseIdHash.AttackHitOffEventId, Is.EqualTo(3931965393u));
-            Assert.That(WwiseIdHash.AttackHitProjectileEventId, Is.EqualTo(WwiseIdHash.Compute("Attack_Hit_Projectile")));
-            Assert.That(WwiseIdHash.AttackHitProjectileEventId, Is.Not.EqualTo(WwiseIdHash.InvalidId));
+            Assert.That(WwiseIdHash.AttackHitProjectileEventId, Is.EqualTo(4168432423u));
 
             // Unified EnemyType switch group & events
-            Assert.That(WwiseIdHash.EnemyTypeSwitchGroupId, Is.EqualTo(WwiseIdHash.Compute("EnemyType")));
-            Assert.That(WwiseIdHash.GetEnemyTypeSwitchId(EnemyAudioType.Skeleton), Is.EqualTo(WwiseIdHash.Compute("skeleton")));
-            Assert.That(WwiseIdHash.GetEnemyTypeSwitchId(EnemyAudioType.Slime), Is.EqualTo(WwiseIdHash.Compute("slime")));
-            Assert.That(WwiseIdHash.GetEnemyTypeSwitchId(EnemyAudioType.Specter), Is.EqualTo(WwiseIdHash.Compute("specter")));
+            Assert.That(WwiseIdHash.EnemyTypeSwitchGroupId, Is.EqualTo(3807720919u));
+            Assert.That(WwiseIdHash.GetEnemyTypeSwitchId(EnemyAudioType.Skeleton), Is.EqualTo(3478279848u));
+            Assert.That(WwiseIdHash.GetEnemyTypeSwitchId(EnemyAudioType.Slime), Is.EqualTo(3803999823u));
+            Assert.That(WwiseIdHash.GetEnemyTypeSwitchId(EnemyAudioType.Specter), Is.EqualTo(3069358513u));
             Assert.That(WwiseIdHash.GetEnemyTypeSwitchId(EnemyAudioType.None), Is.EqualTo(WwiseIdHash.InvalidId));
-            Assert.That(WwiseIdHash.EnemyDamageTakenEventId, Is.EqualTo(WwiseIdHash.Compute("Enemy_Damage_Taken")));
-            Assert.That(WwiseIdHash.EnemyDamageImmuneEventId, Is.EqualTo(WwiseIdHash.Compute("Enemy_Damage_Immune")));
-            Assert.That(WwiseIdHash.EnemyDeathEventId, Is.EqualTo(WwiseIdHash.Compute("Enemy_Death")));
-            Assert.That(WwiseIdHash.EnemyAttackEventId, Is.EqualTo(WwiseIdHash.Compute("Enemy_Attack")));
-            Assert.That(WwiseIdHash.EnemyStepEventId, Is.EqualTo(WwiseIdHash.Compute("Enemy_Step")));
+            Assert.That(WwiseIdHash.EnemyDamageTakenEventId, Is.EqualTo(1678451289u));
+            Assert.That(WwiseIdHash.EnemyDamageImmuneEventId, Is.EqualTo(2322772043u));
+            Assert.That(WwiseIdHash.EnemyDeathEventId, Is.EqualTo(1205999388u));
+            Assert.That(WwiseIdHash.EnemyAttackEventId, Is.EqualTo(1781417190u));
+            Assert.That(WwiseIdHash.EnemyStepEventId, Is.EqualTo(3434276988u));
 
             // Unified DestructibleType switch group & events
-            Assert.That(WwiseIdHash.DestructibleTypeSwitchGroupId, Is.EqualTo(WwiseIdHash.Compute("DestructibleType")));
-            Assert.That(WwiseIdHash.GetDestructibleTypeSwitchId(DestructibleAudioType.WoodCrate), Is.EqualTo(WwiseIdHash.Compute("wood_crate")));
-            Assert.That(WwiseIdHash.GetDestructibleTypeSwitchId(DestructibleAudioType.CeramicJar), Is.EqualTo(WwiseIdHash.Compute("ceramic_jar")));
-            Assert.That(WwiseIdHash.GetDestructibleTypeSwitchId(DestructibleAudioType.BreakableFloor), Is.EqualTo(WwiseIdHash.Compute("breakable_floor")));
+            Assert.That(WwiseIdHash.DestructibleTypeSwitchGroupId, Is.EqualTo(526754303u));
+            Assert.That(WwiseIdHash.GetDestructibleTypeSwitchId(DestructibleAudioType.WoodCrate), Is.EqualTo(1778046662u));
+            Assert.That(WwiseIdHash.GetDestructibleTypeSwitchId(DestructibleAudioType.CeramicJar), Is.EqualTo(322749345u));
+            Assert.That(WwiseIdHash.GetDestructibleTypeSwitchId(DestructibleAudioType.BreakableFloor), Is.EqualTo(2736592221u));
             Assert.That(WwiseIdHash.GetDestructibleTypeSwitchId(DestructibleAudioType.None), Is.EqualTo(WwiseIdHash.InvalidId));
-            Assert.That(WwiseIdHash.DestructibleDamageEventId, Is.EqualTo(WwiseIdHash.Compute("Destructible_Damage")));
-            Assert.That(WwiseIdHash.DestructibleBreakEventId, Is.EqualTo(WwiseIdHash.Compute("Destructible_Break")));
-            Assert.That(WwiseIdHash.DestructibleWarningEventId, Is.EqualTo(WwiseIdHash.Compute("Destructible_Warning")));
+            Assert.That(WwiseIdHash.DestructibleDamageEventId, Is.EqualTo(3632218329u));
+            Assert.That(WwiseIdHash.DestructibleBreakEventId, Is.EqualTo(2267473127u));
+            Assert.That(WwiseIdHash.DestructibleWarningEventId, Is.EqualTo(1702559286u));
 
             // All 14 AudioSurface enum values map uniquely via GetMaterialSwitchId
             var mapped = new HashSet<uint>();
@@ -196,7 +209,7 @@ namespace Tests.EditMode.Audio
         }
 
         [Test]
-        public void EnemyAudioPresenter_PostsUnifiedEnemyEventsWithEnemyTypeSwitch_AndDetachedPoolForDeath()
+        public void EnemyAudioPresenter_PostsUnifiedEnemyEventsDirectlyOnEntityEmitter()
         {
             var slimeConfig = AssetDatabase.LoadAssetAtPath<EnemyAudioConfig>("Assets/Scriptable Objects/Audio/SlimeAudioConfig.asset");
             var skeletonConfig = AssetDatabase.LoadAssetAtPath<EnemyAudioConfig>("Assets/Scriptable Objects/Audio/SkeletonAudioConfig.asset");
@@ -209,7 +222,6 @@ namespace Tests.EditMode.Audio
             Assert.That(specterConfig.EnemyType, Is.EqualTo(EnemyAudioType.Specter));
 
             var enemyGo = Track(new GameObject("TestEnemyAudio"));
-            enemyGo.transform.position = new Vector3(4f, 7f, 0f);
             var presenter = enemyGo.AddComponent<EnemyAudioPresenter>();
             var sink = new RecordingEnemySink();
             presenter.SetWwiseSinkOverride(sink);
@@ -224,10 +236,10 @@ namespace Tests.EditMode.Audio
             presenter.PlayCue(EnemyAudioCue.Death);
 
             Assert.That(sink.Calls.Count, Is.EqualTo(4));
-            Assert.That(sink.Calls[0], Is.EqualTo((false, WwiseIdHash.EnemyStepEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, enemyGo, new Vector3(4f, 7f, 0f))));
-            Assert.That(sink.Calls[1], Is.EqualTo((false, WwiseIdHash.EnemyAttackEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, enemyGo, new Vector3(4f, 7f, 0f))));
-            Assert.That(sink.Calls[2], Is.EqualTo((false, WwiseIdHash.EnemyDamageTakenEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, enemyGo, new Vector3(4f, 7f, 0f))));
-            Assert.That(sink.Calls[3], Is.EqualTo((true, WwiseIdHash.EnemyDeathEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, (GameObject)null, new Vector3(4f, 7f, 0f))));
+            Assert.That(sink.Calls[0], Is.EqualTo((WwiseIdHash.EnemyStepEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, enemyGo)));
+            Assert.That(sink.Calls[1], Is.EqualTo((WwiseIdHash.EnemyAttackEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, enemyGo)));
+            Assert.That(sink.Calls[2], Is.EqualTo((WwiseIdHash.EnemyDamageTakenEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, enemyGo)));
+            Assert.That(sink.Calls[3], Is.EqualTo((WwiseIdHash.EnemyDeathEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSlimeSwitchId, enemyGo)));
 
             sink.Calls.Clear();
             configField.SetValue(presenter, skeletonConfig);
@@ -236,11 +248,9 @@ namespace Tests.EditMode.Audio
             presenter.PlayAudio(AudioKeys.Death);
 
             Assert.That(sink.Calls.Count, Is.EqualTo(3));
-            Assert.That(sink.Calls[0].EventId, Is.EqualTo(WwiseIdHash.EnemyStepEventId));
-            Assert.That(sink.Calls[0].SwitchId, Is.EqualTo(WwiseIdHash.EnemyTypeSkeletonSwitchId));
-            Assert.That(sink.Calls[1].EventId, Is.EqualTo(WwiseIdHash.EnemyDamageTakenEventId));
-            Assert.That(sink.Calls[2].EventId, Is.EqualTo(WwiseIdHash.EnemyDeathEventId));
-            Assert.That(sink.Calls[2].Detached, Is.True);
+            Assert.That(sink.Calls[0], Is.EqualTo((WwiseIdHash.EnemyStepEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSkeletonSwitchId, enemyGo)));
+            Assert.That(sink.Calls[1], Is.EqualTo((WwiseIdHash.EnemyDamageTakenEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSkeletonSwitchId, enemyGo)));
+            Assert.That(sink.Calls[2], Is.EqualTo((WwiseIdHash.EnemyDeathEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSkeletonSwitchId, enemyGo)));
 
             sink.Calls.Clear();
             configField.SetValue(presenter, specterConfig);
@@ -249,38 +259,60 @@ namespace Tests.EditMode.Audio
             presenter.PlayCue(EnemyAudioCue.Death);
 
             Assert.That(sink.Calls.Count, Is.EqualTo(3));
-            Assert.That(sink.Calls[0].EventId, Is.EqualTo(WwiseIdHash.EnemyDamageImmuneEventId));
-            Assert.That(sink.Calls[0].GroupId, Is.EqualTo(WwiseIdHash.EnemyTypeSwitchGroupId));
-            Assert.That(sink.Calls[0].SwitchId, Is.EqualTo(WwiseIdHash.EnemyTypeSpecterSwitchId));
-            Assert.That(sink.Calls[1].EventId, Is.EqualTo(WwiseIdHash.EnemyDamageTakenEventId));
-            Assert.That(sink.Calls[2].EventId, Is.EqualTo(WwiseIdHash.EnemyDeathEventId));
-            Assert.That(sink.Calls[2].Detached, Is.True);
+            Assert.That(sink.Calls[0], Is.EqualTo((WwiseIdHash.EnemyDamageImmuneEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSpecterSwitchId, enemyGo)));
+            Assert.That(sink.Calls[1], Is.EqualTo((WwiseIdHash.EnemyDamageTakenEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSpecterSwitchId, enemyGo)));
+            Assert.That(sink.Calls[2], Is.EqualTo((WwiseIdHash.EnemyDeathEventId, WwiseIdHash.EnemyTypeSwitchGroupId, WwiseIdHash.EnemyTypeSpecterSwitchId, enemyGo)));
+        }
+
+        [Test]
+        public void EnemyAnimatorView_ResolvesAttackAnimationFromAnticipationAndFollowThrough_NotCooldownMovement()
+        {
+            // During cooldown: hasValidCombat = true, movement.IsAttacking = true, IsPreparingAttack = false, followThrough = 0 -> must NOT animate attack.
+            Assert.That(EnemyAnimatorView.ResolveAttackAnimationActive(
+                hasValidCombat: true,
+                isPreparingAttack: false,
+                followThroughRemaining: 0f,
+                movementIsAttacking: true), Is.False);
+
+            // During anticipation wind-up -> animates attack.
+            Assert.That(EnemyAnimatorView.ResolveAttackAnimationActive(
+                hasValidCombat: true,
+                isPreparingAttack: true,
+                followThroughRemaining: 0f,
+                movementIsAttacking: true), Is.True);
+
+            // Right after AttackPerformed -> follow-through keeps attack animation active briefly.
+            Assert.That(EnemyAnimatorView.ResolveAttackAnimationActive(
+                hasValidCombat: true,
+                isPreparingAttack: false,
+                followThroughRemaining: 0.1f,
+                movementIsAttacking: false), Is.True);
+
+            // Without valid combat controller (legacy fallback) -> falls back to movement flag.
+            Assert.That(EnemyAnimatorView.ResolveAttackAnimationActive(
+                hasValidCombat: false,
+                isPreparingAttack: false,
+                followThroughRemaining: 0f,
+                movementIsAttacking: true), Is.True);
         }
 
         [Test]
         public void DestructibleAudioObservers_SeedSilently_AndFireDamageWarningBreakOncePerTransition()
         {
             var breakableObserver = new DestructibleAudioObserver();
-            // Pre-spawn invalid frames are ignored
             Assert.That(breakableObserver.Observe(false, 25f, false), Is.EqualTo(DestructibleAudioCue.None));
             Assert.That(breakableObserver.IsSeeded, Is.False);
-            // First valid sample seeds silently (even if already damaged on late join)
             Assert.That(breakableObserver.Observe(true, 15f, false), Is.EqualTo(DestructibleAudioCue.None));
             Assert.That(breakableObserver.IsSeeded, Is.True);
-            // Non-fatal health drop -> Damage
             Assert.That(breakableObserver.Observe(true, 10f, false), Is.EqualTo(DestructibleAudioCue.Damage));
-            // Same health -> None
             Assert.That(breakableObserver.Observe(true, 10f, false), Is.EqualTo(DestructibleAudioCue.None));
-            // Fatal break -> Break once
             Assert.That(breakableObserver.Observe(true, 0f, true), Is.EqualTo(DestructibleAudioCue.Break));
             Assert.That(breakableObserver.Observe(true, 0f, true), Is.EqualTo(DestructibleAudioCue.None));
 
-            // Already destroyed on late join -> silent
             breakableObserver.Reset();
             Assert.That(breakableObserver.Observe(true, 0f, true), Is.EqualTo(DestructibleAudioCue.None));
             Assert.That(breakableObserver.Observe(true, 0f, true), Is.EqualTo(DestructibleAudioCue.None));
 
-            // Breakable floor observer
             var floorObserver = new BreakableFloorAudioObserver();
             Assert.That(floorObserver.Observe(true, BreakableFloorState.Intact, 6), Is.EqualTo(DestructibleAudioCue.None));
             Assert.That(floorObserver.Observe(true, BreakableFloorState.Intact, 3), Is.EqualTo(DestructibleAudioCue.Damage));
@@ -292,24 +324,22 @@ namespace Tests.EditMode.Audio
         }
 
         [Test]
-        public void BreakableAndFloorPresenters_PostDestructibleEventsWithDestructibleTypeSwitch()
+        public void BreakableAndFloorPresenters_PostDestructibleEventsDirectlyOnEntityEmitter()
         {
             var crateGo = Track(new GameObject("TestCrate"));
-            crateGo.transform.position = new Vector3(2f, 5f, 0f);
             var presenter = crateGo.AddComponent<BreakableWwiseAudioPresenter>();
             var sink = new RecordingDestructibleSink();
             presenter.SetSinkOverride(sink);
 
-            presenter.StepObservation(true, 25f, false); // seed
-            presenter.StepObservation(true, 15f, false); // damage
-            presenter.StepObservation(true, 0f, true);   // break
+            presenter.StepObservation(true, 25f, false);
+            presenter.StepObservation(true, 15f, false);
+            presenter.StepObservation(true, 0f, true);
 
             Assert.That(sink.Calls.Count, Is.EqualTo(2));
-            Assert.That(sink.Calls[0], Is.EqualTo((false, WwiseIdHash.DestructibleDamageEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, WwiseIdHash.DestructibleWoodCrateSwitchId, crateGo, new Vector3(2f, 5f, 0f))));
-            Assert.That(sink.Calls[1], Is.EqualTo((true, WwiseIdHash.DestructibleBreakEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, WwiseIdHash.DestructibleWoodCrateSwitchId, (GameObject)null, new Vector3(2f, 5f, 0f))));
+            Assert.That(sink.Calls[0], Is.EqualTo((WwiseIdHash.DestructibleDamageEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, WwiseIdHash.DestructibleWoodCrateSwitchId, crateGo)));
+            Assert.That(sink.Calls[1], Is.EqualTo((WwiseIdHash.DestructibleBreakEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, WwiseIdHash.DestructibleWoodCrateSwitchId, crateGo)));
 
             var floorGo = Track(new GameObject("TestFloor"));
-            floorGo.transform.position = new Vector3(-3f, 8f, 0f);
             var floorPresenter = floorGo.AddComponent<BreakableFloorWwiseAudioPresenter>();
             sink.Calls.Clear();
             floorPresenter.SetSinkOverride(sink);
@@ -320,23 +350,58 @@ namespace Tests.EditMode.Audio
             floorPresenter.StepObservation(true, BreakableFloorState.Broken, 0);
 
             Assert.That(sink.Calls.Count, Is.EqualTo(3));
-            Assert.That(sink.Calls[0].EventId, Is.EqualTo(WwiseIdHash.DestructibleDamageEventId));
-            Assert.That(sink.Calls[0].SwitchId, Is.EqualTo(WwiseIdHash.DestructibleBreakableFloorSwitchId));
-            Assert.That(sink.Calls[1].EventId, Is.EqualTo(WwiseIdHash.DestructibleWarningEventId));
-            Assert.That(sink.Calls[2].EventId, Is.EqualTo(WwiseIdHash.DestructibleBreakEventId));
-            Assert.That(sink.Calls[2].Detached, Is.True);
+            Assert.That(sink.Calls[0], Is.EqualTo((WwiseIdHash.DestructibleDamageEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, WwiseIdHash.DestructibleBreakableFloorSwitchId, floorGo)));
+            Assert.That(sink.Calls[1], Is.EqualTo((WwiseIdHash.DestructibleWarningEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, WwiseIdHash.DestructibleBreakableFloorSwitchId, floorGo)));
+            Assert.That(sink.Calls[2], Is.EqualTo((WwiseIdHash.DestructibleBreakEventId, WwiseIdHash.DestructibleTypeSwitchGroupId, WwiseIdHash.DestructibleBreakableFloorSwitchId, floorGo)));
+        }
+
+        [Test]
+        public void PlayerAudio_SetsArmorAndBootsSwitches_PostsPlayerStep_AndObservesShieldBlocks()
+        {
+            var playerGo = Track(new GameObject("TestPlayerAudio"));
+            var playerAudio = playerGo.AddComponent<PlayerAudio>();
+            var sink = new RecordingWeaponSink();
+            playerAudio.SetSinkOverride(sink);
+
+            var equip = playerGo.AddComponent<StubEquipmentVisualSource>();
+            equip.Slots[EquipmentSlot.Armor] = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/HeavyArmorBreastplate.asset");
+            equip.Slots[EquipmentSlot.Boots] = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/ForestRangerTrousers.asset");
+
+            // Equips set two separate Switch Groups: Material (plate) and PlayerBootsMaterial (leather)
+            playerAudio.StepMaterialObservation(equip);
+            Assert.That(sink.ArmorMaterials, Is.EqualTo(new[] { WwiseIdHash.MaterialPlateSwitchId }));
+            Assert.That(sink.BootsMaterials, Is.EqualTo(new[] { WwiseIdHash.MaterialLeatherSwitchId }));
+
+            // Switching boots updates only PlayerBootsMaterial, leaving Armor Material intact
+            equip.Slots[EquipmentSlot.Boots] = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailTrousers.asset");
+            playerAudio.StepMaterialObservation(equip);
+            Assert.That(sink.ArmorMaterials, Is.EqualTo(new[] { WwiseIdHash.MaterialPlateSwitchId }));
+            Assert.That(sink.BootsMaterials, Is.EqualTo(new[] { WwiseIdHash.MaterialLeatherSwitchId, WwiseIdHash.MaterialPlateSwitchId }));
+
+            // Player_Step posts ground surface without overwriting Armor Material
+            playerAudio.PostPlayerStep(AudioSurface.Grass);
+            Assert.That(sink.PlayerStepGrounds, Is.EqualTo(new[] { WwiseIdHash.MaterialGrassSwitchId }));
+
+            // Shield block observer seeds silently and fires ShieldAttackBlocked once per block sequence increase
+            playerAudio.StepShieldBlockObservation(false, 0);
+            playerAudio.StepShieldBlockObservation(true, 2); // seed silently at late-join sequence 2
+            Assert.That(sink.ShieldBlockCount, Is.EqualTo(0));
+            playerAudio.StepShieldBlockObservation(true, 2);
+            Assert.That(sink.ShieldBlockCount, Is.EqualTo(0));
+            playerAudio.StepShieldBlockObservation(true, 3);
+            Assert.That(sink.ShieldBlockCount, Is.EqualTo(1));
+            playerAudio.StepShieldBlockObservation(true, 1); // host migration / restore rewind must re-seed silently
+            Assert.That(sink.ShieldBlockCount, Is.EqualTo(1));
         }
 
         [Test]
         public void AudioMaterialResolver_ResolvesArmorGhostAndTownGroundTiles()
         {
-            // Specter / explicit AudioProperties -> Ghost
             var specterGo = Track(new GameObject("SpecterTarget"));
             var props = specterGo.AddComponent<AudioProperties>();
             props.audioSurface = AudioSurface.Ghost;
             Assert.That(AudioMaterialResolver.ResolveTargetSurface(specterGo.transform, Vector2.right), Is.EqualTo(AudioSurface.Ghost));
 
-            // Player equipped armors -> Plate / ChainMail / Leather / LeatherCloth / Cloth
             var playerGo = Track(new GameObject("ArmoredTarget"));
             var equipment = playerGo.AddComponent<StubEquipmentVisualSource>();
 
@@ -360,11 +425,9 @@ namespace Tests.EditMode.Audio
                     assetPath);
             }
 
-            // Empty armor falls back to Cloth
             equipment.Slots.Clear();
             Assert.That(AudioMaterialResolver.ResolveTargetSurface(playerGo.transform, Vector2.right), Is.EqualTo(AudioSurface.Cloth));
 
-            // Ground Tilemap + TownFloorAudioSurfaceCatalog (Grass, Gravel, Stone)
             var catalog = AssetDatabase.LoadAssetAtPath<TileAudioSurfaceCatalog>("Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset");
             Assert.That(catalog, Is.Not.Null);
 
@@ -408,14 +471,14 @@ namespace Tests.EditMode.Audio
         }
 
         [Test]
-        public void ProjectileAndMeleeImpact_FollowOptionB_SuppressingDestructiblesAndEnemies_WhilePlayingGeometryAndPlayers()
+        public void ProjectileAndMeleeImpact_FollowOptionB_AndPostOnTargetOrProjectileEmitters()
         {
             var projGo = Track(new GameObject("TestProjectileImpact"));
             var projPresenter = projGo.AddComponent<ProjectileImpactWwiseAudioPresenter>();
             var projSink = new RecordingProjectileSink();
             projPresenter.SetSinkOverride(projSink);
 
-            // 1. Indestructible wall -> Attack_Hit_Projectile + Material.Stone
+            // 1. Indestructible wall -> Attack_Hit_Projectile + Material.Stone on projectile emitter
             var wallGo = Track(new GameObject("TestWallCollider"));
             wallGo.transform.position = new Vector3(12f, 3f, 0f);
             wallGo.AddComponent<BoxCollider2D>();
@@ -426,19 +489,20 @@ namespace Tests.EditMode.Audio
             Assert.That(projSink.Calls[0].EventId, Is.EqualTo(WwiseIdHash.AttackHitProjectileEventId));
             Assert.That(projSink.Calls[0].GroupId, Is.EqualTo(WwiseIdHash.MaterialSwitchGroupId));
             Assert.That(projSink.Calls[0].SwitchId, Is.EqualTo(WwiseIdHash.MaterialStoneSwitchId));
+            Assert.That(projSink.Calls[0].Emitter, Is.SameAs(projGo));
 
             // 2. Destructible BreakableObject -> suppressed (Option B)
             projSink.Calls.Clear();
             var breakableGo = Track(new GameObject("TestBreakable"));
             breakableGo.AddComponent<BreakableObject>();
             projPresenter.DispatchImpact(Vector2.zero, isGeometryImpact: false, wasIntercepted: false, target: breakableGo.transform);
-            Assert.That(projSink.Calls, Is.Empty, "Option B: projectile hits on BreakableObject must not post Attack_Hit_Projectile.");
+            Assert.That(projSink.Calls, Is.Empty);
 
-            // 3. EnemyCharacter -> suppressed (enemies use Enemy_Damage_Taken / Enemy_Death)
+            // 3. EnemyCharacter -> suppressed
             var enemyGo = Track(new GameObject("TestEnemyTarget"));
             enemyGo.AddComponent<EnemyCharacter>();
             projPresenter.DispatchImpact(Vector2.zero, isGeometryImpact: false, wasIntercepted: false, target: enemyGo.transform);
-            Assert.That(projSink.Calls, Is.Empty, "Enemy hits must not double-post Attack_Hit_Projectile.");
+            Assert.That(projSink.Calls, Is.Empty);
 
             // 4. PlayerCharacter wearing Plate armor -> Attack_Hit_Projectile + Material.Plate
             var playerTargetGo = Track(new GameObject("TestPlayerTarget"));
@@ -451,7 +515,7 @@ namespace Tests.EditMode.Audio
             Assert.That(projSink.Calls[0].EventId, Is.EqualTo(WwiseIdHash.AttackHitProjectileEventId));
             Assert.That(projSink.Calls[0].SwitchId, Is.EqualTo(WwiseIdHash.MaterialPlateSwitchId));
 
-            // 5. Melee Attack_Hit_Main / Off via PlayerAudio -> plays on Player, suppresses Breakable & Enemy
+            // 5. Melee Attack_Hit_Main / Off via PlayerAudio -> posts on target player emitter, suppresses Breakable & Enemy
             var attackerGo = Track(new GameObject("TestAttacker"));
             var playerAudio = attackerGo.AddComponent<PlayerAudio>();
             var weaponSink = new RecordingWeaponSink();
@@ -460,13 +524,14 @@ namespace Tests.EditMode.Audio
 
             playerAudio.DispatchMeleeTargetImpact(WeaponAudioHand.Main, swordId, breakableGo.transform, Vector2.zero, Vector2.right);
             playerAudio.DispatchMeleeTargetImpact(WeaponAudioHand.Off, swordId, enemyGo.transform, Vector2.zero, Vector2.right);
-            Assert.That(weaponSink.Hits, Is.Empty, "Option B: melee hits on BreakableObject and enemies must be suppressed.");
+            Assert.That(weaponSink.Hits, Is.Empty);
 
             playerAudio.DispatchMeleeTargetImpact(WeaponAudioHand.Off, swordId, playerTargetGo.transform, new Vector2(1f, 2f), Vector2.right);
             Assert.That(weaponSink.Hits.Count, Is.EqualTo(1));
             Assert.That(weaponSink.Hits[0].Hand, Is.EqualTo(WeaponAudioHand.Off));
             Assert.That(weaponSink.Hits[0].WeaponSwitchId, Is.EqualTo(swordId));
             Assert.That(weaponSink.Hits[0].MaterialSwitchId, Is.EqualTo(WwiseIdHash.MaterialPlateSwitchId));
+            Assert.That(weaponSink.Hits[0].TargetEmitter, Is.SameAs(playerTargetGo));
             Assert.That(weaponSink.Hits[0].Position, Is.EqualTo(new Vector3(1f, 2f, 0f)));
         }
 
@@ -533,6 +598,7 @@ namespace Tests.EditMode.Audio
             Assert.That(chestProps, Is.Not.Null, "Missing AudioProperties on LockedChest.prefab");
             Assert.That(chestProps.audioSurface, Is.EqualTo(AudioSurface.Metal));
 
+            // Projectiles have both ProjectileImpactWwiseAudioPresenter and AkGameObj
             string[] projectilePrefabs =
             {
                 "Assets/Prefabs/PlaceholderProjectile.prefab",
@@ -550,6 +616,10 @@ namespace Tests.EditMode.Audio
                     prefab.GetComponentInChildren<ProjectileImpactWwiseAudioPresenter>(true),
                     Is.Not.Null,
                     $"Missing ProjectileImpactWwiseAudioPresenter on {path}");
+                Assert.That(
+                    prefab.GetComponentInChildren<AkGameObj>(true),
+                    Is.Not.Null,
+                    $"Missing AkGameObj on {path}");
             }
         }
     }

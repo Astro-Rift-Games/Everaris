@@ -16,13 +16,17 @@ namespace Tests.EditMode.Audio
             public void SetWeaponSwitch(WeaponAudioHand hand, uint weaponSwitchId) =>
                 Calls.Add(("Switch", hand, weaponSwitchId, 0));
 
+            public void SetPlayerArmorMaterialSwitch(uint materialSwitchId) { }
+
+            public void SetPlayerBootsMaterialSwitch(uint bootsMaterialSwitchId) { }
+
             public void PostWeaponEquip(WeaponAudioHand hand) =>
                 Calls.Add(("Equip", hand, 0u, 0));
 
             public void PostAttackSwing(WeaponAudioHand hand) =>
                 Calls.Add(("Swing", hand, 0u, 0));
 
-            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, Vector3 worldPosition) =>
+            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, GameObject targetEmitter, Vector3 worldPosition) =>
                 Calls.Add(("Hit", hand, materialSwitchId, unchecked((int)weaponSwitchId)));
 
             public uint PostWeaponCharge(WeaponAudioHand hand)
@@ -34,6 +38,10 @@ namespace Tests.EditMode.Audio
 
             public void PostWeaponRelease(WeaponAudioHand hand) =>
                 Calls.Add(("Release", hand, 0u, 0));
+
+            public void PostPlayerStep(uint groundMaterialSwitchId) { }
+
+            public void PostShieldAttackBlocked() { }
 
             public void StopPlayingId(uint playingId, int fadeOutMs) =>
                 Calls.Add(("Stop", WeaponAudioHand.Main, playingId, fadeOutMs));
