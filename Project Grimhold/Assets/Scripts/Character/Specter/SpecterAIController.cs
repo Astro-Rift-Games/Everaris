@@ -167,7 +167,10 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         {
             if (!HasStateAuthority || Runner == null || !Runner.IsSimulationUpdating || !Runner.IsForward) return;
             if (CurrentState == SpecterStateType.Canalizacion)
+            {
+                AttackCooldownTimer = TickTimer.CreateFromSeconds(Runner, SpecterRules.AttackCooldown);
                 TransitionTo(SpecterStateType.Persecucion);
+            }
         }
 
         public void TransitionTo(SpecterStateType newState)
@@ -238,10 +241,15 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
 
         public void OnDamageReceived(EntityId attackerId, float damage, DamageType damageType, bool isFatal)
         {
+            OnDamageReceived(attackerId, damage, damageType, isFatal, hasMagicalComponent: damageType == DamageType.Magical);
+        }
+
+        public void OnDamageReceived(EntityId attackerId, float damage, DamageType damageType, bool isFatal, bool hasMagicalComponent)
+        {
             if (!HasStateAuthority || CurrentState == SpecterStateType.Muerte) return;
             if (!SpecterRules.CanReceiveDamage(CurrentState)) return;
 
-            bool isMagic = damageType == DamageType.Magical;
+            bool isMagic = hasMagicalComponent || damageType == DamageType.Magical;
             bool isCooldownActive = !ReactiveDisplacementTimer.ExpiredOrNotRunning(Runner);
 
             if (attackerId.Value != 0 && damage > 0f)

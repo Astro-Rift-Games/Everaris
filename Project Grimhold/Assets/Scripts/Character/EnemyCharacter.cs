@@ -83,6 +83,17 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     {
         if (_specterController != null)
         {
+            if (request.HasSecondaryMagicalComponent)
+            {
+                float secondaryAdjusted =
+                    request.SecondaryMagicalAmount * ResolveSecondaryElementalMultiplier(request);
+                return ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CalculateHybridMitigatedDamage(
+                    _specterController.CurrentState,
+                    request.Amount,
+                    request.DamageType,
+                    secondaryAdjusted);
+            }
+
             return ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CalculateMitigatedDamage(
                 _specterController.CurrentState,
                 request.Amount,
@@ -91,6 +102,14 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
         return base.CalculateMitigatedDamage(request);
     }
+
+    /// <summary>
+    /// Multiplier for the optional hybrid secondary magical component against this enemy.
+    /// </summary>
+    protected override float ResolveSecondaryElementalMultiplier(in DamageRequest request) =>
+        request.SecondaryElementalElement != ImbueElement.None
+            ? _elementalAffinity.GetMultiplier(request.SecondaryElementalElement)
+            : 1f;
 
     /// <summary>
     /// The multiplier of an imbued weapon hit against this enemy: its affinity for the hit's element and no resistance (enemies have
@@ -115,11 +134,17 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
         if (_specterController != null)
         {
+            bool hasEffectiveMagicalDamage =
+                request.DamageType == DamageType.Magical ||
+                (request.HasSecondaryMagicalComponent &&
+                 ResolveSecondaryElementalMultiplier(request) > 0f &&
+                 ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CanReceiveMagicalDamage(_specterController.CurrentState));
             _specterController.OnDamageReceived(
                 request.AttackerId,
                 amount,
                 request.DamageType,
-                Health <= 0f);
+                Health <= 0f,
+                hasEffectiveMagicalDamage);
         }
     }
 

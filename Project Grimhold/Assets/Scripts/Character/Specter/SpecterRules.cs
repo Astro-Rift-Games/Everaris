@@ -166,6 +166,23 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         }
 
         /// <summary>
+        /// Evaluates a hybrid hit with primary amount (typically Physical) and secondary magical amount:
+        /// corporeity gates the physical part while the magical component passes cleanly during incorporeal states.
+        /// </summary>
+        public static float CalculateHybridMitigatedDamage(
+            SpecterStateType state,
+            float primaryAmount,
+            DamageType primaryDamageType,
+            float secondaryMagicalAmount)
+        {
+            float primary = CalculateMitigatedDamage(state, primaryAmount, primaryDamageType);
+            float secondary = secondaryMagicalAmount > 0f
+                ? CalculateMitigatedDamage(state, secondaryMagicalAmount, DamageType.Magical)
+                : 0f;
+            return primary + secondary;
+        }
+
+        /// <summary>
         /// Valida si el daño mágico no letal puede activar un desplazamiento espectral reactivo (§5).
         /// No se activa durante la ventana de recuperación de 1.5s (debe concluir íntegramente) ni si el cooldown de 4s está en curso.
         /// </summary>
