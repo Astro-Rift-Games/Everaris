@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1608,
-  "canonicalEntries": 1605,
+  "rawCommits": 1609,
+  "canonicalEntries": 1606,
   "before": {
+    "Bug Fixes": 278,
     "Tests": 78,
     "Features": 633,
     "Architecture & Infrastructure": 37,
-    "Bug Fixes": 277,
     "Documentation": 165,
     "Other Changes": 399,
     "Performance": 2,
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 294,
     "Tests": 83,
     "Features": 778,
     "Maintenance": 35,
-    "Bug Fixes": 293,
     "Documentation": 183,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Build & Tooling": 858,
-    "Tests": 1032,
-    "Combat": 551,
+    "Combat": 552,
+    "Abilities": 185,
+    "World & Visibility": 279,
+    "Build & Tooling": 859,
+    "Tests": 1033,
     "Inventory & Loot": 653,
     "Audio": 86,
     "Persistence & Backend": 411,
-    "Abilities": 184,
     "Extraction": 236,
     "Movement": 135,
     "Networking & Sessions": 464,
-    "World & Visibility": 278,
     "Art & Animation": 318,
     "Documentation": 547,
     "UI": 424,
@@ -44,10 +44,10 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 293,
       "Tests": 83,
       "Features": 777,
       "Maintenance": 35,
-      "Bug Fixes": 292,
       "Documentation": 183,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
@@ -55,17 +55,17 @@
       "Refactoring": 30
     },
     "systems": {
-      "Build & Tooling": 856,
-      "Tests": 1030,
-      "Combat": 549,
+      "Combat": 550,
+      "Abilities": 183,
+      "World & Visibility": 277,
+      "Build & Tooling": 857,
+      "Tests": 1031,
       "Inventory & Loot": 653,
       "Audio": 86,
       "Persistence & Backend": 411,
-      "Abilities": 182,
       "Extraction": 236,
       "Movement": 135,
       "Networking & Sessions": 464,
-      "World & Visibility": 276,
       "Art & Animation": 315,
       "Documentation": 545,
       "UI": 423,
@@ -79347,8 +79347,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 731,
-      "canonicalEntries": 731
+      "originalCommits": 732,
+      "canonicalEntries": 732
     },
     {
       "key": "v0.5.0",
@@ -79392,6 +79392,109 @@
     }
   ],
   "commits": [
+    {
+      "sha": "5ade31813943f9d8e2b425c2552002d64770da3d",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5ade31813943f9d8e2b425c2552002d64770da3d",
+      "subject": "fix(elevation): block cross-wall receptor landing and harden tests",
+      "body": "Prevent entities, corpses and dropped objects landing on a wall-adjacent\nreceptor from crossing solid same-cota geometry into an adjacent room,\nlog an explicit error identifying any receptor with no reachable landing\nspot (FIX-158), resolve character-local DamageResolver on spawned\nelevation controllers, and replace vacuous US-94 remediation tests with\nreal behavioral coverage and a bounded PlayMode teardown (FIX-159).\n\nKey changes:\n- ReceptorLandingResolver validates segment reachability via non-alloc\n  elevation-aware Linecast and logs receptor context on empty fallback.\n- NetworkBreakableFloor, ElevationDropEdgeZone, WorldObjectElevation and\n  EntityElevationNetworkController route players, corpses and dropped\n  world objects through wall-safe landing resolution with receptor IDs.\n- EntityElevationNetworkController.Spawned resolves local IDamageResolver\n  before falling back to the runner so live fall damage flows through\n  DamageResolver with State Authority and prefab ElevationConfig.\n- ElevationFullSuitePlayModeTests hardens TearDown with a 5s shutdown\n  timeout and guaranteed static cleanup, propagates simulation-tick\n  exceptions, and exercises real melee wear, allied/rival fall rewards,\n  knockback edge falls, fall ability interruption and registered NPC\n  gates; ElevationStage2/4 and ElevationIntegration cover viewer\n  unregister, real sceneLoaded reset and VisualRoot localPosition.\n\nPlayer-Fixed: Falling through a broken floor or off a ledge near a wall no longer drops characters or items through the wall into another room.\n",
+      "date": "2026-12-19T23:19:53-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationDropEdgeZone.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "elevation",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "ability",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "f22355f482cd3fea63e45873961c7edf1e664b52",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f22355f482cd3fea63e45873961c7edf1e664b52",

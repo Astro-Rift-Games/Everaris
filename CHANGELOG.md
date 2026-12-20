@@ -264,6 +264,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Opening the inventory or looting containers in a raid no longer overlaps with the quick slots, minimap, objectives, or teammate HUD.
 - Fixed an out-of-memory network crash during multiplayer raids.
 - Ranged enemies no longer jitter, stall after cooldown, or lose their target when backing into walls.
+- Falling through a broken floor or off a ledge near a wall no longer drops characters or items through the wall into another room.
 
 ### Balanced
 

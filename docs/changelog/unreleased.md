@@ -4,19 +4,19 @@
 
 Release: Unreleased
 
-731 original commits; 731 canonical entries.
+732 original commits; 732 canonical entries.
 
 ## Canonical classification
 
-318 features; 199 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 54 tests; 24 maintenance; 35 other changes
+318 features; 200 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 54 tests; 24 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 43 | 20 | 1 | 0 | 15 | 1 |
+| Abilities | 43 | 21 | 1 | 0 | 15 | 1 |
 | Art & Animation | 64 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 32 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 210 | 128 | 5 | 2 | 65 | 7 |
-| Combat | 136 | 55 | 2 | 0 | 39 | 3 |
+| Build & Tooling | 210 | 129 | 5 | 2 | 65 | 7 |
+| Combat | 136 | 56 | 2 | 0 | 39 | 3 |
 | Documentation | 95 | 69 | 1 | 0 | 37 | 2 |
 | Extraction | 53 | 42 | 2 | 0 | 15 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
@@ -24,12 +24,90 @@ Release: Unreleased
 | Movement | 25 | 12 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 108 | 69 | 0 | 0 | 29 | 2 |
 | Persistence & Backend | 101 | 87 | 2 | 1 | 31 | 4 |
-| Tests | 254 | 171 | 5 | 2 | 75 | 4 |
+| Tests | 254 | 172 | 5 | 2 | 75 | 4 |
 | UI | 79 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 92 | 40 | 2 | 0 | 18 | 16 |
+| World & Visibility | 92 | 41 | 2 | 0 | 18 | 16 |
 
 ## Original commit records
+
+### 5ade31813943f9d8e2b425c2552002d64770da3d
+
+[5ade31813943f9d8e2b425c2552002d64770da3d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5ade31813943f9d8e2b425c2552002d64770da3d)
+
+Date: 2026-12-19T23:19:53-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(elevation): block cross-wall receptor landing and harden tests
+```
+
+#### Original body
+
+```text
+Prevent entities, corpses and dropped objects landing on a wall-adjacent
+receptor from crossing solid same-cota geometry into an adjacent room,
+log an explicit error identifying any receptor with no reachable landing
+spot (FIX-158), resolve character-local DamageResolver on spawned
+elevation controllers, and replace vacuous US-94 remediation tests with
+real behavioral coverage and a bounded PlayMode teardown (FIX-159).
+
+Key changes:
+- ReceptorLandingResolver validates segment reachability via non-alloc
+  elevation-aware Linecast and logs receptor context on empty fallback.
+- NetworkBreakableFloor, ElevationDropEdgeZone, WorldObjectElevation and
+  EntityElevationNetworkController route players, corpses and dropped
+  world objects through wall-safe landing resolution with receptor IDs.
+- EntityElevationNetworkController.Spawned resolves local IDamageResolver
+  before falling back to the runner so live fall damage flows through
+  DamageResolver with State Authority and prefab ElevationConfig.
+- ElevationFullSuitePlayModeTests hardens TearDown with a 5s shutdown
+  timeout and guaranteed static cleanup, propagates simulation-tick
+  exceptions, and exercises real melee wear, allied/rival fall rewards,
+  knockback edge falls, fall ability interruption and registered NPC
+  gates; ElevationStage2/4 and ElevationIntegration cover viewer
+  unregister, real sceneLoaded reset and VisualRoot localPosition.
+
+Player-Fixed: Falling through a broken floor or off a ledge near a wall no longer drops characters or items through the wall into another room.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationDropEdgeZone.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- message-term → Combat: damage
+- message-term → Abilities: ability
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### f22355f482cd3fea63e45873961c7edf1e664b52
 
