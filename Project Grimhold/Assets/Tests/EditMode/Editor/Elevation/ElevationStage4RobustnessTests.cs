@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Tests.EditMode.Elevation
@@ -126,6 +128,7 @@ namespace Tests.EditMode.Elevation
             try
             {
                 ownerGo.AddComponent<EntityElevationNetworkController>();
+                var elev = ownerGo.GetComponent<EntityElevationNetworkController>();
                 var presenter = ownerGo.AddComponent<EntityVerticalVisualPresenter>();
 
                 MethodInfo awake = typeof(EntityVerticalVisualPresenter).GetMethod("Awake", NonPublicInstance);
@@ -136,13 +139,31 @@ namespace Tests.EditMode.Elevation
                 awake.Invoke(presenter, null);
                 lateUpdate.Invoke(presenter, null);
 
-                // Simulate another presenter (e.g. SprintFeedbackPresenter) driving scale/position at flat Base rest.
+                // Simulate another presenter (e.g. SprintFeedbackPresenter) driving BOTH position and scale at flat Base rest.
+                var externalPos = new Vector3(0.15f, -0.20f, 0f);
                 var sprintScale = new Vector3(1.1f, 0.9f, 1f);
+                visualRoot.transform.localPosition = externalPos;
                 visualRoot.transform.localScale = sprintScale;
                 lateUpdate.Invoke(presenter, null);
 
+                Assert.That(visualRoot.transform.localPosition, Is.EqualTo(externalPos),
+                    "Flat Grounded EntityVerticalVisualPresenter must preserve VisualRoot.localPosition driven by other presenters.");
                 Assert.That(visualRoot.transform.localScale, Is.EqualTo(sprintScale),
                     "Flat Grounded EntityVerticalVisualPresenter must not overwrite other VisualRoot presenters every frame.");
+
+                // Returning from Upper -> Base must restore base localPosition once, then again stop overwriting on flat rest.
+                elev.SetElevationAuthoritative(0, ElevationBand.Upper);
+                lateUpdate.Invoke(presenter, null);
+                Assert.That(visualRoot.transform.localPosition.y, Is.GreaterThan(0.1f));
+
+                elev.SetElevationAuthoritative(0, ElevationBand.Base);
+                lateUpdate.Invoke(presenter, null);
+                Assert.That(visualRoot.transform.localPosition, Is.EqualTo(Vector3.zero));
+
+                visualRoot.transform.localPosition = externalPos;
+                lateUpdate.Invoke(presenter, null);
+                Assert.That(visualRoot.transform.localPosition, Is.EqualTo(externalPos),
+                    "After restoring once from elevation, flat rest must again preserve external localPosition.");
             }
             finally
             {
@@ -183,6 +204,128 @@ namespace Tests.EditMode.Elevation
             {
                 Object.DestroyImmediate(wallGo);
                 Object.DestroyImmediate(sectorGo);
+                Physics2D.SyncTransforms();
+            }
+        }
+
+        [Test]
+        public void FIX158_ReceptorLandingResolver_DoesNotCrossSolidWallWhenReceptorCenterIsUnwalkable()
+        {
+            var wallGo = new GameObject("ThinWall_Fix158") { layer = 6 };
+            try
+            {
+                // Thin vertical wall spanning x in [0.15, 0.35], y in [-3, 3].
+                // Receptor center (0, 0) is outside the wall but within DefaultWalkableCheckRadius (0.35).
+                // Ring 1 sample i=0 at (+0.75, 0) is walkable on the WRONG side of the wall.
+                wallGo.transform.position = new Vector3(0.25f, 0f, 0f);
+                wallGo.AddComponent<BoxCollider2D>().size = new Vector2(0.2f, 6f);
+                Physics2D.SyncTransforms();
+
+                Assert.That(ReceptorLandingResolver.IsWalkableOnTargetBand(Vector2.zero, 0, ElevationBand.Base), Is.False);
+
+                Vector2 settled = ReceptorLandingResolver.ResolveLandingPosition(
+                    Vector2.zero,
+                    0,
+                    ElevationBand.Base,
+                    registry: null,
+                    selfId: default,
+                    receptorContext: "TestReceptor_NearWall");
+
+                Assert.That(settled.x, Is.LessThan(0.15f),
+                    "Landing resolver must never cross a solid wall to reach a candidate on the opposite side.");
+                Assert.That(ReceptorLandingResolver.IsWalkableOnTargetBand(settled, 0, ElevationBand.Base), Is.True,
+                    "Resolved landing point must be walkable on the target band.");
+                Assert.That(ReceptorLandingResolver.HasClearPathOnTargetBand(Vector2.zero, settled, 0, ElevationBand.Base), Is.True,
+                    "Path from receptor center to settled landing point must be unobstructed on target band.");
+
+                // Tagging the wall Upper must isolate it from Base landing.
+                var surface = wallGo.AddComponent<ElevationSurfaceCollider>();
+                surface.Configure(0, ElevationBand.Upper);
+                Assert.That(ReceptorLandingResolver.IsWalkableOnTargetBand(Vector2.zero, 0, ElevationBand.Base), Is.True);
+                Assert.That(ReceptorLandingResolver.ResolveLandingPosition(
+                    Vector2.zero, 0, ElevationBand.Base, registry: null, selfId: default), Is.EqualTo(Vector2.zero));
+            }
+            finally
+            {
+                Object.DestroyImmediate(wallGo);
+                Physics2D.SyncTransforms();
+            }
+        }
+
+        [Test]
+        public void FIX158_ReceptorLandingResolver_LogsErrorWhenNoValidPointExists()
+        {
+            var left = new GameObject("BoxLeft_Fix158") { layer = 6 };
+            var right = new GameObject("BoxRight_Fix158") { layer = 6 };
+            var top = new GameObject("BoxTop_Fix158") { layer = 6 };
+            var bottom = new GameObject("BoxBottom_Fix158") { layer = 6 };
+            try
+            {
+                left.transform.position = new Vector3(-0.25f, 0f, 0f);
+                left.AddComponent<BoxCollider2D>().size = new Vector2(0.2f, 1.0f);
+                right.transform.position = new Vector3(0.25f, 0f, 0f);
+                right.AddComponent<BoxCollider2D>().size = new Vector2(0.2f, 1.0f);
+                top.transform.position = new Vector3(0f, 0.25f, 0f);
+                top.AddComponent<BoxCollider2D>().size = new Vector2(1.0f, 0.2f);
+                bottom.transform.position = new Vector3(0f, -0.25f, 0f);
+                bottom.AddComponent<BoxCollider2D>().size = new Vector2(1.0f, 0.2f);
+                Physics2D.SyncTransforms();
+
+                LogAssert.Expect(LogType.Error, new Regex("Receptor_BlockedCloset_42"));
+                bool found = ReceptorLandingResolver.TryResolveLandingPosition(
+                    Vector2.zero,
+                    0,
+                    ElevationBand.Base,
+                    registry: null,
+                    selfId: default,
+                    out Vector2 resolved,
+                    receptorContext: "Receptor_BlockedCloset_42");
+                Assert.That(found, Is.False);
+                Assert.That(resolved, Is.EqualTo(Vector2.zero));
+            }
+            finally
+            {
+                Object.DestroyImmediate(left);
+                Object.DestroyImmediate(right);
+                Object.DestroyImmediate(top);
+                Object.DestroyImmediate(bottom);
+                Physics2D.SyncTransforms();
+            }
+        }
+
+        [Test]
+        public void FIX158_ReceptorLandingResolver_ClearReceptorReturnsCenterUnchanged()
+        {
+            Vector2 center = new Vector2(3f, -2f);
+            Vector2 resolved = ReceptorLandingResolver.ResolveLandingPosition(
+                center, 0, ElevationBand.Base, registry: null, selfId: default);
+            Assert.That(resolved, Is.EqualTo(center));
+        }
+
+        [Test]
+        public void FIX158_WorldObjectElevation_ApplyDropToReceptor_ResolvesLandingWithoutCrossingWall()
+        {
+            var wallGo = new GameObject("PickupWall_Fix158") { layer = 6 };
+            var pickupGo = new GameObject("DroppedPickup_Fix158");
+            try
+            {
+                wallGo.transform.position = new Vector3(0.25f, 0f, 0f);
+                wallGo.AddComponent<BoxCollider2D>().size = new Vector2(0.2f, 6f);
+                Physics2D.SyncTransforms();
+
+                var pickupElev = pickupGo.AddComponent<WorldObjectElevation>();
+                pickupElev.SetElevationAuthoritative(0, ElevationBand.Upper);
+                pickupElev.ApplyDropToReceptorAuthoritative(0, ElevationBand.Base, Vector2.zero, "BreakableSite_WallTest");
+
+                Assert.That(pickupElev.EffectiveBand, Is.EqualTo(ElevationBand.Base));
+                Assert.That(pickupGo.transform.position.x, Is.LessThan(0.15f),
+                    "WorldObjectElevation drop must resolve landing on the same side of the wall.");
+                Assert.That(ReceptorLandingResolver.IsWalkableOnTargetBand(pickupGo.transform.position, 0, ElevationBand.Base), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(pickupGo);
+                Object.DestroyImmediate(wallGo);
                 Physics2D.SyncTransforms();
             }
         }

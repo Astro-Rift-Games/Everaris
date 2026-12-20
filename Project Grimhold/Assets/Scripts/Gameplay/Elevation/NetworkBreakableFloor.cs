@@ -69,6 +69,8 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
     public Vector2 ReceptorPosition => HasNetworkState
         ? ReplicatedReceptorPosition
         : (_receptor != null ? _receptor.WorldPosition : (Vector2)transform.position);
+    public string DescribeReceptor() =>
+        $"{name} (Site {_siteIndex}, Receptor '{(_receptor != null ? _receptor.name : "self")}')";
     public Vector2 FootprintHalfExtents => _footprintHalfExtents;
     public bool IsOpenAperture => FloorState == BreakableFloorState.Broken;
     public Bounds WorldBounds => new Bounds(transform.position, new Vector3(_footprintHalfExtents.x * 2f, _footprintHalfExtents.y * 2f, 1f));
@@ -320,7 +322,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             return false;
         }
 
-        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorElevation.transform.position), default);
+        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorElevation.transform.position), default, DescribeReceptor());
     }
 
     /// <summary>
@@ -350,7 +352,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             return false;
         }
 
-        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorPos), default);
+        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorPos), default, DescribeReceptor());
     }
 
     /// <summary>
@@ -506,21 +508,22 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
                 }
 
                 Vector2 landingPos = ResolveFallTargetPosition(id.Position);
+                string receptorLabel = DescribeReceptor();
                 if (provider is EntityElevationNetworkController entityElevation)
                 {
                     // Defeated player corpses drop directly to the lower receptor without live fall states (Doc 24 §11).
                     if (entityElevation.TryGetComponent(out CharacterBase character) && !character.IsAlive)
                     {
-                        entityElevation.RelocateCorpseToReceptorAuthoritative(FloorIndex, LowerBand, landingPos);
+                        entityElevation.RelocateCorpseToReceptorAuthoritative(FloorIndex, LowerBand, landingPos, receptorLabel);
                     }
                     else
                     {
-                        entityElevation.TryBeginFallAuthoritative(LowerBand, landingPos, default);
+                        entityElevation.TryBeginFallAuthoritative(LowerBand, landingPos, default, receptorLabel);
                     }
                 }
                 else if (provider is WorldObjectElevation worldObject)
                 {
-                    worldObject.ApplyDropToReceptorAuthoritative(FloorIndex, LowerBand, landingPos);
+                    worldObject.ApplyDropToReceptorAuthoritative(FloorIndex, LowerBand, landingPos, receptorLabel);
                 }
             }
         }

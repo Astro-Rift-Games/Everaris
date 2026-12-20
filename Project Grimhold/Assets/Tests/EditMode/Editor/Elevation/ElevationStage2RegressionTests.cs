@@ -197,7 +197,7 @@ namespace Tests.EditMode.Elevation
         }
 
         [Test]
-        public void TASK360_AudioManager_ResetsListenerElevationContextOnSingleSceneLoadAndVisibilityTeardown()
+        public void TASK360_EntityVisibilitySystem_ResetsAudioListenerElevationOnViewerUnregister()
         {
             AudioManager previousInstance = AudioManager.Instance;
             FieldInfo instanceField = typeof(AudioManager).GetField("<Instance>k__BackingField", NonPublicStatic);
@@ -209,41 +209,55 @@ namespace Tests.EditMode.Elevation
             {
                 AudioManager manager = audioGo.AddComponent<AudioManager>();
                 instanceField.SetValue(null, manager);
+                EntityVisibilitySystem visibility = visGo.AddComponent<EntityVisibilitySystem>();
 
-                manager.SetListenerElevationContext(0, ElevationBand.Upper);
+                var localViewer = new StubVisionViewer();
+                var spectatedViewer = new StubVisionViewer();
+
+                // 1. Unregistering the sole local viewer resets listener elevation to Floor 0 / Base.
+                visibility.RegisterLocalViewer(localViewer);
+                manager.SetListenerElevationContext(1, ElevationBand.Upper);
+                visibility.UnregisterLocalViewer(localViewer);
+                Assert.That(manager.ListenerFloorIndex, Is.EqualTo(0));
+                Assert.That(manager.ListenerElevationBand, Is.EqualTo(ElevationBand.Base));
                 Assert.That(manager.ComputeElevationVolumeMultiplier(Vector3.zero, 0, ElevationBand.Base),
-                    Is.EqualTo(0.5f).Within(0.001f));
+                    Is.EqualTo(1.0f).Within(0.001f));
 
-                MethodInfo onSceneLoaded = typeof(AudioManager).GetMethod("OnSceneLoaded", NonPublicInstance);
-                Assert.That(onSceneLoaded, Is.Not.Null);
-
-                // Additive scene loads preserve Raid listener context; Single scene loads reset to Floor 0 / Base.
-                onSceneLoaded.Invoke(manager, new object[] { default(Scene), LoadSceneMode.Additive });
+                // 2. While a spectated viewer remains active, unregistering the local viewer must NOT reset.
+                visibility.RegisterLocalViewer(localViewer);
+                visibility.SetSpectatedViewer(spectatedViewer);
+                manager.SetListenerElevationContext(1, ElevationBand.Upper);
+                visibility.UnregisterLocalViewer(localViewer);
+                Assert.That(manager.ListenerFloorIndex, Is.EqualTo(1));
                 Assert.That(manager.ListenerElevationBand, Is.EqualTo(ElevationBand.Upper));
 
-                onSceneLoaded.Invoke(manager, new object[] { default(Scene), LoadSceneMode.Single });
+                // Clearing the last (spectated) viewer resets to Floor 0 / Base.
+                visibility.ClearSpectatedViewer(spectatedViewer);
                 Assert.That(manager.ListenerFloorIndex, Is.EqualTo(0));
                 Assert.That(manager.ListenerElevationBand, Is.EqualTo(ElevationBand.Base));
-                Assert.That(manager.ComputeElevationVolumeMultiplier(Vector3.zero, 0, ElevationBand.Base),
-                    Is.EqualTo(1.0f).Within(0.001f));
 
-                // Tearing down EntityVisibilitySystem (e.g., exiting Raid) resets listener elevation too.
+                // 3. Clearing a standalone spectated viewer resets to Floor 0 / Base.
+                visibility.SetSpectatedViewer(spectatedViewer);
                 manager.SetListenerElevationContext(1, ElevationBand.Lower);
-                EntityVisibilitySystem visibility = visGo.AddComponent<EntityVisibilitySystem>();
-                MethodInfo visOnDestroy = typeof(EntityVisibilitySystem).GetMethod("OnDestroy", NonPublicInstance);
-                Assert.That(visOnDestroy, Is.Not.Null);
-                visOnDestroy.Invoke(visibility, null);
-
+                visibility.ClearSpectatedViewer(spectatedViewer);
                 Assert.That(manager.ListenerFloorIndex, Is.EqualTo(0));
                 Assert.That(manager.ListenerElevationBand, Is.EqualTo(ElevationBand.Base));
-                Assert.That(manager.ComputeElevationVolumeMultiplier(Vector3.zero, 0, ElevationBand.Base),
-                    Is.EqualTo(1.0f).Within(0.001f));
+                // Real Unity OnDestroy() reset is verified in PlayMode (ElevationIntegrationPlayModeTests).
             }
             finally
             {
                 instanceField.SetValue(null, previousInstance);
-                Object.DestroyImmediate(visGo);
+                if (visGo != null) Object.DestroyImmediate(visGo);
                 Object.DestroyImmediate(audioGo);
+            }
+        }
+
+        private sealed class StubVisionViewer : IVisionViewer
+        {
+            public bool TryBuildQuery(out VisionQuery query)
+            {
+                query = default;
+                return false;
             }
         }
 

@@ -207,7 +207,7 @@ namespace Tests.EditMode.Elevation
         }
 
         [Test]
-        public void TemporarySandboxNpc_IsDisabledAndRejectsInteractionInReleaseBuilds()
+        public void TemporarySandboxNpc_DeactivatesItselfAndCollidersOnAwakeInReleaseBuilds()
         {
             var npcGo = new GameObject("ReleaseSandboxNpcTest");
             try
@@ -227,18 +227,8 @@ namespace Tests.EditMode.Elevation
                     "Sandbox NPC must deactivate itself during Awake in Release builds.");
                 Assert.That(collider.enabled, Is.False,
                     "Sandbox NPC colliders must be disabled in Release builds.");
-
-                interactable.Spawned();
-                Assert.That(npcGo.activeSelf, Is.False,
-                    "Sandbox NPC Spawned() must keep it disabled without registering in Release builds.");
-
-                var request = new InteractionRequest(new EntityId(1), interactable.Id, 1);
-                Assert.That(interactable.CanInteract(request), Is.False,
-                    "Sandbox NPC must reject CanInteract in Release builds.");
-
-                InteractionResult result = interactable.Interact(request);
-                Assert.That(result.Success, Is.False);
-                Assert.That(result.FailureReason, Is.EqualTo(InteractionFailureReason.TargetUnavailable));
+                // Spawned / CanInteract / Interact gates on a genuinely registered NPC are verified in PlayMode
+                // (ElevationFullSuitePlayModeTests.Fix159_SandboxNpc_SpawnedCanInteractAndInteractGates_EnforcedOnRegisteredNpc).
             }
             finally
             {
