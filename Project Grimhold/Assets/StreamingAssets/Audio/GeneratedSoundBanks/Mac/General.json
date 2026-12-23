@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{B84546C8-10C7-87F7-AC12-F7A2BD80705E}",
+    "Hash": "{FD709125-48C7-304B-2AE0-79A5BDCB1576}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -38,6 +38,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Hit_SoftPunch_04.wav",
       "CachePath": "42/{42F3927D-1966-9C54-7EC1-5F640D85F9E3}.wem"
+     },
+     {
+      "Id": "31931561",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "GhostSesion_Espectro_Loop_02.wav",
+      "CachePath": "03/{0340BBB5-DEA7-3962-2CE1-AEB5F9C95763}.wem"
      },
      {
       "Id": "39357413",
@@ -248,6 +256,14 @@
       "CachePath": "80/{801CDF0A-DD46-C22B-3A8A-5B41BDB6D1AB}.wem"
      },
      {
+      "Id": "311476501",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "GhostSesion_Espectro_AttackCharge_02.wav",
+      "CachePath": "B1/{B13B03A6-6956-07D0-0509-9D7F0D7E9286}.wem"
+     },
+     {
       "Id": "312169877",
       "Language": "SFX",
       "Streaming": "false",
@@ -262,6 +278,14 @@
       "Location": "Memory",
       "ShortName": "Voices, Male, Screaming, No, Upset, Loss, Scifi, Meme Redesign SND140159 2.wav",
       "CachePath": "48/{481AE666-850E-95F6-42EE-DC0A129D6120}.wem"
+     },
+     {
+      "Id": "344949638",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "GhostSesion_Espectro_AttackCharge_03.wav",
+      "CachePath": "8A/{8A80873C-17B4-36B4-F78A-B8038434B50C}.wem"
      },
      {
       "Id": "363250941",
@@ -326,6 +350,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Hit_Hammer_Plate_02.wav",
       "CachePath": "C5/{C5A7DBCB-552C-C94D-2CEE-6AB5198194A8}.wem"
+     },
+     {
+      "Id": "449428993",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "GhostSesion_Espectro_Loop_03.wav",
+      "CachePath": "B4/{B4226DB2-F22B-0585-C81C-204FD6C9646E}.wem"
      },
      {
       "Id": "456469295",
@@ -456,6 +488,14 @@
       "CachePath": "DE/{DE22E2D5-2060-0FE3-C237-1D64A57A7C39}.wem"
      },
      {
+      "Id": "573127651",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "GhostSesion_Espectro_AttackCharge_01.wav",
+      "CachePath": "43/{4349BB11-B0B8-EAFA-4B9D-343AA657ED2C}.wem"
+     },
+     {
       "Id": "573912703",
       "Language": "SFX",
       "Streaming": "false",
@@ -518,6 +558,14 @@
       "Location": "Memory",
       "ShortName": "SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_02.wav",
       "CachePath": "97/{97DD6F7E-DD92-D776-92AF-26B81D6F458E}.wem"
+     },
+     {
+      "Id": "657911381",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "GhostSesion_Canalizacion_Layer2.wav",
+      "CachePath": "AC/{AC326FCD-45C4-1E64-9A55-2B74191D4DAC}.wem"
      },
      {
       "Id": "666326771",
@@ -638,6 +686,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Equip_LeatherTouch_02.wav",
       "CachePath": "ED/{EDA903B2-418C-1EBA-9206-083C326408AC}.wem"
+     },
+     {
+      "Id": "831094386",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "GhostSesion_Espectro_Loop_01.wav",
+      "CachePath": "90/{9034E1DA-99AB-793A-EC3B-F085F3CF8CE0}.wem"
      },
      {
       "Id": "834070701",
@@ -5129,6 +5185,91 @@
       ]
      },
      {
+      "Id": "4207786396",
+      "Name": "Ghost_Atack_Start",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Ghost_Atack_Start",
+      "GUID": "{40177B1A-E927-4EB0-88CF-63F9F8A171D6}",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "4.5781116",
+      "DurationMax": "4.925875",
+      "MediaRefs": [
+       {
+        "Id": "311476501"
+       },
+       {
+        "Id": "344949638"
+       },
+       {
+        "Id": "573127651"
+       },
+       {
+        "Id": "657911381"
+       }
+      ]
+     },
+     {
+      "Id": "2455972616",
+      "Name": "Ghost_Attack_Exe",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Ghost_Attack_Exe",
+      "GUID": "{64DCCC86-CF06-4D85-ADF5-05AB2C4E496D}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "3670756788",
+      "Name": "Ghost_Attack_Fail",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Ghost_Attack_Fail",
+      "GUID": "{CBF70EB4-E613-4B71-AC37-9E67C2AC1BBC}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "51221297",
+      "Name": "Ghost_Death",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Ghost_Death",
+      "GUID": "{19C75219-F455-4D8E-86A9-3367E356861A}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "3538539236",
+      "Name": "Ghost_Off",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Ghost_Off",
+      "GUID": "{E09EC131-0D95-4009-9076-CAB3461BEBA7}",
+      "Color": "4",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "11861182",
+      "Name": "Ghost_On",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Ghost_On",
+      "GUID": "{5CD7D358-386F-4B6F-847E-A2F7B9279491}",
+      "Color": "4",
+      "MaxAttenuation": "100",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "31931561"
+       },
+       {
+        "Id": "449428993"
+       },
+       {
+        "Id": "831094386"
+       }
+      ]
+     },
+     {
       "Id": "2710052903",
       "Name": "Open_Coffin",
       "ObjectPath": "\\Events\\Default Work Unit\\Destructibles\\Open_Coffin",
@@ -6147,6 +6288,6 @@
     ]
    }
   ],
-  "FileHash": "{A9FA7432-3FD0-50EE-04CE-5C0C2E2C945A}"
+  "FileHash": "{5DCA8E17-20D3-B75F-E2C8-6C4E8656C2CE}"
  }
 }

@@ -33,6 +33,12 @@ namespace AK
         static const AkUniqueID ENEMY_STEP = 3434276988U;
         static const AkUniqueID EQUIP_WEAPON_MAIN = 563264786U;
         static const AkUniqueID EQUIP_WEAPON_OFF = 1790517804U;
+        static const AkUniqueID GHOST_ATACK_START = 4207786396U;
+        static const AkUniqueID GHOST_ATTACK_EXE = 2455972616U;
+        static const AkUniqueID GHOST_ATTACK_FAIL = 3670756788U;
+        static const AkUniqueID GHOST_DEATH = 51221297U;
+        static const AkUniqueID GHOST_OFF = 3538539236U;
+        static const AkUniqueID GHOST_ON = 11861182U;
         static const AkUniqueID OPEN_COFFIN = 2710052903U;
         static const AkUniqueID PLAYER_STEP = 3461836331U;
         static const AkUniqueID PLAYERHEALTH_DAMAGETAKEN = 3329409625U;

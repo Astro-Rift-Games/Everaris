@@ -1,4 +1,6 @@
 Event	ID	Name			Wwise Object Path	Notes
+	11861182	Ghost_On			\Default Work Unit\Enemies\Ghost_On	
+	51221297	Ghost_Death			\Default Work Unit\Enemies\Ghost_Death	
 	563264786	Equip_Weapon_Main			\Default Work Unit\Attacks\Equip_Weapon_Main	
 	603880810	ShieldAttackBlocked			\Default Work Unit\Attacks\ShieldAttackBlocked	
 	827222036	Weapon_Charge_Main			\Default Work Unit\Attacks\Weapon_Charge_Main	Todas las armas verdes
@@ -16,6 +18,7 @@ Event	ID	Name			Wwise Object Path	Notes
 	2260571858	Bow_Charge			\Default Work Unit\Attacks\Bow_Charge	Todas las armas verdes
 	2267473127	Destructible_Break			\Default Work Unit\Destructibles\Destructible_Break	
 	2322772043	Enemy_Damage_Immune			\Default Work Unit\Enemies\Enemy_Damage_Immune	
+	2455972616	Ghost_Attack_Exe			\Default Work Unit\Enemies\Ghost_Attack_Exe	
 	2579850677	Weapon_Release_Main			\Default Work Unit\Attacks\Weapon_Release_Main	
 	2610636565	Attack_Hit_Main			\Default Work Unit\Attacks\Attack_Hit_Main	
 	2684651110	Attack_Swing_Main			\Default Work Unit\Attacks\Attack_Swing_Main	
@@ -25,13 +28,16 @@ Event	ID	Name			Wwise Object Path	Notes
 	3329409625	PlayerHealth_DamageTaken			\Default Work Unit\Player\PlayerHealth_DamageTaken	
 	3434276988	Enemy_Step			\Default Work Unit\Enemies\Enemy_Step	
 	3461836331	Player_Step			\Default Work Unit\Player\Player_Step	
+	3538539236	Ghost_Off			\Default Work Unit\Enemies\Ghost_Off	
 	3606714829	Skeleton_AttackThrow			\Default Work Unit\Enemies\Skeleton_AttackThrow	
 	3632218329	Destructible_Damage			\Default Work Unit\Destructibles\Destructible_Damage	
+	3670756788	Ghost_Attack_Fail			\Default Work Unit\Enemies\Ghost_Attack_Fail	
 	3695554355	AmbEm_Fire_Stop			\Default Work Unit\Ambient\Dungeon\AmbEm_Fire_Stop	
 	3821338389	Bow_Release			\Default Work Unit\Attacks\Bow_Release	Todas las armas verdes
 	3909242097	Weapon_Release_Off			\Default Work Unit\Attacks\Weapon_Release_Off	
 	3931965393	Attack_Hit_Off			\Default Work Unit\Attacks\Attack_Hit_Off	
 	4168432423	Attack_Hit_Projectile			\Default Work Unit\Attacks\Attack_Hit_Projectile	
+	4207786396	Ghost_Atack_Start			\Default Work Unit\Enemies\Ghost_Atack_Start	
 
 Switch Group	ID	Name			Wwise Object Path	Notes
 	306622790	PlayerBootsMaterial			\Default Work Unit\PlayerBootsMaterial	
@@ -101,6 +107,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	794351	Sfx_Everaris_ArrowHit_Wall_02	.cache\91\{91730F69-4A96-21A6-E7BE-3FFC8DE1B039}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\Arrow_Wall\Sfx_Everaris_ArrowHit_Wall_02		29292
 	6819737	Sfx_Everaris_Hit_Hammer_Punch_01	.cache\5A\{5A648439-3659-465A-E396-0805F2A9F6A6}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\GreatHammer\HammerPunch\Sfx_Everaris_Hit_Hammer_Punch_01		44920
 	27262079	Sfx_Everaris_Hit_SoftPunch_04	.cache\42\{42F3927D-1966-9C54-7EC1-5F640D85F9E3}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\LongSword\SoftPunch\Sfx_Everaris_Hit_SoftPunch_04		44472
+	31931561	GhostSesion_Espectro_Loop_02	.cache\03\{0340BBB5-DEA7-3962-2CE1-AEB5F9C95763}.wem		\Containers\Default Work Unit\Sfx\Enemies\Ghost\EspectroLoop\EspectroLoop_Layer1\GhostSesion_Espectro_Loop_02		2910856
 	39357413	Sfx_Everaris_Skeleton_Defeated_02	.cache\45\{45DC8978-687E-580A-7CC2-7072768BDDFF}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDeath\SkeletonDefeated\Sfx_Everaris_Skeleton_Defeated_02		252552
 	50438195	Sfx_Everaris_BonePick_02	.cache\5F\{5FF70EAF-BC23-6E91-5074-5DF212EDDEC4}.wem		\Containers\Default Work Unit\Sfx\Enemies\_bonePick\Sfx_Everaris_BonePick_02		22672
 	67048294	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02	.cache\BA\{BA60773E-7A85-CC0D-427F-97F7EA76887F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02		117696
@@ -127,8 +134,10 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	297433546	Pages_01	.cache\89\{892DB5C1-9F2B-BBC1-BE85-2AB12B2BF887}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipMain\Pages\Pages_01		40864
 	300216809	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03	.cache\6E\{6E6AAFC0-95E5-6D8C-9F7C-987971F4F5AE}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03		117696
 	304463123	Sfx_Everaris_Hit_SoftPunch_02	.cache\80\{801CDF0A-DD46-C22B-3A8A-5B41BDB6D1AB}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\LongSword\SoftPunch\Sfx_Everaris_Hit_SoftPunch_02		40752
+	311476501	GhostSesion_Espectro_AttackCharge_02	.cache\B1\{B13B03A6-6956-07D0-0509-9D7F0D7E9286}.wem		\Containers\Default Work Unit\Sfx\Enemies\Ghost\_canalizacion\canalizacion\GhostSesion_Espectro_AttackCharge_02		807676
 	312169877	DeathPlaceholder	.cache\DB\{DBD873F9-B6A4-03EA-0A9B-E5E914CA2FC6}.wem		\Containers\Default Work Unit\Sfx\Player\Health\DeathPlaceholder		769748
 	336615386	DownedPlaceholder	.cache\48\{481AE666-850E-95F6-42EE-DC0A129D6120}.wem		\Containers\Default Work Unit\Sfx\Player\Health\DownedPlaceholder		747420
+	344949638	GhostSesion_Espectro_AttackCharge_03	.cache\8A\{8A80873C-17B4-36B4-F78A-B8038434B50C}.wem		\Containers\Default Work Unit\Sfx\Enemies\Ghost\_canalizacion\canalizacion\GhostSesion_Espectro_AttackCharge_03		836960
 	363250941	Sfx_Everaris_Skeleton_Step_04	.cache\EF\{EF1C7B4C-8F33-962D-6266-A53F2566DDD5}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyStep\_skeletonStep\Sfx_Everaris_Skeleton_Step_04		45816
 	369612815	Sfx_Everaris_HitPunch_01	.cache\91\{915B3FA6-1A20-870C-3EFD-D26F76598931}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\Sfx_Everaris_HitPunch_01		65904
 	384469124	Sfx_Everaris_Skeleton_Step_02	.cache\65\{6531B12E-2507-4220-F159-A203EDD7F7D9}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyStep\_skeletonStep\Sfx_Everaris_Skeleton_Step_02		34540
@@ -137,6 +146,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	418475748	Sfx_Everaris_ArrowHit_Wall_03	.cache\A8\{A80CE06F-343F-FDDF-DA97-42E9F0A3B10B}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\Arrow_Wall\Sfx_Everaris_ArrowHit_Wall_03		29696
 	435498671	Sfx_Everaris_Hit_Hammer_Punch_05	.cache\35\{357602FA-6F06-9959-9778-82BC82D39109}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\GreatHammer\HammerPunch\Sfx_Everaris_Hit_Hammer_Punch_05		40444
 	445974901	Sfx_Everaris_Hit_Hammer_Plate_02	.cache\C5\{C5A7DBCB-552C-C94D-2CEE-6AB5198194A8}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\GreatHammer\HammerPlate\Sfx_Everaris_Hit_Hammer_Plate_02		128412
+	449428993	GhostSesion_Espectro_Loop_03	.cache\B4\{B4226DB2-F22B-0585-C81C-204FD6C9646E}.wem		\Containers\Default Work Unit\Sfx\Enemies\Ghost\EspectroLoop\EspectroLoop_Layer1\GhostSesion_Espectro_Loop_03		2978564
 	456469295	Sfx_Everaris_Hit_ShieldBlock_02	.cache\9B\{9B5FFDBE-DDEF-7ABA-C88E-856851F7784F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\ShieldBlock\Sfx_Everaris_Hit_ShieldBlock_02		134068
 	461617793	Sfx_Everaris_Skeleton_Defeated_01	.cache\4A\{4A7976F8-8C73-9F74-B8C8-66AA3E292D67}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDeath\SkeletonDefeated\Sfx_Everaris_Skeleton_Defeated_01		139628
 	464242150	Sfx_Everaris_Slime_Step_02	.cache\3B\{3BA5910C-2C09-BF2F-3030-A99888EA2D3C}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyStep\_slimeStep\Sfx_Everaris_Slime_Step_02		77188
@@ -153,6 +163,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	539077264	Sfx_Everaris_WoodBox_Break	.cache\7D\{7DDA6473-8EE1-AC60-4E35-B7A11FDF9E1A}.wem		\Containers\Default Work Unit\Sfx\Destructibles\_destructibleBreak\Sfx_Everaris_WoodBox_Break		82548
 	560096869	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_03	.cache\2E\{2E821615-B4B2-8D77-10CA-F127054AC294}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_DistanceShot\ReleaseOff\ReleaseBows\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_03		80948
 	572337991	Sfx_Everaris_Footstep_Leather_04	.cache\DE\{DE22E2D5-2060-0FE3-C237-1D64A57A7C39}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Leather\Sfx_Everaris_Footstep_Leather_04		30020
+	573127651	GhostSesion_Espectro_AttackCharge_01	.cache\43\{4349BB11-B0B8-EAFA-4B9D-343AA657ED2C}.wem		\Containers\Default Work Unit\Sfx\Enemies\Ghost\_canalizacion\canalizacion\GhostSesion_Espectro_AttackCharge_01		869020
 	573912703	Sfx_Everaris_Hit_Hammer_Plate_01	.cache\83\{839CC48C-0F42-71F1-AFCE-A3C603822B38}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\GreatHammer\HammerPlate\Sfx_Everaris_Hit_Hammer_Plate_01		111648
 	593189268	Sfx_Everaris_Equipe_Blade_01	.cache\23\{237D1D69-785D-70C1-816E-3CD7EEE8554D}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipMain\Blades\Sfx_Everaris_Equipe_Blade_01		91260
 	600313012	Sfx_Everaris_HitPunch_01	.cache\E3\{E399C789-4191-5B50-AC1C-96F9590F2A4F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\LongSword\Sfx_Everaris_HitPunch_01		62900
@@ -161,6 +172,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	629148478	Sfx_Everaris_BonePick_01	.cache\8A\{8AB3FD1C-CEF5-0057-6F5C-678890604362}.wem		\Containers\Default Work Unit\Sfx\Enemies\_bonePick\Sfx_Everaris_BonePick_01		20588
 	645321759	Sfx_Everaris_Slime_Damage_04	.cache\FE\{FEDA97D0-2978-9C1F-1536-1275F2379E83}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDamageTaken\_slimeDamage\Sfx_Everaris_Slime_Damage_04		33560
 	655145493	SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_02	.cache\97\{97DD6F7E-DD92-D776-92AF-26B81D6F458E}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\LongSword\SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_02		58896
+	657911381	GhostSesion_Canalizacion_Layer2	.cache\AC\{AC326FCD-45C4-1E64-9A55-2B74191D4DAC}.wem		\Containers\Default Work Unit\Sfx\Enemies\Ghost\_canalizacion\GhostSesion_Canalizacion_Layer2		692016
 	666326771	Sfx_Everaris_Slime_Damage_02	.cache\74\{74FBA5C4-4DD0-ADBE-9929-AF313C11C0BD}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDamageTaken\_slimeDamage\Sfx_Everaris_Slime_Damage_02		27808
 	677313057	Sfx_Everaris_Footstep_Cloth_04	.cache\A5\{A5D29FE3-5E0D-65A2-EB67-4DAD32A0EF0D}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Cloth\Sfx_Everaris_Footstep_Cloth_04		71140
 	682612960	Sfx_Everaris_Hit_Arrow_Plate_03	.cache\72\{725631D7-3976-547E-6F00-01775E8F43CF}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\ArrowPlate\Sfx_Everaris_Hit_Arrow_Plate_03		43716
@@ -176,6 +188,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	814957239	Sfx_Everaris_Footstep_Plate_Layer01_01	.cache\18\{18CF2D36-A70C-3B33-22A4-742EF6B25003}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Plate\Layer01\Sfx_Everaris_Footstep_Plate_Layer01_01		57440
 	815084375	Sfx_Everaris_Hit_Sword_Plate_02	.cache\44\{44A6EED3-C9B2-915A-E18E-D4969FA0720F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_Hit\Rapier\SwordPlate\Sfx_Everaris_Hit_Sword_Plate_02		59116
 	820813958	Sfx_Everaris_Equip_LeatherTouch_02	.cache\ED\{EDA903B2-418C-1EBA-9206-083C326408AC}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipMain\LeatherTouch\Sfx_Everaris_Equip_LeatherTouch_02		18144
+	831094386	GhostSesion_Espectro_Loop_01	.cache\90\{9034E1DA-99AB-793A-EC3B-F085F3CF8CE0}.wem		\Containers\Default Work Unit\Sfx\Enemies\Ghost\EspectroLoop\EspectroLoop_Layer1\GhostSesion_Espectro_Loop_01		3442652
 	834070701	Sfx_Everaris_Footstep_Plate_Layer01_03wav	.cache\1E\{1E839B47-5194-2A2B-15AF-4D73A779ADEB}.wem		\Containers\Default Work Unit\Sfx\Player\Steps\Plate\Layer01\Sfx_Everaris_Footstep_Plate_Layer01_03wav		57440
 	847993805	Sfx_Everaris_Hit_ShieldBlock_03	.cache\0F\{0FAEBDF6-9388-FAC5-6D94-E008B7790E3D}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\ShieldBlock\Sfx_Everaris_Hit_ShieldBlock_03		122676
 	860121170	Brazier	.cache\B5\{B5FD011E-484E-2D18-D62B-6189FA0FE9D5}.wem		\Containers\Default Work Unit\Sfx\Ambient\Emitters\Dungeon\Brazier		3434304
