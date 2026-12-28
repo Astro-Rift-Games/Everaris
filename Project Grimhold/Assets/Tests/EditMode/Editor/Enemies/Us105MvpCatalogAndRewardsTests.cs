@@ -68,7 +68,7 @@ namespace Tests.EditMode.Enemies
         }
 
         [Test]
-        public void SystemsPrefab_ContainsOnlyTheFiveUniqueMvpPrefabs()
+        public void SystemsPrefab_ContainsOnlyTheSevenUniqueMvpPrefabs()
         {
             GameObject systems = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Systems.prefab");
             Assert.That(systems, Is.Not.Null);
@@ -81,9 +81,10 @@ namespace Tests.EditMode.Enemies
             Assert.That(field, Is.Not.Null);
             NetworkPrefabRef[] refs = field.GetValue(launcher) as NetworkPrefabRef[];
             Assert.That(refs, Is.Not.Null);
-            Assert.That(refs.Length, Is.EqualTo(5));
+            Assert.That(refs.Length, Is.EqualTo(7));
 
             var guids = new HashSet<string>();
+            var resolvedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (NetworkPrefabRef prefabRef in refs)
             {
                 Assert.That(prefabRef.IsValid, Is.True);
@@ -91,6 +92,16 @@ namespace Tests.EditMode.Enemies
                 Assert.That(guids.Add(guid), Is.True, "Duplicate enemy prefab in Systems.prefab.");
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 Assert.That(path, Does.Not.Contain("BlueSlime"));
+                GameObject enemyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.That(enemyPrefab, Is.Not.Null, $"Missing enemy prefab at {path}");
+                var candidate = EnemySpawnCandidateResolver.ResolveCandidateFromGameObject(path, enemyPrefab);
+                resolvedIds.Add(MvpEnemyCatalog.NormalizeId(candidate.EnemyId));
+            }
+
+            foreach (MvpEnemyProfile profile in MvpEnemyCatalog.AllProfiles)
+            {
+                Assert.That(resolvedIds, Does.Contain(profile.ProfileId),
+                    $"Missing MVP profile prefab in Systems.prefab: {profile.ProfileId}");
             }
         }
 
