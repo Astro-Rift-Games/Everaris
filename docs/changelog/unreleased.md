@@ -4,32 +4,309 @@
 
 Release: Unreleased
 
-732 original commits; 732 canonical entries.
+738 original commits; 738 canonical entries.
 
 ## Canonical classification
 
-318 features; 200 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 54 tests; 24 maintenance; 35 other changes
+322 features; 201 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 55 tests; 24 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 43 | 21 | 1 | 0 | 15 | 1 |
 | Art & Animation | 64 | 19 | 3 | 0 | 12 | 10 |
-| Audio | 32 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 210 | 129 | 5 | 2 | 65 | 7 |
-| Combat | 136 | 56 | 2 | 0 | 39 | 3 |
+| Audio | 33 | 6 | 0 | 0 | 8 | 10 |
+| Build & Tooling | 210 | 129 | 5 | 2 | 66 | 7 |
+| Combat | 138 | 56 | 2 | 0 | 39 | 3 |
 | Documentation | 95 | 69 | 1 | 0 | 37 | 2 |
 | Extraction | 53 | 42 | 2 | 0 | 15 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 171 | 105 | 4 | 2 | 49 | 6 |
-| Movement | 25 | 12 | 0 | 0 | 8 | 1 |
+| Inventory & Loot | 172 | 105 | 4 | 2 | 49 | 6 |
+| Movement | 26 | 12 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 108 | 69 | 0 | 0 | 29 | 2 |
-| Persistence & Backend | 101 | 87 | 2 | 1 | 31 | 4 |
-| Tests | 254 | 172 | 5 | 2 | 75 | 4 |
+| Persistence & Backend | 102 | 87 | 2 | 1 | 31 | 4 |
+| Tests | 254 | 172 | 5 | 2 | 76 | 4 |
 | UI | 79 | 42 | 2 | 0 | 23 | 9 |
-| Unassigned | 5 | 5 | 1 | 0 | 36 | 2 |
+| Unassigned | 6 | 6 | 1 | 0 | 36 | 2 |
 | World & Visibility | 92 | 41 | 2 | 0 | 18 | 16 |
 
 ## Original commit records
+
+### 441650e56b3ea40619b8eb08f09c0c639d99ddcf
+
+[441650e56b3ea40619b8eb08f09c0c639d99ddcf](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/441650e56b3ea40619b8eb08f09c0c639d99ddcf)
+
+Date: 2026-12-28T02:15:59-03:00 · Classification: Bug Fixes (inferred) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Fix BoneGolemSeismicSlamVfxPresenter ParticleSystem duration assert on spawn
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/BoneGolem/BoneGolemSeismicSlamVfxPresenter.cs
+```
+
+#### Classification evidence
+
+- subject-action → Bug Fixes: Fix BoneGolemSeismicSlamVfxPresenter ParticleSystem duration assert on spawn
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### d1887c06a30420fbd57564831951037f80098cb8
+
+[d1887c06a30420fbd57564831951037f80098cb8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d1887c06a30420fbd57564831951037f80098cb8)
+
+Date: 2026-12-28T02:15:59-03:00 · Classification: Tests (inferred) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+Add US-103 Skeleton Warrior EditMode and PlayMode acceptance tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us103SkeletonWarriorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us103SkeletonWarriorTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us103SkeletonWarriorPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us103SkeletonWarriorPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- artifact-paths → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us103SkeletonWarriorTests.cs, Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs, Project Grimhold/Assets/Tests/PlayMode/Enemies/Us103SkeletonWarriorPlayModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us103SkeletonWarriorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us103SkeletonWarriorTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us103SkeletonWarriorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us103SkeletonWarriorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us105MvpCatalogAndRewardsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us103SkeletonWarriorPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us103SkeletonWarriorPlayModeTests.cs.meta
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 2a3ca8beda3244ed68de071916dad8661ee5a38d
+
+[2a3ca8beda3244ed68de071916dad8661ee5a38d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2a3ca8beda3244ed68de071916dad8661ee5a38d)
+
+Date: 2026-12-28T02:15:59-03:00 · Classification: Features (inferred) · Systems: Inventory & Loot, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Skeleton Warrior prefab variants, loot, audio, catalog and encounter integration (US-103 / TASK-389)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorDefensive.prefab
+Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorDefensive.prefab.meta
+Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorOffensive.prefab
+Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorOffensive.prefab.meta
+Project Grimhold/Assets/Prefabs/Systems.prefab
+Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset.meta
+Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs
+Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Skeleton Warrior prefab variants, loot, audio, catalog and encounter integration (US-103 / TASK-389)
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset.meta
+- message-term → Inventory &amp; Loot: loot
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset.meta
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 04852b24d1023da75240aa613fb6cffbe517e917
+
+[04852b24d1023da75240aa613fb6cffbe517e917](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/04852b24d1023da75240aa613fb6cffbe517e917)
+
+Date: 2026-12-28T02:15:59-03:00 · Classification: Features (inferred) · Systems: Combat
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Skeleton Warrior slash and double-slash sequential combo attack with visuals (US-103 / TASK-388)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorVisualPresenter.cs.meta
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Skeleton Warrior slash and double-slash sequential combo attack with visuals (US-103 / TASK-388)
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 8ba45ab2a61e6dd5b428d7b002027bed89b6b088
+
+[8ba45ab2a61e6dd5b428d7b002027bed89b6b088](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8ba45ab2a61e6dd5b428d7b002027bed89b6b088)
+
+Date: 2026-12-28T02:15:59-03:00 · Classification: Features (inferred) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Defensive Skeleton Warrior directional shield defense controller (US-103 / TASK-387)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldDefenseController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldDefenseController.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldRules.cs.meta
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Defensive Skeleton Warrior directional shield defense controller (US-103 / TASK-387)
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### 180e1d84f5b8d6e12238b8ecba6022437df953ab
+
+[180e1d84f5b8d6e12238b8ecba6022437df953ab](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/180e1d84f5b8d6e12238b8ecba6022437df953ab)
+
+Date: 2026-12-28T02:15:58-03:00 · Classification: Features (inferred) · Systems: Combat, Movement, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Skeleton Warrior profiles, base configs and shared AI/elevation hooks (US-103 / TASK-386)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorDefensiveConfig.asset
+Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorDefensiveConfig.asset.meta
+Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorOffensiveConfig.asset
+Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorOffensiveConfig.asset.meta
+Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs
+Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs
+Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs.meta
+Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs
+Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Skeleton Warrior profiles, base configs and shared AI/elevation hooks (US-103 / TASK-386)
+- path → Combat: Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 5ade31813943f9d8e2b425c2552002d64770da3d
 
