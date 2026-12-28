@@ -92,6 +92,7 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
     private bool _deathDependenciesValid;
     private LootEntry[] _deathLootOverride;
+    private IShieldDefenseProvider _shieldDefense;
 
     public NetworkPrefabRef CorpseLootContainerPrefab => _corpseLootContainerPrefab;
 
@@ -162,6 +163,19 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
                 _specterController.CurrentState,
                 request.Amount,
                 request.DamageType);
+        }
+
+        if (_shieldDefense != null)
+        {
+            float primary = _shieldDefense.ApplyShieldMitigation(in request, Mathf.Max(0f, request.Amount), out _);
+            if (request.HasSecondaryMagicalComponent)
+            {
+                float secondary = request.SecondaryMagicalAmount * ResolveSecondaryElementalMultiplier(request);
+                secondary = _shieldDefense.ApplySecondaryMagicalMitigation(in request, Mathf.Max(0f, secondary));
+                return primary + Mathf.Max(0f, secondary);
+            }
+
+            return primary;
         }
 
         return base.CalculateMitigatedDamage(request);
@@ -309,6 +323,9 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
             }
             return;
         }
+
+        // Authoritatively cancel any pending attack preparation or sequential follow-up before entering Dead.
+        _combatController.CancelAttackForDeath();
 
         // Authoritatively transition the FSM to Dead.
         // The FSM states (specifically EnemyDeadState) will manage disabling
@@ -494,6 +511,11 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
         if (_combatController == null)
         {
             _combatController = GetComponent<EnemyCombatAIController>();
+        }
+
+        if (_shieldDefense == null)
+        {
+            _shieldDefense = GetComponent<IShieldDefenseProvider>();
         }
 
         if (_fsm == null)

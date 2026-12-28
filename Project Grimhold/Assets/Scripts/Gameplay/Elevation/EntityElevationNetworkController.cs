@@ -483,6 +483,11 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
             combatController.InterruptActiveAttacksAuthoritative();
         }
 
+        if (TryGetComponent(out EnemyCombatAIController enemyCombatController))
+        {
+            enemyCombatController.CancelAttackForFall();
+        }
+
         if (TryGetComponent(out PlayerAbilityRuntimeNetworkController abilityRuntime))
         {
             abilityRuntime.InterruptActiveExecutions(AbilityExecutionStopReason.Fall);

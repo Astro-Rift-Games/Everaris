@@ -59,6 +59,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     private ICharacter _character;
     private IAttack _activeAttack;
     private IPreparedAttackLifecycleListener _preparedAttackListener;
+    private ISequentialAttackController _sequentialAttack;
     private EntityRegistry _entityRegistry;
     private bool _dependenciesValid;
     private int _lastObservedSequence;
@@ -133,6 +134,14 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     /// <summary>True while post-impact recovery holds the enemy stationary (GD-28 §§4, 5).</summary>
     public bool IsInRecovery =>
         Object != null && Object.IsValid && Runner != null && !RecoveryTimer.ExpiredOrNotRunning(Runner);
+
+    /// <summary>True while a sequential multi-hit attack is between cuts (e.g. Offensive double slash).</summary>
+    public bool IsSequentialAttackInProgress =>
+        _sequentialAttack != null && _sequentialAttack.IsSequenceInProgress;
+
+    /// <summary>True across anticipation, inter-cut execution and post-impact recovery (locks target switching).</summary>
+    public bool IsAttackSequenceActive =>
+        IsPreparingAttack || IsSequentialAttackInProgress || IsInRecovery;
 
     /// <summary>World-space transform used as the attack origin.</summary>
     public Transform AttackOrigin => _attackOrigin != null ? _attackOrigin : transform;
@@ -222,6 +231,15 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         bool attackEnabled = IsAttackEnabled;
         bool attackRequested = _movementController.IsAttacking;
         bool isPreparing = IsPreparingAttack && _hasPendingDamage;
+
+        if (IsSequentialAttackInProgress)
+        {
+            if (!effectiveIsAlive || isStunned || !attackEnabled)
+            {
+                _sequentialAttack.InterruptSequenceAuthoritative(consumeFullCooldown: isStunned && _consumeCooldownOnCancel);
+            }
+            return;
+        }
 
         // Reconcile stale replicated preparation flag if local payload is absent (e.g. after restore).
         if (IsPreparingAttack && !_hasPendingDamage)
@@ -404,13 +422,17 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
 
         ClearPreparationState();
 
-        float cooldownSeconds = _activeAttack.CooldownSeconds;
-        AttackCooldown = cooldownSeconds > 0f
-            ? TickTimer.CreateFromSeconds(Runner, cooldownSeconds)
-            : TickTimer.None;
-        RecoveryTimer = _recoveryDurationSeconds > 0f
-            ? TickTimer.CreateFromSeconds(Runner, _recoveryDurationSeconds)
-            : TickTimer.None;
+        bool defersTimers = _sequentialAttack != null && _sequentialAttack.DefersRecoveryAndCooldownToSequence;
+        if (!defersTimers)
+        {
+            float cooldownSeconds = _activeAttack.CooldownSeconds;
+            AttackCooldown = cooldownSeconds > 0f
+                ? TickTimer.CreateFromSeconds(Runner, cooldownSeconds)
+                : TickTimer.None;
+            RecoveryTimer = _recoveryDurationSeconds > 0f
+                ? TickTimer.CreateFromSeconds(Runner, _recoveryDurationSeconds)
+                : TickTimer.None;
+        }
 
         CommitAttack(in request);
         _activeAttack.Execute(in request);
@@ -457,6 +479,10 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         {
             CancelPreparation(applyCooldownIfConfigured: true);
         }
+        if (!enabled && IsSequentialAttackInProgress)
+        {
+            _sequentialAttack.InterruptSequenceAuthoritative(consumeFullCooldown: _consumeCooldownOnCancel);
+        }
         return true;
     }
 
@@ -478,6 +504,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
             _activeAttackSource = attackSource;
             _activeAttack = newAttack;
             _preparedAttackListener = newAttack as IPreparedAttackLifecycleListener;
+            _sequentialAttack = newAttack as ISequentialAttackController;
             return true;
         }
 
@@ -516,6 +543,7 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         }
 
         _preparedAttackListener = _activeAttack as IPreparedAttackLifecycleListener;
+        _sequentialAttack = _activeAttack as ISequentialAttackController;
 
         if (_attackOrigin == null)
         {
@@ -576,11 +604,64 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
             damageable.CanReceiveDamage;
     }
 
-    /// <summary>Immediately discard wind-up on authoritative Stun application.</summary>
+    /// <summary>Starts post-sequence recovery and cooldown when the final hit of a sequential combo resolves.</summary>
+    internal void CompleteSequentialAttackAuthoritative(in AttackRequest finalSlashRequest)
+    {
+        if (!HasStateAuthority || Runner == null || _activeAttack == null)
+        {
+            return;
+        }
+
+        float cooldownSeconds = _activeAttack.CooldownSeconds;
+        AttackCooldown = cooldownSeconds > 0f
+            ? TickTimer.CreateFromSeconds(Runner, cooldownSeconds)
+            : TickTimer.None;
+        RecoveryTimer = _recoveryDurationSeconds > 0f
+            ? TickTimer.CreateFromSeconds(Runner, _recoveryDurationSeconds)
+            : TickTimer.None;
+
+        CommitAttack(in finalSlashRequest);
+    }
+
+    /// <summary>Starts full cooldown immediately when CC interrupts an active attack or inter-cut sequence.</summary>
+    internal void StartCooldownFromCancellationAuthoritative()
+    {
+        if (!HasStateAuthority || Runner == null || _activeAttack == null)
+        {
+            return;
+        }
+
+        float cooldownSeconds = _activeAttack.CooldownSeconds;
+        AttackCooldown = cooldownSeconds > 0f
+            ? TickTimer.CreateFromSeconds(Runner, cooldownSeconds)
+            : TickTimer.None;
+    }
+
+    /// <summary>Immediately discard wind-up or pending combo hits on authoritative Stun application.</summary>
     internal void CancelAttackForStun()
     {
         if (!HasStateAuthority || Runner == null || !Runner.IsSimulationUpdating || !Runner.IsForward) return;
+        if (IsSequentialAttackInProgress)
+        {
+            _sequentialAttack.InterruptSequenceAuthoritative(consumeFullCooldown: _consumeCooldownOnCancel);
+        }
         CancelPreparation(applyCooldownIfConfigured: true);
+    }
+
+    /// <summary>Immediately discard wind-up and pending combo hits on authoritative death.</summary>
+    internal void CancelAttackForDeath()
+    {
+        if (!HasStateAuthority) return;
+        CancelPreparation(applyCooldownIfConfigured: false);
+        _sequentialAttack?.InterruptSequenceAuthoritative(consumeFullCooldown: false);
+    }
+
+    /// <summary>Immediately discard wind-up and pending combo hits on authoritative forced fall (GD-24).</summary>
+    internal void CancelAttackForFall()
+    {
+        if (!HasStateAuthority) return;
+        CancelPreparation(applyCooldownIfConfigured: false);
+        _sequentialAttack?.InterruptSequenceAuthoritative(consumeFullCooldown: false);
     }
 
     private void ClearPreparationState()

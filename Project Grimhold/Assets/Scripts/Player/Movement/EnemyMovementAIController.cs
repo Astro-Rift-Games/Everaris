@@ -226,6 +226,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private bool _dependenciesValid;
     private CharacterBase _characterBase;
     private EnemyStunNetworkEffect _stun;
+    private IShieldDefenseProvider _shieldDefense;
     private EntityElevationNetworkController _elevationController;
     private ElevationBand _homeAreaBand = ElevationBand.Base;
     private LayeredAStarSolver _postFallSolver;
@@ -347,7 +348,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             float slowMult = IsSlowed ? Mathf.Clamp(SlowSpeedMultiplier, 0.05f, 1f) : 1f;
             float elevMult = _elevationController != null ? _elevationController.CurrentMovementSpeedMultiplier : 1f;
-            return slowMult * elevMult;
+            float shieldMult = _shieldDefense != null ? _shieldDefense.GuardMovementSpeedMultiplier : 1f;
+            return slowMult * elevMult * shieldMult;
         }
     }
 
@@ -628,19 +630,20 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         Vector2 moveDirection = ComputeMoveDirection();
 
         bool isAlive = _characterBase == null || _characterBase.IsAlive;
-        bool blockedByRecovery = _combatAIController != null && _combatAIController.IsInRecovery;
-        bool blockedByLanding = _elevationController != null && _elevationController.VerticalState == VerticalMovementState.Landing;
+        bool blockedByRecovery = _combatAIController != null && (_combatAIController.IsInRecovery || _combatAIController.IsSequentialAttackInProgress);
         // IsImmobilized is deliberately separate from IsControlEnabled (rewritten by every FSM state Enter). It
         // zeroes only the voluntary displacement below: the knockback block stays untouched, and attacking never
         // reads this value. Feeding it into canMove also makes an attacking, held enemy keep facing its target
         // (UpdateFacingDirection) and stops pursuit facing from following a path it cannot walk.
-        bool canMove = IsControlEnabled && isAlive && !IsImmobilized && !stunned && !IsDormant && !IsActivating && !blockedByRecovery && !blockedByLanding;
+        // During Landing, ActiveMovementSpeedMultiplier already applies ElevationConfig 60%/30% speed while
+        // EnemyCombatAIController blocks offensive actions via CanPerformOffensiveActions == false.
+        bool canMove = IsControlEnabled && isAlive && !IsImmobilized && !stunned && !IsDormant && !IsActivating && !blockedByRecovery;
 
         UpdateFacingDirection(moveDirection, canMove, isAlive);
 
         float speed = (IsOnPursuit ? PursuitSpeed : _patrolSpeed) * ActiveMovementSpeedMultiplier;
         Vector2 displacement;
-        if (!isAlive || IsImmobilized || stunned || IsDormant || IsActivating || blockedByRecovery || blockedByLanding)
+        if (!isAlive || IsImmobilized || stunned || IsDormant || IsActivating || blockedByRecovery)
         {
             CurrentVelocity = Vector2.zero;
             displacement = Vector2.zero;
@@ -902,6 +905,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             return;
         }
 
+        // Do not switch target mid-attack sequence (GD-28 §4.2, §6, CA-04).
+        if (_combatAIController != null && _combatAIController.IsAttackSequenceActive)
+        {
+            BeginActivationIfDormant();
+            return;
+        }
+
         // Immediately acquire the player as the active target so EvaluateActiveTarget
         // takes over next tick and uses the aggro-bypass path.
         IsReturningHome = false;
@@ -1155,7 +1165,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         float distance = Vector2.Distance(enemyPos, targetPos);
 
         bool isPreparingAttack = _combatAIController != null && _combatAIController.IsPreparingAttack;
-        if (_targetReevaluationIntervalSeconds > 0f && Runner != null && !isPreparingAttack)
+        bool isAttackLocked = _combatAIController != null && _combatAIController.IsAttackSequenceActive;
+        if (_targetReevaluationIntervalSeconds > 0f && Runner != null && !isAttackLocked)
         {
             _targetReevaluationRemainingSeconds -= Runner.DeltaTime;
             if (_targetReevaluationRemainingSeconds <= 0f)
@@ -1218,7 +1229,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             !_useRangedPositioning &&
             _combatAIController != null &&
             _combatAIController.HasActiveAttackCooldown &&
-            !isPreparingAttack &&
+            !isAttackLocked &&
             hasLOS &&
             distance <= _disengageRange)
         {
@@ -1409,7 +1420,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     /// </summary>
     private void UpdateFacingDirection(Vector2 moveDirection, bool canMove, bool isAlive)
     {
-        bool holdingFixedAim = _combatAIController != null && _combatAIController.IsHoldingFixedAimDuringPreparation;
+        bool holdingFixedAim = _combatAIController != null &&
+            (_combatAIController.IsHoldingFixedAimDuringPreparation || _combatAIController.IsSequentialAttackInProgress);
         if (isAlive && holdingFixedAim &&
             _combatAIController.PreparedAttackDirection.sqrMagnitude > ValidDirectionSqrThreshold)
         {
@@ -1419,6 +1431,26 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (IsDormant || IsActivating || (_combatAIController != null && _combatAIController.IsInRecovery))
         {
+            return;
+        }
+
+        if (isAlive &&
+            canMove &&
+            _shieldDefense != null &&
+            _shieldDefense.IsShieldRaised &&
+            _shieldDefense.ShouldFaceTargetWhileGuarding &&
+            TryGetCurrentTarget(out EntityId guardTargetId, out Transform guardTargetTransform) &&
+            HasLineOfSightToTarget(guardTargetId, guardTargetTransform.position) &&
+            PlayerAimMath.TryResolveDirection(
+                transform.position,
+                guardTargetTransform.position,
+                out Vector2 guardTargetDirection))
+        {
+            FacingDirection = EnemyLocomotionRules.RotateDirectionTowards(
+                FacingDirection,
+                guardTargetDirection,
+                _turnSpeedDegreesPerSecond,
+                Runner.DeltaTime);
             return;
         }
 
@@ -2083,6 +2115,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private void CacheDependencies()
     {
         if (_stun == null) _stun = GetComponent<EnemyStunNetworkEffect>();
+        if (_shieldDefense == null) _shieldDefense = GetComponent<IShieldDefenseProvider>();
         if (_elevationController == null) _elevationController = GetComponent<EntityElevationNetworkController>();
         if (_combatAIController == null) _combatAIController = GetComponent<EnemyCombatAIController>();
         if (_movementMotor == null)
