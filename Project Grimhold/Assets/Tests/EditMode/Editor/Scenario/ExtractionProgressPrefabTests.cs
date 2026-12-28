@@ -42,7 +42,10 @@ namespace Tests.EditMode.Scenario
             Assert.That(defeat, Is.Not.Null);
             Assert.That(defeat.DefeatProgressReward, Is.EqualTo(expectedReward));
             Assert.That(networkObject.NetworkedBehaviours, Does.Contain(defeat));
-            Assert.That(prefab.GetComponent<NetworkLootContainerInteractable>().FirstOpenProgressReward, Is.Zero);
+            Assert.That(prefab.GetComponent<NetworkLootContainerInteractable>(), Is.Null);
+            GameObject corpsePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab");
+            Assert.That(corpsePrefab.GetComponent<NetworkLootContainerInteractable>().FirstOpenProgressReward, Is.Zero);
         }
 
         [Test]

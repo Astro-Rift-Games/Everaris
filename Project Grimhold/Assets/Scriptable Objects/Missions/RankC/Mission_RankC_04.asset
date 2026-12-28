@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
+  m_Name: Mission_RankC_04
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
+  _id: CON_C_004
+  Title: Bajo el Colapso
+  Description: "Todos los que se quedaron hasta el final figuran en mis libros como perdidos. Demostrame que me equivoco. Derrot\xE1 10 enemigos en Deterioro cr\xEDtico o Colapso y luego extra\xE9 durante el Colapso."
+  Type: 0
+  RankRequired: 2
+  _appearanceWeight: 1
+  Phases:
+  - Objectives:
+    - Family: 0
+      Condition:
+        TargetId: 
+        ZoneId: 
+        RequiredAmount: 10
+        ElevationFilter: 0
+        PressurePhaseFilter: 1
+        RequireUniqueKey: 0
+  - Objectives:
+    - Family: 6
+      Condition:
+        TargetId: 
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 2
+        RequireUniqueKey: 0
+  Rewards:
+  - Type: 0
+    Amount: 300
+    ReferenceId: 
+  - Type: 2
+    Amount: 130
+    ReferenceId: 
+  - Type: 1
+    Amount: 35
+    ReferenceId: 

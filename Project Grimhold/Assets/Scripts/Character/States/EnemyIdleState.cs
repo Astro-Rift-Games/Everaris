@@ -34,6 +34,12 @@ public sealed class EnemyIdleState : IEnemyState
             return;
         }
 
+        if (fsm.MovementController.IsActivating)
+        {
+            fsm.TransitionTo(EnemyStateType.Activating);
+            return;
+        }
+
         if (fsm.MovementController.HasPatrolRoute)
         {
             fsm.TransitionTo(EnemyStateType.Patrol);

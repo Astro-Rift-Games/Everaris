@@ -239,7 +239,9 @@ public static class LootContainerContentTableValidation
         int maximumRepresentableStacks = Math.Min(
             snapshot.EntryCount,
             Math.Min(snapshot.SlotCapacity, snapshot.NetworkCapacity));
-        if (snapshot.MaximumDistinctStacks >= maximumRepresentableStacks)
+        if (snapshot.MaximumDistinctStacks >= Math.Min(snapshot.SlotCapacity, snapshot.NetworkCapacity) ||
+            (!snapshot.AllowEmpty && snapshot.MaximumDistinctStacks >= maximumRepresentableStacks) ||
+            (snapshot.AllowEmpty && snapshot.MinimumDistinctStacks >= maximumRepresentableStacks))
         {
             error = "Luck-compatible Loot requires capacity for one distinct stack beyond the configured base maximum.";
             return false;

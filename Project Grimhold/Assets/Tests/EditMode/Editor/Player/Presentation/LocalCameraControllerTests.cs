@@ -2,6 +2,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 public sealed class LocalCameraControllerTests
 {
@@ -79,6 +80,37 @@ public sealed class LocalCameraControllerTests
         _controller.UpdateCamera(0.016f);
 
         Assert.That(_camera.orthographicSize, Is.EqualTo(9f).Within(Tolerance));
+    }
+
+    [Test]
+    public void UpdateCamera_WithActivePixelPerfectCamera_DoesNotOverwriteCameraOrthographicSize()
+    {
+        _cameraObject.AddComponent<PixelPerfectCamera>();
+        _camera.orthographicSize = 11.25f;
+        InvokeLifecycle("Awake");
+        EditConfigField("_orthographicSize", 9f);
+
+        _controller.UpdateCamera(0.016f);
+
+        Assert.That(_camera.orthographicSize, Is.EqualTo(11.25f).Within(Tolerance));
+    }
+
+    [Test]
+    public void SetDebugOrthographicSizeOverride_WithPixelPerfectCamera_DisablesWhileActiveAndRestoresOnClear()
+    {
+        PixelPerfectCamera pp = _cameraObject.AddComponent<PixelPerfectCamera>();
+        InvokeLifecycle("Awake");
+
+        _controller.SetDebugOrthographicSizeOverride(7.5f);
+        _controller.UpdateCamera(0.016f);
+
+        Assert.That(pp.enabled, Is.False);
+        Assert.That(_camera.orthographicSize, Is.EqualTo(7.5f).Within(Tolerance));
+
+        _controller.SetDebugOrthographicSizeOverride(null);
+        _controller.UpdateCamera(0.016f);
+
+        Assert.That(pp.enabled, Is.True);
     }
 
     [Test]

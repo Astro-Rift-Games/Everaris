@@ -188,6 +188,34 @@ namespace Tests.EditMode.Movement
                 "Closing a door on the active path must invalidate and recalculate on the very next tick.");
         }
 
+        [Test]
+        public void ExhaustingMaxPathIterations_ExposesLastSearchHitIterationLimit_AndResetsOnClearOrCompletePath()
+        {
+            PathfindingGrid grid = CreateGrid(12, 12);
+            SetField(_config, "_maxPathIterations", 4);
+            CreateWall("SealWall", new Vector2(6f, 6f), new Vector2(12f, 1f));
+            Physics2D.SyncTransforms();
+            grid.Build();
+
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 0.5f);
+            nav.Initialize(null);
+
+            Vector2 start = new Vector2(6f, 2f);
+            Vector2 sealedTarget = new Vector2(6f, 10f);
+
+            nav.GetDirectionToTarget(start, sealedTarget, currentTick: 1);
+            Assert.That(nav.LastSearchHitIterationLimit, Is.True,
+                "Navigator must expose LastSearchHitIterationLimit when A* hits MaxPathIterations.");
+
+            nav.InvalidatePath();
+            Assert.That(nav.LastSearchHitIterationLimit, Is.False,
+                "InvalidatePath must reset LastSearchHitIterationLimit.");
+
+            nav.GetDirectionToTarget(start, new Vector2(6.2f, 2f), currentTick: 2);
+            Assert.That(nav.LastSearchHitIterationLimit, Is.False,
+                "A subsequent complete search must keep LastSearchHitIterationLimit false.");
+        }
+
         private PathfindingGrid CreateGrid(int tilesX, int tilesY)
         {
             _config = ScriptableObject.CreateInstance<PathfindingGridConfig>();

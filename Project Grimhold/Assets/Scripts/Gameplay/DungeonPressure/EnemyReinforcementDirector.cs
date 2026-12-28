@@ -144,7 +144,7 @@ public sealed class EnemyReinforcementDirector : NetworkBehaviour
             int spawnedThreat = 0;
             for (int i = 0; i < _plannedCandidates.Count; i++)
             {
-                Transform spawnPoint = SelectSpawnPoint(policy.MinDistanceToPlayer);
+                Transform spawnPoint = SelectSpawnPoint(policy.MinDistanceToPlayer, _plannedCandidates[i].EnemyId);
                 if (spawnPoint != null)
                 {
                     bool disableLoot = DungeonPhaseResolver.GeneratesWithoutLoot(_pressureController.Phase);
@@ -181,7 +181,7 @@ public sealed class EnemyReinforcementDirector : NetworkBehaviour
         }
     }
 
-    private Transform SelectSpawnPoint(float minDistance)
+    private Transform SelectSpawnPoint(float minDistance, string enemyId = null)
     {
         var registry = _spawnManager.ReinforcementRegistry;
         if (registry == null || registry.Points == null || registry.Points.Length == 0)
@@ -196,7 +196,13 @@ public sealed class EnemyReinforcementDirector : NetworkBehaviour
             }
         }
 
-        return ReinforcementSpawnPlanner.EvaluateAndSelectPoint(registry.Points, _playerPositionsCache, minDistance, _validPointsBuffer);
+        return ReinforcementSpawnPlanner.EvaluateAndSelectPoint(
+            registry.Points,
+            _playerPositionsCache,
+            minDistance,
+            _validPointsBuffer,
+            enemyId,
+            EnemyVisionRules.DefaultVisionObstacleMask);
     }
 
     private void SetRejectionReason(ReinforcementRejection reason)

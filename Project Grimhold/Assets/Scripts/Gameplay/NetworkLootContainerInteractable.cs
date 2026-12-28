@@ -223,6 +223,14 @@ public sealed class NetworkLootContainerInteractable : NetworkBehaviour, IIntera
             return;
         }
 
+        string effectiveZoneId = !string.IsNullOrEmpty(source.ZoneId)
+            ? source.ZoneId
+            : (RaidZoneTrigger.TryResolveZoneIdAt(transform.position, out string spatialZoneId) ? spatialZoneId : string.Empty);
+        ElevationBand? containerBand = TryGetComponent(out IElevationProvider elevation)
+            ? elevation.EffectiveBand
+            : (ElevationBand?)null;
+        string containerUniqueKey = $"container:{Id.Value}";
+
         PlayerMissionContributionLedger ledger = participant.GetComponent<PlayerMissionContributionLedger>();
         if (ledger != null)
         {
@@ -230,17 +238,22 @@ public sealed class NetworkLootContainerInteractable : NetworkBehaviour, IIntera
                 ObjectiveFamily.Interaccion,
                 source.InteractionProgressAmount,
                 source.TargetId,
-                source.ZoneId,
-                isCompanionContribution: false);
+                effectiveZoneId,
+                isCompanionContribution: false,
+                elevationBand: containerBand,
+                uniqueKey: containerUniqueKey);
         }
 
-        TryAwardCompanionInteractionProgress(participant, player, source);
+        TryAwardCompanionInteractionProgress(participant, player, source, effectiveZoneId, containerBand, containerUniqueKey);
     }
 
     private void TryAwardCompanionInteractionProgress(
         NetworkRaidParticipant interactor,
         PlayerCharacter interactorAvatar,
-        IMissionProgressInteractionSource source)
+        IMissionProgressInteractionSource source,
+        string effectiveZoneId,
+        ElevationBand? containerBand,
+        string containerUniqueKey)
     {
         if (Runner == null) return;
         var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
@@ -271,8 +284,10 @@ public sealed class NetworkLootContainerInteractable : NetworkBehaviour, IIntera
                             ObjectiveFamily.Interaccion,
                             source.InteractionProgressAmount,
                             source.TargetId,
-                            source.ZoneId,
-                            isCompanionContribution: true);
+                            effectiveZoneId,
+                            isCompanionContribution: true,
+                            elevationBand: containerBand,
+                            uniqueKey: containerUniqueKey);
                     }
                 }
             }

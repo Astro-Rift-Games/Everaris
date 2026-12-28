@@ -76,7 +76,28 @@ function parseGemReward(yamlText) {
   return null;
 }
 
-test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, gem reward, type, and rank', t => {
+function parseItemRewards(yamlText) {
+  const rewardsIdx = yamlText.indexOf('Rewards:');
+  if (rewardsIdx === -1) return null;
+  const rewardsSection = yamlText.slice(rewardsIdx);
+  const blocks = rewardsSection.split(/^[ \t]*-\s+Type:\s*/m).slice(1);
+  const items = [];
+  for (const block of blocks) {
+    const typeMatch = block.match(/^(\d+)/);
+    const amountMatch = block.match(/^\s*Amount:\s*(\d+)/m);
+    const refMatch = block.match(/^\s*ReferenceId:[ \t]*([^\r\n]*)/m);
+    if (!typeMatch || !amountMatch) continue;
+    const rewardType = Number(typeMatch[1]);
+    const amount = Number(amountMatch[1]);
+    const refId = (refMatch?.[1] || '').trim();
+    if (rewardType === 3 && refId) { // RewardDefinition.RewardType.Item == 3
+      items.push({ lootId: refId, amount });
+    }
+  }
+  return items.length > 0 ? items : null;
+}
+
+test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, gem reward, itemRewards, type, and rank', t => {
   if (!fs.existsSync(missionsDir)) {
     t.skip('Unity Missions folder is absent (backend deployed alone); parity cannot be checked.');
     return;
@@ -91,12 +112,18 @@ test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, 
     if (!id) continue;
     unityIds.add(id);
 
+    const title = (text.match(/^\s*Title:[ \t]*([^\r\n]*)/m)?.[1] || '').trim();
+    if (/_TEST_/i.test(id) || /\[TEST\]/i.test(title)) {
+      mismatches.push(`${id}: placeholder [TEST] contract must not remain in productive mission assets (${path.basename(file)})`);
+    }
+
     const typeEnum = Number(text.match(/^\s*Type:\s*(\d+)\s*$/m)?.[1] ?? 0);
     const rankEnum = Number(text.match(/^\s*RankRequired:\s*(\d+)\s*$/m)?.[1] ?? 0);
     const expectedType = TYPE_BY_ENUM[typeEnum];
     const expectedRank = RANK_BY_ENUM[rankEnum];
     const expectedGold = parseGoldReward(text);
     const expectedGem = parseGemReward(text);
+    const expectedItemRewards = parseItemRewards(text);
 
     const entry = getMissionDefinition(id);
     if (!entry) {
@@ -109,11 +136,27 @@ test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, 
     if (JSON.stringify(entry.gemReward || null) !== JSON.stringify(expectedGem)) {
       mismatches.push(`${id}: gemReward expected ${JSON.stringify(expectedGem)}, got ${JSON.stringify(entry.gemReward || null)}`);
     }
+    if (JSON.stringify(entry.itemRewards || null) !== JSON.stringify(expectedItemRewards)) {
+      mismatches.push(`${id}: itemRewards expected ${JSON.stringify(expectedItemRewards)}, got ${JSON.stringify(entry.itemRewards || null)}`);
+    }
   }
 
   for (const backendId of Object.keys(MISSION_CATALOG)) {
+    if (/_TEST_/i.test(backendId)) {
+      mismatches.push(`${backendId}: placeholder [TEST] contract must not remain in missionCatalog.js`);
+    }
     if (!unityIds.has(backendId)) {
       mismatches.push(`${backendId}: present in missionCatalog.js but missing in Unity assets`);
+    }
+  }
+
+  const expectedCanonicalRankDC = [
+    'CON_D_001', 'CON_D_002', 'CON_D_003', 'CON_D_004', 'CON_D_005', 'CON_D_006',
+    'CON_C_001', 'CON_C_002', 'CON_C_003', 'CON_C_004', 'CON_C_005', 'CON_C_006'
+  ];
+  for (const id of expectedCanonicalRankDC) {
+    if (!unityIds.has(id) || !getMissionDefinition(id)) {
+      mismatches.push(`${id}: canonical GD-31 contract missing`);
     }
   }
 

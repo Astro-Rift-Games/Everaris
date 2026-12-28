@@ -101,7 +101,8 @@ function consumeDelivery(loadout, delivery, version) {
 
 const deliveryUnavailable = () => ({ statusCode: 409, errorCode: 'MISSION_DELIVERY_ITEMS_UNAVAILABLE', message: 'The delivered items are not in the loadout with that provenance.' });
 
-function claimResponse(character, { transactionId, missionId, claimKey, goldGranted, alreadySecured, deliveredItems, grantedGems, loadout, narrativeChain }) {
+function claimResponse(character, { transactionId, missionId, claimKey, goldGranted, alreadySecured, deliveredItems, grantedGems, grantedItems, loadout, stash, narrativeChain }) {
+  const hasAuthoritativeLists = Boolean(deliveredItems || grantedItems);
   return {
     alreadySecured,
     transactionId,
@@ -110,10 +111,12 @@ function claimResponse(character, { transactionId, missionId, claimKey, goldGran
     goldGranted,
     currency: character.inventory?.currency || 0,
     revision: character.revision || 0,
-    // Only a claim that delivered items says what it consumed and returns the inventory to hydrate (post-claim lists, slot-sorted).
-    ...(deliveredItems ? { deliveredItems, stash: inventoryItems(character, 'stash'), loadout: loadout || inventoryItems(character, 'loadout') } : {}),
+    ...(deliveredItems ? { deliveredItems } : {}),
+    // Return both post-claim lists when delivery or itemRewards touched inventory so Unity's hydration always converges both Loadout and Stash.
+    ...(hasAuthoritativeLists ? { stash: stash || inventoryItems(character, 'stash'), loadout: loadout || inventoryItems(character, 'loadout') } : {}),
     ...(grantedGems ? { grantedGems } : {}),
-    ...(!deliveredItems && loadout ? { loadout } : {}),
+    ...(grantedItems ? { grantedItems } : {}),
+    ...(!hasAuthoritativeLists && loadout ? { loadout } : {}),
     ...(narrativeChain ? { narrativeChain } : {})
   };
 }
@@ -265,10 +268,14 @@ class MissionClaimService {
 
     // The delivered units must be in the loadout with that exact provenance; the same guarded write that credits the gold removes them.
     let nextLoadout = null;
+    let nextStash = null;
+    let loadoutModified = false;
+    let stashModified = false;
     if (delivery) {
       requireMigratedInventory(character);
       nextLoadout = consumeDelivery(inventoryItems(character, 'loadout'), delivery, version);
       if (!nextLoadout) throw deliveryUnavailable();
+      loadoutModified = true;
     }
 
     const goldReward = Number.isSafeInteger(mission.goldReward) && mission.goldReward > 0 ? mission.goldReward : 0;
@@ -292,19 +299,56 @@ class MissionClaimService {
       for (const gemEntry of resolvedGems) {
         receiveItem(nextLoadout, 'loadout', gemEntry, version);
       }
+      loadoutModified = true;
       grantedGems = nextLoadout
         .filter(entry => resolvedIds.has(entry.instance?.instanceId))
         .map(copyEntry);
     }
 
-    const serializedNextLoadout = nextLoadout ? serializeItems(nextLoadout, true, version) : null;
+    let grantedItems = null;
+    if (Array.isArray(mission.itemRewards) && mission.itemRewards.length > 0) {
+      if (version >= PROVENANCE_SCHEMA) {
+        requireMigratedInventory(character);
+      }
+      nextLoadout = nextLoadout || inventoryItems(character, 'loadout');
+      const acquiredByPlayerId = character._id ? character._id.toString() : '';
+      grantedItems = [];
+      for (const reward of mission.itemRewards) {
+        const rewardLootId = normalizeLootId(reward.lootId);
+        const buildEntry = () => ({
+          lootId: rewardLootId,
+          amount: reward.amount,
+          ...(version >= PROVENANCE_SCHEMA ? { origin: 'town', expeditionId: '' } : {}),
+          ...(version >= TRACEABILITY_SCHEMA ? { lots: [{ amount: reward.amount, ...createTownTraceability(acquiredByPlayerId) }] } : {})
+        });
+        try {
+          receiveItem(nextLoadout, 'loadout', buildEntry(), version, { acquiredByPlayerId });
+          loadoutModified = true;
+          grantedItems.push({ lootId: rewardLootId, amount: reward.amount, destination: 'loadout' });
+        } catch (err) {
+          if (err?.errorCode !== 'INVENTORY_FULL') {
+            throw err;
+          }
+          nextStash = nextStash || inventoryItems(character, 'stash');
+          receiveItem(nextStash, 'stash', buildEntry(), version, { acquiredByPlayerId });
+          stashModified = true;
+          grantedItems.push({ lootId: rewardLootId, amount: reward.amount, destination: 'stash' });
+        }
+      }
+    }
+
+    const serializedNextLoadout = loadoutModified ? serializeItems(nextLoadout, true, version) : null;
+    const serializedNextStash = stashModified ? serializeItems(nextStash, true, version) : null;
     const nextCurrency = currentCurrency + goldReward;
     const nextRevision = expectedRevision + 1;
     const outcome = {
       goldGranted: goldReward,
       currency: nextCurrency,
       revision: nextRevision,
-      ...(grantedGems ? { grantedGems, loadout: serializedNextLoadout } : {}),
+      ...(grantedGems ? { grantedGems } : {}),
+      ...(grantedItems ? { grantedItems } : {}),
+      ...(serializedNextLoadout && (grantedGems || grantedItems) ? { loadout: serializedNextLoadout } : {}),
+      ...(serializedNextStash && grantedItems ? { stash: serializedNextStash } : {}),
       ...(chainUpdate ? { narrativeChain: chainUpdate.updatedChainState } : {})
     };
 
@@ -316,8 +360,11 @@ class MissionClaimService {
       'appliedShopReceipts.transactionId': { $ne: canonicalTxId }
     };
     const updateSet = {};
-    if (nextLoadout) {
+    if (loadoutModified && nextLoadout) {
       updateSet['inventory.loadout'] = nextLoadout;
+    }
+    if (stashModified && nextStash) {
+      updateSet['inventory.stash'] = nextStash;
     }
     if (chainUpdate) {
       updateSet.narrativeChains = chainUpdate.nextNarrativeChains;
@@ -398,7 +445,9 @@ class MissionClaimService {
       alreadySecured: false,
       deliveredItems: delivery,
       grantedGems: grantedGems || undefined,
+      grantedItems: grantedItems || undefined,
       loadout: serializedNextLoadout || undefined,
+      stash: serializedNextStash || undefined,
       narrativeChain: chainUpdate ? chainUpdate.updatedChainState : undefined
     });
   }
@@ -420,7 +469,9 @@ class MissionClaimService {
       alreadySecured: true,
       deliveredItems: expectedIntent.deliveredItems,
       grantedGems: storedOutcome?.grantedGems,
+      grantedItems: storedOutcome?.grantedItems,
       loadout: storedOutcome?.loadout,
+      stash: storedOutcome?.stash,
       narrativeChain: storedOutcome?.narrativeChain
     });
   }

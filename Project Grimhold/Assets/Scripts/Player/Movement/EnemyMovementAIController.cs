@@ -41,6 +41,19 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     [Tooltip("Maximum facing rotation rate in degrees/s to avoid instantaneous orientation snaps.")]
     [SerializeField, Min(1f)] private float _turnSpeedDegreesPerSecond = 420f;
 
+    [Tooltip("When true (GD-28 Bone Golem), moves immediately at target speed with zero acceleration/deceleration ramp.")]
+    [SerializeField] private bool _useConstantSpeedWithoutAcceleration = false;
+
+    [Header("Dormant Activation (GD-28)")]
+    [Tooltip("When true, enemy starts immobile as a bone pile until detecting or taking damage from a player.")]
+    [SerializeField] private bool _startsDormant = false;
+
+    [Tooltip("Seconds spent incorporating from dormant rest before movement/attacks are allowed (vulnerable throughout).")]
+    [SerializeField, Min(0.05f)] private float _activationDurationSeconds = 1.0f;
+
+    [Tooltip("When true and _startsDormant is enabled, returns to dormant rest upon reaching Home Area.")]
+    [SerializeField] private bool _returnToDormantOnHomeArrival = true;
+
     [Header("Patrol")]
     [SerializeField] private EnemyPatrolRoute _patrolRoute;
     [SerializeField, Min(0f)] private float _waypointReachRadius = 0.3f;
@@ -139,9 +152,29 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     [Tooltip("Search radius around the Ranged enemy when looking for a walkable firing vantage point with LOS.")]
     [SerializeField, Min(1.0f)] private float _rangedVantageSearchRadius = 6.0f;
 
+    [Tooltip("When enabled (US-105 Skeleton Ranged), repositions toward _rangedOptimalDistance while attack cooldown is active.")]
+    [SerializeField] private bool _positionToOptimalRangeOnCooldown = false;
+
+    [Tooltip("Preferred distance maintained during ranged cooldown when space allows.")]
+    [SerializeField, Min(0.5f)] private float _rangedOptimalDistance = 5.0f;
+
+    [Tooltip("When enabled (US-105 Slimes), keeps pursuing the target during melee attack cooldown instead of idling in Attack state.")]
+    [SerializeField] private bool _chaseDuringAttackCooldown = false;
+
+    [Header("Targeting & Sight Loss (US-105)")]
+    [Tooltip("Interval in seconds to re-evaluate for a closer visible player during pursuit (0 disables periodic switching).")]
+    [SerializeField, Min(0f)] private float _targetReevaluationIntervalSeconds = 0f;
+
+    [Tooltip("Seconds to keep moving toward the last known target position after losing line of sight before returning home (0 uses PursuitLostGraceTicks).")]
+    [SerializeField, Min(0f)] private float _lostTargetSearchDurationSeconds = 0f;
+
+    [Tooltip("When true, the enemy only enters/holds attack engagement against targets on the same floor and elevation band.")]
+    [SerializeField] private bool _requireSameElevationForAttack = false;
+
     [Header("Dependencies")]
     [SerializeField] private EnemyPathfindingNavigator _pathfindingNavigator;
     [SerializeField] private Kinematic2DMovementMotor _movementMotor;
+    [SerializeField] private EnemyCombatAIController _combatAIController;
 
     [Header("Elevation & Verticality (Doc 24 §9)")]
     [SerializeField] private EnemyVerticalCapabilities _verticalCapabilities = EnemyVerticalCapabilities.TerrestrialStandard;
@@ -193,6 +226,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private bool _dependenciesValid;
     private CharacterBase _characterBase;
     private EnemyStunNetworkEffect _stun;
+    private IShieldDefenseProvider _shieldDefense;
     private EntityElevationNetworkController _elevationController;
     private ElevationBand _homeAreaBand = ElevationBand.Base;
     private LayeredAStarSolver _postFallSolver;
@@ -202,6 +236,10 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private bool _isRangedRetreating;
     private bool _hasActiveRangedDestination;
     private Vector2 _activeRangedDestination;
+    private float _targetReevaluationRemainingSeconds;
+    private bool _hasLastKnownTargetPosition;
+    private Vector2 _lastKnownTargetPosition;
+    private bool _isTargetOutOfSight;
 
     // Host-only sound perception investigation state (Doc 24 §9.1, CA-11, TASK-359).
     private const int NoiseMaxAgeTicks = 120;
@@ -224,6 +262,11 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     [Networked] public Vector2 FacingDirection { get; private set; }
     [Networked] public NetworkBool IsMoving { get; private set; }
     [Networked] private Vector2 CurrentVelocity { get; set; }
+    [Networked] public NetworkBool IsDormant { get; private set; }
+    [Networked] public NetworkBool IsActivating { get; private set; }
+    [Networked] private TickTimer ActivationTimer { get; set; }
+    [Networked] private TickTimer SlowTimer { get; set; }
+    [Networked] private float SlowSpeedMultiplier { get; set; }
 
     /// <summary>
     /// True while an external effect (for example the Trap's immobilize) holds the enemy in place. Independent of
@@ -294,10 +337,26 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
     private float PursuitSpeed => _patrolSpeed * _pursuitSpeedMultiplier;
 
+    public float ActivationDurationSeconds => _activationDurationSeconds;
+
+    public bool IsSlowed =>
+        Object != null && Object.IsValid && Runner != null && !SlowTimer.ExpiredOrNotRunning(Runner);
+
+    public float ActiveMovementSpeedMultiplier
+    {
+        get
+        {
+            float slowMult = IsSlowed ? Mathf.Clamp(SlowSpeedMultiplier, 0.05f, 1f) : 1f;
+            float elevMult = _elevationController != null ? _elevationController.CurrentMovementSpeedMultiplier : 1f;
+            float shieldMult = _shieldDefense != null ? _shieldDefense.GuardMovementSpeedMultiplier : 1f;
+            return slowMult * elevMult * shieldMult;
+        }
+    }
+
     /// <summary>
     /// True when a patrol route component is present and has at least one waypoint.
     /// </summary>
-    public bool HasPatrolRoute => _patrolRoute != null && _patrolRoute.HasWaypoints;
+    public bool HasPatrolRoute => !IsDormant && !IsActivating && _patrolRoute != null && _patrolRoute.HasWaypoints;
 
     /// <summary>
     /// Current index in the patrol route. Modified only by the State Authority during patrol.
@@ -350,10 +409,18 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 _homeAreaBand = _elevationController.EffectiveBand;
             }
 
+            NetworkBreakableFloor.AnyFloorBrokenAuthoritative -= HandleAnyBreakableFloorBroken;
+            NetworkBreakableFloor.AnyFloorBrokenAuthoritative += HandleAnyBreakableFloorBroken;
+
             if (!HostMigrationRestoreUtility.IsRestoreSpawn(this))
             {
                 IsControlEnabled = true;
                 IsImmobilized = false;
+                IsDormant = _startsDormant;
+                IsActivating = false;
+                ActivationTimer = TickTimer.None;
+                SlowTimer = TickTimer.None;
+                SlowSpeedMultiplier = 1f;
 
                 Vector2 initialFacing = _defaultFacingDirection.sqrMagnitude > 0.001f
                     ? _defaultFacingDirection.normalized
@@ -385,6 +452,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 PatrolWaitTimer = TickTimer.None;
                 LeashReengageLockoutTimer = TickTimer.None;
                 MinAttackStayTimer = TickTimer.None;
+                ActivationTimer = TickTimer.None;
+                SlowTimer = TickTimer.None;
+                if (SlowSpeedMultiplier <= 0f) SlowSpeedMultiplier = 1f;
                 
                 // Clear transient local state
                 _pursuitLostTickCount = 0;
@@ -404,6 +474,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             _elevationController.FallLandedAuthoritative -= HandleElevationFallLanded;
         }
+        NetworkBreakableFloor.AnyFloorBrokenAuthoritative -= HandleAnyBreakableFloorBroken;
         _crowdCoordinator?.Unregister(this);
         _crowdCoordinator = null;
         base.Despawned(runner, hasState);
@@ -415,8 +486,22 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             _elevationController.FallLandedAuthoritative -= HandleElevationFallLanded;
         }
+        NetworkBreakableFloor.AnyFloorBrokenAuthoritative -= HandleAnyBreakableFloorBroken;
         _crowdCoordinator?.Unregister(this);
         _crowdCoordinator = null;
+    }
+
+    private void HandleAnyBreakableFloorBroken(NetworkBreakableFloor brokenFloor)
+    {
+        if (!HasStateAuthority || brokenFloor == null)
+        {
+            return;
+        }
+
+        if (brokenFloor.FloorIndex == ElevationFloorIndex)
+        {
+            _pathfindingNavigator?.InvalidatePath();
+        }
     }
 
     private void HandleElevationFallLanded(EntityId entityId, float fallDistance, float appliedDamage)
@@ -442,9 +527,18 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 in originalHome,
                 out SpatialIdentity resolvedHome))
         {
-            HomeAreaPosition = resolvedHome.Position;
-            _homeAreaBand = resolvedHome.EffectiveBand;
-            _patrolRoute = FindClosestPatrolRoute(resolvedHome.Position, resolvedHome.FloorIndex, resolvedHome.EffectiveBand);
+            SpatialIdentity safeHome = resolvedHome;
+            if (_startsDormant && EnemyVerticalPursuitRules.TryResolveSafeAlternativeHomeAnchor(
+                    in resolvedHome,
+                    pos => IsSafeNonFragileRestPoint(pos, resolvedHome.FloorIndex, resolvedHome.EffectiveBand),
+                    out SpatialIdentity nonFragileAnchor))
+            {
+                safeHome = nonFragileAnchor;
+            }
+
+            HomeAreaPosition = safeHome.Position;
+            _homeAreaBand = safeHome.EffectiveBand;
+            _patrolRoute = FindClosestPatrolRoute(safeHome.Position, safeHome.FloorIndex, safeHome.EffectiveBand);
             PatrolWaypointIndex = 0;
             _pathfindingNavigator?.InvalidatePath();
         }
@@ -510,6 +604,16 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             return;
         }
 
+        if (IsActivating && ActivationTimer.ExpiredOrNotRunning(Runner))
+        {
+            IsActivating = false;
+        }
+
+        if (!IsSlowed && SlowSpeedMultiplier != 1f)
+        {
+            SlowSpeedMultiplier = 1f;
+        }
+
         if (_elevationController != null && _elevationController.VerticalState == VerticalMovementState.Falling)
         {
             IsMoving = false;
@@ -526,17 +630,20 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         Vector2 moveDirection = ComputeMoveDirection();
 
         bool isAlive = _characterBase == null || _characterBase.IsAlive;
+        bool blockedByRecovery = _combatAIController != null && (_combatAIController.IsInRecovery || _combatAIController.IsSequentialAttackInProgress);
         // IsImmobilized is deliberately separate from IsControlEnabled (rewritten by every FSM state Enter). It
         // zeroes only the voluntary displacement below: the knockback block stays untouched, and attacking never
         // reads this value. Feeding it into canMove also makes an attacking, held enemy keep facing its target
         // (UpdateFacingDirection) and stops pursuit facing from following a path it cannot walk.
-        bool canMove = IsControlEnabled && isAlive && !IsImmobilized && !stunned;
+        // During Landing, ActiveMovementSpeedMultiplier already applies ElevationConfig 60%/30% speed while
+        // EnemyCombatAIController blocks offensive actions via CanPerformOffensiveActions == false.
+        bool canMove = IsControlEnabled && isAlive && !IsImmobilized && !stunned && !IsDormant && !IsActivating && !blockedByRecovery;
 
         UpdateFacingDirection(moveDirection, canMove, isAlive);
 
-        float speed = IsOnPursuit ? PursuitSpeed : _patrolSpeed;
+        float speed = (IsOnPursuit ? PursuitSpeed : _patrolSpeed) * ActiveMovementSpeedMultiplier;
         Vector2 displacement;
-        if (!isAlive || IsImmobilized || stunned)
+        if (!isAlive || IsImmobilized || stunned || IsDormant || IsActivating || blockedByRecovery)
         {
             CurrentVelocity = Vector2.zero;
             displacement = Vector2.zero;
@@ -547,12 +654,19 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 ? moveDirection.normalized * speed
                 : Vector2.zero;
 
-            CurrentVelocity = EnemyLocomotionRules.StepVelocity(
-                CurrentVelocity,
-                targetVelocity,
-                _acceleration,
-                _deceleration,
-                Runner.DeltaTime);
+            if (_useConstantSpeedWithoutAcceleration)
+            {
+                CurrentVelocity = targetVelocity;
+            }
+            else
+            {
+                CurrentVelocity = EnemyLocomotionRules.StepVelocity(
+                    CurrentVelocity,
+                    targetVelocity,
+                    _acceleration,
+                    _deceleration,
+                    Runner.DeltaTime);
+            }
 
             displacement = CurrentVelocity * Runner.DeltaTime;
         }
@@ -697,6 +811,33 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     }
 
     /// <summary>
+    /// Applies an authoritative movement speed slow multiplier (e.g. 0.5f for 50% speed) for
+    /// <paramref name="durationSeconds"/>. Compatible with enemies immune to stun and knockback (GD-28 §3, CA-15).
+    /// </summary>
+    public bool TryApplySlowAuthoritative(float speedMultiplier, float durationSeconds)
+    {
+        if (!HasStateAuthority || Object == null || !Object.IsValid || Runner == null || !Runner.IsForward ||
+            (_characterBase != null && !_characterBase.IsAlive) ||
+            !(durationSeconds > 0f) || float.IsInfinity(durationSeconds))
+        {
+            return false;
+        }
+
+        float clampedMultiplier = Mathf.Clamp(speedMultiplier, 0.05f, 1f);
+        if (IsSlowed)
+        {
+            SlowSpeedMultiplier = Mathf.Min(SlowSpeedMultiplier, clampedMultiplier);
+        }
+        else
+        {
+            SlowSpeedMultiplier = clampedMultiplier;
+        }
+
+        SlowTimer = TickTimer.CreateFromSeconds(Runner, durationSeconds);
+        return true;
+    }
+
+    /// <summary>
     /// Starts or strictly replaces effective-PE travel along positive direction. Without authority,
     /// KeptActive means no mutation (not absorption); only Started/Replaced confirms application.
     /// </summary>
@@ -764,6 +905,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             return;
         }
 
+        // Do not switch target mid-attack sequence (GD-28 §4.2, §6, CA-04).
+        if (_combatAIController != null && _combatAIController.IsAttackSequenceActive)
+        {
+            BeginActivationIfDormant();
+            return;
+        }
+
         // Immediately acquire the player as the active target so EvaluateActiveTarget
         // takes over next tick and uses the aggro-bypass path.
         IsReturningHome = false;
@@ -772,6 +920,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         _currentTarget = new EnemyTargetReference(attackerId, attackerTransform);
         _pursuitLostTickCount = 0;
         AggroAlertTimer = TickTimer.CreateFromSeconds(Runner, _aggroAlertDuration);
+        BeginActivationIfDormant();
     }
 
     /// <summary>
@@ -850,7 +999,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             IsOnPursuit = false;
             IsAttacking = false;
 
-            if (IsReturningHome && EnemyLeashRules.HasArrivedAtHome(transform.position, HomeAreaPosition, _homeArrivalRadius))
+            if (!IsActivating && IsReturningHome && EnemyLeashRules.HasArrivedAtHome(transform.position, HomeAreaPosition, _homeArrivalRadius))
             {
                 CompleteReturnHome();
             }
@@ -982,6 +1131,18 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     /// Runs every tick when a target is already acquired (no OverlapCircle needed).
     /// Evaluates Leash with priority over aggro and handles grace period for LOS loss.
     /// </summary>
+    private bool IsTargetOnSameElevation(EntityId targetId, Vector2 targetPosition)
+    {
+        if (_elevationController == null || _entityRegistry == null)
+        {
+            return true;
+        }
+
+        SpatialIdentity observer = _elevationController.SpatialIdentity;
+        SpatialIdentity target = _entityRegistry.ResolveSpatialIdentityOrDefault(targetId, targetPosition);
+        return observer.FloorIndex == target.FloorIndex && observer.EffectiveBand == target.EffectiveBand;
+    }
+
     private void EvaluateActiveTarget(EntityId targetId, Transform targetTransform)
     {
         // Validate target is still eligible (alive, damageable).
@@ -1003,8 +1164,42 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         float distance = Vector2.Distance(enemyPos, targetPos);
 
+        bool isPreparingAttack = _combatAIController != null && _combatAIController.IsPreparingAttack;
+        bool isAttackLocked = _combatAIController != null && _combatAIController.IsAttackSequenceActive;
+        if (_targetReevaluationIntervalSeconds > 0f && Runner != null && !isAttackLocked)
+        {
+            _targetReevaluationRemainingSeconds -= Runner.DeltaTime;
+            if (_targetReevaluationRemainingSeconds <= 0f)
+            {
+                _targetReevaluationRemainingSeconds = _targetReevaluationIntervalSeconds;
+                if (TryFindCloserVisiblePlayer(targetId, distance, out EntityId closerId, out Transform closerTransform))
+                {
+                    targetId = closerId;
+                    targetTransform = closerTransform;
+                    _currentTarget = new EnemyTargetReference(closerId, closerTransform);
+                    targetPos = closerTransform.position;
+                    distance = Vector2.Distance(enemyPos, targetPos);
+                    _pursuitLostTickCount = 0;
+                    _pathfindingNavigator?.InvalidatePath();
+                }
+            }
+        }
+
         bool aggroActive = _aggroAlertDuration > 0f && !AggroAlertTimer.ExpiredOrNotRunning(Runner);
-        bool hasLOS = HasLineOfSightToTarget(targetId, targetPos);
+        bool rawHasLOS = HasLineOfSightToTarget(targetId, targetPos);
+        if (rawHasLOS)
+        {
+            _lastKnownTargetPosition = targetPos;
+            _hasLastKnownTargetPosition = true;
+            _isTargetOutOfSight = false;
+        }
+        else
+        {
+            _isTargetOutOfSight = true;
+        }
+
+        bool sameElevation = !_requireSameElevationForAttack || IsTargetOnSameElevation(targetId, targetPos);
+        bool hasLOS = rawHasLOS && sameElevation;
         bool isStunned = _stun != null && _stun.IsActive;
         bool wasAttacking = IsAttacking;
         bool minStayActive = wasAttacking && _minAttackStateDurationSeconds > 0f && !MinAttackStayTimer.ExpiredOrNotRunning(Runner);
@@ -1016,10 +1211,10 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             minStayActive,
             _disengageRange);
 
-        // Ranged positioning (TASK-319): preferred combat band, retreat when approached, and LOS vantage search.
+        // Ranged positioning (TASK-319 / US-105): preferred combat band, cooldown spacing, retreat, and LOS vantage search.
         if (_useRangedPositioning && distance <= _disengageRange)
         {
-            if (TryEvaluateRangedPositioning(enemyPos, targetPos, distance, hasLOS, effectiveAttackRange, isStunned, wasAttacking))
+            if (TryEvaluateRangedPositioning(enemyPos, targetPos, distance, hasLOS, effectiveAttackRange, isStunned, wasAttacking, isPreparingAttack))
             {
                 return;
             }
@@ -1030,6 +1225,25 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             _hasActiveRangedDestination = false;
         }
 
+        if (_chaseDuringAttackCooldown &&
+            !_useRangedPositioning &&
+            _combatAIController != null &&
+            _combatAIController.HasActiveAttackCooldown &&
+            !isAttackLocked &&
+            hasLOS &&
+            distance <= _disengageRange)
+        {
+            _pursuitLostTickCount = 0;
+            IsOnPursuit = true;
+            IsAttacking = false;
+            MinAttackStayTimer = TickTimer.None;
+            return;
+        }
+
+        int effectiveGraceTicks = _lostTargetSearchDurationSeconds > 0f && Runner != null
+            ? Mathf.Max(_pursuitLostGraceTicks, Mathf.CeilToInt(_lostTargetSearchDurationSeconds * Runner.TickRate))
+            : _pursuitLostGraceTicks;
+
         EnemyTargetEngagementDecision decision = EnemyVisionRules.EvaluateTargetEngagement(
             distance,
             _disengageRange,
@@ -1038,7 +1252,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             aggroActive,
             isStunned,
             _pursuitLostTickCount,
-            _pursuitLostGraceTicks);
+            effectiveGraceTicks);
 
         if (decision.DropTarget)
         {
@@ -1061,6 +1275,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         }
 
         _pursuitLostTickCount = decision.NextPursuitLostTickCount;
+        if (IsActivating)
+        {
+            IsOnPursuit = false;
+            IsAttacking = false;
+            return;
+        }
+
         IsOnPursuit = decision.IsOnPursuit;
         IsAttacking = decision.IsAttacking;
     }
@@ -1166,6 +1387,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             LeashedTargetIdValue = 0;
             LeashReengageLockoutTimer = TickTimer.None;
             _currentTarget = new EnemyTargetReference(bestId, bestTransform);
+            BeginActivationIfDormant();
             // ScanTimer will restart on the next EvaluateSensors call with no target;
             // since we now have a target, EvaluateActiveTarget takes over next tick.
         }
@@ -1198,9 +1420,44 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     /// </summary>
     private void UpdateFacingDirection(Vector2 moveDirection, bool canMove, bool isAlive)
     {
+        bool holdingFixedAim = _combatAIController != null &&
+            (_combatAIController.IsHoldingFixedAimDuringPreparation || _combatAIController.IsSequentialAttackInProgress);
+        if (isAlive && holdingFixedAim &&
+            _combatAIController.PreparedAttackDirection.sqrMagnitude > ValidDirectionSqrThreshold)
+        {
+            FacingDirection = _combatAIController.PreparedAttackDirection.normalized;
+            return;
+        }
+
+        if (IsDormant || IsActivating || (_combatAIController != null && _combatAIController.IsInRecovery))
+        {
+            return;
+        }
+
+        if (isAlive &&
+            canMove &&
+            _shieldDefense != null &&
+            _shieldDefense.IsShieldRaised &&
+            _shieldDefense.ShouldFaceTargetWhileGuarding &&
+            TryGetCurrentTarget(out EntityId guardTargetId, out Transform guardTargetTransform) &&
+            HasLineOfSightToTarget(guardTargetId, guardTargetTransform.position) &&
+            PlayerAimMath.TryResolveDirection(
+                transform.position,
+                guardTargetTransform.position,
+                out Vector2 guardTargetDirection))
+        {
+            FacingDirection = EnemyLocomotionRules.RotateDirectionTowards(
+                FacingDirection,
+                guardTargetDirection,
+                _turnSpeedDegreesPerSecond,
+                Runner.DeltaTime);
+            return;
+        }
+
         if (isAlive &&
             !canMove &&
             IsAttacking &&
+            !holdingFixedAim &&
             TryGetCurrentTarget(out _, out Transform targetTransform) &&
             PlayerAimMath.TryResolveDirection(
                 transform.position,
@@ -1361,7 +1618,11 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     /// </summary>
     private Vector2 ComputePursuitDirection(Transform target)
     {
-        Vector2 navigationGoal = target.position;
+        Vector2 navigationGoal = _isTargetOutOfSight &&
+            _hasLastKnownTargetPosition &&
+            _lostTargetSearchDurationSeconds > 0f
+                ? _lastKnownTargetPosition
+                : (Vector2)target.position;
 
         if (_useRangedPositioning && _hasActiveRangedDestination)
         {
@@ -1399,6 +1660,14 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
             if (_pathfindingNavigator.IsStuck && !IsAttacking)
             {
+                if (_useRangedPositioning && _hasActiveRangedDestination)
+                {
+                    _hasActiveRangedDestination = false;
+                    _isRangedRetreating = false;
+                    _pathfindingNavigator.InvalidatePath();
+                    return Vector2.zero;
+                }
+
                 AbandonTargetAndBeginReturn(leashedTargetId: _currentTarget.Id);
                 return Vector2.zero;
             }
@@ -1416,8 +1685,15 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         bool hasLOS,
         float effectiveAttackRange,
         bool isStunned,
-        bool wasAttacking)
+        bool wasAttacking,
+        bool isPreparingAttack)
     {
+        if (isPreparingAttack)
+        {
+            _hasActiveRangedDestination = false;
+            return false;
+        }
+
         PathfindingGrid grid = _pathfindingNavigator != null ? _pathfindingNavigator.Grid : null;
         byte enemyFloor = ElevationFloorIndex;
         ElevationBand enemyBand = ElevationEffectiveBand;
@@ -1434,6 +1710,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (intent == EnemyRangedMovementIntent.Retreat)
         {
+            if (EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    _hasActiveRangedDestination, enemyPos, _activeRangedDestination,
+                    _waypointReachRadius, HomeAreaPosition, _leashRadius, IsWalkable))
+            {
+                return ApplyRangedMovementOverride(isRetreating: true, hasDestination: true, _activeRangedDestination);
+            }
+
             if (EnemyRangedPositioningRules.TryComputeRetreatDestination(
                 enemyPos,
                 targetPos,
@@ -1444,14 +1727,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 HasLos,
                 out Vector2 retreatPos))
             {
-                _isRangedRetreating = true;
-                _hasActiveRangedDestination = true;
-                _activeRangedDestination = retreatPos;
-                _pursuitLostTickCount = 0;
-                IsOnPursuit = true;
-                IsAttacking = false;
-                MinAttackStayTimer = TickTimer.None;
-                return true;
+                return ApplyRangedMovementOverride(isRetreating: true, hasDestination: true, retreatPos);
             }
 
             // Cornered against wall/leash with clear LOS: hold position and fire back.
@@ -1462,7 +1738,14 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (intent == EnemyRangedMovementIntent.RepositionForLos)
         {
-            _isRangedRetreating = false;
+            if (EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    _hasActiveRangedDestination, enemyPos, _activeRangedDestination,
+                    _waypointReachRadius, HomeAreaPosition, _leashRadius, IsWalkable) &&
+                HasLos(_activeRangedDestination, targetPos))
+            {
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, _activeRangedDestination);
+            }
+
             if (EnemyRangedPositioningRules.TryFindVantagePointWithLos(
                 enemyPos,
                 targetPos,
@@ -1475,23 +1758,71 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 HasLos,
                 out Vector2 vantagePos))
             {
-                _hasActiveRangedDestination = true;
-                _activeRangedDestination = vantagePos;
-                _pursuitLostTickCount = 0;
-                IsOnPursuit = true;
-                IsAttacking = false;
-                MinAttackStayTimer = TickTimer.None;
-                return true;
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, vantagePos);
             }
 
             // No vantage point found around cover: fall through to standard LOS grace/disengage.
+            _isRangedRetreating = false;
             _hasActiveRangedDestination = false;
             return false;
+        }
+
+        bool hasActiveCooldown = _combatAIController != null && _combatAIController.HasActiveAttackCooldown;
+        EnemyRangedMovementIntent cooldownIntent = EnemyRangedPositioningRules.EvaluateCooldownSpacingIntent(
+            distance,
+            _rangedOptimalDistance,
+            hasLOS,
+            hasActiveCooldown,
+            isPreparingAttack,
+            _positionToOptimalRangeOnCooldown);
+
+        if (cooldownIntent == EnemyRangedMovementIntent.Approach)
+        {
+            return ApplyRangedMovementOverride(isRetreating: false, hasDestination: false, default);
+        }
+
+        if (cooldownIntent == EnemyRangedMovementIntent.Retreat)
+        {
+            if (EnemyRangedPositioningRules.ShouldKeepActiveDestination(
+                    _hasActiveRangedDestination, enemyPos, _activeRangedDestination,
+                    _waypointReachRadius, HomeAreaPosition, _leashRadius, IsWalkable))
+            {
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, _activeRangedDestination);
+            }
+
+            if (EnemyRangedPositioningRules.TryComputeRetreatDestination(
+                enemyPos,
+                targetPos,
+                HomeAreaPosition,
+                _leashRadius,
+                _rangedRetreatStepDistance,
+                IsWalkable,
+                HasLos,
+                out Vector2 spacingRetreatPos))
+            {
+                return ApplyRangedMovementOverride(isRetreating: false, hasDestination: true, spacingRetreatPos);
+            }
         }
 
         _isRangedRetreating = false;
         _hasActiveRangedDestination = false;
         return false;
+    }
+
+    private bool ApplyRangedMovementOverride(bool isRetreating, bool hasDestination, Vector2 destination)
+    {
+        _isRangedRetreating = isRetreating;
+        _hasActiveRangedDestination = hasDestination;
+        if (hasDestination)
+        {
+            _activeRangedDestination = destination;
+        }
+
+        _pursuitLostTickCount = 0;
+        IsOnPursuit = true;
+        IsAttacking = false;
+        MinAttackStayTimer = TickTimer.None;
+        return true;
     }
 
     private Vector2 ComputeReturnHomeDirection()
@@ -1507,8 +1838,15 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(
                 myPos, HomeAreaPosition, Runner.Tick, _homeAreaBand, _verticalCapabilities);
-            if (_pathfindingNavigator.HasReachedDestination || _pathfindingNavigator.IsStuck)
+            if (_pathfindingNavigator.HasReachedDestination)
             {
+                CompleteReturnHome();
+                return Vector2.zero;
+            }
+
+            if (_pathfindingNavigator.IsStuck || _pathfindingNavigator.LastSearchHitIterationLimit)
+            {
+                EstablishSafeAlternativeHomeAnchor();
                 CompleteReturnHome();
                 return Vector2.zero;
             }
@@ -1569,7 +1907,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         }
         else
         {
-            IsReturningHome = false;
+            CompleteReturnHome();
         }
 
         if (leashedTargetId.Value != 0)
@@ -1581,12 +1919,67 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         }
     }
 
+    private void BeginActivationIfDormant()
+    {
+        if (!ProjectGrimhold.Gameplay.Enemies.BoneGolem.BoneGolemActivationRules.ShouldBeginActivation(
+                _startsDormant, IsDormant, IsActivating, hasTargetOrAggro: true))
+        {
+            return;
+        }
+
+        IsDormant = false;
+        IsActivating = true;
+        IsOnPursuit = false;
+        IsAttacking = false;
+        ActivationTimer = TickTimer.CreateFromSeconds(Runner, _activationDurationSeconds);
+    }
+
+    private bool IsSafeNonFragileRestPoint(Vector2 position, byte floorIndex, ElevationBand band)
+    {
+        if (Spawning.EnemySpawnSpatialRules.IsPointOnFragileFloor(position, floorIndex, band))
+        {
+            return false;
+        }
+
+        PathfindingGrid grid = _pathfindingNavigator != null ? _pathfindingNavigator.Grid : null;
+        if (grid != null && grid.IsBuilt && !grid.IsWalkableWorldPosition(position, band))
+        {
+            return false;
+        }
+
+        return Spawning.EnemySpawnSpatialRules.HasClearanceAtPoint(position, 0.4f, _obstacleLayer, floorIndex, band);
+    }
+
+    private void EstablishSafeAlternativeHomeAnchor()
+    {
+        byte floorIdx = ElevationFloorIndex;
+        ElevationBand currentBand = ElevationEffectiveBand;
+        var currentIdentity = new SpatialIdentity(floorIdx, transform.position, currentBand, (float)currentBand);
+        EnemyVerticalPursuitRules.TryResolveSafeAlternativeHomeAnchor(
+            in currentIdentity,
+            pos => IsSafeNonFragileRestPoint(pos, floorIdx, currentBand),
+            out SpatialIdentity resolvedAnchor);
+
+        HomeAreaPosition = resolvedAnchor.Position;
+        _homeAreaBand = resolvedAnchor.EffectiveBand;
+        _patrolRoute = FindClosestPatrolRoute(resolvedAnchor.Position, resolvedAnchor.FloorIndex, resolvedAnchor.EffectiveBand);
+        PatrolWaypointIndex = 0;
+    }
+
     private void CompleteReturnHome()
     {
         IsReturningHome = false;
         LeashedTargetIdValue = 0;
         LeashReengageLockoutTimer = TickTimer.None;
         _pathfindingNavigator?.InvalidatePath();
+
+        if (ProjectGrimhold.Gameplay.Enemies.BoneGolem.BoneGolemActivationRules.ShouldReturnToDormant(
+                _startsDormant, _returnToDormantOnHomeArrival, hasArrivedAtHome: true))
+        {
+            IsDormant = true;
+            IsActivating = false;
+            ActivationTimer = TickTimer.None;
+        }
     }
 
     private bool ShouldBlockReengage(EntityId candidateId)
@@ -1618,6 +2011,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     {
         _currentTarget = default;
         _pursuitLostTickCount = 0;
+        _targetReevaluationRemainingSeconds = 0f;
+        _hasLastKnownTargetPosition = false;
+        _isTargetOutOfSight = false;
         _isRangedRetreating = false;
         _hasActiveRangedDestination = false;
 
@@ -1628,6 +2024,76 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             IsOnPursuit = false;
             IsAttacking = false;
         }
+    }
+
+    private bool TryFindCloserVisiblePlayer(
+        EntityId currentTargetId,
+        float currentDistance,
+        out EntityId closerId,
+        out Transform closerTransform)
+    {
+        closerId = default;
+        closerTransform = null;
+        if (_entityRegistry == null)
+        {
+            return false;
+        }
+
+        float maxScanRadius = _detectionRange * 1.5f;
+        int hitCount = Physics2D.OverlapCircleNonAlloc(
+            transform.position,
+            maxScanRadius,
+            _overlapBuffer,
+            _playerLayer);
+
+        float bestDistance = currentDistance - 0.05f;
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider2D col = _overlapBuffer[i];
+            if (col == null || !_entityRegistry.TryGetEntityId(col, out EntityId candidateId) ||
+                candidateId == currentTargetId || candidateId == closerId)
+            {
+                continue;
+            }
+
+            if (!TryResolveEligibleTarget(candidateId) || ShouldBlockReengage(candidateId))
+            {
+                continue;
+            }
+
+            Transform candidateTransform = col.attachedRigidbody != null
+                ? col.attachedRigidbody.transform
+                : col.transform;
+            Vector2 candidatePos = candidateTransform.position;
+            float distance = Vector2.Distance(transform.position, candidatePos);
+            float effectiveDetectionRange = _detectionRange;
+            if (_entityRegistry.TryGetCharacter(candidateId, out ICharacter candidateCharacter) &&
+                candidateCharacter is PlayerCharacter playerCandidate &&
+                playerCandidate.PassiveEffectsController != null &&
+                playerCandidate.PassiveEffectsController.HasFamineIdol)
+            {
+                effectiveDetectionRange *= playerCandidate.PassiveEffectsController.AggroRangeMultiplier;
+            }
+
+            if (distance > effectiveDetectionRange || !HasLineOfSightToTarget(candidateId, candidatePos))
+            {
+                continue;
+            }
+
+            if (_requireSameElevationForAttack && !IsTargetOnSameElevation(candidateId, candidatePos))
+            {
+                continue;
+            }
+
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                closerId = candidateId;
+                closerTransform = candidateTransform;
+            }
+        }
+
+        return closerId.Value != 0 && closerTransform != null;
     }
 
     /// <summary>
@@ -1649,7 +2115,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private void CacheDependencies()
     {
         if (_stun == null) _stun = GetComponent<EnemyStunNetworkEffect>();
+        if (_shieldDefense == null) _shieldDefense = GetComponent<IShieldDefenseProvider>();
         if (_elevationController == null) _elevationController = GetComponent<EntityElevationNetworkController>();
+        if (_combatAIController == null) _combatAIController = GetComponent<EnemyCombatAIController>();
         if (_movementMotor == null)
         {
             _movementMotor = GetComponent<Kinematic2DMovementMotor>();

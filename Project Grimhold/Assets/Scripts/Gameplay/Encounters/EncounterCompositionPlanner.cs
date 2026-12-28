@@ -51,7 +51,7 @@ public static class EncounterCompositionPlanner
         for (int i = 0; i < candidates.Count; i++)
         {
             EnemySpawnCandidate<T> candidate = candidates[i];
-            if (!spec.IsAllowed(candidate.EnemyId))
+            if (MvpEnemyCatalog.IsExcludedLegacyEnemy(candidate.EnemyId) || !spec.IsAllowed(candidate.EnemyId))
             {
                 continue;
             }

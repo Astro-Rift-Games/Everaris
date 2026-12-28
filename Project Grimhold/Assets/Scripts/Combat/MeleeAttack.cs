@@ -34,6 +34,7 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
 
     public AttackType Type => AttackType.Melee;
     public float CooldownSeconds => _runtimeParameters.CooldownSeconds;
+    public float EffectiveDamage => _runtimeParameters.Damage;
     public AttackInputMode InputMode => _config != null ? _config.InputMode : AttackInputMode.Press;
     public float EffectiveRange => _runtimeParameters.Range;
     public float DetectionCenterOffset => _config != null

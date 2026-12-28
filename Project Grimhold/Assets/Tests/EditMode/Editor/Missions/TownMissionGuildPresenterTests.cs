@@ -130,7 +130,12 @@ namespace Tests.EditMode.Missions
             int idx = current.ActiveMissions.FindIndex(m => m.MissionId == itemMission.MissionId);
             current.ActiveMissions[idx].State = MissionState.PendienteDeReclamar;
 
-            // Fill Stash completely (capacity = 2)
+            // Fill Loadout (30) and Stash (capacity = 2) completely so Loadout-first with Stash-fallback cannot admit the reward
+            current.Loadout.Clear();
+            for (int i = 0; i < LocalProfileSnapshot.MaxLoadoutSlots; i++)
+            {
+                current.Loadout.Add(new StashItem(new LootId($"LOADOUT_FILLER_{i}"), 1, i));
+            }
             current.Stash.Clear();
             current.Stash.Add(new StashItem(new LootId("FILLER_1"), 1));
             current.Stash.Add(new StashItem(new LootId("FILLER_2"), 1));

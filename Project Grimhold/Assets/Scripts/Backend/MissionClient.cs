@@ -28,6 +28,14 @@ namespace Grimhold.Backend
     }
 
     [Serializable]
+    public struct ClaimGrantedItem
+    {
+        public string lootId;
+        public int amount;
+        public string destination;
+    }
+
+    [Serializable]
     public struct ClaimMissionResult
     {
         public bool alreadySecured;
@@ -41,6 +49,7 @@ namespace Grimhold.Backend
         public ClaimDeliveredItem[] deliveredItems;
         public InventoryItemData[] stash;
         public InventoryItemData[] grantedGems;
+        public ClaimGrantedItem[] grantedItems;
         public InventoryItemData[] loadout;
         public NarrativeChainStateData narrativeChain;
     }

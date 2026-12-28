@@ -1,11 +1,13 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Fusion;
 using Spawning;
 
 /// <summary>
 /// Owns the authoritative enemy death transition.
-/// A defeated enemy remains the same network entity and exposes its co-located
-/// loot container without spawning a replacement corpse object.
+/// Living enemies carry only lightweight loot metadata and spawn a static
+/// <see cref="NetworkLootContainer"/> corpse object on authoritative death.
 /// </summary>
 [DisallowMultipleComponent]
 public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
@@ -32,6 +34,18 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     [Networked]
     public uint EncounterMemberKey { get; set; }
 
+    [Networked]
+    public ulong EnemyLootSeed { get; set; }
+
+    [Networked]
+    public int EnemyAdditionalLootChanceBasisPoints { get; set; }
+
+    [Networked]
+    public NetworkBool EnemyLootDisabled { get; set; }
+
+    [Networked]
+    public NetworkId CorpseLootContainerId { get; set; }
+
     [Header("Creature Classification")]
     [SerializeField]
     private CreatureTier _creatureTier = CreatureTier.Ordinary;
@@ -56,7 +70,7 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     private EnemyCombatAIController _combatController;
 
     [SerializeField]
-    private NetworkLootContainer _lootContainer;
+    private NetworkPrefabRef _corpseLootContainerPrefab;
 
     [SerializeField]
     private EnemyFSM _fsm;
@@ -64,13 +78,64 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     [Tooltip("Knockback Resistance (RE)")]
     [SerializeField, Min(0f)] private float _knockbackResistance;
 
+    [Header("Control Immunities (GD-28)")]
+    [SerializeField] private bool _isKnockbackImmune;
+    [SerializeField] private bool _isStunImmune;
+
+    public override bool IsKnockbackImmune => _isKnockbackImmune;
+    public bool IsStunImmune => _isStunImmune;
+    public override bool IsKnockbackEligible => base.IsKnockbackEligible && !_isKnockbackImmune;
+
     [Header("Elemental Affinity (Doc 25 section 10)")]
     [Tooltip("PvE affinity against each imbuing element: Vulnerable x2, Normal x1, Resistant x0.5, Immune x0. Every element is Normal until Game Design assigns values (GD-28, FIX-162).")]
     [SerializeField] private ElementalAffinityProfile _elementalAffinity;
 
     private bool _deathDependenciesValid;
+    private LootEntry[] _deathLootOverride;
+    private IShieldDefenseProvider _shieldDefense;
 
-    protected NetworkLootContainer LootContainer => _lootContainer;
+    public NetworkPrefabRef CorpseLootContainerPrefab => _corpseLootContainerPrefab;
+
+    public bool TryGetSpawnedCorpseLootContainer(out NetworkLootContainer container)
+    {
+        container = null;
+        if (Runner == null || Object == null || !Object.IsValid || !CorpseLootContainerId.IsValid)
+        {
+            return false;
+        }
+
+        if (!Runner.TryFindObject(CorpseLootContainerId, out NetworkObject corpseObject) ||
+            corpseObject == null || !corpseObject.IsValid)
+        {
+            return false;
+        }
+
+        container = corpseObject.GetComponent<NetworkLootContainer>();
+        return container != null;
+    }
+
+    internal bool TrySetDeathLootOverride(IReadOnlyList<LootEntry> entries)
+    {
+        if (entries == null)
+        {
+            return false;
+        }
+
+        var copy = new LootEntry[entries.Count];
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (!entries[i].IsValid)
+            {
+                return false;
+            }
+
+            copy[i] = entries[i];
+        }
+
+        _deathLootOverride = copy;
+        EnemyLootDisabled = copy.Length == 0;
+        return true;
+    }
 
     public override bool CanReceiveDamage =>
         IsAlive &&
@@ -83,14 +148,46 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     {
         if (_specterController != null)
         {
+            if (request.HasSecondaryMagicalComponent)
+            {
+                float secondaryAdjusted =
+                    request.SecondaryMagicalAmount * ResolveSecondaryElementalMultiplier(request);
+                return ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CalculateHybridMitigatedDamage(
+                    _specterController.CurrentState,
+                    request.Amount,
+                    request.DamageType,
+                    secondaryAdjusted);
+            }
+
             return ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CalculateMitigatedDamage(
                 _specterController.CurrentState,
                 request.Amount,
                 request.DamageType);
         }
 
+        if (_shieldDefense != null)
+        {
+            float primary = _shieldDefense.ApplyShieldMitigation(in request, Mathf.Max(0f, request.Amount), out _);
+            if (request.HasSecondaryMagicalComponent)
+            {
+                float secondary = request.SecondaryMagicalAmount * ResolveSecondaryElementalMultiplier(request);
+                secondary = _shieldDefense.ApplySecondaryMagicalMitigation(in request, Mathf.Max(0f, secondary));
+                return primary + Mathf.Max(0f, secondary);
+            }
+
+            return primary;
+        }
+
         return base.CalculateMitigatedDamage(request);
     }
+
+    /// <summary>
+    /// Multiplier for the optional hybrid secondary magical component against this enemy.
+    /// </summary>
+    protected override float ResolveSecondaryElementalMultiplier(in DamageRequest request) =>
+        request.SecondaryElementalElement != ImbueElement.None
+            ? _elementalAffinity.GetMultiplier(request.SecondaryElementalElement)
+            : 1f;
 
     /// <summary>
     /// The multiplier of an imbued weapon hit against this enemy: its affinity for the hit's element and no resistance (enemies have
@@ -115,11 +212,17 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
         if (_specterController != null)
         {
+            bool hasEffectiveMagicalDamage =
+                request.DamageType == DamageType.Magical ||
+                (request.HasSecondaryMagicalComponent &&
+                 ResolveSecondaryElementalMultiplier(request) > 0f &&
+                 ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CanReceiveMagicalDamage(_specterController.CurrentState));
             _specterController.OnDamageReceived(
                 request.AttackerId,
                 amount,
                 request.DamageType,
-                Health <= 0f);
+                Health <= 0f,
+                hasEffectiveMagicalDamage);
         }
     }
 
@@ -189,8 +292,8 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     }
 
     /// <summary>
-    /// Stops authoritative enemy simulation and makes the existing network object
-    /// inspectable through its shared loot container.
+    /// Stops authoritative enemy simulation and spawns the static corpse loot container
+    /// when loot is enabled for this enemy.
     /// </summary>
     protected override void HandleDeath()
     {
@@ -211,48 +314,156 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
         if (_specterController != null)
         {
             _specterController.TransitionTo(ProjectGrimhold.Gameplay.Enemies.Specter.SpecterStateType.Muerte);
+            SpawnCorpseLootContainerIfNeeded();
 
-            if (_lootContainer != null && _lootContainer.IsInitialized)
+            var specterSpawnManager = Runner.GetComponent<NetworkSpawnManager>();
+            if (specterSpawnManager != null)
             {
-                _lootContainer.SetAvailability(true);
-            }
-
-            if (HasStateAuthority)
-            {
-                var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
-                if (spawnManager != null)
-                {
-                    spawnManager.PopulationTracker.Unregister(Object.Id.Raw);
-                }
+                specterSpawnManager.PopulationTracker.Unregister(Object.Id.Raw);
             }
             return;
         }
+
+        // Authoritatively cancel any pending attack preparation or sequential follow-up before entering Dead.
+        _combatController.CancelAttackForDeath();
 
         // Authoritatively transition the FSM to Dead.
         // The FSM states (specifically EnemyDeadState) will manage disabling
         // movement and combat control authoritatively.
         _fsm.TransitionTo(EnemyStateType.Dead);
+        SpawnCorpseLootContainerIfNeeded();
 
-        if (!_lootContainer.IsInitialized)
+        var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
+        if (spawnManager != null)
+        {
+            spawnManager.PopulationTracker.Unregister(Object.Id.Raw);
+        }
+    }
+
+    private void SpawnCorpseLootContainerIfNeeded()
+    {
+        if (!HasStateAuthority || EnemyLootDisabled || CorpseLootContainerId.IsValid)
+        {
+            return;
+        }
+
+        if (!_corpseLootContainerPrefab.IsValid)
         {
             Debug.LogError(
-                $"{nameof(EnemyCharacter)} cannot expose loot because its container is not initialized.",
+                $"{nameof(EnemyCharacter)} cannot expose corpse loot because {nameof(_corpseLootContainerPrefab)} is invalid.",
                 this);
             return;
         }
 
-        // Death is resolved inside authoritative simulation, which is the only safe
-        // place to change replicated container availability.
-        _lootContainer.SetAvailability(true);
+        LootContainerRandomContentConfig randomConfig = GetComponent<LootContainerRandomContentConfig>();
+        ulong effectiveSeed = EnemyLootSeed != 0
+            ? EnemyLootSeed
+            : LootContainerSeedRules.Derive(Object.Id.Raw, 0, (int)SpawnGroupType.Enemies, 0);
+        int additionalLuckBasisPoints = EnemyAdditionalLootChanceBasisPoints;
+        float dropProbabilityMultiplier =
+            EnemyReinforcementRewardRules.ResolveLootDropProbabilityMultiplier(PopulationOrigin);
+        LootEntry[] exactOverride = _deathLootOverride;
+        bool hasElevation = TryGetComponent(out EntityElevationNetworkController enemyElevation);
+        byte floorIndex = hasElevation ? enemyElevation.FloorIndex : (byte)0;
+        ElevationBand elevationBand = hasElevation ? enemyElevation.CurrentBand : ElevationBand.Base;
 
-        if (HasStateAuthority)
+        if (exactOverride == null)
         {
-            var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
-            if (spawnManager != null)
+            NetworkPrefabId corpsePrefabId = Runner.Config.PrefabTable.GetId((NetworkObjectGuid)_corpseLootContainerPrefab);
+            NetworkObject corpseTemplate = corpsePrefabId.IsValid
+                ? Runner.Config.PrefabTable.Load(corpsePrefabId, true)
+                : null;
+            NetworkLootContainer corpseTemplateContainer = corpseTemplate != null
+                ? corpseTemplate.GetComponent<NetworkLootContainer>()
+                : null;
+            if (corpseTemplateContainer == null)
             {
-                spawnManager.PopulationTracker.Unregister(Object.Id.Raw);
+                Debug.LogError(
+                    $"{nameof(EnemyCharacter)} cannot spawn corpse loot because {nameof(_corpseLootContainerPrefab)} has no {nameof(NetworkLootContainer)}.",
+                    this);
+                return;
+            }
+
+            if (!NetworkSpawnManager.TryRollEnemyLootContent(
+                    randomConfig,
+                    corpseTemplateContainer.LootCatalog,
+                    corpseTemplateContainer.SlotCapacity,
+                    effectiveSeed,
+                    additionalLuckBasisPoints,
+                    dropProbabilityMultiplier,
+                    out IReadOnlyList<LootEntry> preRolledContent,
+                    out string preRollError))
+            {
+                Debug.LogError(
+                    $"{nameof(EnemyCharacter)} failed to roll corpse loot on death: {preRollError}",
+                    this);
+                return;
+            }
+
+            exactOverride = preRolledContent.Count == 0
+                ? Array.Empty<LootEntry>()
+                : new LootEntry[preRolledContent.Count];
+            for (int i = 0; i < preRolledContent.Count; i++)
+            {
+                exactOverride[i] = preRolledContent[i];
             }
         }
+
+        bool lootConfigured = false;
+        string lootError = null;
+        bool useVariantSeed = _deathLootOverride == null;
+
+        NetworkObject spawnedCorpse = Runner.Spawn(
+            _corpseLootContainerPrefab,
+            transform.position,
+            Quaternion.identity,
+            inputAuthority: null,
+            onBeforeSpawned: (callbackRunner, instance) =>
+            {
+                if (instance == null)
+                {
+                    lootError = "Corpse container instance was null in onBeforeSpawned.";
+                    return;
+                }
+
+                if (hasElevation && instance.TryGetBehaviour(out WorldObjectElevation corpseElevation))
+                {
+                    corpseElevation.SetElevationAuthoritative(floorIndex, elevationBand);
+                }
+
+                if (!instance.TryGetBehaviour(out NetworkLootContainer container))
+                {
+                    lootError = $"Corpse prefab is missing {nameof(NetworkLootContainer)}.";
+                    return;
+                }
+
+                lootConfigured = useVariantSeed
+                    ? container.TrySetInitialContentOverride(callbackRunner, instance, exactOverride, effectiveSeed)
+                    : container.TrySetInitialContentOverride(callbackRunner, instance, exactOverride);
+                if (!lootConfigured)
+                {
+                    lootError = "Corpse container rejected death loot override.";
+                }
+            });
+
+        if (spawnedCorpse == null)
+        {
+            Debug.LogError($"{nameof(EnemyCharacter)} failed to spawn corpse loot container.", this);
+            return;
+        }
+
+        NetworkLootContainer spawnedContainer = spawnedCorpse.GetComponent<NetworkLootContainer>();
+        if (!lootConfigured || spawnedContainer == null ||
+            !(bool)spawnedContainer.IsInitialized || !(bool)spawnedContainer.IsAvailable)
+        {
+            Debug.LogError(
+                $"{nameof(EnemyCharacter)} despawned invalid corpse loot container '{spawnedCorpse.name}'. {lootError}",
+                spawnedCorpse);
+            Runner.Despawn(spawnedCorpse);
+            return;
+        }
+
+        CorpseLootContainerId = spawnedCorpse.Id;
     }
 
     private void NotifyEncounterOfDeath()
@@ -287,11 +498,6 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
             _specterController = GetComponent<ProjectGrimhold.Gameplay.Enemies.Specter.SpecterAIController>();
         }
 
-        if (_lootContainer == null)
-        {
-            _lootContainer = GetComponent<NetworkLootContainer>();
-        }
-
         if (_specterController != null)
         {
             return;
@@ -307,6 +513,11 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
             _combatController = GetComponent<EnemyCombatAIController>();
         }
 
+        if (_shieldDefense == null)
+        {
+            _shieldDefense = GetComponent<IShieldDefenseProvider>();
+        }
+
         if (_fsm == null)
         {
             _fsm = GetComponent<EnemyFSM>();
@@ -315,26 +526,27 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
     protected virtual bool ValidateDeathDependencies()
     {
+        bool lootReady = EnemyLootDisabled || _corpseLootContainerPrefab.IsValid;
         if (_specterController != null)
         {
-            if (_lootContainer != null)
+            if (lootReady)
             {
                 return true;
             }
 
             Debug.LogError(
-                $"{nameof(EnemyCharacter)} requires loot-container dependency on the same enemy.",
+                $"{nameof(EnemyCharacter)} requires a valid corpse loot container prefab when loot is enabled.",
                 this);
             return false;
         }
 
-        if (_movementController != null && _combatController != null && _lootContainer != null && _fsm != null)
+        if (_movementController != null && _combatController != null && _fsm != null && lootReady)
         {
             return true;
         }
 
         Debug.LogError(
-            $"{nameof(EnemyCharacter)} requires movement, combat, FSM and loot-container dependencies on the same enemy.",
+            $"{nameof(EnemyCharacter)} requires movement, combat, FSM and corpse loot container prefab dependencies.",
             this);
         return false;
     }

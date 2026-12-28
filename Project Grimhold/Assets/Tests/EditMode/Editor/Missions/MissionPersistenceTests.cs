@@ -126,10 +126,11 @@ namespace Tests.EditMode.Missions
         Assert.AreEqual(100, store.GetCurrency());
         Assert.AreEqual(50, store.GetCurrentExperience());
         
-        var stash = store.GetStash();
-        Assert.AreEqual(1, stash.Count);
-        Assert.AreEqual("item_test", stash[0].LootId.Value);
-        Assert.AreEqual(2, stash[0].Amount);
+        var loadout = store.GetLoadout();
+        Assert.AreEqual(1, loadout.Count);
+        Assert.AreEqual("item_test", loadout[0].LootId.Value);
+        Assert.AreEqual(2, loadout[0].Amount);
+        Assert.AreEqual(0, store.GetStash().Count);
     }
 
     [Test]
@@ -207,7 +208,7 @@ namespace Tests.EditMode.Missions
             Assert.That(decoded, Is.True, $"Decode failed after claiming mission with XP: {error}");
             Assert.That(status, Is.EqualTo(LocalProfilePersistenceStatus.Ready));
             Assert.That(restored.CurrentExperience, Is.EqualTo(50));
-            Assert.That(restored.Stash.Any(entry => entry.LootId.Value == rewardId && entry.Amount == 2), Is.True);
+            Assert.That(restored.Loadout.Any(entry => entry.LootId.Value == rewardId && entry.Amount == 2), Is.True);
             Assert.That(restored.LastAppliedProgressionResultSequence, Is.EqualTo(11));
         }
         finally

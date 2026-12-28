@@ -352,13 +352,17 @@ namespace Tests.EditMode.Missions
             repoFull.Initialize(profileFullId, ScriptableObject.CreateInstance<LootDefinitionCatalog>());
 
             var fullSnapshot = new LocalProfileSnapshot { ProfileId = profileFullId };
-            // Fill Stash with 60 distinct items to reach DefaultStashCapacity
+            // Fill Stash (60) and Loadout (30) completely so neither Loadout-first nor Stash-fallback has capacity
             for (int i = 0; i < 60; i++)
             {
                 fullSnapshot.Stash.Add(new StashItem(new LootId($"dummy_item_{i}"), 1, i));
             }
-            // 1 Dungeon-origin iron in Loadout
+            // 1 Dungeon-origin iron in Loadout slot 0 + fill remaining 29 Loadout slots
             fullSnapshot.Loadout.Add(new StashItem(new LootId(IronLootId), 1, 0, origin: "Dungeon"));
+            for (int i = 1; i < LocalProfileSnapshot.MaxLoadoutSlots; i++)
+            {
+                fullSnapshot.Loadout.Add(new StashItem(new LootId($"dummy_loadout_{i}"), 1, i));
+            }
             repoFull.TrySave(fullSnapshot, out _);
 
             var storeFull = new LocalProfileStore(repoFull, profileFullId, missionCatalog: testCatalog);
@@ -366,7 +370,7 @@ namespace Tests.EditMode.Missions
 
             Assert.That(storeFull.GetActiveMissions()[0].State, Is.EqualTo(MissionState.PendienteDeReclamar));
 
-            // Claim should fail because Stash is full for the item reward
+            // Claim should fail because both Loadout and Stash are full for the item reward
             bool canClaim = storeFull.CanClaimMission(itemMission, out string failReason);
             Assert.That(canClaim, Is.False);
             Assert.That(failReason, Does.Contain("Alijo"));
@@ -375,7 +379,7 @@ namespace Tests.EditMode.Missions
             Assert.That(claimFullResult, Is.EqualTo(StashOperationResult.InventoryFull));
 
             // Atomic rollback verification: material must NOT have been deducted!
-            Assert.That(storeFull.GetLoadout().Count, Is.EqualTo(1));
+            Assert.That(storeFull.GetLoadout().Count, Is.EqualTo(LocalProfileSnapshot.MaxLoadoutSlots));
             Assert.That(storeFull.GetLoadout()[0].LootId.Value, Is.EqualTo(IronLootId));
             Assert.That(storeFull.GetActiveMissions()[0].State, Is.EqualTo(MissionState.PendienteDeReclamar));
         }

@@ -197,20 +197,20 @@ namespace Tests.PlayMode.Loot
                 EnemyMeleePrefabGuid,
                 new LootEntry(BoneLootId, 2));
             EnemyCharacter enemy = enemyObject.GetComponent<EnemyCharacter>();
-            NetworkLootContainer container = enemyObject.GetComponent<NetworkLootContainer>();
             Assert.That(enemy, Is.Not.Null);
-            Assert.That(container, Is.Not.Null);
-            Assert.That((bool)container.IsAvailable, Is.False);
+            Assert.That(enemyObject.GetComponent<NetworkLootContainer>(), Is.Null);
 
             _enemyDamageDriver.Target = enemy;
             _enemyDamageDriver.IsRequested = true;
+            NetworkLootContainer corpseContainer = null;
             yield return WaitUntil(
-                () => !enemy.IsAlive && container.IsAvailable,
-                "The enemy did not expose its existing loot container after fatal damage.");
+                () => !enemy.IsAlive && enemy.TryGetSpawnedCorpseLootContainer(out corpseContainer) && corpseContainer.IsAvailable,
+                "The enemy did not spawn its corpse loot container after fatal damage.");
+            corpseContainer.transform.position = new Vector3(1.5f, 0f, 0f);
             enemyObject.transform.position = new Vector3(1.5f, 0f, 0f);
             Physics2D.SyncTransforms();
 
-            yield return LootSourceThroughOccupiedSlot(enemyObject);
+            yield return LootSourceThroughOccupiedSlot(corpseContainer.Object);
         }
 
         [UnityTest]
@@ -296,17 +296,18 @@ namespace Tests.PlayMode.Loot
                 EnemyMeleePrefabGuid,
                 new LootEntry(BoneLootId, 3));
             EnemyCharacter enemy = enemyObject.GetComponent<EnemyCharacter>();
-            NetworkLootContainer container = enemyObject.GetComponent<NetworkLootContainer>();
 
             _enemyDamageDriver.Target = enemy;
             _enemyDamageDriver.IsRequested = true;
+            NetworkLootContainer corpseContainer = null;
             yield return WaitUntil(
-                () => !enemy.IsAlive && container.IsAvailable,
-                "The enemy did not expose its existing loot container after fatal damage.");
+                () => !enemy.IsAlive && enemy.TryGetSpawnedCorpseLootContainer(out corpseContainer) && corpseContainer.IsAvailable,
+                "The enemy did not spawn its corpse loot container after fatal damage.");
+            corpseContainer.transform.position = new Vector3(1.5f, 0f, 0f);
             enemyObject.transform.position = new Vector3(1.5f, 0f, 0f);
             Physics2D.SyncTransforms();
 
-            yield return LootDestinationThroughOccupiedPlayerSlot(enemyObject, 5);
+            yield return LootDestinationThroughOccupiedPlayerSlot(corpseContainer.Object, 5);
         }
 
         [UnityTest]
@@ -769,6 +770,12 @@ namespace Tests.PlayMode.Loot
                 inputAuthority: null,
                 onBeforeSpawned: (callbackRunner, instance) =>
                 {
+                    if (instance.TryGetBehaviour(out EnemyCharacter enemy))
+                    {
+                        callbackApplied = enemy.TrySetDeathLootOverride(entries);
+                        return;
+                    }
+
                     NetworkLootContainer container = instance.GetComponent<NetworkLootContainer>();
                     callbackApplied = container != null && container.TrySetInitialContentOverride(
                         callbackRunner,

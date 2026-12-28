@@ -178,10 +178,10 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
                     return;
                 }
 
-                if (spawnedObject.TryGetBehaviour(out NetworkLootContainer container))
+                if (spawnedObject.TryGetBehaviour(out EnemyCharacter character))
                 {
-                    lootConfigured = container.TrySetInitialContentOverride(
-                        callbackRunner, spawnedObject, Array.Empty<LootEntry>());
+                    character.EnemyLootDisabled = true;
+                    lootConfigured = true;
                 }
 
                 if (spawnedObject.TryGetBehaviour(out EnemyMovementAIController movement))

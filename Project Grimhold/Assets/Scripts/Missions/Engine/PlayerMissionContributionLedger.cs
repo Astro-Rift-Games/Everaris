@@ -26,7 +26,10 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
         string targetId,
         string zoneId,
         bool isCompanionContribution = false,
-        string eventId = null)
+        string eventId = null,
+        ElevationBand? elevationBand = null,
+        DungeonPressurePhase? pressurePhase = null,
+        string uniqueKey = null)
     {
         if (!HasStateAuthority) return;
 
@@ -35,35 +38,79 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
             eventId = System.Guid.NewGuid().ToString("N");
         }
 
+        int packedMeta = PackMeta(isCompanionContribution, elevationBand, pressurePhase);
         Rpc_ReplicateContribution(
             (int)family,
             amount,
+            packedMeta,
             targetId ?? string.Empty,
             zoneId ?? string.Empty,
-            isCompanionContribution,
-            eventId);
+            eventId,
+            uniqueKey ?? string.Empty);
+    }
+
+    private static int PackMeta(
+        bool isCompanion,
+        ElevationBand? elevationBand,
+        DungeonPressurePhase? pressurePhase)
+    {
+        int meta = isCompanion ? 1 : 0;
+        if (elevationBand.HasValue)
+        {
+            meta |= 1 << 1;
+            meta |= ((byte)(sbyte)elevationBand.Value) << 2;
+        }
+        if (pressurePhase.HasValue)
+        {
+            meta |= 1 << 10;
+            meta |= ((byte)pressurePhase.Value) << 11;
+        }
+        return meta;
+    }
+
+    private static void UnpackMeta(
+        int packedMeta,
+        out bool isCompanion,
+        out ElevationBand? elevationBand,
+        out DungeonPressurePhase? pressurePhase)
+    {
+        isCompanion = (packedMeta & 1) != 0;
+        bool hasElevationBand = (packedMeta & (1 << 1)) != 0;
+        elevationBand = hasElevationBand
+            ? ElevationMath.ClampBand((sbyte)((packedMeta >> 2) & 0xFF))
+            : (ElevationBand?)null;
+        bool hasPressurePhase = (packedMeta & (1 << 10)) != 0;
+        pressurePhase = hasPressurePhase
+            ? (DungeonPressurePhase)((packedMeta >> 11) & 0xFF)
+            : (DungeonPressurePhase?)null;
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
     private void Rpc_ReplicateContribution(
         int familyInt,
         int amount,
-        NetworkString<_32> targetId,
-        NetworkString<_32> zoneId,
-        NetworkBool isCompanion,
-        NetworkString<_32> eventId)
+        int packedMeta,
+        string targetId,
+        string zoneId,
+        string eventId,
+        string uniqueKey)
     {
         if (_participant == null || string.IsNullOrEmpty(_participant.ProfileId.Value)) return;
 
         var profileId = new ProfileId(_participant.ProfileId.Value);
+        UnpackMeta(packedMeta, out bool isCompanion, out ElevationBand? resolvedBand, out DungeonPressurePhase? resolvedPhase);
+
         var ev = new MissionContributionEvent(
             (ObjectiveFamily)familyInt,
             amount,
             profileId,
-            targetId.Value,
-            zoneId.Value,
+            targetId ?? string.Empty,
+            zoneId ?? string.Empty,
             isCompanion,
-            eventId.Value);
+            eventId ?? string.Empty,
+            resolvedBand,
+            resolvedPhase,
+            uniqueKey ?? string.Empty);
 
         var context = FindAnyObjectByType<ApplicationStashContext>();
         if (context != null && context.Store != null && context.Store.ProfileId == profileId)

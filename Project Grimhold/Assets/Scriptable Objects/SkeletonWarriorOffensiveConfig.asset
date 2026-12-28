@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd630bbe505ca3742a8f2f6bf0518d4e, type: 3}
+  m_Name: SkeletonWarriorOffensiveConfig
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectGrimhold.Gameplay.Enemies.SkeletonWarrior.SkeletonWarriorProfileConfig
+  _profile: 1
+  _maxHealth: 100
+  _patrolSpeed: 0.75
+  _pursuitSpeed: 1.5
+  _guardMovementSpeedMultiplier: 1
+  _hasShield: 0
+  _shieldArcDegrees: 0
+  _shieldPhysicalAbsorption: 0
+  _shieldMagicalAbsorption: 0
+  _slashCount: 2
+  _slashArcDegrees: 120
+  _slashReach: 1.5
+  _damagePerSlash: 10
+  _finalSlashKnockback: 7
+  _windupSeconds: 0.5
+  _interCutDelaySeconds: 0.3
+  _recoverySeconds: 0.5
+  _cooldownFromLastImpactSeconds: 2

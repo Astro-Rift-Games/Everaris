@@ -43,14 +43,31 @@ public sealed class EncounterCompositionSpec
 
     public bool IsAllowed(string enemyId)
     {
+        if (Spawning.MvpEnemyCatalog.IsExcludedLegacyEnemy(enemyId))
+        {
+            return false;
+        }
+
         if (_allowedEnemyIds == null || _allowedEnemyIds.Length == 0)
         {
             return true;
         }
 
+        string normalizedCandidate = Spawning.MvpEnemyCatalog.NormalizeId(enemyId);
+        string candidateArchetype = Spawning.MvpEnemyCatalog.ResolveArchetypeKey(enemyId);
         for (int i = 0; i < _allowedEnemyIds.Length; i++)
         {
-            if (string.Equals(_allowedEnemyIds[i], enemyId, StringComparison.OrdinalIgnoreCase))
+            string allowed = _allowedEnemyIds[i];
+            if (Spawning.MvpEnemyCatalog.IsExcludedLegacyEnemy(allowed))
+            {
+                continue;
+            }
+
+            string normalizedAllowed = Spawning.MvpEnemyCatalog.NormalizeId(allowed);
+            if (string.Equals(allowed, enemyId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalizedAllowed, normalizedCandidate, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(candidateArchetype) &&
+                 string.Equals(normalizedAllowed, candidateArchetype, StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }

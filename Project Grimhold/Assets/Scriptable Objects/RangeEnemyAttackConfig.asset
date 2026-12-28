@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: RangeEnemyAttackConfig
   m_EditorClassIdentifier: Assembly-CSharp::RangedAttackConfig
   _inputMode: 0
-  _projectileSpeed: 10
-  _lifetimeSeconds: 10
+  _projectileSpeed: 8
+  _lifetimeSeconds: 2
   _projectileSpawnOffset: 0.7
   _projectilePrefab:
-    RawGuidValue: 686320b67645c8f48a77a264eec096c6
+    RawGuidValue: 686320b67645c8f48a77a264eec096c6l
   _impactLayerMask:
     serializedVersion: 2
-    m_Bits: 192
+    m_Bits: 2240
+  _lockSameElevationTrajectory: 1

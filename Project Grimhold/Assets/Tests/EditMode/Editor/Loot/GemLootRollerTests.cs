@@ -20,7 +20,7 @@ namespace Tests.EditMode.Loot
         private const string DefaultTablePath = "Assets/Scriptable Objects/Loot/Tables/DefaultLootContainerContentTable.asset";
         private const string EnemyTablePath = "Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset";
         private const string ContainerPrefabPath = "Assets/Prefabs/LootContainer.prefab";
-        private const string EnemyPrefabPath = "Assets/Prefabs/Enemies/NetworkEnemy.prefab";
+        private const string EnemyCorpsePrefabPath = "Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab";
         private const int Seeds = 40_000;
 
         private readonly List<UnityEngine.Object> _created = new();
@@ -57,7 +57,7 @@ namespace Tests.EditMode.Loot
         public void EnemyProfile_ThroughTheRealRoller_YieldsAGemAboutFivePercentOfTheRolls()
         {
             LootContainerContentTable table = AssetDatabase.LoadAssetAtPath<LootContainerContentTable>(EnemyTablePath);
-            int slotCapacity = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefabPath)
+            int slotCapacity = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyCorpsePrefabPath)
                 .GetComponent<NetworkLootContainer>().SlotCapacity;
             Prepare(table, slotCapacity, new GemLootProfileValues(500, 7500, 2500, 0), out var snapshot, out var gem);
 

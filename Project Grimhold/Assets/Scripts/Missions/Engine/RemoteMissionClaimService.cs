@@ -292,6 +292,7 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
                     grantedItems = normalizedGems;
                 }
 
+                bool itemRewardsGrantedByBackend = response.data.grantedItems != null && response.data.grantedItems.Length > 0;
                 commitResult = _store.TryClaimMissionWithAuthority(
                     mission,
                     authoritativeCurrency: response.data.currency,
@@ -302,7 +303,8 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
                     // Any success means the backend holds the claim: the contract always closes locally.
                     confirmedByBackend: true,
                     deliveryConsumedByBackend: resumed || response.data.alreadySecured,
-                    authoritativeGrantedItems: grantedItems);
+                    authoritativeGrantedItems: grantedItems,
+                    itemRewardsGrantedByBackend: itemRewardsGrantedByBackend);
             }
             catch (Exception exception)
             {
@@ -337,9 +339,25 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
             }
 
             string warning = _store.TakeClaimWarning();
-            string message = grantedItems != null && grantedItems.Count > 0
-                ? $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito! Gema añadida al Inventario."
-                : $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito!";
+            bool hasGem = grantedItems != null && grantedItems.Count > 0;
+            bool hasItemReward = response.data.grantedItems != null && response.data.grantedItems.Length > 0;
+            string message;
+            if (hasGem)
+            {
+                message = $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito! Gema añadida al Inventario.";
+            }
+            else if (hasItemReward)
+            {
+                bool anyToStash = Array.Exists(response.data.grantedItems,
+                    g => string.Equals(g.destination, "stash", StringComparison.OrdinalIgnoreCase));
+                message = anyToStash
+                    ? $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito! Objetos añadidos (algunos enviados al Alijo por espacio en el Inventario)."
+                    : $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito! Objetos añadidos al Inventario.";
+            }
+            else
+            {
+                message = $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito!";
+            }
             return (StashOperationResult.Success, string.IsNullOrEmpty(warning) ? message : $"{message} {warning}");
         }
 
@@ -388,7 +406,7 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
             "MISSION_EXPIRED" => (StashOperationResult.InvalidInventory, "La misión semanal expiró al finalizar el ciclo."),
             "MISSION_NOT_COMPLETED" => (StashOperationResult.InvalidInventory, "La misión aún no está completada."),
             "CHAIN_PREREQUISITE_NOT_MET" => (StashOperationResult.InvalidInventory, "Debés completar y reclamar la misión anterior de esta cadena narrativa."),
-            "INVENTORY_FULL" => (StashOperationResult.InventoryFull, "Espacio insuficiente en el Inventario para recibir la gema de recompensa."),
+            "INVENTORY_FULL" => (StashOperationResult.InventoryFull, "Espacio insuficiente en el Inventario y el Alijo para recibir la recompensa."),
             "REVISION_CONFLICT" => (StashOperationResult.InvalidInventory, "El perfil se sincronizó con el servidor. Intentá reclamar nuevamente."),
             "MISSION_DELIVERY_ITEMS_UNAVAILABLE" => (StashOperationResult.InvalidInventory,
                 "Los materiales de mazmorra requeridos ya no están en tu inventario personal según el servidor. Se sincronizó tu perfil: revisá tu inventario y reintentá el reclamo."),

@@ -231,10 +231,10 @@ namespace Tests.EditMode.Missions
             var (result, _) = service.ClaimMissionAsync(itemMission).GetAwaiter().GetResult();
 
             Assert.That(result, Is.EqualTo(StashOperationResult.Success));
-            Assert.That(rewardStore.GetLoadout(), Is.Empty);
-            var rewarded = rewardStore.GetStash().Single();
+            Assert.That(rewardStore.GetStash(), Is.Empty);
+            var rewarded = rewardStore.GetLoadout().Single();
             Assert.That((rewarded.LootId.Value, rewarded.Amount), Is.EqualTo(("RES_WITHERED_BONE", 3)),
-                "The backend claim grants Gold only: the item reward is local-only and must survive the hydration.");
+                "The backend claim grants Gold only: the local item reward goes to Loadout first and must survive hydration.");
         }
 
         [Test]

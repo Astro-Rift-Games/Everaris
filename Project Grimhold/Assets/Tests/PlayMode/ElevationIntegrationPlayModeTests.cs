@@ -3,7 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using ProjectGrimhold.Gameplay.Visibility;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
 using Assert = NUnit.Framework.Assert;
@@ -20,6 +22,7 @@ namespace Tests.PlayMode.Elevation
     /// </summary>
     public sealed class ElevationIntegrationPlayModeTests
     {
+        private const string MinimalScenePath = "Assets/Settings/Scenes/URP2DSceneTemplate.unity";
         private readonly List<Object> _created = new();
 
         [UnityTearDown]
@@ -30,7 +33,10 @@ namespace Tests.PlayMode.Elevation
                 if (_created[i] != null) Object.Destroy(_created[i]);
             }
             _created.Clear();
+            SmokeZoneRegistry.Clear();
             ElevationColliderRegistry.Active.Clear();
+            LayeredNavigationGraph.Active = null;
+            Physics2D.SyncTransforms();
             yield return null;
         }
 
@@ -254,6 +260,54 @@ namespace Tests.PlayMode.Elevation
             registry.ClearForRaidClosure();
             Assert.That(registry.NoiseRegistry.Count, Is.EqualTo(0), "NoiseRegistry must clear cleanly on raid closure.");
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Fix159_Task360_AudioManager_ResetsListenerElevationViaRealSceneLoadedSubscription()
+        {
+            Assume.That(AudioManager.Instance, Is.Null, "Expected no pre-existing AudioManager singleton.");
+            var audioGo = Track(new GameObject("AudioManagerSceneResetTest"));
+            AudioManager manager = audioGo.AddComponent<AudioManager>();
+            // Wait one frame so Awake() runs and subscribes to SceneManager.sceneLoaded.
+            yield return null;
+
+            Assert.That(AudioManager.Instance, Is.SameAs(manager));
+            manager.SetListenerElevationContext(1, ElevationBand.Upper);
+            Assert.That(manager.ComputeElevationVolumeMultiplier(Vector3.zero, 0, ElevationBand.Base),
+                Is.EqualTo(0.25f).Within(0.001f));
+
+            // 1. Additive scene load must preserve Raid listener elevation context.
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                MinimalScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive));
+            Scene additiveScene = SceneManager.GetSceneByPath(MinimalScenePath);
+            Assert.That(additiveScene.IsValid() && additiveScene.isLoaded, Is.True);
+            Assert.That(manager.ListenerFloorIndex, Is.EqualTo(1));
+            Assert.That(manager.ListenerElevationBand, Is.EqualTo(ElevationBand.Upper));
+
+            yield return SceneManager.UnloadSceneAsync(additiveScene);
+
+            // 2. Single scene load must trigger AudioManager's real sceneLoaded handler and reset to Floor 0 / Base.
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                MinimalScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+
+            Assert.That(AudioManager.Instance, Is.SameAs(manager), "AudioManager must persist across Single scene load via DontDestroyOnLoad.");
+            Assert.That(manager.ListenerFloorIndex, Is.EqualTo(0));
+            Assert.That(manager.ListenerElevationBand, Is.EqualTo(ElevationBand.Base));
+            Assert.That(manager.ComputeElevationVolumeMultiplier(Vector3.zero, 0, ElevationBand.Base),
+                Is.EqualTo(1.0f).Within(0.001f));
+
+            // 3. Real Unity Destroy of EntityVisibilitySystem invokes OnDestroy() and resets listener elevation.
+            var visGo = new GameObject("VisibilityTeardownTest");
+            visGo.AddComponent<EntityVisibilitySystem>();
+            yield return null;
+            manager.SetListenerElevationContext(1, ElevationBand.Lower);
+            Object.Destroy(visGo);
+            yield return null;
+            Assert.That(manager.ListenerFloorIndex, Is.EqualTo(0));
+            Assert.That(manager.ListenerElevationBand, Is.EqualTo(ElevationBand.Base));
         }
 
         private static void SetPrivateField(object target, string fieldName, object value)

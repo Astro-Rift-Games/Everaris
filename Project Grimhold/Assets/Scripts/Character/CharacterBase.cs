@@ -149,9 +149,13 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
             ? ElementalDamageRules.Adjust(request, ResolveElementalMultiplier(request))
             : request;
 
-        // An adjusted amount of zero (an Immune affinity) is an accepted, fully mitigated hit that skips the mitigation chain: there is
-        // nothing left to mitigate, and the shield or passive layers must not react to a hit that deals nothing.
-        float finalDamage = request.HasElementalComponent && !(mitigationRequest.Amount > 0f)
+        // An adjusted amount of zero (an Immune affinity) is an accepted, fully mitigated hit unless a hybrid magical component exists.
+        if (request.HasElementalComponent && !(mitigationRequest.Amount > 0f) && request.HasSecondaryMagicalComponent)
+        {
+            mitigationRequest = mitigationRequest.WithAmount(0f);
+        }
+
+        float finalDamage = request.HasElementalComponent && !(mitigationRequest.Amount > 0f) && !request.HasSecondaryMagicalComponent
             ? 0f
             : CalculateMitigatedDamage(mitigationRequest);
         if (finalDamage <= 0f)
@@ -257,13 +261,16 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
     /// </summary>
     protected virtual float ResolveReceivedHealing(float requestedAmount) => requestedAmount;
 
+    /// <summary>True when this character ignores all received knockback effects.</summary>
+    public virtual bool IsKnockbackImmune => false;
+
     /// <summary>Current eligibility, captured by callers before damage is applied.</summary>
-    public virtual bool IsKnockbackEligible => IsAlive;
+    public virtual bool IsKnockbackEligible => IsAlive && !IsKnockbackImmune;
 
     /// <summary>Mitigates original PE by RE and delegates using the pre-damage eligibility snapshot.</summary>
     public KnockbackDecision ReceiveKnockback(in KnockbackRequest request)
     {
-        if (_knockbackMotor == null)
+        if (IsKnockbackImmune || _knockbackMotor == null)
         {
             return KnockbackDecision.Absorbed;
         }
@@ -278,7 +285,9 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
 
     /// <summary>Computes effective knockback power after this character's knockback resistance (RE).</summary>
     internal float ComputeEffectiveKnockbackPower(float originalPower) =>
-        KnockbackRules.ComputeEffectivePower(originalPower, ResolveKnockbackResistance());
+        IsKnockbackImmune
+            ? 0f
+            : KnockbackRules.ComputeEffectivePower(originalPower, ResolveKnockbackResistance());
 
     /// <summary>
     /// Allows calculation of specific damage mitigations.
@@ -288,8 +297,20 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
     /// <returns>The final damage amount after mitigations have been applied.</returns>
     protected virtual float CalculateMitigatedDamage(in DamageRequest request)
     {
-        return request.Amount;
+        float primary = Mathf.Max(0f, request.Amount);
+        if (request.HasSecondaryMagicalComponent)
+        {
+            float secondary = request.SecondaryMagicalAmount * ResolveSecondaryElementalMultiplier(request);
+            return primary + Mathf.Max(0f, secondary);
+        }
+
+        return primary;
     }
+
+    /// <summary>
+    /// Multiplier for optional hybrid secondary magical damage against this character.
+    /// </summary>
+    protected virtual float ResolveSecondaryElementalMultiplier(in DamageRequest request) => 1f;
 
     /// <summary>
     /// The multiplier an imbued weapon hit takes on this target (Doc 25 section 10, TASK-367):
