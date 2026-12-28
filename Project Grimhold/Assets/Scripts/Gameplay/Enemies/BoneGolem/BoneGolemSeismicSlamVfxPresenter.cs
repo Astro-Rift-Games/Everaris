@@ -267,6 +267,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.BoneGolem
             bool useWorldSimulation = false)
         {
             var go = new GameObject(objectName);
+            go.SetActive(false);
             go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
 
@@ -295,6 +296,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.BoneGolem
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.sortingOrder = 5;
+            go.SetActive(true);
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             return ps;
         }
 
