@@ -54,6 +54,7 @@ public sealed class EncounterCompositionSpec
         }
 
         string normalizedCandidate = Spawning.MvpEnemyCatalog.NormalizeId(enemyId);
+        string candidateArchetype = Spawning.MvpEnemyCatalog.ResolveArchetypeKey(enemyId);
         for (int i = 0; i < _allowedEnemyIds.Length; i++)
         {
             string allowed = _allowedEnemyIds[i];
@@ -62,8 +63,11 @@ public sealed class EncounterCompositionSpec
                 continue;
             }
 
+            string normalizedAllowed = Spawning.MvpEnemyCatalog.NormalizeId(allowed);
             if (string.Equals(allowed, enemyId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(Spawning.MvpEnemyCatalog.NormalizeId(allowed), normalizedCandidate, StringComparison.OrdinalIgnoreCase))
+                string.Equals(normalizedAllowed, normalizedCandidate, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(candidateArchetype) &&
+                 string.Equals(normalizedAllowed, candidateArchetype, StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }

@@ -132,6 +132,8 @@ namespace Spawning
                 case "esqueleto-lanzahuesos":
                 case "networkenemyranged":
                     return SkeletonRangedId;
+                case "esqueleto-guerrero":
+                    return SkeletonWarriorArchetypeKey;
                 case "esqueleto-guerrero-defensivo":
                 case "skeleton-warrior-def":
                     return SkeletonWarriorDefensiveId;
