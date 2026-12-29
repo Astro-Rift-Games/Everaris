@@ -1,7 +1,7 @@
-# Player Downed animations: Enter, Idle, Move, Recover (staging, art only)
+# Player Downed animations: Enter, Idle, Move, Recover (art sources)
 
-Downed ("Abatido", GD 13) set for the modular player: Base plus the six equipment Sets, six facings. Nothing under `Assets/`
-was touched and no code was changed. Downed is recoverable: the character lies low with the head up and the eyes open, and
+Downed ("Abatido", GD 13) set for the modular player: Base plus the six equipment Sets, six facings. The game
+uses copies of these sheets (see "Importing into Unity"). Downed is recoverable: the character lies low with the head up and the eyes open, and
 nothing here is a death, corpse or loot pose.
 
 | Clip | Frames | Frame time | Length | Loop | Content |
@@ -20,10 +20,10 @@ them exactly. Recover is presentation only: GD 13 section 10 gives control back 
 | Path | Content |
 | --- | --- |
 | `aseprite/` | 24 sources `<Clip>_<dir>.aseprite`, 96x96: seven groups (`Base` visible, six Sets hidden) of five module layers, one tag |
-| `png/` | 840 sheets with the folders and names of `Assets/Art/Character` (`Player-<Module>-<Clip>-<dir>-Sheet.png`, `Set-<Set>-<Part>-<Clip>-<dir>-Sheet.png`) |
+| `png/` | 840 sheets with the folders and names of `Assets/Art/Character` (`Player-<Module>-<Clip>-<dir>-Sheet.png`, `Set-<Set>-<Part>-<Clip>-<dir>-Sheet.png`), plus 48 of the default outfit written by `integrate.py` |
 | `preview/<Skin>/<Clip>/` | `<Clip>_<dir>.gif` at the original 96x96, and `x4/` with the same frames at 4x nearest neighbour |
 | `preview/<Skin>/` | `Downed_Sequence.gif` (stance, Enter, Idle, Move, Idle, Recover, six facings) and one contact sheet per clip |
-| `tools/` | `recipes.py` (the animation, as data), `build.lua`, `previews.py`, `verify.py`, `build.py` |
+| `tools/` | `recipes.py` (the animation, as data), `build.lua`, `previews.py`, `verify.py`, `build.py`, `integrate.py` (import into Unity) |
 
 ## How it is made
 
@@ -51,11 +51,18 @@ uv run --project <aseprite-mcp> python tools/build.py --mcp <aseprite-mcp>
 `--clip Downed_Idle` rebuilds only that clip (the GIFs are always rebuilt). The build overwrites `aseprite/`, so a hand edit made
 in Aseprite must be exported on its own, followed by `python tools/previews.py`, which reads only `png/`.
 
+## Importing into Unity
+
+`python tools/integrate.py` (needs Pillow; `--check` only reports) copies the sheets with their `.meta` files, derives the
+normal maps from the shipped Idle normals, turning the vectors of turned parts, and appends the Set and default outfit
+mappings. A re-run adds nothing: a sheet that already has a `.meta` is skipped, even when its art changed. After an art change,
+delete the affected `Downed_*` PNGs (and their `_NormalMap` PNGs) under `Assets/Art/Character` together with their `.meta`
+files and run it again with Unity closed. GUIDs and sprite IDs derive from the path, so clips and mappings keep working. If a
+frame count or frame time changed, also run `Tools/Animations/Build Downed Clips And States` in Unity.
+
 ## Limits
 
-- Not seen in Unity. Integration is pending: import metadata, normal maps, AnimationClips, Set sprite mappings, hand sorting
-  and the Animator state (the architecture document lists the Downed pose as planned).
-- Normal maps must turn their vectors together with the turned torso and legs; the shipped Idle normals cannot just be moved.
+- The default outfit has no normal maps, like the rest of its shipped clips.
 - N is the least explicit facing: in a still frame it differs from standing mostly by the raised hands and the spread legs.
 - Base skin beside the armor, compared with the stance of the same facing: ForestRanger 1-3 px and FireMage 1-2 px on the diagonals,
   HeavyArmor 1 px in SE/SW (Enter frame 5, Recover frame 2). The other Sets show none.

@@ -181,7 +181,7 @@ public class CharacterAnimatorView : MonoBehaviour, IAnimatorController
         _animator.SetTrigger(_onKnockbackLeftHandHash);
     }
 
-    private void ResetKnockbackTriggers()
+    protected void ResetKnockbackTriggers()
     {
         if (!_hashesInitialized)
         {

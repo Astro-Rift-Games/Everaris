@@ -548,6 +548,38 @@ namespace Tests.PlayMode.Equipment
                 "The weapon visuals were not restored after Downed ended while alive.");
         }
 
+        // The real replicated state and frame order drive the Animator here; PlayerDownedAnimationTests covers the details.
+        [UnityTest]
+        public IEnumerator DownedAnimation_FollowsTheReplicatedStateThroughRevive()
+        {
+            yield return StartRaidPlayer();
+            yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded);
+            Animator animator = _character.GetComponentInChildren<PlayerAnimatorView>(true).GetComponent<Animator>();
+            PlayerDownedStateNetworkController downed =
+                _character.GetComponent<PlayerDownedStateNetworkController>();
+            SpriteRenderer mainHand = ReadRenderer(
+                _character.GetComponentInChildren<PlayerWeaponPresenter>(true), "_mainHandRenderer");
+            yield return WaitUntilRealtime(
+                () => mainHand.enabled && IsOnEveryLayer(animator, "Idle"),
+                "The player did not start in Idle with its weapon visible.", 5f);
+
+            Assert.That(downed.TryEnterDowned(), Is.True);
+            yield return WaitUntilRealtime(() => IsOnEveryLayer(animator, "Downed-Enter"), "Downed did not play Enter.", 5f);
+            yield return WaitUntilRealtime(() => IsOnEveryLayer(animator, "Downed-Idle"), "Enter did not settle in Downed Idle.", 5f);
+
+            downed.ClearDownedState();
+            yield return WaitUntilRealtime(() => IsOnEveryLayer(animator, "Downed-Recover"), "The revive did not play Recover.", 5f);
+            Assert.That(mainHand.enabled, Is.False, "The weapon must stay hidden during Recover.");
+            yield return WaitUntilRealtime(
+                () => mainHand.enabled && IsOnEveryLayer(animator, "Idle"),
+                "Recover did not hand back to Idle with the weapon visible.", 5f);
+        }
+
+        private static bool IsOnEveryLayer(Animator animator, string state) =>
+            animator.GetCurrentAnimatorStateInfo(0).IsName(state) &&
+            animator.GetCurrentAnimatorStateInfo(1).IsName("RightHand-" + state) &&
+            animator.GetCurrentAnimatorStateInfo(2).IsName("LeftHand-" + state);
+
         [UnityTest]
         public IEnumerator WeaponVisuals_StayHiddenWhenDownedEndsInDefeat()
         {
@@ -566,11 +598,15 @@ namespace Tests.PlayMode.Equipment
 
             driver.RequestDefeatCharacter(_character);
             yield return WaitUntil(() => !_character.IsAlive, "The Downed player was not defeated.");
+            Animator animator = _character.GetComponentInChildren<PlayerAnimatorView>(true).GetComponent<Animator>();
             for (int frame = 0; frame < 10; frame++)
             {
                 yield return null;
+                Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Downed-Recover"), Is.False,
+                    "A definitive defeat must not play the get-up.");
             }
 
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Defeated"), Is.True);
             Assert.That(mainHand.enabled, Is.False, "A defeated player must keep its weapon hidden.");
         }
 

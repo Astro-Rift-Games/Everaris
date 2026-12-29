@@ -66,6 +66,16 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
     private bool _hasOffHandAttack;
     private bool _consumptionPoseActive;
     private float _consumptionClipSeconds;
+    private DownedPose _downedPose;
+    private bool _hasDownedBaseline;
+
+    private enum DownedPose { None, Downed, Recovering }
+
+    /// <summary>
+    /// True while the avatar plays the get-up that follows a revive. Gameplay never waits for it; held items stay hidden
+    /// because its hands carry no grip.
+    /// </summary>
+    public bool IsRecoveringFromDowned => _downedPose == DownedPose.Recovering;
 
     public bool TryGetPresentedOffHandAttack(out AttackPerformedEvent attack, out LootDefinition loot, out float seconds)
     {
@@ -102,6 +112,22 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
     private static readonly int BodyIdleStateHash = Animator.StringToHash("Base Layer.Idle");
     private static readonly int BodyMovementStateHash = Animator.StringToHash("Base Layer.Movement");
     private const int BodyLayerIndex = 0;
+    private const string DownedTag = "Downed";
+    // Indexed by controller layer: body, right hand, left hand.
+    private static readonly int[] DownedEnterHashes = StateHashes("Downed-Enter");
+    private static readonly int[] DownedIdleHashes = StateHashes("Downed-Idle");
+    private static readonly int[] DownedMoveHashes = StateHashes("Downed-Move");
+    private static readonly int[] DownedRecoverHashes = StateHashes("Downed-Recover");
+    private static readonly int[] IdleHashes = StateHashes("Idle");
+    private static readonly int[] MovementHashes = StateHashes("Movement");
+
+    private static int[] StateHashes(string state) => new[]
+    {
+        Animator.StringToHash("Base Layer." + state),
+        Animator.StringToHash("RightHand.RightHand-" + state),
+        Animator.StringToHash("LeftHand.LeftHand-" + state)
+    };
+
     private readonly List<AnimatorClipInfo> _attackClipBuffer = new List<AnimatorClipInfo>(2);
 
     /// <summary>
@@ -152,6 +178,13 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
 
     protected override bool TryGetPresentedFacing(Vector2 movementFacing, out Vector2 facing)
     {
+        if (IsDowned())
+        {
+            // No weapon is presented, so the crawl keeps the replicated facing.
+            facing = default;
+            return false;
+        }
+
         return FreeAimFacingSelection.TrySelect(
             _activeWeapon,
             _hasPresentedAim,
@@ -329,6 +362,8 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
         _showingAimBucket = false;
         _stancePoseActive = false;
         _consumptionPoseActive = false;
+        _downedPose = DownedPose.None;
+        _hasDownedBaseline = false;
         _aimStanceBlend = 0f;
         _stringHandPinWeight = 0f;
         base.OnDisable();
@@ -355,7 +390,15 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
 
         RefreshSprintBlend();
         RefreshCombatParameters();
-        RefreshKnockbackReaction();
+        bool isDownedPresented = RefreshDownedPose();
+        RefreshKnockbackReaction(isDownedPresented);
+        if (isDownedPresented)
+        {
+            _aimStanceBlend = 0f;
+            _stringHandPinWeight = 0f;
+            return;
+        }
+
         if (_hasTimedAttack)
         {
             RefreshTimedAttack();
@@ -372,6 +415,125 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
         // Consumption gates attacks and the stance, so its seek has the last word on the main-hand layer.
         RefreshConsumptionPose();
         RefreshAimStanceBlend();
+    }
+
+    // Mirrors the replicated Downed state on the three layers and returns whether it owns the pose this frame. The view seeks
+    // the first state of each step; the controller leaves finished clips and follows IsMoving by itself.
+    private bool RefreshDownedPose()
+    {
+        if (_presentationState == null || !_presentationState.IsAimReadable ||
+            AnimatorInstance.runtimeAnimatorController == null ||
+            !AnimatorInstance.HasState(BodyLayerIndex, DownedEnterHashes[BodyLayerIndex]))
+        {
+            _hasDownedBaseline = false;
+            _downedPose = DownedPose.None;
+            return false;
+        }
+
+        // A peer that first observes the avatar already Downed did not see it fall.
+        bool sawItStanding = _hasDownedBaseline;
+        _hasDownedBaseline = true;
+        if (_presentationState.IsDowned)
+        {
+            if (_downedPose != DownedPose.Downed)
+            {
+                _downedPose = DownedPose.Downed;
+                DiscardActionPoses();
+                PlayOnEveryLayer(sawItStanding ? DownedEnterHashes : DownedLocomotion());
+            }
+            else if (!IsDownedOnEveryLayer())
+            {
+                // A controller swap restarts the layers.
+                PlayOnEveryLayer(DownedLocomotion());
+            }
+
+            return true;
+        }
+
+        if (_downedPose == DownedPose.Downed)
+        {
+            if (_presentationState.IsAlive)
+            {
+                _downedPose = DownedPose.Recovering;
+                PlayOnEveryLayer(DownedRecoverHashes);
+            }
+            else
+            {
+                // Definitive Defeat owns the body; only the hand layers, which have no defeated state, are handed back.
+                _downedPose = DownedPose.None;
+                for (int layer = BodyLayerIndex + 1; layer < IdleHashes.Length; layer++)
+                {
+                    AnimatorInstance.Play(IdleHashes[layer], layer, 0f);
+                }
+            }
+        }
+
+        if (_downedPose == DownedPose.Recovering)
+        {
+            if (AnimatorInstance.GetCurrentAnimatorStateInfo(BodyLayerIndex).fullPathHash != DownedRecoverHashes[BodyLayerIndex])
+            {
+                _downedPose = DownedPose.None;
+            }
+            else if (IsDefending() || _presentationState.IsConsuming || TryGetAimStancePose(out _, out _))
+            {
+                EndRecovery();
+            }
+        }
+
+        return false;
+    }
+
+    // Control returns with the revive, so any action cuts the get-up short.
+    private void EndRecovery()
+    {
+        _downedPose = DownedPose.None;
+        PlayOnEveryLayer(IsLocomotionMoving ? MovementHashes : IdleHashes);
+    }
+
+    private bool IsDowned() =>
+        _presentationState != null && _presentationState.IsAimReadable && _presentationState.IsDowned;
+
+    private int[] DownedLocomotion() => IsLocomotionMoving ? DownedMoveHashes : DownedIdleHashes;
+
+    private bool IsDownedOnEveryLayer()
+    {
+        for (int layer = 0; layer < DownedIdleHashes.Length; layer++)
+        {
+            if (!AnimatorInstance.GetCurrentAnimatorStateInfo(layer).IsTag(DownedTag))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void PlayOnEveryLayer(int[] stateHashes)
+    {
+        for (int layer = 0; layer < stateHashes.Length; layer++)
+        {
+            AnimatorInstance.Play(stateHashes[layer], layer, 0f);
+        }
+
+        AnimatorInstance.Update(0f);
+    }
+
+    // Drops every presented action and pending trigger, so nothing pulls the avatar up now or fires after the recovery.
+    private void DiscardActionPoses()
+    {
+        ResetKnockbackTriggers();
+        AnimatorInstance.ResetTrigger("OnAttack");
+        _hasTimedAttack = false;
+        _timedAttackClip = null;
+        _hasOffHandAttack = false;
+        _hasAimAttack = false;
+        _hasObservedAttackState = false;
+        _confirmedAttackWeapon = null;
+        _attackWeaponPinned = false;
+        _stancePoseActive = false;
+        _consumptionPoseActive = false;
+        _consumptionClipSeconds = 0f;
+        ClearTemporalFacingDirection();
     }
 
     // While an opted-in consumable is being used, the main-hand layer plays its Drink clip at the phase derived
@@ -415,7 +577,7 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
 
     // Plays the knockback reaction on every observed knockback. The first observation only sets the baseline, so a
     // peer that joins late does not replay knockbacks that happened before it spawned the avatar.
-    private void RefreshKnockbackReaction()
+    private void RefreshKnockbackReaction(bool isDowned)
     {
         if (_aimSource == null || !_aimSource.TryGetKnockbackSequence(out int sequence))
         {
@@ -423,7 +585,7 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
             return;
         }
 
-        if (_hasKnockbackBaseline && sequence != _observedKnockbackSequence)
+        if (_hasKnockbackBaseline && sequence != _observedKnockbackSequence && !isDowned)
         {
             TriggerKnockback();
         }
@@ -469,6 +631,16 @@ public sealed class PlayerAnimatorView : CharacterAnimatorView
 
     private void OnAttackPerformed(AttackPerformedEvent attackEvent)
     {
+        if (IsDowned())
+        {
+            return;
+        }
+
+        if (IsRecoveringFromDowned)
+        {
+            EndRecovery();
+        }
+
         if (attackEvent.IsOffHand)
         {
             _offHandAttack = attackEvent;

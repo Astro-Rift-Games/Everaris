@@ -28,7 +28,11 @@ namespace Tests.EditMode.Equipment
             new("ClimbLadder", 8, BackDirections),
             new("ClimbRope", 8, BackDirections),
             new("Fall", 4, Directions),
-            new("Land", 6, Directions)
+            new("Land", 6, Directions),
+            new("Downed_Enter", 8, Directions),
+            new("Downed_Idle", 6, Directions),
+            new("Downed_Move", 8, Directions),
+            new("Downed_Recover", 5, Directions)
         };
 
         private static int ExpectedMappingsPerPart

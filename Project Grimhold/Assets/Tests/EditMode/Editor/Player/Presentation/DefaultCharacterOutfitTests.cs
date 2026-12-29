@@ -14,7 +14,7 @@ public sealed class DefaultCharacterOutfitTests
     private const string SocialPlayerPrefabPath = "Assets/Prefabs/SocialPlayer.prefab";
     private const string CharacterArtFolder = "Assets/Art/Character";
     private const string OutfitArtFolder = "Assets/Art/Character/DefaultOutfit";
-    private const int ExpectedMappingsPerPart = 162;
+    private const int ExpectedMappingsPerPart = 324;
 
     private static readonly string[] Directions = { "N", "NE", "NW", "S", "SE", "SW" };
 
@@ -24,6 +24,10 @@ public sealed class DefaultCharacterOutfitTests
         ("Walk", 8),
         ("Sprint", 8),
         ("Knockback", 4),
+        ("Downed_Enter", 8),
+        ("Downed_Idle", 6),
+        ("Downed_Move", 8),
+        ("Downed_Recover", 5),
     };
 
     private const string Body = "Body";

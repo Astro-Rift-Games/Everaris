@@ -339,7 +339,7 @@ ritual (see section 13).
 | Mana-drain skills deactivate, Mana preserved | `PlayerManaNetworkController` does not reset Mana on Downed/recovery. The existing ability runtime stops active execution on Downed; periodic drain schedules and concrete abilities remain deferred. | Resource preservation implemented (TASK 199); periodic consumers deferred |
 | Downed HUD (reserve, revive progress, interruption/completion notices, ally Downed) | `RaidDownedHudPresenter` reads replicated state only (see `RaidMainHudArchitecture.md`) | Implemented (TASK-215); not yet validated Host/Client |
 | Downed black-and-white post-process (local camera only) | `LocalPlayerDownedPostProcessPresenter`, bound by `LocalPlayerHudBinder` to the Input Authority avatar; reads `IsDowned`, the reserve and `TryGetProgress` only (section 9.1) | Implemented (TASK-254); visual and Host/Client validation pending |
-| Downed pose | Presentation only, reads `IsDowned` | Planned (no task) |
+| Downed pose | `PlayerAnimatorView` presents Enter, Idle, Move and Recover from `IsDowned`, `IsAlive` and `IsMoving` (section 9.2) | Implemented; Host/Client validation pending |
 
 Unlisted abilities are blocked by the same rule: any new action choke point must call
 `PlayerDownedGate.IsDowned`. Extraction is intentionally not gated.
@@ -366,6 +366,21 @@ Presentation only; it never writes networked state and adds no replicated fields
   the last look instead of darkening on the cleared reserve.
 * **Architecture Decision (Polling vs Events, FIX-85).** `LocalPlayerDownedPostProcessPresenter` performs read-only polling in `Update` (`Tick`) of the avatar's replicated state (`IsDowned`, `ReserveFraction`, `TryGetReviveProgress`). This deliberate decision preserves the pure frame-based interpolation of `DownedPostProcessBlend` (easing reserve depletion, responsive revive color, and volume weight curves) without coupling the authoritative simulation to client UI event buses or introducing event subscription lifecycle overhead. Re-entering Downed mid-fade-out tracks cycle changes (`isDowned && !_wasDowned`) to reset reserve and revive values cleanly to the new cycle.
 * **Out of scope.** The Defeat overlay owns definitive Defeat presentation; this effect only fades out.
+
+### 9.2 Downed pose
+
+Presentation only: `PlayerAnimatorView` reads the replicated state on every peer and adds no fields.
+
+* **Steps.** Active to Downed plays Enter, then Idle or Move by `IsMoving`. A revive plays Recover, then normal
+  locomotion. Definitive Defeat never plays Recover; it keeps the shared defeated state.
+* **Late observers.** The first readable observation is the baseline: a peer that first sees the avatar already Downed
+  shows Idle or Move, not Enter.
+* **Ownership.** While Downed the clips own the body and both hand layers. Attacks, knockback reactions, the aim stance,
+  consumption and held-weapon hand poses are ignored and leave nothing pending for the revive.
+* **Recover does not gate gameplay.** Control returns with the revive; an attack, defense, aim stance, consumption or
+  knockback ends Recover at once. Held items stay hidden until it ends.
+* **Assets.** `ArtSource/DownedStates/tools/integrate.py` writes the sheets, normal maps and Set mappings;
+  `DownedAnimationBuilder` (`Tools/Animations/Build Downed Clips And States`) writes the clips and controller states.
 
 ## 10. Accelerated Resolution (Implemented, TASK-321)
 
@@ -697,7 +712,7 @@ Host Migration is an MVP requirement (decision of 2026-11-01, FIX-US-08: the Rai
 | Self-revive item, consumption, handoff, Self session | Implemented; single-runner PlayMode verified, Host/Client pending | TASK-236, section 7.1 |
 | Accelerated Resolution coordinator | Implemented; single-runner PlayMode verified, Host/Client pending | TASK-321, section 10 |
 | Mana runtime interaction | Planned | no task (no Mana runtime exists) |
-| Downed pose | Planned | no task |
+| Downed pose (Enter, Idle, Move, Recover) | Implemented, pending Host/Client validation | section 9.2 |
 
 ## 19. TASK 450 coverage
 

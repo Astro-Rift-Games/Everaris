@@ -7,7 +7,8 @@ using UnityEngine;
 /// During the weapon's confirmed attack clip, an optional attack sprite animation swaps only its sprite.
 /// The Off Hand shield shows its sprite for the visual direction in every pose.
 /// While the player is Downed the held visuals are hidden and any attack VFX is cancelled. They return
-/// when Downed ends only if the player is still alive, so a definitive defeat keeps them hidden.
+/// when the get-up that follows a revive ends, and only if the player is still alive, so a definitive defeat keeps
+/// them hidden. While hidden they do not pose or sort the hands either: the Downed clips own them.
 /// A free-aim weapon keeps that rig and adds only a residual turn: the Animator plays the authored hands for the
 /// aim's six-direction bucket, and the weapon pivot, which stays attached to the holding hand's grip, rotates about
 /// that grip by the angle between the aim and the bucket. It runs after PlayerAnimatorView, whose attack timeline
@@ -186,6 +187,14 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
         RefreshDownedVisibility();
         RefreshEquipment(force: false);
         RefreshConsumptionPresentation();
+        if (_hiddenByDowned)
+        {
+            ReleaseAimBlock();
+            _headRenderer.sortingOrder = _headBaseSortingOrder;
+            if (_attackVfx != null) _attackVfx.ClearFreeAimPivot();
+            return;
+        }
+
         RefreshMainHandSprite();
         RefreshPose();
         // Main/shield consumers read the evaluated base, never the offensive left overlay.
@@ -208,7 +217,8 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
         {
             hidden = true;
         }
-        else if (_hiddenByDowned && _presentationState != null && _presentationState.IsAlive)
+        else if (_hiddenByDowned && _presentationState != null && _presentationState.IsAlive &&
+                 !_animatorView.IsRecoveringFromDowned)
         {
             hidden = false;
         }
