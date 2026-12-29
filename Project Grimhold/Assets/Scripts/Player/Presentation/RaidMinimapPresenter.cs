@@ -168,7 +168,7 @@ public sealed class RaidMinimapPresenter : MonoBehaviour
             return;
         }
 
-        if (!TryValidateLocalBinding(out EntityId localPlayerId))
+        if (!TryValidateLocalBinding(out _))
         {
             ClearSanctuaryCache();
             ClearPresentation();
@@ -211,18 +211,13 @@ public sealed class RaidMinimapPresenter : MonoBehaviour
             return;
         }
 
-        if (!TryResolveOrValidateSanctuary(localPlayerId, out RaidTeamId localTeamId))
+        if (!TryResolveOrValidateSanctuary(out RaidTeamId localTeamId))
         {
             _view.HideSanctuary();
             return;
         }
 
-        ExtractionRitualSnapshot ritual;
-        bool hasRitual = localTeamId.IsValid
-            ? _cachedSanctuary.TryGetRitualProgress(localTeamId, out ritual)
-            : _cachedSanctuary.TryGetRitualProgress(out ritual);
-
-        if (!hasRitual)
+        if (!_cachedSanctuary.TryGetRitualProgress(localTeamId, out ExtractionRitualSnapshot ritual))
         {
             _view.HideSanctuary();
             return;
@@ -322,25 +317,19 @@ public sealed class RaidMinimapPresenter : MonoBehaviour
             }
         }
 
-        // Fallback to default Team 1 for test environments or standalone avatars without matchmaking affiliations
-        return RaidTeamId.TryCreate(1, out teamId);
+        // No team stands in for an unresolved local player: the marker belongs to the assigned team only.
+        teamId = default;
+        return false;
     }
 
-    private bool TryResolveOrValidateSanctuary(EntityId localPlayerId)
-    {
-        return TryResolveOrValidateSanctuary(localPlayerId, out _);
-    }
-
-    private bool TryResolveOrValidateSanctuary(EntityId localPlayerId, out RaidTeamId teamId)
+    private bool TryResolveOrValidateSanctuary(out RaidTeamId teamId)
     {
         teamId = default;
-        if (_assignmentService == null || _entityRegistry == null)
+        if (_assignmentService == null || _entityRegistry == null || !TryResolveLocalTeam(out teamId))
         {
             ClearSanctuaryCache();
             return false;
         }
-
-        bool hasTeam = TryResolveLocalTeam(out teamId);
 
         if (_cachedSanctuary != null)
         {
@@ -353,14 +342,7 @@ public sealed class RaidMinimapPresenter : MonoBehaviour
                 _cachedSanctuaryTransform != null &&
                 _cachedSanctuaryTransform.gameObject != null)
             {
-                if (hasTeam && teamId.IsValid)
-                {
-                    isStillValid = registered.IsAssignedToTeam(teamId);
-                }
-                else
-                {
-                    isStillValid = registered.IsOwnedBy(localPlayerId);
-                }
+                isStillValid = registered.IsAssignedToTeam(teamId);
             }
 
             if (isStillValid)
@@ -372,9 +354,7 @@ public sealed class RaidMinimapPresenter : MonoBehaviour
             return false;
         }
 
-        SanctuaryAssignmentResult assignment = (hasTeam && teamId.IsValid)
-            ? _assignmentService.TryGetAssignment(teamId)
-            : _assignmentService.TryGetAssignment(localPlayerId);
+        SanctuaryAssignmentResult assignment = _assignmentService.TryGetAssignment(teamId);
 
         if (!assignment.Success || assignment.SanctuaryId.Value == 0 ||
             !_entityRegistry.TryGetExtractionSanctuary(
@@ -385,11 +365,7 @@ public sealed class RaidMinimapPresenter : MonoBehaviour
             return false;
         }
 
-        bool isOwned = (hasTeam && teamId.IsValid)
-            ? sanctuary.IsAssignedToTeam(teamId)
-            : sanctuary.IsOwnedBy(localPlayerId);
-
-        if (!isOwned || !(sanctuary is Component sanctuaryComponent) ||
+        if (!sanctuary.IsAssignedToTeam(teamId) || !(sanctuary is Component sanctuaryComponent) ||
             sanctuaryComponent.transform == null)
         {
             return false;
@@ -401,7 +377,7 @@ public sealed class RaidMinimapPresenter : MonoBehaviour
 
         if (!_sanctuaryResolvedLogged)
         {
-            Debug.Log($"[{nameof(RaidMinimapPresenter)}] Sanctuary marker active: pointing to Sanctuary {assignment.SanctuaryId.Value} for Team {(hasTeam ? teamId.Value : 0)}.");
+            Debug.Log($"[{nameof(RaidMinimapPresenter)}] Sanctuary marker active: pointing to Sanctuary {assignment.SanctuaryId.Value} for Team {teamId.Value}.");
             _sanctuaryResolvedLogged = true;
         }
 

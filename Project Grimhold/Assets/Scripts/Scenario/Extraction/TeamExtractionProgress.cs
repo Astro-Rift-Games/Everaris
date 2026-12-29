@@ -26,6 +26,7 @@ public sealed class TeamExtractionProgress : NetworkBehaviour, ITeamExtractionPr
     private EntityId _registeredId;
     private bool _isRegistered;
     private bool _isInitialized;
+    private bool _invalidRosterReported;
 
     internal void SetAssignmentServiceForTest(ExtractionSanctuaryAssignmentService assignmentService)
     {
@@ -61,20 +62,18 @@ public sealed class TeamExtractionProgress : NetworkBehaviour, ITeamExtractionPr
             return;
         }
 
-        if (!_isInitialized)
+        if (!_isInitialized && !_invalidRosterReported)
         {
             NetworkSpawnManager spawnManager = Runner != null ? Runner.GetComponent<NetworkSpawnManager>() : null;
             if (spawnManager != null && spawnManager.TryGetRaidTeamRoster(out RaidTeamRoster roster))
             {
                 TryInitializeFromRoster(roster);
             }
-            else
+            else if (spawnManager != null && spawnManager.TryGetRaidInitialAffiliations(out _))
             {
-                // Fallback for standalone/development testing without frozen roster
-                if (RaidTeamId.TryCreate(1, out RaidTeamId defaultTeam))
-                {
-                    TryInitializeTeam(defaultTeam, initialTeamSize: 1);
-                }
+                // The launch is frozen, so an invalid roster never becomes valid: no team gets a pool.
+                _invalidRosterReported = true;
+                Debug.LogError($"[{nameof(TeamExtractionProgress)}] No team progress was created: the launch roster is invalid. Every team needs one or two members.", this);
             }
         }
 
@@ -137,7 +136,7 @@ public sealed class TeamExtractionProgress : NetworkBehaviour, ITeamExtractionPr
             base.CopyStateFrom(source);
         }
         _config = source._config;
-        // Restored slots are the baseline, never a fresh roster or standalone bootstrap.
+        // Restored slots are the baseline, never a fresh roster.
         _isInitialized = true;
     }
 

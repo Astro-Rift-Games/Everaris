@@ -50,6 +50,7 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
     private ExtractionRitualState _previousWorldState;
     private ExtractionRitualState _previousOwnState;
     private bool _previouslyReserved;
+    private RaidTeamId _observedLocalTeamId;
 
     private void Awake()
     {
@@ -161,7 +162,7 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
         // World signals follow the own ritual while it runs or is complete; otherwise any team's ritual lights the shared Sanctuary
         ExtractionRitualSnapshot worldSnapshot = ResolveWorldSnapshot(ownSnapshot, aggregate, isLocalOwner);
 
-        ObserveTransition(worldSnapshot.State, ownSnapshot.State, isReserved, isLocalOwner);
+        ObserveTransition(localTeamId, worldSnapshot.State, ownSnapshot.State, isReserved, isLocalOwner);
         PresentSnapshot(worldSnapshot, isReserved, isLocalOwner);
     }
 
@@ -180,12 +181,21 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
         return aggregateSnapshot;
     }
 
-    private void ObserveTransition(
+    private ObservedCues ObserveTransition(
+        RaidTeamId localTeamId,
         ExtractionRitualState currentWorldState,
         ExtractionRitualState currentOwnState,
         bool isReserved,
         bool isLocalOwner)
     {
+        // The local team can resolve after this Sanctuary is already presented. Its existing state is a new
+        // baseline, not a transition to announce.
+        if (localTeamId != _observedLocalTeamId)
+        {
+            _observedLocalTeamId = localTeamId;
+            _hasObservedSnapshot = false;
+        }
+
         ObservedCues cues = ResolveObservedCues(
             _hasObservedSnapshot,
             _previousWorldState,
@@ -201,7 +211,7 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
             _previousWorldState = currentWorldState;
             _previousOwnState = currentOwnState;
             _previouslyReserved = isReserved;
-            return;
+            return cues;
         }
 
         if ((cues & ObservedCues.Started) != 0)
@@ -224,6 +234,7 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
         _previousWorldState = currentWorldState;
         _previousOwnState = currentOwnState;
         _previouslyReserved = isReserved;
+        return cues;
     }
 
     private static ObservedCues ResolveObservedCues(
@@ -330,8 +341,9 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
             }
         }
 
-        // Fallback to default Team 1 for test environments or standalone avatars without matchmaking affiliations
-        return RaidTeamId.TryCreate(1, out teamId);
+        // No team stands in for an unresolved local player: private state belongs to the assigned team only.
+        teamId = default;
+        return false;
     }
 
     private bool TryResolveLocalOwner(out EntityId localOwnerId)

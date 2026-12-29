@@ -232,6 +232,43 @@ namespace Tests.EditMode.Presentation
             method.Invoke(_presenter, new object[] { hasCountdown, countdown, hasSanctuary, ritual, presentCount, requiredCount });
         }
 
+        [Test]
+        public void ExtractionSanctuaryPresenter_LocalTeamResolvedLate_TakesABaselineInsteadOfReplayingThePrivateCue()
+        {
+            const ExtractionRitualState Idle = ExtractionRitualState.NotStarted;
+            Assert.That(RaidTeamId.TryCreate(2, out RaidTeamId team), Is.True);
+            var holder = new GameObject("LateTeamSanctuaryPresenter");
+            try
+            {
+                ExtractionSanctuaryPresenter presenter = holder.AddComponent<ExtractionSanctuaryPresenter>();
+                Assert.That(Observe(presenter, default, Idle, isReserved: false, isLocalOwner: false), Is.EqualTo("None"));
+                Assert.That(Observe(presenter, team, Idle, isReserved: true, isLocalOwner: true), Is.EqualTo("None"),
+                    "The team was already assigned when it resolved, so nothing was observed.");
+
+                // Later changes of the resolved team are still announced.
+                Assert.That(Observe(presenter, team, Idle, isReserved: false, isLocalOwner: false), Is.EqualTo("None"));
+                Assert.That(Observe(presenter, team, Idle, isReserved: true, isLocalOwner: true), Is.EqualTo("Assigned"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(holder);
+            }
+        }
+
+        private static string Observe(
+            ExtractionSanctuaryPresenter presenter,
+            RaidTeamId localTeam,
+            ExtractionRitualState state,
+            bool isReserved,
+            bool isLocalOwner)
+        {
+            MethodInfo method = typeof(ExtractionSanctuaryPresenter).GetMethod(
+                "ObserveTransition",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            return method.Invoke(presenter, new object[] { localTeam, state, state, isReserved, isLocalOwner }).ToString();
+        }
+
         private static ExtractionRitualSnapshot ResolveWorldSnapshot(
             ExtractionRitualSnapshot own,
             ExtractionRitualSnapshot aggregate,

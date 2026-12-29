@@ -337,6 +337,51 @@ namespace Tests.PlayMode.Extraction
         }
 
         [UnityTest]
+        public IEnumerator InvalidLaunchRoster_CreatesNoTeamPoolAndReportsItOnce()
+        {
+            // The direct development start can freeze three profiles in Team 1, a size no roster accepts.
+            Assert.That(RaidCode.TryParse("123456", out RaidCode code), Is.True);
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId teamOne), Is.True);
+            var oversizedTeam = new[]
+            {
+                new RaidLaunchParticipant(FirstTeamProfile, teamOne),
+                new RaidLaunchParticipant(SecondTeamProfile, teamOne),
+                new RaidLaunchParticipant(TestProfileId, teamOne)
+            };
+            Assert.That(RaidLaunchContext.TryCreate(
+                code, FirstTeamProfile, oversizedTeam, FirstTeamProfile, 1, out _launch), Is.True);
+            Assert.That(_runner.gameObject.AddComponent<NetworkSpawnManager>().InitializeForRunner(_runner,
+                default, default, Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, _launch), Is.True);
+
+            // One expected error: a second report would fail the test as an unhandled log.
+            LogAssert.Expect(UnityEngine.LogType.Error, new Regex("the launch roster is invalid"));
+            TeamExtractionProgress pool = Spawn(MatchControllerGuid, Vector3.zero).GetComponent<TeamExtractionProgress>();
+            PlayerExtractionProgressController member = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero)
+                .GetComponent<PlayerExtractionProgressController>();
+            yield return Execute(_ => { });
+            bool accepted = true;
+            yield return Execute(runner => accepted = member.TryApplyContribution(new ExtractionProgressContribution(
+                ExtractionProgressSourceType.Defeat, new EntityId(803), 10, runner.Tick)));
+
+            Assert.That(member.TryGetTeamId(out RaidTeamId resolved), Is.True);
+            Assert.That(resolved, Is.EqualTo(teamOne));
+            Assert.That(accepted, Is.False, "No quota exists for an invalid team size.");
+            Assert.That(pool.IsAssignedToTeam(teamOne), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator MissingLaunch_CreatesNoTeamPool()
+        {
+            Assert.That(_runner.gameObject.AddComponent<NetworkSpawnManager>().InitializeForRunner(_runner,
+                default, default, Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, null), Is.True);
+            TeamExtractionProgress pool = Spawn(MatchControllerGuid, Vector3.zero).GetComponent<TeamExtractionProgress>();
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId teamOne), Is.True);
+            yield return Execute(_ => { });
+            yield return Execute(_ => { });
+            Assert.That(pool.IsAssignedToTeam(teamOne), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator QuotaCompletion_CollidingSelectionSharesTheSanctuaryAndRepeatedRequestIsIdempotent()
         {
             yield return ComposeTeamProgress(CreateTwoTeamLaunch());

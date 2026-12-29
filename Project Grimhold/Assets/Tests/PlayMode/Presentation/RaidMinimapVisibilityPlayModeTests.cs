@@ -242,6 +242,34 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
+        public IEnumerator UnresolvedLocalTeam_NeverPresentsTheAssignmentOfTeamOne()
+        {
+            yield return AssignSanctuary(_firstTeam);
+            AssertMarkers(local: true, icon: true, arrow: false);
+
+            // Without the override the avatar has no team: this fixture has no launch roster.
+            SetTeamOverride(default);
+            yield return NextPresentation();
+            Assert.That(_progress.TryGetTeamId(out _), Is.False);
+            Assert.That(_assignments.TryGetAssignment(_firstTeam).Success, Is.True);
+            AssertMarkers(local: true, icon: false, arrow: false);
+        }
+
+        [UnityTest]
+        public IEnumerator UnresolvedLocalTeam_NeverObservesTheReservationOfTeamOne()
+        {
+            ExtractionSanctuaryPresenter sanctuaryPresenter = _sanctuary.GetComponent<ExtractionSanctuaryPresenter>();
+            yield return AssignSanctuary(_firstTeam);
+            Assert.That(ReadField<bool>(sanctuaryPresenter, "_previouslyReserved"), Is.True);
+
+            SetTeamOverride(default);
+            yield return NextPresentation();
+            Assert.That(_sanctuary.IsAssignedToTeam(_firstTeam), Is.True);
+            Assert.That(ReadField<bool>(sanctuaryPresenter, "_previouslyReserved"), Is.False,
+                "The private Sanctuary cues must not follow Team 1.");
+        }
+
+        [UnityTest]
         public IEnumerator AssignmentLossRemovesBothMarkersWithoutHidingTheLocalPlayer()
         {
             yield return CompleteQuota();

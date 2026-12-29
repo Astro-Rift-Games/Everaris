@@ -18,6 +18,7 @@ Execution tracker only: scope and acceptance come from the HacknPlan item; nothi
 | T3 | S1 | done: gave the PlayMode fixtures that relied on the fallback a real team |
 | T4 | S1 | done: `ExtractionArchitecture.md` |
 | T5 | S1 | pending (human): Host + Client validation |
+| T6 | S1 | owner-approved extension (L9): removed the Team 1 fallback left in the two presenters and in `TeamExtractionProgress` |
 
 ## Log
 
@@ -38,3 +39,12 @@ Execution tracker only: scope and acceptance come from the HacknPlan item; nothi
   Full PlayMode was not run: its baseline is unusable (`Voice Starvation`).
 - **L8** Left out of scope, owner decision pending: `ExtractionSanctuaryPresenter` and `RaidMinimapPresenter` keep their own Team 1
   fallback (display only). `TeamExtractionProgress` still creates a Team 1 pool when there is no roster; it attributes no player to it.
+- **L9** The owner approved the three cases of L8 as a separate commit. `TeamExtractionProgress` was reachable: a direct development
+  start freezes every profile in Team 1 (`_developmentTeamSize: 0`), so three or more profiles make an invalid roster, and the
+  fallback accepted contributions against a Solo quota. It now creates no pool and logs one error.
+- **L10** Removing the presenter fallback alone would replay the private "assigned" cue when the local team resolves late, so a change
+  of the resolved team takes a new baseline.
+- **L11** RED: the five new tests failed first (1 EditMode, 4 PlayMode). GREEN: 13 affected PlayMode classes 186/187 and full EditMode
+  14594/14595 (`AudioConfigKeyValidationTests`, existing). The PlayMode failure,
+  `WeaponAudio_EquippedCrossbowReleasesOnClockAndReloadsFromReplicatedState`, also fails with the previous version of the three files.
+  `RaidDefeatedReconnectPlayModeTests` is Explicit (real Photon connectivity) and was not run.

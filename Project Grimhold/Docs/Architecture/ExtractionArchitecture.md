@@ -511,7 +511,7 @@ Quota balances are configured in `ExtractionConfig`:
 - `MaxTeamsPerRaid`: 4 teams (capped at `RaidSessionRules.MaxTeams` = 16).
 Quota resolution is pure and immutable per team size via `ExtractionTeamQuotaRules`.
 
-Team progress is networked authoritatively on `NetworkMatchController` via `TeamExtractionProgress` (`[Networked, Capacity(RaidSessionRules.MaxTeams)]`), tracking `CurrentProgress` and `AssignmentRequested` indexed by `RaidTeamId`. State Authority is the only writer.
+Team progress is networked authoritatively on `NetworkMatchController` via `TeamExtractionProgress` (`[Networked, Capacity(RaidSessionRules.MaxTeams)]`), tracking `CurrentProgress` and `AssignmentRequested` indexed by `RaidTeamId`. State Authority is the only writer. The pools come only from the frozen launch roster or from a Host Migration restore. A launch whose roster is invalid (a team without one or two members) gets no pool at all, contributions are rejected, and State Authority logs one error; no default Team 1 pool is created.
 
 `PlayerExtractionProgressController` on each player implements `IExtractionProgressReceiver` and `IExtractionProgressReader`. Rather than storing individual progress, it forwards contributions directly to `TeamExtractionProgress` using the participant's assigned `RaidTeamId`. That team comes only from the frozen launch affiliations: an avatar whose team cannot be resolved has no team, no default team stands in for it, and its contributions are rejected with a warning that names their source (FIX-28). Contributions are accepted only during the matching authoritative simulation tick while the player is alive and not `Extracted`, and accumulate into the team's shared pool saturating at the team's quota. Reaching quota triggers assignment request once for the team.
 
@@ -526,7 +526,7 @@ Several teams may receive the same Sanctuary simultaneously. Doc 10 section 8 st
 
 Each `ExtractionSanctuary` keeps its networked team slots (`[Networked, Capacity(RaidSessionRules.MaxTeams)]`) storing `{TeamId, RitualState, RitualTimer}`; the replicated layout is unchanged. Each assigned team owns exactly one slot, so the capacity is `RaidSessionRules.MaxTeams` and every team of the Raid can hold a slot on the same Sanctuary. `TryAssignTeam` accepts any valid team while a slot is free and never rejects because another team already holds one; a repeated assignment of the same team remains idempotent. All reservation paths, including the legacy `TryReserve`, go through `TryAssignTeam`. `IsReserved` means "at least one team is assigned", not "reserved for one team"; the legacy `OwnerId` returns only the first assigned slot's team and must not be used to decide ownership. Team-level checks (`IsAssignedToTeam`, `CanUseExtraction(RaidTeamId)`, `TryGetRitualProgress(RaidTeamId, ...)`) are the contract. Assignment is keyed by `RaidTeamId`, so both members of a Duo always resolve to the same Sanctuary.
 
-**Unresolved team (FIX-28):** the player-keyed lookups (`TryGetAssignment(EntityId)`, `TryAssign(EntityId)`, `TryReserve`, `IsOwnedBy`, `CanUseExtraction(EntityId)`) and the ritual interaction resolve the team from the frozen launch affiliations and fail closed when there is none. Neither Team 1 nor the player's entity identity stands in for the missing team. The service answers `InvalidPlayer`; the Sanctuary rejects the interaction, and State Authority logs each unresolved interactor once per Sanctuary because interaction selection polls `CanInteract`. Presentation reads stay silent.
+**Unresolved team (FIX-28):** the player-keyed lookups (`TryGetAssignment(EntityId)`, `TryAssign(EntityId)`, `TryReserve`, `IsOwnedBy`, `CanUseExtraction(EntityId)`) and the ritual interaction resolve the team from the frozen launch affiliations and fail closed when there is none. Neither Team 1 nor the player's entity identity stands in for the missing team. The service answers `InvalidPlayer`; the Sanctuary rejects the interaction, and State Authority logs each unresolved interactor once per Sanctuary because interaction selection polls `CanInteract`. Presentation reads stay silent: with no local team the minimap hides the Sanctuary marker, and the Sanctuary presenter plays only the public world cues.
 
 Host simulation selects over every registered Sanctuary, including those already assigned to other teams, in ascending identity order, with the pure policy: pseudorandom mixing of seed, tick, team identity and the candidate count (the number of registered Sanctuaries). Selection stays deterministic for the session seed and does not consider other teams' assignments. `NoFreeSanctuary` is no longer produced; the enum member remains only to keep the failure contract stable. A raid with more teams than Sanctuaries is valid, and Level Design no longer needs to provide one Sanctuary per team. When no Sanctuary is registered, assignment still fails closed with `NoSanctuariesConfigured`, and the team keeps its pending request, which `TeamExtractionProgress` retries on later ticks.
 
@@ -597,13 +597,13 @@ TASK-334): the glow and the start/completion cues appear when any team ritualize
 there, so a rival or an assigned team that is idle learns of it from world signals. The local
 assigned team drives its world signals from its own snapshot while its own ritual is `InProgress`
 or `Completed`, and from the public aggregate otherwise; each assigned team still sees only its
-own progress in the HUD and minimap, which stay team-scoped (their no-team legacy fallback reads
-the aggregate, equal to the own snapshot on a single-team Sanctuary). Reservation, the assigned
+own progress in the HUD and minimap, which stay team-scoped and show no Sanctuary state without a
+resolved team. Reservation, the assigned
 cue and the cancellation one-shot cue are private to the currently resolved local owner and
 always about the owner's own team and ritual, whichever source drives the world signal; they do
 not tint the world sprites. Ritual start
 and completion cues are public world feedback. A first valid snapshot (including a late join or
-re-enable) establishes a baseline without replaying cues; only subsequently observed state or
+re-enable) establishes a baseline without replaying cues, and so does a change of the resolved local team; only subsequently observed state or
 reservation transitions emit them. Missing or invalid snapshots reset that baseline. Progress
 raises the On overlay's opacity as an aesthetic response, but timing remains derived only
 from the confirmed `TickTimer` snapshot. Audio uses the existing `AudioManager` with authored
