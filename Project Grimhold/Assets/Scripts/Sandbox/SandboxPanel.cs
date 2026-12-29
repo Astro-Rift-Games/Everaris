@@ -33,6 +33,7 @@ public sealed class SandboxPanel : MonoBehaviour
 
     private readonly SandboxPanelState _state = new SandboxPanelState();
     private readonly List<LootDefinition> _equipmentEntries = new List<LootDefinition>();
+    private readonly List<LootDefinition> _itemEntries = new List<LootDefinition>();
     private readonly List<TrainingDummyCharacter> _dummies = new List<TrainingDummyCharacter>();
 
     private PlayerCharacter _avatar;
@@ -40,6 +41,9 @@ public sealed class SandboxPanel : MonoBehaviour
     private PlayerManaNetworkController _mana;
     private PlayerStaminaNetworkController _stamina;
     private NetworkRaidParticipant _participant;
+    private RaidInventoryPresenter _inventoryPresenter;
+    private bool _showOverInventory;
+    private bool _wasInventoryOpen;
     private float _nextRefresh;
     private bool _visible = true;
     private Rect _windowRect = new Rect(12f, 12f, 470f, 560f);
@@ -54,16 +58,31 @@ public sealed class SandboxPanel : MonoBehaviour
 
     private void Awake()
     {
-        if (_player == null) _player = FindFirstObjectByType<SandboxPlayerController>();
-        if (_spawner == null) _spawner = FindFirstObjectByType<SandboxEnemySpawner>();
+        if (_player == null) _player = FindAnyObjectByType<SandboxPlayerController>();
+        if (_spawner == null) _spawner = FindAnyObjectByType<SandboxEnemySpawner>();
+        if (_inventoryPresenter == null) _inventoryPresenter = FindAnyObjectByType<RaidInventoryPresenter>();
         BuildEquipmentEntries();
     }
 
     private void Update()
     {
+        bool inventoryOpen = _inventoryPresenter != null && _inventoryPresenter.IsOpen;
+        if (!inventoryOpen && _wasInventoryOpen)
+        {
+            _showOverInventory = false;
+        }
+        _wasInventoryOpen = inventoryOpen;
+
         if (Input.GetKeyDown(ToggleKey))
         {
-            _visible = !_visible;
+            if (inventoryOpen && _visible && !_showOverInventory)
+            {
+                _showOverInventory = true;
+            }
+            else
+            {
+                _visible = !_visible;
+            }
         }
 
         if (Time.unscaledTime >= _nextRefresh)
@@ -75,6 +94,11 @@ public sealed class SandboxPanel : MonoBehaviour
 
     private void RefreshReferences()
     {
+        if (_inventoryPresenter == null)
+        {
+            _inventoryPresenter = FindAnyObjectByType<RaidInventoryPresenter>();
+        }
+
         _avatar = null;
         _abilityRuntime = null;
         _mana = null;
@@ -98,6 +122,7 @@ public sealed class SandboxPanel : MonoBehaviour
     private void BuildEquipmentEntries()
     {
         _equipmentEntries.Clear();
+        _itemEntries.Clear();
         if (_lootCatalog == null)
         {
             return;
@@ -105,9 +130,18 @@ public sealed class SandboxPanel : MonoBehaviour
 
         for (int i = 0; i < _lootCatalog.DefinitionCount; i++)
         {
-            if (_lootCatalog.TryGetByIndex(i, out LootDefinition definition) && definition != null && IsEquipment(definition.Category))
+            if (!_lootCatalog.TryGetByIndex(i, out LootDefinition definition) || definition == null)
+            {
+                continue;
+            }
+
+            if (IsEquipment(definition.Category))
             {
                 _equipmentEntries.Add(definition);
+            }
+            else if (definition.Category != LootCategory.None)
+            {
+                _itemEntries.Add(definition);
             }
         }
     }
@@ -125,6 +159,33 @@ public sealed class SandboxPanel : MonoBehaviour
         }
 
         EnsureWindowStyle();
+        bool inventoryOpen = _inventoryPresenter != null && _inventoryPresenter.IsOpen;
+        if (inventoryOpen && !_showOverInventory)
+        {
+            var barRect = new Rect(12f, 12f, 360f, 28f);
+            GUI.Box(barRect, GUIContent.none, _windowStyle);
+            GUILayout.BeginArea(barRect);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"Ability Sandbox [{ToggleKey}] (oculto por Loot/Inv)");
+            if (GUILayout.Button("Mostrar", GUILayout.Width(68f)))
+            {
+                _showOverInventory = true;
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+            return;
+        }
+
+        if (inventoryOpen && _showOverInventory)
+        {
+            float centeredX = Mathf.Clamp((Screen.width - _windowRect.width) * 0.5f, 0f, Mathf.Max(0f, Screen.width - _windowRect.width));
+            float centeredY = Mathf.Clamp(_windowRect.y, 0f, Mathf.Max(0f, Screen.height - _windowRect.height));
+            Rect centeredRect = new Rect(centeredX, centeredY, _windowRect.width, _windowRect.height);
+            centeredRect = GUI.Window(888125, centeredRect, DrawWindow, $"Ability Sandbox [{ToggleKey}]", _windowStyle);
+            _windowRect.y = Mathf.Clamp(centeredRect.y, 0f, Mathf.Max(0f, Screen.height - _windowRect.height));
+            return;
+        }
+
         _windowRect = GUI.Window(888125, _windowRect, DrawWindow, $"Ability Sandbox [{ToggleKey}]", _windowStyle);
         _windowRect.x = Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width - _windowRect.width));
         _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, Mathf.Max(0f, Screen.height - _windowRect.height));
@@ -156,6 +217,17 @@ public sealed class SandboxPanel : MonoBehaviour
 
     private void DrawWindow(int windowId)
     {
+        if (_inventoryPresenter != null && _inventoryPresenter.IsOpen && _showOverInventory)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Ocultar", GUILayout.Width(68f)))
+            {
+                _showOverInventory = false;
+            }
+            GUILayout.EndHorizontal();
+        }
+
         DrawTabs();
         if (_player == null || _avatar == null)
         {
@@ -169,6 +241,7 @@ public sealed class SandboxPanel : MonoBehaviour
             case SandboxPanelTab.Abilities: DrawAbilitiesTab(); break;
             case SandboxPanelTab.Enemies: DrawEnemiesTab(); break;
             case SandboxPanelTab.Dummy: DrawDummyTab(); break;
+            case SandboxPanelTab.Items: DrawItemsTab(); break;
         }
 
         GUILayout.EndScrollView();
@@ -295,6 +368,17 @@ public sealed class SandboxPanel : MonoBehaviour
         _state.PreferOffHand = GUILayout.Toggle(_state.PreferOffHand, "Weapon in Off Hand");
         GUILayout.EndHorizontal();
 
+        GUILayout.BeginHorizontal();
+        foreach (SandboxEquipmentFilter filter in Enum.GetValues(typeof(SandboxEquipmentFilter)))
+        {
+            bool selected = _state.EquipmentFilter == filter;
+            if (GUILayout.Toggle(selected, filter.ToString(), GUI.skin.button) && !selected)
+            {
+                _state.EquipmentFilter = filter;
+            }
+        }
+        GUILayout.EndHorizontal();
+
         if (_lootCatalog == null)
         {
             GUILayout.Label("No loot catalog assigned.");
@@ -302,6 +386,11 @@ public sealed class SandboxPanel : MonoBehaviour
 
         foreach (LootDefinition definition in _equipmentEntries)
         {
+            if (!MatchesEquipmentFilter(definition.Category, _state.EquipmentFilter))
+            {
+                continue;
+            }
+
             if (GUILayout.Button($"{definition.DisplayName} [{definition.Category}]"))
             {
                 if (SandboxLoadoutRules.TryResolveEquipmentSlot(
@@ -494,9 +583,27 @@ public sealed class SandboxPanel : MonoBehaviour
         }
 
         GUILayout.BeginHorizontal();
-        GUILayout.Label($"Kind: {_state.Kind}", GUILayout.Width(120f));
+        GUILayout.Label($"Kind: {_state.Kind}", GUILayout.Width(190f));
         if (GUILayout.Button("<", GUILayout.Width(28f))) _state.CycleKind(-1);
         if (GUILayout.Button(">", GUILayout.Width(28f))) _state.CycleKind(1);
+        GUILayout.EndHorizontal();
+
+        GUILayout.BeginHorizontal();
+        int col = 0;
+        foreach (SandboxEnemyKind kind in Enum.GetValues(typeof(SandboxEnemyKind)))
+        {
+            if (col > 0 && col % 3 == 0)
+            {
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+            }
+            bool sel = _state.Kind == kind;
+            if (GUILayout.Toggle(sel, kind.ToString(), GUI.skin.button) && !sel)
+            {
+                _state.SetEnemyKind(kind);
+            }
+            col++;
+        }
         GUILayout.EndHorizontal();
 
         GUILayout.BeginHorizontal();
@@ -506,12 +613,42 @@ public sealed class SandboxPanel : MonoBehaviour
         GUILayout.EndHorizontal();
 
         GUILayout.BeginHorizontal();
-        GUILayout.Label($"Count: {_state.Count}", GUILayout.Width(120f));
-        if (GUILayout.Button("-10", GUILayout.Width(40f))) _state.AdjustCount(-10, _maxSpawnCount);
-        if (GUILayout.Button("-", GUILayout.Width(28f))) _state.AdjustCount(-1, _maxSpawnCount);
-        if (GUILayout.Button("+", GUILayout.Width(28f))) _state.AdjustCount(1, _maxSpawnCount);
-        if (GUILayout.Button("+10", GUILayout.Width(40f))) _state.AdjustCount(10, _maxSpawnCount);
+        GUILayout.Label($"Count: {_state.Count}", GUILayout.Width(90f));
+        if (GUILayout.Button("-10", GUILayout.Width(36f))) _state.AdjustCount(-10, _maxSpawnCount);
+        if (GUILayout.Button("-", GUILayout.Width(24f))) _state.AdjustCount(-1, _maxSpawnCount);
+        if (GUILayout.Button("+", GUILayout.Width(24f))) _state.AdjustCount(1, _maxSpawnCount);
+        if (GUILayout.Button("+10", GUILayout.Width(36f))) _state.AdjustCount(10, _maxSpawnCount);
+        if (GUILayout.Button("4", GUILayout.Width(26f))) _state.SetCount(4, _maxSpawnCount);
+        if (GUILayout.Button("6", GUILayout.Width(26f))) _state.SetCount(6, _maxSpawnCount);
+        if (GUILayout.Button("8", GUILayout.Width(26f))) _state.SetCount(8, _maxSpawnCount);
         GUILayout.EndHorizontal();
+
+        string lootLabel = _state.EnableEnemyLoot
+            ? "Enemy loot & 6-slot corpse drops [ON]"
+            : "Enemy loot & 6-slot corpse drops [OFF - no lootable corpses]";
+        bool nextEnableLoot = GUILayout.Toggle(_state.EnableEnemyLoot, lootLabel);
+        if (nextEnableLoot != _state.EnableEnemyLoot)
+        {
+            _state.EnableEnemyLoot = nextEnableLoot;
+            Report(
+                _spawner.RequestSetLootOptions(_state.EnableEnemyLoot, _state.GuaranteeNonEmptyLoot),
+                _state.EnableEnemyLoot ? "Enemy loot ON" : "Enemy loot OFF");
+        }
+
+        if (_state.EnableEnemyLoot)
+        {
+            string guaranteeLabel = _state.GuaranteeNonEmptyLoot
+                ? "  Guarantee non-empty drop [ON] (skip 0-stack rolls)"
+                : "  Guarantee non-empty drop [OFF] (allow 0-stack rolls)";
+            bool nextGuarantee = GUILayout.Toggle(_state.GuaranteeNonEmptyLoot, guaranteeLabel);
+            if (nextGuarantee != _state.GuaranteeNonEmptyLoot)
+            {
+                _state.GuaranteeNonEmptyLoot = nextGuarantee;
+                Report(
+                    _spawner.RequestSetLootOptions(_state.EnableEnemyLoot, _state.GuaranteeNonEmptyLoot),
+                    "Loot guarantee");
+            }
+        }
 
         GUILayout.BeginHorizontal();
         GUILayout.Label($"Spacing: {_state.Spacing:0.0}", GUILayout.Width(120f));
@@ -525,7 +662,15 @@ public sealed class SandboxPanel : MonoBehaviour
         {
             Vector2 center = _avatar.transform.position;
             Report(
-                _spawner.RequestSpawn(_state.Kind, _state.Count, _state.Pattern, center, _state.Spacing, float.NaN),
+                _spawner.RequestSpawn(
+                    _state.Kind,
+                    _state.Count,
+                    _state.Pattern,
+                    center,
+                    _state.Spacing,
+                    float.NaN,
+                    _state.EnableEnemyLoot,
+                    _state.GuaranteeNonEmptyLoot),
                 "Spawn");
         }
 
@@ -570,6 +715,70 @@ public sealed class SandboxPanel : MonoBehaviour
 
         GUILayout.Label("Counters are recorded on the State Authority only.");
     }
+
+    // ---- Items ----------------------------------------------------------------------------------
+
+    private void DrawItemsTab()
+    {
+        if (_player == null || _lootCatalog == null)
+        {
+            GUILayout.Label("Sandbox controller or loot catalog missing.");
+            return;
+        }
+
+        GUILayout.Label("Grant non-equipment items directly to inventory");
+        GUILayout.BeginHorizontal();
+        foreach (SandboxItemFilter filter in Enum.GetValues(typeof(SandboxItemFilter)))
+        {
+            bool selected = _state.ItemFilter == filter;
+            if (GUILayout.Toggle(selected, filter.ToString(), GUI.skin.button) && !selected)
+            {
+                _state.ItemFilter = filter;
+            }
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label($"Qty: {_state.ItemQuantity}", GUILayout.Width(64f));
+        if (GUILayout.Button("1", GUILayout.Width(32f))) _state.ItemQuantity = 1;
+        if (GUILayout.Button("5", GUILayout.Width(32f))) _state.ItemQuantity = 5;
+        if (GUILayout.Button("10", GUILayout.Width(36f))) _state.ItemQuantity = 10;
+        GUILayout.EndHorizontal();
+
+        foreach (LootDefinition definition in _itemEntries)
+        {
+            if (!MatchesItemFilter(definition, _state.ItemFilter))
+            {
+                continue;
+            }
+
+            string tag = definition.GemDefinition != null ? "Gem" : definition.Category.ToString();
+            if (GUILayout.Button($"+{_state.ItemQuantity} {definition.DisplayName} [{tag}]"))
+            {
+                Report(_player.RequestGrantItem(definition.LootId, _state.ItemQuantity), $"Grant {definition.DisplayName}");
+            }
+        }
+    }
+
+    private static bool MatchesEquipmentFilter(LootCategory category, SandboxEquipmentFilter filter) => filter switch
+    {
+        SandboxEquipmentFilter.Weapon => category == LootCategory.Weapon,
+        SandboxEquipmentFilter.Shield => category == LootCategory.Shield,
+        SandboxEquipmentFilter.Armor => category == LootCategory.Helmet || category == LootCategory.Armor ||
+                                        category == LootCategory.Gloves || category == LootCategory.Boots ||
+                                        category == LootCategory.Necklace,
+        _ => true
+    };
+
+    private static bool MatchesItemFilter(LootDefinition definition, SandboxItemFilter filter) => filter switch
+    {
+        SandboxItemFilter.Consumable => definition.Category == LootCategory.Consumable,
+        SandboxItemFilter.Gem => definition.GemDefinition != null,
+        SandboxItemFilter.Utility => definition.Category == LootCategory.Utility,
+        SandboxItemFilter.Resource => definition.Category == LootCategory.Resource && definition.GemDefinition == null,
+        SandboxItemFilter.Treasure => definition.Category == LootCategory.Treasure,
+        _ => true
+    };
 
     // ---- Helpers --------------------------------------------------------------------------------
 

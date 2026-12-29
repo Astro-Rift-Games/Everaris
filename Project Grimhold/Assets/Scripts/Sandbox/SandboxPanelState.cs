@@ -9,7 +9,26 @@ public enum SandboxPanelTab : byte
     Player = 0,
     Abilities = 1,
     Enemies = 2,
-    Dummy = 3
+    Dummy = 3,
+    Items = 4
+}
+
+public enum SandboxEquipmentFilter : byte
+{
+    All = 0,
+    Weapon = 1,
+    Shield = 2,
+    Armor = 3
+}
+
+public enum SandboxItemFilter : byte
+{
+    All = 0,
+    Consumable = 1,
+    Gem = 2,
+    Utility = 3,
+    Resource = 4,
+    Treasure = 5
 }
 
 /// <summary>
@@ -30,8 +49,26 @@ public sealed class SandboxPanelState
     public int AttributeStep { get; private set; } = 1;
     public WeaponSetSlot WeaponSet { get; set; } = WeaponSetSlot.SetA;
     public bool PreferOffHand { get; set; }
+    public bool EnableEnemyLoot { get; set; } = true;
+    public bool GuaranteeNonEmptyLoot { get; set; } = true;
+    public SandboxEquipmentFilter EquipmentFilter { get; set; } = SandboxEquipmentFilter.All;
+    public SandboxItemFilter ItemFilter { get; set; } = SandboxItemFilter.All;
+    public int ItemQuantity { get; set; } = 1;
     public int Slot1Index { get; private set; } = NoAbility;
     public int Slot2Index { get; private set; } = NoAbility;
+
+    public void SetEnemyKind(SandboxEnemyKind kind)
+    {
+        if (Enum.IsDefined(typeof(SandboxEnemyKind), kind))
+        {
+            Kind = kind;
+        }
+    }
+
+    public void SetCount(int count, int maxCount)
+    {
+        Count = SandboxSpawnPlanner.ClampCount(count, maxCount);
+    }
 
     public void SetTab(SandboxPanelTab tab)
     {
