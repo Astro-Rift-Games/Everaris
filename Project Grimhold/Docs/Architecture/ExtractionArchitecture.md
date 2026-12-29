@@ -339,6 +339,10 @@ equipment piece, plain ones included, travels as its own staged unit. Paths are 
   the aggregate types exceed the thirty backpack slots) and `Paired`. A rejection sets `ExtractionLootSaveStatus.PersistenceFailed`,
   logs one error per cause and commits nothing; ownership stays with State Authority and the existing retry path continues. A half
   of an older result sequence is dropped when a newer one arrives, and a stale half is ignored.
+- *Repeated extraction* (FIX-27). Input Authority checks each half before validating or buffering it. A half of a result sequence
+  that State Authority already confirmed is dropped silently: `LocalSaveStatus` stays `Committed` and Results shows no error. A half
+  of an extraction this peer committed but State Authority has not confirmed yet is not processed again; its commit half only sends
+  the ACK again, because State Authority resends until it accepts one. The RPC signatures are unchanged.
 - *Digest.* A 32-bit FNV-1a hash of the result sequence, the staged unit indices and words, the eight slot catalog indices of the
   commit and the slot words, each array prefixed by its length. It is a superset of the "hash of the staged arrays" of the proposal
   and ties the two halves together; it is an integrity check, not a security boundary.

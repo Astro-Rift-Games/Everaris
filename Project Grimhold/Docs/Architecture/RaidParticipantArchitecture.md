@@ -64,6 +64,8 @@ is replicated. The previous loadout-saving listener remains disabled because it 
 inventory before that ACK. `PlayerExtractionLootSaver` retains the complete snapshot and
 resends it from State Authority until the local commit is acknowledged; duplicate receipts
 are accepted idempotently and a local persistence failure requires an explicit retry.
+A duplicate that arrives after the ACK is discarded without changing the local commit status
+(`ExtractionArchitecture.md`, "Repeated extraction").
 
 Under Bounded Player-Host Authority (TASK-223 / SEC-223), State Authority (Host) publishes extraction
 results to `POST /character/raid/extraction-result` without holding or shipping cluster signing secrets

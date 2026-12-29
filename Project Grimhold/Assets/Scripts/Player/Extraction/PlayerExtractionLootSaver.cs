@@ -767,6 +767,21 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             (int[])unitCatalogIndices?.Clone(),
             (int[])unitWords?.Clone(),
             (int[])slotWords?.Clone());
+        ReceiveUnitStage(stage, ResolveConfirmedResultSequence());
+    }
+
+    /// <summary>
+    /// Buffers one unit stage. <paramref name="confirmedResultSequence"/> is the result sequence State Authority already confirmed,
+    /// or zero while the extraction awaits its ACK.
+    /// </summary>
+    internal void ReceiveUnitStage(in ExtractionPayloadBuilder.StagedHalf stage, int confirmedResultSequence)
+    {
+        int resultSequence = stage.ResultSequence;
+        if (IsAlreadyConfirmed(resultSequence, confirmedResultSequence) || IsAlreadyCommittedLocally(resultSequence))
+        {
+            return;
+        }
+
         string shapeError = null;
         if (resultSequence <= 0 || !ExtractionPayloadBuilder.IsStageShapeValid(stage, out shapeError))
         {
@@ -808,23 +823,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         int resultingLevel,
         long resultingExperience)
     {
-        if (resultSequence <= 0 || consolidatedExperience < 0 ||
-            !PlayerExpeditionProgressionResolver.IsValidBaseline(resultingLevel, resultingExperience))
-        {
-            LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
-            return;
-        }
-
-        if (IsStaleIncomingHalf(resultSequence))
-        {
-            return;
-        }
-
-        DropIncomingHalvesOlderThan(resultSequence);
-        _incomingConsolidatedExperience = consolidatedExperience;
-        _incomingResultingLevel = resultingLevel;
-        _incomingResultingExperience = resultingExperience;
-        _incomingCommit = new ExtractionPayloadBuilder.CommitHalf(
+        var commit = new ExtractionPayloadBuilder.CommitHalf(
             resultSequence,
             (int[])catalogIndices?.Clone(),
             (int[])amounts?.Clone(),
@@ -834,8 +833,67 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             },
             stagedUnitCount,
             stagedDigest);
-        TryProcessIncomingExtraction();
+        if (ReceiveCommitHalf(
+                commit, consolidatedExperience, resultingLevel, resultingExperience, ResolveConfirmedResultSequence()))
+        {
+            RPC_AcknowledgeExtractionCommit(resultSequence);
+        }
     }
+
+    /// <summary>
+    /// Buffers one commit half and, once its stage is here, runs the local commit. <paramref name="confirmedResultSequence"/> is the
+    /// result sequence State Authority already confirmed, or zero while the extraction awaits its ACK. Returns true when the half
+    /// repeats an extraction this peer already committed and State Authority has not confirmed yet, so the ACK must be sent again.
+    /// </summary>
+    internal bool ReceiveCommitHalf(
+        in ExtractionPayloadBuilder.CommitHalf commit,
+        long consolidatedExperience,
+        int resultingLevel,
+        long resultingExperience,
+        int confirmedResultSequence)
+    {
+        int resultSequence = commit.ResultSequence;
+        if (IsAlreadyConfirmed(resultSequence, confirmedResultSequence))
+        {
+            return false;
+        }
+
+        if (IsAlreadyCommittedLocally(resultSequence))
+        {
+            return true;
+        }
+
+        if (resultSequence <= 0 || consolidatedExperience < 0 ||
+            !PlayerExpeditionProgressionResolver.IsValidBaseline(resultingLevel, resultingExperience))
+        {
+            LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
+            return false;
+        }
+
+        if (IsStaleIncomingHalf(resultSequence))
+        {
+            return false;
+        }
+
+        DropIncomingHalvesOlderThan(resultSequence);
+        _incomingConsolidatedExperience = consolidatedExperience;
+        _incomingResultingLevel = resultingLevel;
+        _incomingResultingExperience = resultingExperience;
+        _incomingCommit = commit;
+        TryProcessIncomingExtraction();
+        return false;
+    }
+
+    /// <summary>State Authority accepted the ACK already: a late duplicate has nothing left to do on this peer.</summary>
+    private static bool IsAlreadyConfirmed(int resultSequence, int confirmedResultSequence) =>
+        resultSequence > 0 && resultSequence <= confirmedResultSequence;
+
+    /// <summary>This peer committed the extraction, but State Authority may still wait for the ACK.</summary>
+    private bool IsAlreadyCommittedLocally(int resultSequence) =>
+        resultSequence > 0 && LocalSaveStatus == ExtractionLootSaveStatus.Committed && resultSequence == _pendingResultSequence;
+
+    private int ResolveConfirmedResultSequence() =>
+        TryResolvePendingParticipant() && _participant.IsExtractionCommitConfirmed ? _participant.ResultSequence : 0;
 
     private bool IsStaleIncomingHalf(int resultSequence) =>
         (_incomingStage.HasValue && _incomingStage.Value.ResultSequence > resultSequence) ||
@@ -874,7 +932,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
 
         if (!ValidateIncomingPayload(commit.AggregateIndices, commit.AggregateAmounts))
         {
-            RejectIncomingExtraction(commit.ResultSequence, "The commit aggregates are malformed or the extraction is already confirmed.");
+            RejectIncomingExtraction(commit.ResultSequence, "The commit aggregates are malformed.");
             return;
         }
 
@@ -1133,11 +1191,6 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             catalogIndices.Length != amounts.Length ||
             catalogIndices.Length > MaximumSnapshotEntries ||
             _lootReceiver.LootCatalog == null)
-        {
-            return false;
-        }
-
-        if (TryResolvePendingParticipant() && _participant.IsExtractionCommitConfirmed)
         {
             return false;
         }
