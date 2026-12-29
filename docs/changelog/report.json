@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1615,
-  "canonicalEntries": 1612,
+  "rawCommits": 1622,
+  "canonicalEntries": 1619,
   "before": {
-    "Other Changes": 405,
+    "Other Changes": 412,
     "Bug Fixes": 278,
     "Tests": 78,
     "Features": 633,
@@ -13,30 +13,30 @@
     "Refactoring": 17
   },
   "after": {
-    "Bug Fixes": 295,
-    "Tests": 84,
-    "Features": 782,
+    "Other Changes": 199,
+    "Bug Fixes": 296,
+    "Tests": 85,
+    "Features": 785,
     "Maintenance": 35,
     "Documentation": 183,
-    "Other Changes": 197,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
     "Refactoring": 30
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Abilities": 186,
+    "Inventory & Loot": 657,
+    "Build & Tooling": 862,
+    "Tests": 1038,
+    "World & Visibility": 283,
+    "Networking & Sessions": 465,
+    "Combat": 557,
+    "Extraction": 237,
+    "Persistence & Backend": 413,
+    "Movement": 137,
     "Unassigned": 69,
-    "Build & Tooling": 860,
-    "Tests": 1034,
-    "Inventory & Loot": 654,
     "Audio": 87,
-    "Combat": 554,
-    "Movement": 136,
-    "Persistence & Backend": 412,
-    "Abilities": 185,
-    "World & Visibility": 279,
-    "Extraction": 236,
-    "Networking & Sessions": 464,
     "Art & Animation": 318,
     "Documentation": 547,
     "UI": 424,
@@ -44,29 +44,29 @@
   },
   "canonical": {
     "sections": {
-      "Bug Fixes": 294,
-      "Tests": 84,
-      "Features": 781,
+      "Other Changes": 198,
+      "Bug Fixes": 295,
+      "Tests": 85,
+      "Features": 784,
       "Maintenance": 35,
       "Documentation": 183,
-      "Other Changes": 196,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Refactoring": 30
     },
     "systems": {
+      "Abilities": 184,
+      "Inventory & Loot": 657,
+      "Build & Tooling": 860,
+      "Tests": 1036,
+      "World & Visibility": 281,
+      "Networking & Sessions": 465,
+      "Combat": 555,
+      "Extraction": 237,
+      "Persistence & Backend": 413,
+      "Movement": 137,
       "Unassigned": 69,
-      "Build & Tooling": 858,
-      "Tests": 1032,
-      "Inventory & Loot": 654,
       "Audio": 87,
-      "Combat": 552,
-      "Movement": 136,
-      "Persistence & Backend": 412,
-      "Abilities": 183,
-      "World & Visibility": 277,
-      "Extraction": 236,
-      "Networking & Sessions": 464,
       "Art & Animation": 315,
       "Documentation": 545,
       "UI": 423,
@@ -74,6 +74,164 @@
     }
   },
   "unknownEntries": [
+    {
+      "sha": "b089611c97fb8d2cc1844220c2297aa1ca056505",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b089611c97fb8d2cc1844220c2297aa1ca056505",
+      "subject": "Update AbilitySandbox GunRange with missing enemies, items, loot controls, and panel auto-collapse",
+      "body": "",
+      "date": "2026-12-29T15:55:36-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemyKind.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemySpawner.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxPanel.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxPanelState.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxPlayerController.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Abilities",
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "93944c826f2ea130ec9b10b60895ba97743b46a5",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/93944c826f2ea130ec9b10b60895ba97743b46a5",
+      "subject": "Preserve fractional XP and extraction progress rewards for Bat-tier enemies (US-107 / TASK-408)",
+      "body": "",
+      "date": "2026-12-29T15:55:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Core/ExtractionProgressContribution.cs",
+        "Project Grimhold/Assets/Scripts/Core/ExtractionProgressRules.cs",
+        "Project Grimhold/Assets/Scripts/Core/IExtractionProgressDefeatSource.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionProgressController.cs",
+        "Project Grimhold/Assets/Scripts/Progression/EnemyReinforcementRewardRules.cs",
+        "Project Grimhold/Assets/Scripts/Progression/KillExperienceSource.cs",
+        "Project Grimhold/Assets/Scripts/Progression/PlayerExpeditionExperienceLedger.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionProgressDefeatSource.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionProgress.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionProgress.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamProgressSlot.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/ExtractionProgressContribution.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/ExtractionProgressRules.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionProgressController.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionProgressDefeatSource.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionProgress.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionProgress.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamProgressSlot.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "9ebe5f6e903c2e2eb76b179efb3ab8d8755c939e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9ebe5f6e903c2e2eb76b179efb3ab8d8755c939e",
@@ -77949,6 +78107,491 @@
   ],
   "examples": [
     {
+      "sha": "e5918eff59d5639da9a9ffa4daaf162e202c1c75",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e5918eff59d5639da9a9ffa4daaf162e202c1c75",
+      "subject": "Fix RaidInventoryPresenter despawned container check before reading networked state",
+      "body": "",
+      "date": "2026-12-29T15:55:36-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Fix RaidInventoryPresenter despawned container check before reading networked state",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "5795318ca87cda0d1039d580317556fb68ccff6f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5795318ca87cda0d1039d580317556fb68ccff6f",
+      "subject": "Add US-107 Catacombs Bat EditMode and PlayMode acceptance tests",
+      "body": "",
+      "date": "2026-12-29T15:55:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "inferred",
+      "systems": [
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "artifact-paths",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs, Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "e74703675bc6ae1cd0894a9758f04fccfe7f7a84",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e74703675bc6ae1cd0894a9758f04fccfe7f7a84",
+      "subject": "Add Catacombs Bat prefab, loot table, Post-MVP config, and encounter/spawn integration (US-107 / TASK-408)",
+      "body": "",
+      "date": "2026-12-29T15:55:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Systems.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterBootstrapPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+        "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Catacombs Bat prefab, loot table, Post-MVP config, and encounter/spawn integration (US-107 / TASK-408)",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "86f1fa07b733714f8166b8c0ecb9f53aff09e6d1",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86f1fa07b733714f8166b8c0ecb9f53aff09e6d1",
+      "subject": "Add Catacombs Bat swarm AI, flight rules, bite attack, and visual presenter (US-107 / TASK-407)",
+      "body": "",
+      "date": "2026-12-29T15:55:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Catacombs Bat swarm AI, flight rules, bite attack, and visual presenter (US-107 / TASK-407)",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "69699f3b81e1b2524bfb0353d9081d314fc3e441",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/69699f3b81e1b2524bfb0353d9081d314fc3e441",
+      "subject": "Add aerial elevation, navigation, and shared AI hooks for flying enemies (US-107 / TASK-407)",
+      "body": "",
+      "date": "2026-12-29T15:55:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemySteeringModifier.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemySteeringModifier.cs.meta",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyTargetAcquisitionListener.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyTargetAcquisitionListener.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/IElevationProvider.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalCapabilities.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/PathfindingGrid.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Movement",
+        "World & Visibility",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add aerial elevation, navigation, and shared AI hooks for flying enemies (US-107 / TASK-407)",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "441650e56b3ea40619b8eb08f09c0c639d99ddcf",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/441650e56b3ea40619b8eb08f09c0c639d99ddcf",
       "subject": "Fix BoneGolemSeismicSlamVfxPresenter ParticleSystem duration assert on spawn",
@@ -78427,437 +79070,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": false
-    },
-    {
-      "sha": "c984401508fe50165f506d9ddfa19f5af7e53cc0",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c984401508fe50165f506d9ddfa19f5af7e53cc0",
-      "subject": "add audio - slime",
-      "body": "",
-      "date": "2026-12-08T17:36:20-03:00",
-      "files": [
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "Audio"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "add audio - slime",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
-          "supports": "Audio"
-        },
-        {
-          "source": "message-term",
-          "value": "audio",
-          "supports": "Audio"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "362f356309d1338f2c86f6feca2c5424cf3b1a9e",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/362f356309d1338f2c86f6feca2c5424cf3b1a9e",
-      "subject": "add skeleton mov audio",
-      "body": "",
-      "date": "2026-12-08T16:17:50-03:00",
-      "files": [
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "Audio"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "add skeleton mov audio",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
-          "supports": "Audio"
-        },
-        {
-          "source": "message-term",
-          "value": "audio",
-          "supports": "Audio"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "319f48f3a637c498bbb69cebc686cd1751ec2dfc",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/319f48f3a637c498bbb69cebc686cd1751ec2dfc",
-      "subject": "add new sounds",
-      "body": "",
-      "date": "2026-12-08T13:54:18-03:00",
-      "files": [
-        "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "UI",
-        "World & Visibility",
-        "Audio"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "add new sounds",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
-          "supports": "UI"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
-          "supports": "Audio"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "bfe6c3d8826e47602a800505d4301b341e0d0ae9",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bfe6c3d8826e47602a800505d4301b341e0d0ae9",
-      "subject": "Configure Unity Git workflow and update packages",
-      "body": "Add Unity-specific Git attributes and ignore rules, remove the Collaborate package, upgrade Input System to 1.20.2, and switch version control to Hidden Meta Files.\n",
-      "date": "2026-12-05T00:08:50-03:00",
-      "files": [
-        "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
-        "Plan-Correctivo-Persistencia-Misiones.md",
-        "Plan-Implementacion-Sistema-Misiones.md",
-        "Plan-US-52-Continuidad-y-Reconexion.md",
-        "Plan-US-53-Extraccion-Compartida-Equipo.md",
-        "Project Grimhold/Packages/manifest.json",
-        "Project Grimhold/Packages/packages-lock.json"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Architecture & Infrastructure",
-      "confidence": "inferred",
-      "systems": [
-        "Inventory & Loot",
-        "Input",
-        "Build & Tooling",
-        "Tests"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "Configure Unity Git workflow and update packages",
-          "supports": "Architecture & Infrastructure"
-        },
-        {
-          "source": "path",
-          "value": "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "message-term",
-          "value": "Input System",
-          "supports": "Input"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Packages/manifest.json",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Packages/packages-lock.json",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
-          "supports": "Tests"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "5814fe3253b989cd077988d2149f4520315db377",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377",
-      "subject": "add debug numbers",
-      "body": "",
-      "date": "2026-12-04T00:54:08-03:00",
-      "files": [
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "Audio"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "add debug numbers",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
-          "supports": "Audio"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
     }
   ],
   "periods": [
@@ -78866,8 +79078,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 738,
-      "canonicalEntries": 738
+      "originalCommits": 745,
+      "canonicalEntries": 745
     },
     {
       "key": "v0.5.0",
@@ -78911,6 +79123,649 @@
     }
   ],
   "commits": [
+    {
+      "sha": "b089611c97fb8d2cc1844220c2297aa1ca056505",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b089611c97fb8d2cc1844220c2297aa1ca056505",
+      "subject": "Update AbilitySandbox GunRange with missing enemies, items, loot controls, and panel auto-collapse",
+      "body": "",
+      "date": "2026-12-29T15:55:36-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemyKind.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemySpawner.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxPanel.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxPanelState.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxPlayerController.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Abilities",
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "e5918eff59d5639da9a9ffa4daaf162e202c1c75",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e5918eff59d5639da9a9ffa4daaf162e202c1c75",
+      "subject": "Fix RaidInventoryPresenter despawned container check before reading networked state",
+      "body": "",
+      "date": "2026-12-29T15:55:36-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Fix RaidInventoryPresenter despawned container check before reading networked state",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "5795318ca87cda0d1039d580317556fb68ccff6f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5795318ca87cda0d1039d580317556fb68ccff6f",
+      "subject": "Add US-107 Catacombs Bat EditMode and PlayMode acceptance tests",
+      "body": "",
+      "date": "2026-12-29T15:55:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "inferred",
+      "systems": [
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "artifact-paths",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs, Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "e74703675bc6ae1cd0894a9758f04fccfe7f7a84",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e74703675bc6ae1cd0894a9758f04fccfe7f7a84",
+      "subject": "Add Catacombs Bat prefab, loot table, Post-MVP config, and encounter/spawn integration (US-107 / TASK-408)",
+      "body": "",
+      "date": "2026-12-29T15:55:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Systems.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterBootstrapPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+        "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Catacombs Bat prefab, loot table, Post-MVP config, and encounter/spawn integration (US-107 / TASK-408)",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "93944c826f2ea130ec9b10b60895ba97743b46a5",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/93944c826f2ea130ec9b10b60895ba97743b46a5",
+      "subject": "Preserve fractional XP and extraction progress rewards for Bat-tier enemies (US-107 / TASK-408)",
+      "body": "",
+      "date": "2026-12-29T15:55:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Core/ExtractionProgressContribution.cs",
+        "Project Grimhold/Assets/Scripts/Core/ExtractionProgressRules.cs",
+        "Project Grimhold/Assets/Scripts/Core/IExtractionProgressDefeatSource.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionProgressController.cs",
+        "Project Grimhold/Assets/Scripts/Progression/EnemyReinforcementRewardRules.cs",
+        "Project Grimhold/Assets/Scripts/Progression/KillExperienceSource.cs",
+        "Project Grimhold/Assets/Scripts/Progression/PlayerExpeditionExperienceLedger.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionProgressDefeatSource.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionProgress.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionProgress.cs",
+        "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamProgressSlot.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/ExtractionProgressContribution.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/ExtractionProgressRules.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionProgressController.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionProgressDefeatSource.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionProgress.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionProgress.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamProgressSlot.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "86f1fa07b733714f8166b8c0ecb9f53aff09e6d1",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86f1fa07b733714f8166b8c0ecb9f53aff09e6d1",
+      "subject": "Add Catacombs Bat swarm AI, flight rules, bite attack, and visual presenter (US-107 / TASK-407)",
+      "body": "",
+      "date": "2026-12-29T15:55:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Catacombs Bat swarm AI, flight rules, bite attack, and visual presenter (US-107 / TASK-407)",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "69699f3b81e1b2524bfb0353d9081d314fc3e441",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/69699f3b81e1b2524bfb0353d9081d314fc3e441",
+      "subject": "Add aerial elevation, navigation, and shared AI hooks for flying enemies (US-107 / TASK-407)",
+      "body": "",
+      "date": "2026-12-29T15:55:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemySteeringModifier.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemySteeringModifier.cs.meta",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyTargetAcquisitionListener.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyTargetAcquisitionListener.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/IElevationProvider.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalCapabilities.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/PathfindingGrid.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Movement",
+        "World & Visibility",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add aerial elevation, navigation, and shared AI hooks for flying enemies (US-107 / TASK-407)",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "441650e56b3ea40619b8eb08f09c0c639d99ddcf",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/441650e56b3ea40619b8eb08f09c0c639d99ddcf",
