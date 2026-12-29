@@ -86,6 +86,7 @@ public sealed class LayeredNavigationGraph
 
     // 3 bands indexed 0 (Lower=-1), 1 (Base=0), 2 (Upper=+1)
     private readonly bool[][] _walkableByBand;
+    private readonly bool[][] _openingByBand;
     private readonly Dictionary<int, ElevationNavigationLink> _linksById = new Dictionary<int, ElevationNavigationLink>();
     private readonly Dictionary<LayeredNodeCoord, List<ElevationNavigationLink>> _linksByNode =
         new Dictionary<LayeredNodeCoord, List<ElevationNavigationLink>>();
@@ -99,9 +100,11 @@ public sealed class LayeredNavigationGraph
         WorldBottomLeft = worldBottomLeft;
 
         _walkableByBand = new bool[3][];
+        _openingByBand = new bool[3][];
         for (int b = 0; b < 3; b++)
         {
             _walkableByBand[b] = new bool[Width * Height];
+            _openingByBand[b] = new bool[Width * Height];
         }
     }
 
@@ -146,6 +149,55 @@ public sealed class LayeredNavigationGraph
 
     public bool IsWalkable(in LayeredNodeCoord coord)
         => coord.FloorIndex == FloorIndex && IsWalkable(coord.Band, coord.X, coord.Y);
+
+    public bool IsOpening(ElevationBand band, int x, int y)
+    {
+        if (!IsInBounds(x, y)) return false;
+        return _openingByBand[BandToArrayIndex(band)][y * Width + x];
+    }
+
+    public bool IsTraversable(ElevationBand band, int x, int y, in EnemyVerticalCapabilities capabilities)
+    {
+        if (!IsInBounds(x, y)) return false;
+        int b = BandToArrayIndex(band);
+        int idx = y * Width + x;
+        return _walkableByBand[b][idx] || (capabilities.CanFlyOverOpenings && _openingByBand[b][idx]);
+    }
+
+    public bool IsTraversable(in LayeredNodeCoord coord, in EnemyVerticalCapabilities capabilities)
+        => coord.FloorIndex == FloorIndex && IsTraversable(coord.Band, coord.X, coord.Y, in capabilities);
+
+    /// <summary>
+    /// Marks a region (such as a pit/drop edge or broken floor) as an aerial-traversable opening on <paramref name="band"/>.
+    /// Solid walls remain blocked.
+    /// </summary>
+    public void MarkOpeningRegion(ElevationBand band, Bounds worldBounds)
+    {
+        int minX = Mathf.Max(0, Mathf.FloorToInt((worldBounds.min.x - WorldBottomLeft.x) / NodeSize));
+        int minY = Mathf.Max(0, Mathf.FloorToInt((worldBounds.min.y - WorldBottomLeft.y) / NodeSize));
+        int maxX = Mathf.Min(Width - 1, Mathf.CeilToInt((worldBounds.max.x - WorldBottomLeft.x) / NodeSize));
+        int maxY = Mathf.Min(Height - 1, Mathf.CeilToInt((worldBounds.max.y - WorldBottomLeft.y) / NodeSize));
+
+        bool changed = false;
+        int b = BandToArrayIndex(band);
+        for (int y = minY; y <= maxY; y++)
+        {
+            for (int x = minX; x <= maxX; x++)
+            {
+                int idx = y * Width + x;
+                if (!_openingByBand[b][idx])
+                {
+                    _openingByBand[b][idx] = true;
+                    changed = true;
+                }
+            }
+        }
+
+        if (changed)
+        {
+            TopologyVersion++;
+        }
+    }
 
     public void AddOrUpdateLink(ElevationNavigationLink link)
     {
@@ -225,6 +277,12 @@ public sealed class LayeredNavigationGraph
                 if (_walkableByBand[b][idx])
                 {
                     _walkableByBand[b][idx] = false;
+                    _openingByBand[b][idx] = true;
+                    changed = true;
+                }
+                else if (!_openingByBand[b][idx])
+                {
+                    _openingByBand[b][idx] = true;
                     changed = true;
                 }
             }

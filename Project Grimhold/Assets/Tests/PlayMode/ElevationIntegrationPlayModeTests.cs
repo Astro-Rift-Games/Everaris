@@ -337,6 +337,7 @@ namespace Tests.PlayMode.Elevation
             public VerticalMovementState State { get; set; }
             public VerticalMovementState VerticalState => State;
             public SpatialIdentity SpatialIdentity => new SpatialIdentity(FloorIndex, _transform.position, Band, LogicalHeight);
+            public bool IsAerialFlying => false;
 
             public StubElevationProvider(byte floor, ElevationBand band, VerticalMovementState state, Transform transform)
             {

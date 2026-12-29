@@ -41,9 +41,9 @@ public sealed class EncounterCompositionSpec
     public string[] AllowedEnemyIds => _allowedEnemyIds;
     public EncounterProfile Profile => _profile;
 
-    public bool IsAllowed(string enemyId)
+    public bool IsAllowed(string enemyId, Spawning.PostMvpEnemyFlags postMvpFlags = Spawning.PostMvpEnemyFlags.None)
     {
-        if (Spawning.MvpEnemyCatalog.IsExcludedLegacyEnemy(enemyId))
+        if (Spawning.MvpEnemyCatalog.IsExcludedEnemy(enemyId, postMvpFlags))
         {
             return false;
         }
@@ -58,7 +58,7 @@ public sealed class EncounterCompositionSpec
         for (int i = 0; i < _allowedEnemyIds.Length; i++)
         {
             string allowed = _allowedEnemyIds[i];
-            if (Spawning.MvpEnemyCatalog.IsExcludedLegacyEnemy(allowed))
+            if (Spawning.MvpEnemyCatalog.IsExcludedEnemy(allowed, postMvpFlags))
             {
                 continue;
             }

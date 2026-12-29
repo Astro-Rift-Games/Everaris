@@ -47,7 +47,8 @@ public static class NetworkRunnerFactory
         FusionAppSettings appSettings,
         out RunnerComposition composition,
         in RaidAdmissionData admissionData = default,
-        in AuthoritativeRaidAdmissionTicket authoritativeAdmissionTicket = default)
+        in AuthoritativeRaidAdmissionTicket authoritativeAdmissionTicket = default,
+        Spawning.PostMvpEnemyFlags postMvpEnemyFlags = Spawning.PostMvpEnemyFlags.None)
     {
         composition = default;
 
@@ -87,6 +88,7 @@ public static class NetworkRunnerFactory
             Object.Destroy(runnerObject);
             return false;
         }
+        spawnManager.SetPostMvpEnemyFlags(postMvpEnemyFlags);
 
         var joinContext = runnerObject.AddComponent<LocalPlayerJoinContext>();
         RaidAdmissionData resolvedAdmission = default;
@@ -127,7 +129,8 @@ public static class NetworkRunnerFactory
             launchContext,
             runnerOwner,
             appSettings,
-            in resolvedAdmission);
+            in resolvedAdmission,
+            postMvpEnemyFlags);
 
         var snapshotRestorer = runnerObject.AddComponent<HostMigrationSnapshotRestorer>();
         snapshotRestorer.Initialize(runner, startupContext, spawnManager);

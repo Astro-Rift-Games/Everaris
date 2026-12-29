@@ -404,13 +404,18 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         LayeredNavigationGraph layeredGraph = _grid.LayeredGraph;
         EnemyVerticalCapabilities caps = capabilitiesOverride ?? EnemyVerticalCapabilities.TerrestrialStandard;
 
-        // Cross-cota pursuit / navigation via LayeredNavigationGraph (Doc 24 §9, CA-09, TASK-359).
-        if (layeredGraph != null && agentBand != targetBand)
+        // Cross-cota pursuit / navigation via LayeredNavigationGraph (Doc 24 §9, CA-09, TASK-359),
+        // or same-cota aerial navigation over openings/broken floors (GD-28 §7, US-107).
+        if (layeredGraph != null && (agentBand != targetBand || caps.CanFlyOverOpenings))
         {
             _waypointBuffer.Clear();
             _layeredSolver ??= new LayeredAStarSolver();
-            bool hasStart = _grid.TryGetNearestWalkableNode(currentPos, agentBand, out int sx, out int sy);
-            bool hasGoal = _grid.TryGetNearestWalkableNode(targetPos, targetBand, out int gx, out int gy);
+            bool hasStart = caps.CanFlyOverOpenings
+                ? TryGetNearestTraversableLayeredNode(layeredGraph, currentPos, agentBand, in caps, out int sx, out int sy)
+                : _grid.TryGetNearestWalkableNode(currentPos, agentBand, out sx, out sy);
+            bool hasGoal = caps.CanFlyOverOpenings
+                ? TryGetNearestTraversableLayeredNode(layeredGraph, targetPos, targetBand, in caps, out int gx, out int gy)
+                : _grid.TryGetNearestWalkableNode(targetPos, targetBand, out gx, out gy);
             int maxIterations = _config != null ? Mathf.Max(64, _config.MaxPathIterations) : 2048;
             if (hasStart && hasGoal)
             {
@@ -544,6 +549,55 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         {
             _isStuck = true;
         }
+    }
+
+    private static bool TryGetNearestTraversableLayeredNode(
+        LayeredNavigationGraph graph,
+        Vector2 worldPos,
+        ElevationBand band,
+        in EnemyVerticalCapabilities caps,
+        out int x,
+        out int y)
+    {
+        x = 0;
+        y = 0;
+        if (graph == null)
+        {
+            return false;
+        }
+
+        graph.TryWorldToCell(worldPos, out int cx, out int cy);
+        cx = Mathf.Clamp(cx, 0, graph.Width - 1);
+        cy = Mathf.Clamp(cy, 0, graph.Height - 1);
+        if (graph.IsTraversable(band, cx, cy, in caps))
+        {
+            x = cx;
+            y = cy;
+            return true;
+        }
+
+        int maxRadius = Mathf.Max(graph.Width, graph.Height);
+        for (int r = 1; r <= maxRadius; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Mathf.Abs(dx) != r && Mathf.Abs(dy) != r) continue;
+                    int nx = cx + dx;
+                    int ny = cy + dy;
+                    if (!graph.IsInBounds(nx, ny)) continue;
+                    if (graph.IsTraversable(band, nx, ny, in caps))
+                    {
+                        x = nx;
+                        y = ny;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private void ResetState()

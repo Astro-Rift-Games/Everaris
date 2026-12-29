@@ -261,6 +261,28 @@ public sealed class TeamExtractionProgress : NetworkBehaviour, ITeamExtractionPr
         return true;
     }
 
+    public bool TryGetExactProgress(RaidTeamId teamId, out float exactProgress, out int quota)
+    {
+        exactProgress = 0f;
+        quota = 0;
+        EnsureDependencies();
+
+        int index = FindSlotIndex(teamId);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        TeamProgressSlot slot = GetSlot(index);
+        if (!ExtractionTeamQuotaRules.TryGetQuota(slot.InitialTeamSize, _config, out quota))
+        {
+            return false;
+        }
+
+        exactProgress = slot.CurrentProgress + (slot.FractionalProgressTenThousandths / (float)ExtractionProgressContribution.DecimalScale);
+        return true;
+    }
+
     /// <summary>
     /// Builds a read-only snapshot of the team's extraction progress.
     /// </summary>
@@ -291,7 +313,14 @@ public sealed class TeamExtractionProgress : NetworkBehaviour, ITeamExtractionPr
     /// <summary>
     /// Applies a contribution toward the team's shared quota pool.
     /// </summary>
-    public bool TryApplyContribution(RaidTeamId teamId, long amount, out int nextProgress, out bool completedQuota)
+    public bool TryApplyContribution(RaidTeamId teamId, long amount, out int nextProgress, out bool completedQuota) =>
+        TryApplyFractionalContribution(
+            teamId,
+            ExtractionProgressContribution.ToScaledTenThousandthsSaturating(amount),
+            out nextProgress,
+            out completedQuota);
+
+    public bool TryApplyFractionalContribution(RaidTeamId teamId, long amountTenThousandths, out int nextProgress, out bool completedQuota)
     {
         nextProgress = 0;
         completedQuota = false;
@@ -310,7 +339,7 @@ public sealed class TeamExtractionProgress : NetworkBehaviour, ITeamExtractionPr
 #endif
         }
 
-        if (!isSimulating || amount <= 0)
+        if (!isSimulating || amountTenThousandths <= 0L)
         {
             return false;
         }
@@ -333,17 +362,20 @@ public sealed class TeamExtractionProgress : NetworkBehaviour, ITeamExtractionPr
             return false;
         }
 
-        if (!ExtractionProgressRules.TryCalculateNext(
+        if (!ExtractionProgressRules.TryCalculateNextScaled(
                 slot.CurrentProgress,
+                slot.FractionalProgressTenThousandths,
                 quota,
-                amount,
+                amountTenThousandths,
                 out nextProgress,
+                out int nextFractional,
                 out completedQuota))
         {
             return false;
         }
 
         slot.CurrentProgress = nextProgress;
+        slot.FractionalProgressTenThousandths = nextFractional;
         if (completedQuota)
         {
             slot.AssignmentRequested = true;

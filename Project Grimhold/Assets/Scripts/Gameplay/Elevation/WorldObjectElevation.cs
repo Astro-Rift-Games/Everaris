@@ -29,6 +29,7 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
     public ElevationBand EffectiveBand => ElevationMath.ToEffectiveBand(LogicalHeight);
     public VerticalMovementState VerticalState => VerticalMovementState.Grounded;
     public SpatialIdentity SpatialIdentity => new SpatialIdentity(FloorIndex, transform.position, CurrentBand, LogicalHeight);
+    public bool IsAerialFlying => false;
 
     private bool HasValidNetworkState => Object != null && Object.IsValid;
 

@@ -14,6 +14,7 @@ namespace Tests.PlayMode
         internal const int FixtureEntityId = int.MaxValue - 1;
 
         private readonly Dictionary<RaidTeamId, int> _progressByTeam = new();
+        private readonly Dictionary<RaidTeamId, int> _fractionalByTeam = new();
         private readonly int _quota;
 
         internal PlayModeTeamExtractionProgress(int quota = int.MaxValue)
@@ -38,6 +39,19 @@ namespace Tests.PlayMode
             return true;
         }
 
+        public bool TryGetExactProgress(RaidTeamId teamId, out float exactProgress, out int quota)
+        {
+            if (!TryGetProgress(teamId, out int whole, out quota))
+            {
+                exactProgress = 0f;
+                return false;
+            }
+
+            _fractionalByTeam.TryGetValue(teamId, out int frac);
+            exactProgress = whole + frac / (float)ExtractionProgressContribution.DecimalScale;
+            return true;
+        }
+
         public bool TryGetSnapshot(RaidTeamId teamId, out ExtractionProgressSnapshot snapshot)
         {
             if (!TryGetProgress(teamId, out int currentProgress, out int quota))
@@ -50,19 +64,33 @@ namespace Tests.PlayMode
             return true;
         }
 
-        public bool TryApplyContribution(RaidTeamId teamId, long amount, out int nextProgress, out bool completedQuota)
+        public bool TryApplyContribution(RaidTeamId teamId, long amount, out int nextProgress, out bool completedQuota) =>
+            TryApplyFractionalContribution(
+                teamId,
+                ExtractionProgressContribution.ToScaledTenThousandthsSaturating(amount),
+                out nextProgress,
+                out completedQuota);
+
+        public bool TryApplyFractionalContribution(RaidTeamId teamId, long amountTenThousandths, out int nextProgress, out bool completedQuota)
         {
             nextProgress = 0;
             completedQuota = false;
-            if (!teamId.IsValid || amount <= 0)
+            if (!teamId.IsValid || amountTenThousandths <= 0L)
             {
                 return false;
             }
 
             _progressByTeam.TryGetValue(teamId, out int currentProgress);
-            nextProgress = (int)Math.Min(_quota, currentProgress + amount);
-            completedQuota = currentProgress < _quota && nextProgress >= _quota;
+            _fractionalByTeam.TryGetValue(teamId, out int currentFrac);
+            if (!ExtractionProgressRules.TryCalculateNextScaled(
+                    currentProgress, currentFrac, _quota, amountTenThousandths,
+                    out nextProgress, out int nextFrac, out completedQuota))
+            {
+                return false;
+            }
+
             _progressByTeam[teamId] = nextProgress;
+            _fractionalByTeam[teamId] = nextFrac;
             AppliedContributionCount++;
             return true;
         }

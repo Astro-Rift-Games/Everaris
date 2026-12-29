@@ -29,6 +29,15 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
     [SerializeField, Range(1, CastHitCapacity)]
     private int _maxSlideIterations = 3;
 
+    [SerializeField, Tooltip("When true (e.g. aerial Catacombs Bat), ignores solid collision against players and other enemies while keeping walls/floors solid.")]
+    private bool _ignoreEntityCollisions;
+
+    public bool IgnoreEntityCollisions
+    {
+        get => _ignoreEntityCollisions;
+        set => _ignoreEntityCollisions = value;
+    }
+
     private readonly RaycastHit2D[] _castHits =
         new RaycastHit2D[CastHitCapacity];
 
@@ -227,13 +236,27 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
             return false;
         }
 
-        // Entity-vs-entity isolation across cotas and during Falling (Doc 24 §2, §11, CA-01).
+        // Entity-vs-entity isolation across cotas, during Falling (Doc 24 §2, §11, CA-01),
+        // and for aerial creatures that pass freely through players and enemies (GD-28 §2, CA-13).
         if (_entityRegistry != null && _entityRegistry.TryGetEntityId(other, out EntityId otherEntityId))
         {
+            if (_ignoreEntityCollisions || _elevationProvider.IsAerialFlying)
+            {
+                return false;
+            }
+
             SpatialIdentity otherSpatial = _entityRegistry.ResolveSpatialIdentityOrDefault(otherEntityId, other.transform.position);
-            VerticalMovementState otherState = _entityRegistry.TryGetElevationProvider(otherEntityId, out IElevationProvider otherElev)
-                ? otherElev.VerticalState
-                : VerticalMovementState.Grounded;
+            VerticalMovementState otherState = VerticalMovementState.Grounded;
+            if (_entityRegistry.TryGetElevationProvider(otherEntityId, out IElevationProvider otherElev))
+            {
+                if (otherElev.IsAerialFlying)
+                {
+                    return false;
+                }
+
+                otherState = otherElev.VerticalState;
+            }
+
             return ElevationCollisionRules.ShouldEntitiesCollide(
                 _elevationProvider.FloorIndex,
                 _elevationProvider.EffectiveBand,

@@ -14,7 +14,8 @@ public static class EncounterCompositionPlanner
         EncounterCompositionSpec spec,
         int spatialCapacity,
         Random random,
-        List<EnemySpawnCandidate<T>> result)
+        List<EnemySpawnCandidate<T>> result,
+        PostMvpEnemyFlags postMvpFlags = PostMvpEnemyFlags.None)
     {
         if (spec == null) throw new ArgumentNullException(nameof(spec));
         if (random == null) throw new ArgumentNullException(nameof(random));
@@ -33,9 +34,9 @@ public static class EncounterCompositionPlanner
             return EncounterPlanResult.Invalid;
         }
 
-        List<EnemySpawnCandidate<T>> eligible = BuildEligibleCandidates(candidates, spec);
+        List<EnemySpawnCandidate<T>> eligible = BuildEligibleCandidates(candidates, spec, postMvpFlags);
         int threatBudget = spec.ThreatBudget > 0 ? spec.ThreatBudget : int.MaxValue;
-        List<EnemySpawnCandidate<T>> composition = WeightedEnemySelector.GenerateEncounter(eligible, environment, threatBudget, maxCount, random);
+        List<EnemySpawnCandidate<T>> composition = WeightedEnemySelector.GenerateEncounter(eligible, environment, threatBudget, maxCount, random, postMvpFlags);
         if (composition.Count < spec.MinEnemies)
         {
             return EncounterPlanResult.Invalid;
@@ -45,13 +46,16 @@ public static class EncounterCompositionPlanner
         return EncounterPlanResult.Planned;
     }
 
-    private static List<EnemySpawnCandidate<T>> BuildEligibleCandidates<T>(IReadOnlyList<EnemySpawnCandidate<T>> candidates, EncounterCompositionSpec spec)
+    private static List<EnemySpawnCandidate<T>> BuildEligibleCandidates<T>(
+        IReadOnlyList<EnemySpawnCandidate<T>> candidates,
+        EncounterCompositionSpec spec,
+        PostMvpEnemyFlags postMvpFlags)
     {
         var eligible = new List<EnemySpawnCandidate<T>>(candidates.Count);
         for (int i = 0; i < candidates.Count; i++)
         {
             EnemySpawnCandidate<T> candidate = candidates[i];
-            if (MvpEnemyCatalog.IsExcludedLegacyEnemy(candidate.EnemyId) || !spec.IsAllowed(candidate.EnemyId))
+            if (MvpEnemyCatalog.IsExcludedEnemy(candidate.EnemyId, postMvpFlags) || !spec.IsAllowed(candidate.EnemyId, postMvpFlags))
             {
                 continue;
             }

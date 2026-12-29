@@ -16,26 +16,36 @@ public static class EnemyReinforcementRewardRules
     public static float GetRewardMultiplier(EnemyPopulationOrigin origin) =>
         origin == EnemyPopulationOrigin.Reinforcement ? ReinforcementRewardMultiplier : 1f;
 
-    public static long ResolveKillExperience(float baseKillExperience, EnemyPopulationOrigin origin)
+    public static double ResolveExactKillExperience(float baseKillExperience, EnemyPopulationOrigin origin)
     {
         if (!float.IsFinite(baseKillExperience) || baseKillExperience <= 0f)
         {
-            return 0L;
+            return 0d;
         }
 
-        double scaled = (double)baseKillExperience * GetRewardMultiplier(origin);
-        return (long)Math.Round(scaled, MidpointRounding.AwayFromZero);
+        return (double)baseKillExperience * GetRewardMultiplier(origin);
+    }
+
+    public static double ResolveExactAssistExperience(float baseKillExperience, EnemyPopulationOrigin origin)
+    {
+        if (!float.IsFinite(baseKillExperience) || baseKillExperience <= 0f)
+        {
+            return 0d;
+        }
+
+        return (double)baseKillExperience * 0.5d * GetRewardMultiplier(origin);
+    }
+
+    public static long ResolveKillExperience(float baseKillExperience, EnemyPopulationOrigin origin)
+    {
+        double scaled = ResolveExactKillExperience(baseKillExperience, origin);
+        return scaled > 0d ? (long)Math.Round(scaled, MidpointRounding.AwayFromZero) : 0L;
     }
 
     public static long ResolveAssistExperience(float baseKillExperience, EnemyPopulationOrigin origin)
     {
-        if (!float.IsFinite(baseKillExperience) || baseKillExperience <= 0f)
-        {
-            return 0L;
-        }
-
-        double scaled = (double)baseKillExperience * 0.5d * GetRewardMultiplier(origin);
-        return (long)Math.Round(scaled, MidpointRounding.AwayFromZero);
+        double scaled = ResolveExactAssistExperience(baseKillExperience, origin);
+        return scaled > 0d ? (long)Math.Round(scaled, MidpointRounding.AwayFromZero) : 0L;
     }
 
     public static float ResolveLootDropProbabilityMultiplier(EnemyPopulationOrigin origin) =>

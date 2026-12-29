@@ -499,7 +499,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             foreach (KeyValuePair<EntityId, IElevationProvider> entry in _registry.ElevationProviders)
             {
                 IElevationProvider provider = entry.Value;
-                if (provider == null) continue;
+                if (provider == null || provider.IsAerialFlying) continue;
 
                 SpatialIdentity id = provider.SpatialIdentity;
                 if (id.FloorIndex != FloorIndex || id.EffectiveBand != UpperBand || !ContainsPoint(id.Position))

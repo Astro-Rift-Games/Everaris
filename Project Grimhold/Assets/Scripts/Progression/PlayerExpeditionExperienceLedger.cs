@@ -9,11 +9,22 @@ using UnityEngine;
 [RequireComponent(typeof(NetworkRaidParticipant))]
 public sealed class PlayerExpeditionExperienceLedger : NetworkBehaviour
 {
+    public const long DecimalScale = 10000L;
+
     [Networked]
     public long KillExperience { get; private set; }
 
     [Networked]
     public long AssistExperience { get; private set; }
+
+    [Networked]
+    private long KillExperienceTenThousandths { get; set; }
+
+    [Networked]
+    private long AssistExperienceTenThousandths { get; set; }
+
+    public double ExactKillExperience => KillExperienceTenThousandths / (double)DecimalScale;
+    public double ExactAssistExperience => AssistExperienceTenThousandths / (double)DecimalScale;
 
     [Networked]
     public long ExplorationExperience { get; private set; }
@@ -128,8 +139,119 @@ public sealed class PlayerExpeditionExperienceLedger : NetworkBehaviour
 
         KillExperience = candidate.KillExperience;
         AssistExperience = candidate.AssistExperience;
+        if (source == ExpeditionExperienceSource.PveKill || source == ExpeditionExperienceSource.PvpKill)
+        {
+            KillExperienceTenThousandths += amount * DecimalScale;
+        }
+        else if (source == ExpeditionExperienceSource.PveAssist || source == ExpeditionExperienceSource.PvpAssist)
+        {
+            AssistExperienceTenThousandths += amount * DecimalScale;
+        }
         ExplorationExperience = candidate.ExplorationExperience;
         ExtractedLootExperience = candidate.ExtractedLootExperience;
+        CommitSourceCount(source, currentCount + 1);
+        failure = ExpeditionExperienceLedgerFailure.None;
+        return true;
+    }
+
+    /// <summary>
+    /// Registers a fractional Kill/Assist XP reward (e.g. Catacombs Bat 2.5 XP, Reinforcement 0.625 XP),
+    /// accumulating exact ten-thousandths so decimals are preserved until consolidation (GD-28 §§8–9).
+    /// </summary>
+    public bool TryRegisterFractionalNormalReward(
+        ExpeditionExperienceSource source,
+        double exactAmount,
+        out ExpeditionExperienceLedgerFailure failure)
+    {
+        if (!HasStateAuthority)
+        {
+            failure = ExpeditionExperienceLedgerFailure.MissingStateAuthority;
+            return false;
+        }
+
+        if (IsFrozen)
+        {
+            failure = ExpeditionExperienceLedgerFailure.LedgerFrozen;
+            return false;
+        }
+
+        if (_participant == null)
+        {
+            failure = ExpeditionExperienceLedgerFailure.MissingParticipant;
+            return false;
+        }
+
+        if (_participant.State != RaidParticipantState.Raiding)
+        {
+            failure = ExpeditionExperienceLedgerFailure.ParticipantNotRaiding;
+            return false;
+        }
+
+        if (!double.IsFinite(exactAmount) || exactAmount <= 0d)
+        {
+            failure = ExpeditionExperienceLedgerFailure.InvalidAmount;
+            return false;
+        }
+
+        if (!TryResolveSource(source, out ExpeditionExperienceCategory category, out int currentCount))
+        {
+            failure = ExpeditionExperienceLedgerFailure.InvalidSource;
+            return false;
+        }
+
+        if (currentCount == int.MaxValue)
+        {
+            failure = ExpeditionExperienceLedgerFailure.SourceCountOverflow;
+            return false;
+        }
+
+        long deltaScaled = (long)System.Math.Round(exactAmount * DecimalScale, System.MidpointRounding.AwayFromZero);
+        if (deltaScaled <= 0L)
+        {
+            failure = ExpeditionExperienceLedgerFailure.InvalidAmount;
+            return false;
+        }
+
+        if (category == ExpeditionExperienceCategory.Kill)
+        {
+            long nextScaled = KillExperienceTenThousandths + deltaScaled;
+            long nextRounded = (long)System.Math.Round(nextScaled / (double)DecimalScale, System.MidpointRounding.AwayFromZero);
+            long deltaRounded = nextRounded - KillExperience;
+            if (deltaRounded > 0L)
+            {
+                if (!ExpeditionExperienceRules.TryApplyNormalReward(
+                        Snapshot, category, deltaRounded, out ExpeditionExperienceSnapshot candidate, out ExpeditionExperienceApplicationFailure appFail))
+                {
+                    failure = MapFailure(appFail);
+                    return false;
+                }
+                KillExperience = candidate.KillExperience;
+            }
+            KillExperienceTenThousandths = nextScaled;
+        }
+        else if (category == ExpeditionExperienceCategory.Assist)
+        {
+            long nextScaled = AssistExperienceTenThousandths + deltaScaled;
+            long nextRounded = (long)System.Math.Round(nextScaled / (double)DecimalScale, System.MidpointRounding.AwayFromZero);
+            long deltaRounded = nextRounded - AssistExperience;
+            if (deltaRounded > 0L)
+            {
+                if (!ExpeditionExperienceRules.TryApplyNormalReward(
+                        Snapshot, category, deltaRounded, out ExpeditionExperienceSnapshot candidate, out ExpeditionExperienceApplicationFailure appFail))
+                {
+                    failure = MapFailure(appFail);
+                    return false;
+                }
+                AssistExperience = candidate.AssistExperience;
+            }
+            AssistExperienceTenThousandths = nextScaled;
+        }
+        else
+        {
+            long rounded = (long)System.Math.Round(exactAmount, System.MidpointRounding.AwayFromZero);
+            return TryRegisterNormalReward(source, rounded, out failure);
+        }
+
         CommitSourceCount(source, currentCount + 1);
         failure = ExpeditionExperienceLedgerFailure.None;
         return true;

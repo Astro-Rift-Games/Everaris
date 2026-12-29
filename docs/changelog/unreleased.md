@@ -4,32 +4,411 @@
 
 Release: Unreleased
 
-738 original commits; 738 canonical entries.
+745 original commits; 745 canonical entries.
 
 ## Canonical classification
 
-322 features; 201 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 55 tests; 24 maintenance; 35 other changes
+325 features; 202 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 56 tests; 24 maintenance; 37 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 43 | 21 | 1 | 0 | 15 | 1 |
+| Abilities | 43 | 21 | 1 | 0 | 15 | 2 |
 | Art & Animation | 64 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 33 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 210 | 129 | 5 | 2 | 66 | 7 |
-| Combat | 138 | 56 | 2 | 0 | 39 | 3 |
+| Build & Tooling | 210 | 129 | 5 | 2 | 67 | 8 |
+| Combat | 140 | 56 | 2 | 0 | 39 | 4 |
 | Documentation | 95 | 69 | 1 | 0 | 37 | 2 |
-| Extraction | 53 | 42 | 2 | 0 | 15 | 5 |
+| Extraction | 53 | 42 | 2 | 0 | 15 | 6 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 172 | 105 | 4 | 2 | 49 | 6 |
-| Movement | 26 | 12 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 108 | 69 | 0 | 0 | 29 | 2 |
-| Persistence & Backend | 102 | 87 | 2 | 1 | 31 | 4 |
-| Tests | 254 | 172 | 5 | 2 | 76 | 4 |
+| Inventory & Loot | 173 | 106 | 4 | 2 | 49 | 7 |
+| Movement | 27 | 12 | 0 | 0 | 8 | 1 |
+| Networking & Sessions | 109 | 69 | 0 | 0 | 29 | 2 |
+| Persistence & Backend | 103 | 87 | 2 | 1 | 31 | 4 |
+| Tests | 255 | 172 | 5 | 2 | 77 | 6 |
 | UI | 79 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 6 | 6 | 1 | 0 | 36 | 2 |
-| World & Visibility | 92 | 41 | 2 | 0 | 18 | 16 |
+| World & Visibility | 95 | 41 | 2 | 0 | 19 | 16 |
 
 ## Original commit records
+
+### b089611c97fb8d2cc1844220c2297aa1ca056505
+
+[b089611c97fb8d2cc1844220c2297aa1ca056505](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b089611c97fb8d2cc1844220c2297aa1ca056505)
+
+Date: 2026-12-29T15:55:36-03:00 · Classification: Other Changes (unknown) · Systems: Abilities, Inventory & Loot, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Update AbilitySandbox GunRange with missing enemies, items, loot controls, and panel auto-collapse
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scenes/AbilitySandbox.unity
+Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemyKind.cs
+Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemySpawner.cs
+Project Grimhold/Assets/Scripts/Sandbox/SandboxPanel.cs
+Project Grimhold/Assets/Scripts/Sandbox/SandboxPanelState.cs
+Project Grimhold/Assets/Scripts/Sandbox/SandboxPlayerController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs
+```
+
+#### Classification evidence
+
+- path → Abilities: Project Grimhold/Assets/Scenes/AbilitySandbox.unity
+- message-term → Inventory &amp; Loot: loot
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Sandbox/SandboxPanelStateTests.cs
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### e5918eff59d5639da9a9ffa4daaf162e202c1c75
+
+[e5918eff59d5639da9a9ffa4daaf162e202c1c75](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e5918eff59d5639da9a9ffa4daaf162e202c1c75)
+
+Date: 2026-12-29T15:55:36-03:00 · Classification: Bug Fixes (inferred) · Systems: Inventory & Loot
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Fix RaidInventoryPresenter despawned container check before reading networked state
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+```
+
+#### Classification evidence
+
+- subject-action → Bug Fixes: Fix RaidInventoryPresenter despawned container check before reading networked state
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 5795318ca87cda0d1039d580317556fb68ccff6f
+
+[5795318ca87cda0d1039d580317556fb68ccff6f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5795318ca87cda0d1039d580317556fb68ccff6f)
+
+Date: 2026-12-29T15:55:35-03:00 · Classification: Tests (inferred) · Systems: World & Visibility, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+Add US-107 Catacombs Bat EditMode and PlayMode acceptance tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- artifact-paths → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs, Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta
+- message-term → World &amp; Visibility: Catacombs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us107CatacombsBatTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us107CatacombsBatPlayModeTests.cs.meta
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e74703675bc6ae1cd0894a9758f04fccfe7f7a84
+
+[e74703675bc6ae1cd0894a9758f04fccfe7f7a84](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e74703675bc6ae1cd0894a9758f04fccfe7f7a84)
+
+Date: 2026-12-29T15:55:35-03:00 · Classification: Features (inferred) · Systems: Inventory & Loot, Networking & Sessions, World & Visibility
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Catacombs Bat prefab, loot table, Post-MVP config, and encounter/spawn integration (US-107 / TASK-408)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab
+Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab.meta
+Project Grimhold/Assets/Prefabs/Systems.prefab
+Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset
+Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta
+Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset
+Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset.meta
+Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterBootstrapPlanner.cs
+Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionPlanner.cs
+Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs
+Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs
+Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs
+Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs
+Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs
+Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs.meta
+Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs
+Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs.meta
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Catacombs Bat prefab, loot table, Post-MVP config, and encounter/spawn integration (US-107 / TASK-408)
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta
+- message-term → Inventory &amp; Loot: loot
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidate.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/WeightedEnemySelector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab
+- path → World &amp; Visibility: Project Grimhold/Assets/Prefabs/Enemies/CatacombsBat.prefab.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Scriptable Objects/CatacombsBatConfig.asset.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/CatacombsBatLootTable.asset.meta
+- message-term → World &amp; Visibility: Catacombs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 93944c826f2ea130ec9b10b60895ba97743b46a5
+
+[93944c826f2ea130ec9b10b60895ba97743b46a5](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/93944c826f2ea130ec9b10b60895ba97743b46a5)
+
+Date: 2026-12-29T15:55:35-03:00 · Classification: Other Changes (unknown) · Systems: Combat, Extraction, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Preserve fractional XP and extraction progress rewards for Bat-tier enemies (US-107 / TASK-408)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Core/ExtractionProgressContribution.cs
+Project Grimhold/Assets/Scripts/Core/ExtractionProgressRules.cs
+Project Grimhold/Assets/Scripts/Core/IExtractionProgressDefeatSource.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionProgressController.cs
+Project Grimhold/Assets/Scripts/Progression/EnemyReinforcementRewardRules.cs
+Project Grimhold/Assets/Scripts/Progression/KillExperienceSource.cs
+Project Grimhold/Assets/Scripts/Progression/PlayerExpeditionExperienceLedger.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionProgressDefeatSource.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionProgress.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionProgress.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamProgressSlot.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs
+```
+
+#### Classification evidence
+
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Core/ExtractionProgressContribution.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Core/ExtractionProgressRules.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionProgressController.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionProgressDefeatSource.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionProgress.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionProgress.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamProgressSlot.cs
+- path → Extraction: Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs
+- message-term → Extraction: extraction
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayModeTeamExtractionProgress.cs
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### 86f1fa07b733714f8166b8c0ecb9f53aff09e6d1
+
+[86f1fa07b733714f8166b8c0ecb9f53aff09e6d1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86f1fa07b733714f8166b8c0ecb9f53aff09e6d1)
+
+Date: 2026-12-29T15:55:34-03:00 · Classification: Features (inferred) · Systems: Combat, World & Visibility, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Catacombs Bat swarm AI, flight rules, bite attack, and visual presenter (US-107 / TASK-407)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs.meta
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Catacombs Bat swarm AI, flight rules, bite attack, and visual presenter (US-107 / TASK-407)
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatBiteAttack.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatConfig.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatFlightRules.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatSwarmController.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatVisualPresenter.cs.meta
+- message-term → World &amp; Visibility: Catacombs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/CatacombsBat/CatacombsBatProfileRules.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 69699f3b81e1b2524bfb0353d9081d314fc3e441
+
+[69699f3b81e1b2524bfb0353d9081d314fc3e441](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/69699f3b81e1b2524bfb0353d9081d314fc3e441)
+
+Date: 2026-12-29T15:55:34-03:00 · Classification: Features (inferred) · Systems: Combat, Movement, World & Visibility, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add aerial elevation, navigation, and shared AI hooks for flying enemies (US-107 / TASK-407)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs
+Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+Project Grimhold/Assets/Scripts/Core/IEnemySteeringModifier.cs
+Project Grimhold/Assets/Scripts/Core/IEnemySteeringModifier.cs.meta
+Project Grimhold/Assets/Scripts/Core/IEnemyTargetAcquisitionListener.cs
+Project Grimhold/Assets/Scripts/Core/IEnemyTargetAcquisitionListener.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/IElevationProvider.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalCapabilities.cs
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs
+Project Grimhold/Assets/Scripts/Pathfinding/PathfindingGrid.cs
+Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs
+Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add aerial elevation, navigation, and shared AI hooks for flying enemies (US-107 / TASK-407)
+- path → Combat: Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 441650e56b3ea40619b8eb08f09c0c639d99ddcf
 

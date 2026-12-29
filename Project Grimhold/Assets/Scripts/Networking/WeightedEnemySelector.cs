@@ -30,7 +30,8 @@ namespace Spawning
             int remainingThreatBudget,
             Random random,
             out EnemySpawnCandidate<T> selected,
-            bool requireDefinedThreatCost = false)
+            bool requireDefinedThreatCost = false,
+            PostMvpEnemyFlags postMvpFlags = PostMvpEnemyFlags.None)
         {
             selected = default;
 
@@ -47,7 +48,7 @@ namespace Spawning
             for (int i = 0; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
-                if (!IsEligible(candidate, currentEnvironment, remainingThreatBudget, requireDefinedThreatCost)) continue;
+                if (!IsEligible(candidate, currentEnvironment, remainingThreatBudget, requireDefinedThreatCost, postMvpFlags)) continue;
 
                 string archetypeKey = MvpEnemyCatalog.ResolveArchetypeKey(candidate.EnemyId);
                 if (string.IsNullOrEmpty(archetypeKey))
@@ -120,10 +121,11 @@ namespace Spawning
             EnemySpawnCandidate<T> candidate,
             string currentEnvironment,
             int remainingThreatBudget,
-            bool requireDefinedThreatCost)
+            bool requireDefinedThreatCost,
+            PostMvpEnemyFlags postMvpFlags)
         {
             return candidate.Weight > 0 &&
-                   !MvpEnemyCatalog.IsExcludedLegacyEnemy(candidate.EnemyId) &&
+                   !MvpEnemyCatalog.IsExcludedEnemy(candidate.EnemyId, postMvpFlags) &&
                    candidate.ThreatCost <= remainingThreatBudget &&
                    (!requireDefinedThreatCost || candidate.HasDefinedThreatCost) &&
                    candidate.IsEnvironmentEligible(currentEnvironment);
@@ -134,7 +136,8 @@ namespace Spawning
             string currentEnvironment,
             int maxThreatBudget,
             int maxEntityCount = int.MaxValue,
-            Random random = null)
+            Random random = null,
+            PostMvpEnemyFlags postMvpFlags = PostMvpEnemyFlags.None)
         {
             var result = new List<EnemySpawnCandidate<T>>();
 
@@ -145,17 +148,55 @@ namespace Spawning
 
             int remainingBudget = maxThreatBudget;
             int countLimit = maxEntityCount > 0 ? maxEntityCount : int.MaxValue;
+            var countByArchetype = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var available = new List<EnemySpawnCandidate<T>>(candidates.Count);
 
             while (remainingBudget > 0 && result.Count < countLimit)
             {
-                if (!TrySelect(candidates, currentEnvironment, remainingBudget, random, out var chosen))
+                available.Clear();
+                for (int i = 0; i < candidates.Count; i++)
                 {
-                    // No further candidate fits within the remaining threat budget or environment
+                    var c = candidates[i];
+                    string key = MvpEnemyCatalog.ResolveArchetypeKey(c.EnemyId);
+                    int currentCount = countByArchetype.TryGetValue(key, out int existing) ? existing : 0;
+                    int maxAllowed = c.MaxInstancesPerEncounter > 0 ? c.MaxInstancesPerEncounter : int.MaxValue;
+                    if (currentCount < maxAllowed)
+                    {
+                        available.Add(c);
+                    }
+                }
+
+                if (available.Count == 0 ||
+                    !TrySelect(available, currentEnvironment, remainingBudget, random, out var chosen, false, postMvpFlags))
+                {
                     break;
                 }
 
-                result.Add(chosen);
-                remainingBudget -= chosen.ThreatCost;
+                string chosenKey = MvpEnemyCatalog.ResolveArchetypeKey(chosen.EnemyId);
+                int existingChosen = countByArchetype.TryGetValue(chosenKey, out int ec) ? ec : 0;
+                int capRemaining = (chosen.MaxInstancesPerEncounter > 0 ? chosen.MaxInstancesPerEncounter : int.MaxValue) - existingChosen;
+                int budgetCapacity = remainingBudget / Math.Max(1, chosen.ThreatCost);
+                int slotCapacity = countLimit - result.Count;
+                int maxToAdd = Math.Min(capRemaining, Math.Min(budgetCapacity, slotCapacity));
+                if (maxToAdd <= 0)
+                {
+                    break;
+                }
+
+                int packMin = Math.Max(1, chosen.MinPackSize);
+                int packMax = Math.Max(packMin, chosen.MaxPackSize);
+                int desiredPack = packMax > packMin
+                    ? ((random != null) ? random.Next(packMin, packMax + 1) : UnityEngine.Random.Range(packMin, packMax + 1))
+                    : packMin;
+                int countToAdd = Math.Min(desiredPack, maxToAdd);
+
+                for (int n = 0; n < countToAdd; n++)
+                {
+                    result.Add(chosen);
+                    remainingBudget -= chosen.ThreatCost;
+                }
+
+                countByArchetype[chosenKey] = existingChosen + countToAdd;
             }
 
             return result;

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Fusion;
+using Spawning;
 using UnityEngine;
 
 /// <summary>
@@ -21,12 +22,29 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
     [SerializeField] private NetworkPrefabRef _meleePrefab;
     [SerializeField] private NetworkPrefabRef _rangedPrefab;
     [SerializeField] private NetworkPrefabRef _dummyPrefab;
+    [SerializeField] private NetworkPrefabRef _greenSlimePrefab;
+    [SerializeField] private NetworkPrefabRef _redSlimePrefab;
+    [SerializeField] private NetworkPrefabRef _skeletonWarriorDefensivePrefab;
+    [SerializeField] private NetworkPrefabRef _skeletonWarriorOffensivePrefab;
+    [SerializeField] private NetworkPrefabRef _specterPrefab;
+    [SerializeField] private NetworkPrefabRef _boneGolemPrefab;
+    [SerializeField] private NetworkPrefabRef _catacombsBatPrefab;
 
     [Header("Limits")]
     [SerializeField, Min(1)] private int _maxCountPerRequest = SandboxSpawnPlanner.DefaultMaxCount;
     [SerializeField, Min(1)] private int _maxAlive = 200;
 
     private readonly List<NetworkObject> _spawned = new List<NetworkObject>();
+    private ulong _lootSessionSeed;
+    private int _lootSpawnSequence;
+
+    public override void Spawned()
+    {
+        if (HasStateAuthority)
+        {
+            EnsureLootSessionSeed();
+        }
+    }
 
     public int SpawnedCount
     {
@@ -48,7 +66,9 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
         SandboxSpawnPattern pattern,
         Vector2 center,
         float spacing,
-        float maxHealthOverride)
+        float maxHealthOverride,
+        bool enableLoot = true,
+        bool guaranteeNonEmptyLoot = true)
     {
         if (Object == null || !Object.IsValid)
         {
@@ -74,11 +94,30 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
         int clamped = SandboxSpawnPlanner.ClampCount(count, _maxCountPerRequest);
         if (HasStateAuthority)
         {
-            ExecuteSpawn(kind, clamped, pattern, center, spacing);
+            ExecuteSpawn(kind, clamped, pattern, center, spacing, enableLoot, guaranteeNonEmptyLoot);
             return true;
         }
 
-        RPC_RequestSpawn((byte)kind, clamped, (byte)pattern, center, spacing);
+        RPC_RequestSpawn((byte)kind, clamped, (byte)pattern, center, spacing, enableLoot, guaranteeNonEmptyLoot);
+        return true;
+    }
+
+    /// <summary>Updates loot options on all live spawned enemies that have not died yet.</summary>
+    public bool RequestSetLootOptions(bool enableLoot, bool guaranteeNonEmptyLoot)
+    {
+        if (Object == null || !Object.IsValid)
+        {
+            Debug.LogError($"{nameof(SandboxEnemySpawner)} is not spawned.", this);
+            return false;
+        }
+
+        if (HasStateAuthority)
+        {
+            ExecuteSetLootOptions(enableLoot, guaranteeNonEmptyLoot);
+            return true;
+        }
+
+        RPC_RequestSetLootOptions(enableLoot, guaranteeNonEmptyLoot);
         return true;
     }
 
@@ -104,7 +143,14 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
     // Any peer may call: the spawner is a scene object, so no peer holds Input Authority on it.
     // Dev-only; inputs are re-validated on the State Authority.
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_RequestSpawn(byte kind, int count, byte pattern, Vector2 center, float spacing)
+    private void RPC_RequestSpawn(
+        byte kind,
+        int count,
+        byte pattern,
+        Vector2 center,
+        float spacing,
+        NetworkBool enableLoot,
+        NetworkBool guaranteeNonEmptyLoot)
     {
         if (!Enum.IsDefined(typeof(SandboxEnemyKind), kind) ||
             !Enum.IsDefined(typeof(SandboxSpawnPattern), pattern) ||
@@ -119,7 +165,15 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
             SandboxSpawnPlanner.ClampCount(count, _maxCountPerRequest),
             (SandboxSpawnPattern)pattern,
             center,
-            spacing);
+            spacing,
+            enableLoot,
+            guaranteeNonEmptyLoot);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_RequestSetLootOptions(NetworkBool enableLoot, NetworkBool guaranteeNonEmptyLoot)
+    {
+        ExecuteSetLootOptions(enableLoot, guaranteeNonEmptyLoot);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
@@ -133,7 +187,9 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
         int count,
         SandboxSpawnPattern pattern,
         Vector2 center,
-        float spacing)
+        float spacing,
+        bool enableLoot,
+        bool guaranteeNonEmptyLoot)
     {
         if (!HasStateAuthority)
         {
@@ -158,11 +214,49 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
 
         for (int i = 0; i < positions.Count; i++)
         {
-            SpawnOne(kind, prefab, positions[i]);
+            SpawnOne(kind, prefab, positions[i], enableLoot, guaranteeNonEmptyLoot);
         }
     }
 
-    private void SpawnOne(SandboxEnemyKind kind, NetworkPrefabRef prefab, Vector2 position)
+    private void ExecuteSetLootOptions(bool enableLoot, bool guaranteeNonEmptyLoot)
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        PruneInvalid();
+        for (int i = 0; i < _spawned.Count; i++)
+        {
+            NetworkObject spawned = _spawned[i];
+            if (spawned == null || !spawned.IsValid || !spawned.TryGetBehaviour(out EnemyCharacter character))
+            {
+                continue;
+            }
+
+            if (!character.IsAlive || character.CorpseLootContainerId.IsValid)
+            {
+                continue;
+            }
+
+            character.EnemyLootDisabled = !enableLoot;
+            if (enableLoot)
+            {
+                character.EnemyLootSeed = ResolveSandboxLootSeed(
+                    character,
+                    guaranteeNonEmptyLoot,
+                    character.EnemyAdditionalLootChanceBasisPoints,
+                    character.PopulationOrigin);
+            }
+        }
+    }
+
+    private void SpawnOne(
+        SandboxEnemyKind kind,
+        NetworkPrefabRef prefab,
+        Vector2 position,
+        bool enableLoot,
+        bool guaranteeNonEmptyLoot)
     {
         bool lootConfigured = kind == SandboxEnemyKind.Dummy;
 
@@ -180,7 +274,15 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
 
                 if (spawnedObject.TryGetBehaviour(out EnemyCharacter character))
                 {
-                    character.EnemyLootDisabled = true;
+                    character.EnemyLootDisabled = !enableLoot;
+                    if (enableLoot)
+                    {
+                        character.EnemyLootSeed = ResolveSandboxLootSeed(
+                            character,
+                            guaranteeNonEmptyLoot,
+                            additionalLootChanceBasisPoints: 0,
+                            populationOrigin: EnemyPopulationOrigin.Bootstrap);
+                    }
                     lootConfigured = true;
                 }
 
@@ -208,6 +310,72 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
         _spawned.Add(instance);
     }
 
+    private void EnsureLootSessionSeed()
+    {
+        if (_lootSessionSeed != 0UL)
+        {
+            return;
+        }
+
+        ulong seed = unchecked((ulong)DateTime.UtcNow.Ticks ^ ((ulong)(uint)Environment.TickCount << 32) ^ 0x9E3779B97F4A7C15UL);
+        _lootSessionSeed = seed != 0UL ? seed : 0xA5A5A5A55A5A5A5AUL;
+    }
+
+    private ulong ResolveSandboxLootSeed(
+        EnemyCharacter character,
+        bool guaranteeNonEmptyLoot,
+        int additionalLootChanceBasisPoints,
+        EnemyPopulationOrigin populationOrigin)
+    {
+        EnsureLootSessionSeed();
+
+        NetworkLootContainer corpseContainer = null;
+        LootContainerRandomContentConfig randomConfig = null;
+        if (guaranteeNonEmptyLoot && character != null && Runner != null)
+        {
+            if (character.CorpseLootContainerPrefab.IsValid)
+            {
+                NetworkPrefabId corpsePrefabId = Runner.Config.PrefabTable.GetId((NetworkObjectGuid)character.CorpseLootContainerPrefab);
+                NetworkObject corpseTemplate = corpsePrefabId.IsValid
+                    ? Runner.Config.PrefabTable.Load(corpsePrefabId, true)
+                    : null;
+                corpseContainer = corpseTemplate != null ? corpseTemplate.GetComponent<NetworkLootContainer>() : null;
+            }
+
+            randomConfig = character.GetComponent<LootContainerRandomContentConfig>();
+        }
+
+        if (guaranteeNonEmptyLoot && corpseContainer != null && randomConfig != null && randomConfig.enabled)
+        {
+            float dropProbabilityMultiplier = EnemyReinforcementRewardRules.ResolveLootDropProbabilityMultiplier(populationOrigin);
+            for (int attempt = 0; attempt < 32; attempt++)
+            {
+                ulong candidateSeed = NextDerivedLootSeed();
+                if (NetworkSpawnManager.TryRollEnemyLootContent(
+                        randomConfig,
+                        corpseContainer.LootCatalog,
+                        corpseContainer.SlotCapacity,
+                        candidateSeed,
+                        additionalLootChanceBasisPoints,
+                        dropProbabilityMultiplier,
+                        out IReadOnlyList<LootEntry> rolled,
+                        out _) &&
+                    rolled.Count > 0)
+                {
+                    return candidateSeed;
+                }
+            }
+        }
+
+        return NextDerivedLootSeed();
+    }
+
+    private ulong NextDerivedLootSeed()
+    {
+        ulong seed = LootContainerSeedRules.Derive(_lootSessionSeed, 0, (int)SpawnGroupType.Enemies, ++_lootSpawnSequence);
+        return seed != 0UL ? seed : 1UL;
+    }
+
     private void ExecuteClearAll()
     {
         if (!HasStateAuthority)
@@ -220,6 +388,15 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
             NetworkObject spawned = _spawned[i];
             if (spawned != null && spawned.IsValid)
             {
+                if (spawned.TryGetBehaviour(out EnemyCharacter character) &&
+                    character.CorpseLootContainerId.IsValid &&
+                    Runner.TryFindObject(character.CorpseLootContainerId, out NetworkObject corpseObj) &&
+                    corpseObj != null &&
+                    corpseObj.IsValid)
+                {
+                    Runner.Despawn(corpseObj);
+                }
+
                 Runner.Despawn(spawned);
             }
         }
@@ -234,6 +411,13 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
             case SandboxEnemyKind.Melee: prefab = _meleePrefab; break;
             case SandboxEnemyKind.Ranged: prefab = _rangedPrefab; break;
             case SandboxEnemyKind.Dummy: prefab = _dummyPrefab; break;
+            case SandboxEnemyKind.GreenSlime: prefab = _greenSlimePrefab; break;
+            case SandboxEnemyKind.RedSlime: prefab = _redSlimePrefab; break;
+            case SandboxEnemyKind.SkeletonWarriorDefensive: prefab = _skeletonWarriorDefensivePrefab; break;
+            case SandboxEnemyKind.SkeletonWarriorOffensive: prefab = _skeletonWarriorOffensivePrefab; break;
+            case SandboxEnemyKind.Specter: prefab = _specterPrefab; break;
+            case SandboxEnemyKind.BoneGolem: prefab = _boneGolemPrefab; break;
+            case SandboxEnemyKind.CatacombsBat: prefab = _catacombsBatPrefab; break;
             default:
                 prefab = default;
                 Debug.LogError($"{nameof(SandboxEnemySpawner)}: unknown kind '{kind}'.", this);

@@ -28,6 +28,7 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
     private NetworkPrefabRef _raidPlayerPrefab;
     private NetworkPrefabRef _raidParticipantPrefab;
     private NetworkPrefabRef[] _enemyPrefabs;
+    private Spawning.PostMvpEnemyFlags _postMvpEnemyFlags;
     private PlayerJoinData _joinData;
     private byte[] _connectionToken;
     private RaidLaunchContext _launchContext;
@@ -69,13 +70,15 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
         RaidLaunchContext launchContext,
         FusionSessionLauncher runnerOwner,
         FusionAppSettings appSettings,
-        in RaidAdmissionData admissionData = default)
+        in RaidAdmissionData admissionData = default,
+        Spawning.PostMvpEnemyFlags postMvpEnemyFlags = Spawning.PostMvpEnemyFlags.None)
     {
         _appSettings = appSettings;
         _associatedRunner = runner;
         _raidPlayerPrefab = raidPlayerPrefab;
         _raidParticipantPrefab = raidParticipantPrefab;
         _enemyPrefabs = enemyPrefabs;
+        _postMvpEnemyFlags = postMvpEnemyFlags;
         _joinData = joinData;
         _connectionToken = connectionToken;
         _launchContext = launchContext;
@@ -258,7 +261,8 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
                     _runnerOwner,
                     _appSettings,
                     out replacement,
-                    in _admissionData))
+                    in _admissionData,
+                    postMvpEnemyFlags: _postMvpEnemyFlags))
             {
                 throw new InvalidOperationException(
                     "Failed to create the replacement runner composition.");
