@@ -284,7 +284,14 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         switch (outcome)
         {
             case EnemyAnticipationStepOutcome.StartPreparation:
-                BeginPreparation(ResolveAimDirection(targetTransform), targetId);
+                if (_anticipationDurationSeconds <= 0f)
+                {
+                    ExecuteImmediateAttack(ResolveAimDirection(targetTransform), targetId);
+                }
+                else
+                {
+                    BeginPreparation(ResolveAimDirection(targetTransform), targetId);
+                }
                 break;
 
             case EnemyAnticipationStepOutcome.ContinuePreparation:
@@ -359,7 +366,12 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
     {
         Vector2 facingDirection = _movementController.FacingDirection;
 
-        if (targetTransform == null || _activeAttack == null || _activeAttack.Type != AttackType.Ranged)
+        if (targetTransform == null || _activeAttack == null)
+        {
+            return facingDirection;
+        }
+
+        if (_activeAttack.Type != AttackType.Ranged && _anticipationDurationSeconds > 0f)
         {
             return facingDirection;
         }
@@ -371,6 +383,49 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         return PlayerAimMath.TryResolveDirection(originPosition, targetTransform.position, out Vector2 aimDirection)
             ? aimDirection
             : facingDirection;
+    }
+
+    private void ExecuteImmediateAttack(Vector2 aimDirection, EntityId targetId)
+    {
+        if (!HasStateAuthority || _activeAttack == null || _character == null)
+        {
+            return;
+        }
+
+        Vector2 normalizedDirection = aimDirection.sqrMagnitude >= 0.0001f
+            ? aimDirection.normalized
+            : Vector2.down;
+        Vector2 originPos = _attackOrigin != null ? (Vector2)_attackOrigin.position : (Vector2)transform.position;
+        AttackRequest request = new AttackRequest(
+            _character.Id,
+            originPos,
+            normalizedDirection,
+            (int)Runner.Tick);
+
+        float cooldownSeconds = _activeAttack.CooldownSeconds;
+        AttackCooldown = cooldownSeconds > 0f
+            ? TickTimer.CreateFromSeconds(Runner, cooldownSeconds)
+            : TickTimer.None;
+        RecoveryTimer = _recoveryDurationSeconds > 0f
+            ? TickTimer.CreateFromSeconds(Runner, _recoveryDurationSeconds)
+            : TickTimer.None;
+
+        CommitAttack(in request);
+        _activeAttack.Execute(in request);
+    }
+
+    /// <summary>
+    /// Arms a one-shot initial stagger cooldown when transitioning from passive to engaged
+    /// (e.g. Catacombs Bat 0–0.5 s initial bite stagger, GD-28 §4). Never shortens an active cooldown.
+    /// </summary>
+    public void ApplyInitialAttackStaggerAuthoritative(float staggerSeconds)
+    {
+        if (!HasStateAuthority || Runner == null || staggerSeconds <= 0f || HasActiveAttackCooldown)
+        {
+            return;
+        }
+
+        AttackCooldown = TickTimer.CreateFromSeconds(Runner, staggerSeconds);
     }
 
     private void BeginPreparation(Vector2 aimDirection, EntityId targetId)

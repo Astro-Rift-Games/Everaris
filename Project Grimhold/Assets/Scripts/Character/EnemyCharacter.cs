@@ -331,6 +331,14 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
         // The FSM states (specifically EnemyDeadState) will manage disabling
         // movement and combat control authoritatively.
         _fsm.TransitionTo(EnemyStateType.Dead);
+
+        // GD-28 §7 (CA-16, CA-20): aerial creatures stop flying on death; if over an open broken floor
+        // or drop edge, drop the corpse onto the validated lower receptor BEFORE spawning its 6-slot loot container.
+        if (TryGetComponent(out EntityElevationNetworkController enemyElevation))
+        {
+            enemyElevation.TryDropCorpseIfOverOpeningAuthoritative(out _, out _, out _, out _);
+        }
+
         SpawnCorpseLootContainerIfNeeded();
 
         var spawnManager = Runner.GetComponent<NetworkSpawnManager>();

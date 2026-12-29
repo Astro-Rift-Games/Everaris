@@ -10,7 +10,7 @@ public sealed class EnemyAttackState : IEnemyState
 
     public void Enter(EnemyFSM fsm)
     {
-        if (fsm.MovementController != null)
+        if (fsm.MovementController != null && !fsm.MovementController.KeepMovingWhileAttacking)
         {
             fsm.MovementController.TrySetControlEnabled(false);
         }

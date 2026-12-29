@@ -30,7 +30,7 @@ public sealed class LayeredAStarSolver
     {
         resultPath.Clear();
         LastSearchIterations = 0;
-        if (graph == null || !graph.IsWalkable(in start) || !graph.IsWalkable(in goal))
+        if (graph == null || !graph.IsTraversable(in start, in capabilities) || !graph.IsTraversable(in goal, in capabilities))
         {
             return false;
         }
@@ -82,10 +82,10 @@ public sealed class LayeredAStarSolver
                 (int dx, int dy, float moveCost) = Neighbors[i];
                 int nx = current.X + dx;
                 int ny = current.Y + dy;
-                if (!graph.IsWalkable(current.Band, nx, ny)) continue;
+                if (!graph.IsTraversable(current.Band, nx, ny, in capabilities)) continue;
                 if (dx != 0 && dy != 0 &&
-                    (!graph.IsWalkable(current.Band, current.X + dx, current.Y) ||
-                     !graph.IsWalkable(current.Band, current.X, current.Y + dy)))
+                    (!graph.IsTraversable(current.Band, current.X + dx, current.Y, in capabilities) ||
+                     !graph.IsTraversable(current.Band, current.X, current.Y + dy, in capabilities)))
                 {
                     continue;
                 }
@@ -119,7 +119,7 @@ public sealed class LayeredAStarSolver
                     continue;
                 }
 
-                if (!graph.IsWalkable(in next)) continue;
+                if (!graph.IsTraversable(in next, in capabilities)) continue;
                 RelaxEdge(current, next, currentG + link.TraversalCost, goal);
             }
         }
