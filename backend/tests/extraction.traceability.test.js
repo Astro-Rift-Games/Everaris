@@ -79,9 +79,10 @@ function makeHarness(chars, initialResults = []) {
 
   Character.findOne = async query => cloneDoc(store.get(query.accountId));
   Character.find = async query => {
-    const raidId = query?.['inventory.pendingReservation.raidId'];
+    const raidId = query.$or[0]['inventory.pendingReservation.raidId'];
     return [...store.values()]
-      .filter(c => !raidId || c.inventory?.pendingReservation?.raidId === raidId)
+      .filter(c => c.inventory?.pendingReservation?.raidId === raidId ||
+        (c.inventory?.closedRaidReservations || []).some(r => r.raidId === raidId))
       .map(cloneDoc);
   };
   Character.exists = async query => {

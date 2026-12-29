@@ -37,6 +37,7 @@ const {
 } = require('./PreparedEquipmentValidation');
 const { receiptPush, watermarkUpdate, assertWithinRetention } = require('./ShopReceiptRetention');
 const EconomyTelemetry = require('./EconomyTelemetry');
+const { closedReservationPush } = require('./ClosedRaidReservations');
 const { pendingLootResultFilter } = require('./ResultReservationBinding');
 const { getWeeklyRotation, isAllowedByMerchant, isDemandAllowedForMerchant, getMerchantOffers, withRemainingStock } = require('./CommerceRotationService');
 
@@ -1777,6 +1778,7 @@ class InventoryService {
         throw { statusCode: 409, errorCode: 'RESERVATION_MISMATCH', message: 'A different reservation is active.' };
     }
     const reservation = character.inventory.pendingReservation;
+    const closedReservation = rollback ? {} : closedReservationPush(character);
     const setFields = { 'inventory.pendingReservation': null };
     if (rollback && character.inventory.pendingReservation) {
       restoreReservation(character);
@@ -1789,7 +1791,8 @@ class InventoryService {
         ...(guarded ? { 'inventory.pendingReservation.reservationId': expectedReservationId } : {}) },
       {
         $set: setFields,
-        $inc: { revision: 1 }
+        $inc: { revision: 1 },
+        ...(Object.keys(closedReservation).length > 0 ? { $push: closedReservation } : {})
       },
       { new: true }
     );

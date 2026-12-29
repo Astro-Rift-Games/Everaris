@@ -116,6 +116,15 @@ function requireCatalogLoot(items, preparedEquipment) {
   }
 }
 
+// A Host keeps simulating the raid for its teammate after its own extraction or defeat commit cleared its reservation;
+// the receipt of that commit still proves it took part.
+function isRaidParticipant(character, raidId) {
+  const ofRaid = receipt => receipt.raidId === raidId;
+  return character.inventory?.pendingReservation?.raidId === raidId ||
+    (character.inventory?.appliedExtractionReceipts || []).some(ofRaid) ||
+    (character.appliedProgressionReceipts || []).some(ofRaid);
+}
+
 class RaidResultService {
   /**
    * Verifies the host HMAC signature or enforces Bounded Player-Host Authority (TASK-223 / SEC-223),
@@ -319,10 +328,7 @@ class RaidResultService {
 
       // 3. Host raid membership validation
       if (callerAccountId !== recipientAccountId) {
-        const callerInRaid = callerChar.inventory?.pendingReservation?.raidId === raidId ||
-          (callerChar.inventory && callerChar.inventory.appliedExtractionReceipts &&
-            callerChar.inventory.appliedExtractionReceipts.some(r => r.raidId === raidId));
-        if (!callerInRaid) {
+        if (!isRaidParticipant(callerChar, raidId)) {
           throw {
             statusCode: 403,
             errorCode: 'HOST_NOT_IN_RAID',

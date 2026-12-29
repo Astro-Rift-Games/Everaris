@@ -50,6 +50,13 @@ const pendingReservationSchema = new mongoose.Schema({
   preparedAbilities: { type: preparedAbilitiesSchema, default: () => ({}) }
 }, { _id: false });
 
+// What a closed raid admitted: evidence only, never ownership (services/ClosedRaidReservations.js).
+const closedRaidReservationSchema = new mongoose.Schema({
+  raidId:            { type: String, required: true },
+  items:             { type: [mongoose.Schema.Types.Mixed], default: [] },
+  preparedEquipment: { type: mongoose.Schema.Types.Mixed, default: null }
+}, { _id: false });
+
 // Embedded schema for a single applied extraction receipt.
 // Acts as an idempotency key: (raidId, resultSequence) is unique per character.
 // profileId is intentionally omitted — it is implicit in the document owner.
@@ -184,6 +191,8 @@ const characterSchema = new mongoose.Schema({
     preparedEquipment:  { type: preparedEquipmentSchema,  default: () => ({}) },
     // Null when no raid reservation is active; set when the player queues for a raid.
     pendingReservation: { type: pendingReservationSchema, default: null },
+    // Server-only, bounded; default undefined keeps schemas 1-7 unchanged.
+    closedRaidReservations: { type: [closedRaidReservationSchema], default: undefined },
     // Durable backend replay barriers: unlike the client cache, these must not be pruned.
     // Authoritative results have a TTL, so these receipts preserve single consumption.
     appliedExtractionReceipts: { type: [extractionReceiptSchema], default: [] }

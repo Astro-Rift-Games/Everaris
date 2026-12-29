@@ -16,6 +16,7 @@ const EconomyTelemetry = require('./EconomyTelemetry');
 const {
   requireUncreditedResultReservation, uncreditedResultReservationFilter, isDefeatResult, publishedResultSequence,
 } = require('./ResultReservationBinding');
+const { closedReservationPush } = require('./ClosedRaidReservations');
 const {
   computeLevelAndExperience,
   computeAttributePointsGranted,
@@ -222,7 +223,10 @@ class DefeatCommitService {
             lastProgressionReceipt: progressionReceipt
           },
           $inc: { revision: 1 },
-          $push: { appliedProgressionReceipts: { $each: [progressionReceipt], $slice: -MAX_PROGRESSION_RECEIPTS } }
+          $push: {
+            ...(clearsReservation ? closedReservationPush(character) : {}),
+            appliedProgressionReceipts: { $each: [progressionReceipt], $slice: -MAX_PROGRESSION_RECEIPTS }
+          }
         }, { new: true });
 
         if (updatedCharacter) {

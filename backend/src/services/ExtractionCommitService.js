@@ -20,6 +20,7 @@ const { serializeItems, requireMigratedInventory, inventoryVersion, hasInstances
 const { validateResultItems, resultEquipmentToInstances, equipmentToResult } = require('./ItemInstances');
 const { PROVENANCE_SCHEMA, reconcileResultProvenance } = require('./ItemProvenance');
 const { TRACEABILITY_SCHEMA, reconcileExtractionTraceability } = require('./LootTraceability');
+const { closedReservationPush, findRaidReservations } = require('./ClosedRaidReservations');
 const { lootGemIssuer } = require('./GemOperations');
 const { returnTrainingWeapons } = require('./TrainingWeapons');
 const EconomyTelemetry = require('./EconomyTelemetry');
@@ -131,12 +132,7 @@ class ExtractionCommitService {
     let placed;
     let reconciledPreparedEquipment = rawPreparedEquipment;
     if (version >= TRACEABILITY_SCHEMA) {
-      const foundRaidChars = typeof Character.find === 'function'
-        ? await Character.find({ 'inventory.pendingReservation.raidId': authResult.raidId })
-        : [];
-      const raidReservations = Array.isArray(foundRaidChars) && foundRaidChars.length > 0
-        ? foundRaidChars
-        : [character];
+      const raidReservations = await findRaidReservations(Character, authResult.raidId);
       if (!raidReservations.some(c => String(c?._id) === extractorCharacterId)) {
         raidReservations.push(character);
       }
@@ -263,6 +259,7 @@ class ExtractionCommitService {
         },
         $inc: { revision: 1 },
         $push: {
+          ...closedReservationPush(character),
           'inventory.appliedExtractionReceipts': {
             $each: [{
               raidId,
