@@ -52,8 +52,14 @@ namespace Spawning
         public const string SkeletonWarriorOffensiveId = "skeleton-warrior-offensive";
         public const string SpecterId = "specter";
         public const string BoneGolemId = "bone-golem";
+        public const string CatacombsBatId = "catacombs-bat";
 
         public const string SkeletonWarriorArchetypeKey = "skeleton-warrior";
+
+        private static readonly MvpEnemyProfile CatacombsBatProfile = new MvpEnemyProfile(
+            CatacombsBatId, CatacombsBatId, "bat",
+            threatCost: 1, baseSpawnWeight: 40, requiredEnvironment: DungeonEnvironmentResolver.Catacombs,
+            minClearanceRadius: 0.35f, allowsFragileFloorSpawn: true);
 
         private static readonly MvpEnemyProfile[] Profiles =
         {
@@ -103,6 +109,7 @@ namespace Spawning
                 "catacombs-bat",
                 "murcielago",
                 "murcielago-catacumbas",
+                "murcielago-de-catacumbas",
             };
 
         public static IReadOnlyList<MvpEnemyProfile> AllProfiles => Profiles;
@@ -149,12 +156,20 @@ namespace Spawning
                 case "golem-osamentas":
                 case "golem-de-osamentas":
                     return BoneGolemId;
+                case "bat":
+                case "murcielago":
+                case "murcielago-catacumbas":
+                case "murcielago-de-catacumbas":
+                    return CatacombsBatId;
                 default:
                     return key;
             }
         }
 
-        public static bool TryGetProfile(string rawId, out MvpEnemyProfile profile)
+        public static bool TryGetProfile(string rawId, out MvpEnemyProfile profile) =>
+            TryGetProfile(rawId, PostMvpEnemyFlags.None, out profile);
+
+        public static bool TryGetProfile(string rawId, PostMvpEnemyFlags postMvpFlags, out MvpEnemyProfile profile)
         {
             string normalized = NormalizeId(rawId);
             if (string.IsNullOrEmpty(normalized))
@@ -163,28 +178,52 @@ namespace Spawning
                 return false;
             }
 
+            if ((postMvpFlags & PostMvpEnemyFlags.CatacombsBat) != 0 &&
+                string.Equals(normalized, CatacombsBatId, StringComparison.OrdinalIgnoreCase))
+            {
+                profile = CatacombsBatProfile;
+                return true;
+            }
+
             return ProfilesByNormalizedId.TryGetValue(normalized, out profile);
         }
 
-        public static bool IsExcludedLegacyEnemy(string rawId)
+        public static bool IsExcludedLegacyEnemy(string rawId) =>
+            IsExcludedEnemy(rawId, PostMvpEnemyFlags.None);
+
+        public static bool IsExcludedEnemy(string rawId, PostMvpEnemyFlags postMvpFlags)
         {
             string normalized = NormalizeId(rawId);
-            return !string.IsNullOrEmpty(normalized) && ExcludedLegacyIds.Contains(normalized);
-        }
-
-        public static bool IsEnabledInMvp(string rawId)
-        {
-            if (IsExcludedLegacyEnemy(rawId))
+            if (string.IsNullOrEmpty(normalized))
             {
                 return false;
             }
 
-            return TryGetProfile(rawId, out _);
+            if ((postMvpFlags & PostMvpEnemyFlags.CatacombsBat) != 0 &&
+                string.Equals(normalized, CatacombsBatId, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return ExcludedLegacyIds.Contains(normalized);
+        }
+
+        public static bool IsEnabledInMvp(string rawId) =>
+            IsEnabled(rawId, PostMvpEnemyFlags.None);
+
+        public static bool IsEnabled(string rawId, PostMvpEnemyFlags postMvpFlags)
+        {
+            if (IsExcludedEnemy(rawId, postMvpFlags))
+            {
+                return false;
+            }
+
+            return TryGetProfile(rawId, postMvpFlags, out _);
         }
 
         public static string ResolveArchetypeKey(string rawId)
         {
-            if (TryGetProfile(rawId, out MvpEnemyProfile profile))
+            if (TryGetProfile(rawId, PostMvpEnemyFlags.CatacombsBat, out MvpEnemyProfile profile))
             {
                 return profile.ArchetypeKey;
             }
@@ -192,7 +231,10 @@ namespace Spawning
             return NormalizeId(rawId);
         }
 
-        public static string[] FilterAllowedEnemies(IReadOnlyList<string> rawAllowedIds)
+        public static string[] FilterAllowedEnemies(IReadOnlyList<string> rawAllowedIds) =>
+            FilterAllowedEnemies(rawAllowedIds, PostMvpEnemyFlags.None);
+
+        public static string[] FilterAllowedEnemies(IReadOnlyList<string> rawAllowedIds, PostMvpEnemyFlags postMvpFlags)
         {
             if (rawAllowedIds == null || rawAllowedIds.Count == 0)
             {
@@ -204,7 +246,7 @@ namespace Spawning
             for (int i = 0; i < rawAllowedIds.Count; i++)
             {
                 string raw = rawAllowedIds[i];
-                if (IsExcludedLegacyEnemy(raw))
+                if (IsExcludedEnemy(raw, postMvpFlags))
                 {
                     continue;
                 }

@@ -83,6 +83,18 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     private string _dungeonEnvironment;
 
     private Spawning.EnemySpawnCandidate<NetworkPrefabRef>[] _enemyCandidates;
+    private Spawning.PostMvpEnemyFlags _postMvpEnemyFlags;
+
+    public Spawning.PostMvpEnemyFlags ActivePostMvpEnemyFlags => _postMvpEnemyFlags;
+
+    public void SetPostMvpEnemyFlags(Spawning.PostMvpEnemyFlags flags)
+    {
+        if (_postMvpEnemyFlags != flags)
+        {
+            _postMvpEnemyFlags = flags;
+            _enemyCandidates = null;
+        }
+    }
 
     public string DungeonEnvironment
     {
@@ -114,7 +126,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _enemyCandidates = new Spawning.EnemySpawnCandidate<NetworkPrefabRef>[_enemyPrefabs.Length];
         for (int i = 0; i < _enemyPrefabs.Length; i++)
         {
-            _enemyCandidates[i] = Spawning.EnemySpawnCandidateResolver.ResolveCandidate(_runner, _enemyPrefabs[i]);
+            _enemyCandidates[i] = Spawning.EnemySpawnCandidateResolver.ResolveCandidate(_runner, _enemyPrefabs[i], _postMvpEnemyFlags);
         }
     }
 
@@ -1193,7 +1205,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             _currentSceneLoadGeneration,
             id,
             _reactivationAssignments,
-            cycle);
+            cycle,
+            _postMvpEnemyFlags);
 
         if (plan == EncounterPlanResult.NoEncounter)
         {
@@ -4684,7 +4697,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 DungeonEnvironment,
                 remainingThreatBudget,
                 null,
-                out var selectedCandidate))
+                out var selectedCandidate,
+                requireDefinedThreatCost: false,
+                postMvpFlags: _postMvpEnemyFlags))
         {
             Debug.LogWarning($"[NetworkSpawnManager] No eligible enemy candidate for environment '{DungeonEnvironment}' with remaining threat budget {remainingThreatBudget}.");
             return false;
@@ -4743,7 +4758,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 _lootSessionSeed,
                 _currentSceneLoadGeneration,
                 room.Id,
-                assignments);
+                assignments,
+                postMvpFlags: _postMvpEnemyFlags);
 
             if (plan == EncounterPlanResult.Invalid)
             {

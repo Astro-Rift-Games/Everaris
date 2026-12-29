@@ -24,7 +24,21 @@ namespace Spawning
         /// </summary>
         public bool HasDefinedThreatCost;
 
-        public EnemySpawnCandidate(T item, string enemyId, int weight, int threatCost, string requiredEnvironment = null, bool hasDefinedThreatCost = true)
+        /// <summary>Optional pack sizing for swarm archetypes (e.g. Catacombs Bat 4–6 habitual, max 8 per encounter).</summary>
+        public int MinPackSize;
+        public int MaxPackSize;
+        public int MaxInstancesPerEncounter;
+
+        public EnemySpawnCandidate(
+            T item,
+            string enemyId,
+            int weight,
+            int threatCost,
+            string requiredEnvironment = null,
+            bool hasDefinedThreatCost = true,
+            int minPackSize = 1,
+            int maxPackSize = 1,
+            int maxInstancesPerEncounter = int.MaxValue)
         {
             Item = item;
             EnemyId = enemyId ?? string.Empty;
@@ -32,6 +46,9 @@ namespace Spawning
             ThreatCost = Math.Max(1, threatCost);
             RequiredEnvironment = requiredEnvironment;
             HasDefinedThreatCost = hasDefinedThreatCost;
+            MinPackSize = Math.Max(1, minPackSize);
+            MaxPackSize = Math.Max(MinPackSize, maxPackSize);
+            MaxInstancesPerEncounter = maxInstancesPerEncounter > 0 ? maxInstancesPerEncounter : int.MaxValue;
         }
 
         public bool IsEnvironmentEligible(string currentEnvironment)
