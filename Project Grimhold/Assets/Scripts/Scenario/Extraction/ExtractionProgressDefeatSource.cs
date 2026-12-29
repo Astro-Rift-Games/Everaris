@@ -12,11 +12,15 @@ public sealed class ExtractionProgressDefeatSource : NetworkBehaviour, IExtracti
     [SerializeField, Min(0)]
     private int _defeatProgressReward;
 
+    [SerializeField, Min(0f), Tooltip("Optional fractional progress reward (e.g. 2.5 for Catacombs Bat). Overrides integer field when > 0.")]
+    private float _exactDefeatProgressReward;
+
     private EntityRegistry _registry;
     private EntityId _registeredId;
     private bool _isRegistered;
 
     public int DefeatProgressReward => _defeatProgressReward;
+    public float ExactDefeatProgressReward => _exactDefeatProgressReward > 0f ? _exactDefeatProgressReward : _defeatProgressReward;
 
     public new EntityId Id => Object != null && Object.IsValid
         ? new EntityId(unchecked((int)Object.Id.Raw))
@@ -48,7 +52,7 @@ public sealed class ExtractionProgressDefeatSource : NetworkBehaviour, IExtracti
     public bool TryValidate(out string error)
     {
         error = null;
-        if (_defeatProgressReward < 0)
+        if (_defeatProgressReward < 0 || !float.IsFinite(_exactDefeatProgressReward) || _exactDefeatProgressReward < 0f)
         {
             error = "Defeat progress reward must be non-negative.";
             return false;
@@ -78,6 +82,7 @@ public sealed class ExtractionProgressDefeatSource : NetworkBehaviour, IExtracti
     private void OnValidate()
     {
         _defeatProgressReward = Mathf.Max(0, _defeatProgressReward);
+        _exactDefeatProgressReward = Mathf.Max(0f, _exactDefeatProgressReward);
     }
 #endif
 }

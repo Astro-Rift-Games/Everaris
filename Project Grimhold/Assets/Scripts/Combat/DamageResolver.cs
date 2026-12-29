@@ -408,7 +408,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
         if (!_registry.TryGetExtractionProgressDefeatSource(
                 request.TargetId,
                 out IExtractionProgressDefeatSource defeatSource) ||
-            defeatSource.DefeatProgressReward <= 0 ||
+            defeatSource.ExactDefeatProgressReward <= 0f ||
             !_registry.TryGetExtractionProgressReceiver(
                 receiverEntityId,
                 out IExtractionProgressReceiver receiver))
@@ -416,10 +416,10 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             return;
         }
 
-        receiver.TryApplyContribution(new ExtractionProgressContribution(
+        receiver.TryApplyContribution(ExtractionProgressContribution.FromExact(
             ExtractionProgressSourceType.Defeat,
             request.TargetId,
-            defeatSource.DefeatProgressReward,
+            defeatSource.ExactDefeatProgressReward,
             request.SimulationTick));
     }
 

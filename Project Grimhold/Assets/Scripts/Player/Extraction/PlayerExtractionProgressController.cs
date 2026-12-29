@@ -111,7 +111,8 @@ public sealed class PlayerExtractionProgressController : NetworkBehaviour, IExtr
         }
 
         if (contribution.SourceType == ExtractionProgressSourceType.None ||
-            contribution.SourceId.Value == 0 || contribution.Amount <= 0 ||
+            contribution.SourceId.Value == 0 ||
+            (contribution.Amount <= 0 && contribution.AmountTenThousandths <= 0L) ||
             contribution.SimulationTick != Runner.Tick)
         {
             return false;
@@ -134,12 +135,10 @@ public sealed class PlayerExtractionProgressController : NetworkBehaviour, IExtr
             return false;
         }
 
-        if (!teamProgress.TryApplyContribution(teamId, contribution.Amount, out int nextProgress, out bool completedQuota))
-        {
-            return false;
-        }
-
-        return true;
+        bool applied = contribution.AmountTenThousandths > 0L
+            ? teamProgress.TryApplyFractionalContribution(teamId, contribution.AmountTenThousandths, out _, out _)
+            : teamProgress.TryApplyContribution(teamId, contribution.Amount, out _, out _);
+        return applied;
     }
 
     /// <summary>

@@ -40,11 +40,15 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
 
     public float BaseKillExperience => _killExperience;
 
+    public double ExactKillExperience => EnemyReinforcementRewardRules.ResolveExactKillExperience(
+        _killExperience,
+        ResolvePopulationOrigin());
+
     public long KillExperience => EnemyReinforcementRewardRules.ResolveKillExperience(
         _killExperience,
         ResolvePopulationOrigin());
 
-    public bool IsAvailable => KillExperience > 0 && !IsGranted;
+    public bool IsAvailable => ExactKillExperience > 0d && !IsGranted;
     bool IKillExperienceSource.IsAssistResolutionCompleted => IsAssistResolutionCompleted;
 
     public new EntityId Id => Object != null && Object.IsValid
@@ -126,15 +130,15 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
             return false;
         }
 
-        long resolvedKillExperience = KillExperience;
-        if (resolvedKillExperience <= 0)
+        double exactKillExperience = ExactKillExperience;
+        if (exactKillExperience <= 0d)
         {
             return false;
         }
 
-        if (!ledger.TryRegisterNormalReward(
+        if (!ledger.TryRegisterFractionalNormalReward(
                 ExpeditionExperienceSource.PveKill,
-                resolvedKillExperience,
+                exactKillExperience,
                 out _))
         {
             return false;
@@ -186,10 +190,10 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
             return false;
         }
 
-        long assistExperience = EnemyReinforcementRewardRules.ResolveAssistExperience(
+        double exactAssistExperience = EnemyReinforcementRewardRules.ResolveExactAssistExperience(
             _killExperience,
             ResolvePopulationOrigin());
-        if (assistExperience <= 0)
+        if (exactAssistExperience <= 0d)
         {
             // Nothing to grant, just mark it so we don't try again
             GrantedAssistMask |= bit;
@@ -197,9 +201,9 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
             return false;
         }
 
-        if (!ledger.TryRegisterNormalReward(
+        if (!ledger.TryRegisterFractionalNormalReward(
                 ExpeditionExperienceSource.PveAssist,
-                assistExperience,
+                exactAssistExperience,
                 out _))
         {
             return false;

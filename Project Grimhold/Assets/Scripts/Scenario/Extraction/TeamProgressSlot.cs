@@ -11,6 +11,7 @@ public struct TeamProgressSlot : INetworkStruct, IEquatable<TeamProgressSlot>
 {
     public int TeamIdRaw;
     public int CurrentProgress;
+    public int FractionalProgressTenThousandths;
     public NetworkBool AssignmentRequested;
     public int InitialTeamSize;
 
@@ -22,6 +23,7 @@ public struct TeamProgressSlot : INetworkStruct, IEquatable<TeamProgressSlot>
     {
         return TeamIdRaw == other.TeamIdRaw &&
                CurrentProgress == other.CurrentProgress &&
+               FractionalProgressTenThousandths == other.FractionalProgressTenThousandths &&
                (bool)AssignmentRequested == (bool)other.AssignmentRequested &&
                InitialTeamSize == other.InitialTeamSize;
     }
@@ -34,6 +36,7 @@ public struct TeamProgressSlot : INetworkStruct, IEquatable<TeamProgressSlot>
         {
             int hash = TeamIdRaw;
             hash = (hash * 397) ^ CurrentProgress;
+            hash = (hash * 397) ^ FractionalProgressTenThousandths;
             hash = (hash * 397) ^ AssignmentRequested.GetHashCode();
             hash = (hash * 397) ^ InitialTeamSize;
             return hash;
