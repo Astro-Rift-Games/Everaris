@@ -1332,6 +1332,8 @@ namespace Tests.PlayMode.Equipment
         public IEnumerator EffectiveAttributeRevision_InvalidatesFinalStatisticsWithoutEquipmentChange()
         {
             yield return StartRaidPlayer();
+            // Passive regeneration would fill the raised maximum on its own and hide what the revision itself does.
+            EquipmentTestContent.SetField(_stamina, "_regenerationPerSecond", 0f);
             int equipmentRevision = _equipment.ObservedEquipmentRevision;
 
             Assert.That(_attributeOverride.RequestAdjustment(CharacterAttribute.Vitality, 5), Is.True);
@@ -2255,7 +2257,7 @@ namespace Tests.PlayMode.Equipment
                 EquipmentSlot slot = EquipmentSlotRules.AllSlots[index];
                 var piece = Array.Find(equipped, candidate => candidate.Slot == slot);
                 Assert.That(snapshot.EquipmentUnits[30 + index],
-                    Is.EqualTo(new ExpeditionEquipmentUnit(piece.Definition.LootId, RaidLootOrigin.Dungeon, piece.Record)),
+                    Is.EqualTo(new ExpeditionEquipmentUnit(piece.Definition.LootId, RaidLootOrigin.Dungeon, piece.Record, slot)),
                     $"The {slot} slot is listed after the backpack, in slot order, with its own record.");
             }
             Assert.That(snapshot.MatchesCurrent(_receiver, _equipment, out error), Is.True, error);
@@ -2518,7 +2520,7 @@ namespace Tests.PlayMode.Equipment
                 Assert.That(snapshot.Necklace.Value.LootId, Is.EqualTo(_vitalityNecklace.LootId), "The expedition snapshot holds the necklace...");
                 Assert.That(snapshot.NecklaceOrigin.HasValue, Is.True, "...with its origin.");
                 Assert.That(snapshot.EquipmentUnits, Has.Count.EqualTo(2));
-                Assert.That(snapshot.EquipmentUnits[1], Is.EqualTo(new ExpeditionEquipmentUnit(_vitalityNecklace.LootId, snapshot.NecklaceOrigin.Value, record)));
+                Assert.That(snapshot.EquipmentUnits[1], Is.EqualTo(new ExpeditionEquipmentUnit(_vitalityNecklace.LootId, snapshot.NecklaceOrigin.Value, record, EquipmentSlot.Necklace)));
                 Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.True, carrierError);
                 Assert.That(RaidAdmissionLoadoutMatcher.Matches(admission, snapshot, _equipment, _catalog), Is.True);
 
@@ -2582,7 +2584,7 @@ namespace Tests.PlayMode.Equipment
                 Assert.That(toxic, Is.EqualTo(0.15f).Within(0.0001f), "The admitted necklace resists from the first tick, with no Weapon Set.");
 
                 Assert.That(PlayerExpeditionLootSnapshot.TryCapture(_receiver, _equipment, out var snapshot, out error), Is.True, error);
-                Assert.That(snapshot.EquipmentUnits[1], Is.EqualTo(new ExpeditionEquipmentUnit(_vitalityNecklace.LootId, snapshot.NecklaceOrigin.Value, record)),
+                Assert.That(snapshot.EquipmentUnits[1], Is.EqualTo(new ExpeditionEquipmentUnit(_vitalityNecklace.LootId, snapshot.NecklaceOrigin.Value, record, EquipmentSlot.Necklace)),
                     "The expedition snapshot keeps the exact record, imbuing included.");
                 Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.True, carrierError);
                 Assert.That(RaidAdmissionLoadoutMatcher.Matches(admission, snapshot, _equipment, _catalog), Is.True);

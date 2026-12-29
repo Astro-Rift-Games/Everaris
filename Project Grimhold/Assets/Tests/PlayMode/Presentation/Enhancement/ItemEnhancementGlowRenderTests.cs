@@ -105,6 +105,27 @@ namespace Tests.PlayMode.Presentation.Enhancement
             _camera.Render();
         }
 
+        /// <summary>
+        /// Renders until the image satisfies the predicate, for at most two seconds. Patterns and particles animate on the shader
+        /// clock, so one frame can catch a spark on the measured pixel; what is wrong on every frame still fails.
+        /// </summary>
+        private IEnumerator RenderUntil(System.Func<Color[], bool> predicate)
+        {
+            float deadline = Time.realtimeSinceStartup + 2f;
+            do yield return Render();
+            while (!predicate(Pixels()) && Time.realtimeSinceStartup < deadline);
+        }
+
+        private static readonly (int x, int y)[] BodyPixels = { (4, 4), (5, 5), (6, 3), (3, 6) };
+
+        private static int CountBody(Color[] pixels, System.Func<Color, bool> matches)
+        {
+            int count = 0;
+            foreach ((int x, int y) in BodyPixels)
+                if (matches(At(pixels, x, y))) count++;
+            return count;
+        }
+
         private Color[] Pixels()
         {
             RenderTexture previous = RenderTexture.active;
@@ -125,15 +146,8 @@ namespace Tests.PlayMode.Presentation.Enhancement
         public IEnumerator AFireItem_IsRecoloredWarm_OnItsBody()
         {
             Layer(ItemFx(ImbueElement.Fire), 12f);
-            yield return Render();
-            Color[] pixels = Pixels();
-
             int warm = 0;
-            foreach ((int x, int y) in new[] { (4, 4), (5, 5), (6, 3), (3, 6) })
-            {
-                Color c = At(pixels, x, y);
-                if (c.r > c.b + 0.15f) warm++;
-            }
+            yield return RenderUntil(pixels => (warm = CountBody(pixels, c => c.r > c.b + 0.15f)) >= 3);
 
             Assert.That(warm, Is.GreaterThanOrEqualTo(3), "the gray body shifts toward the fire ramp");
         }
@@ -142,15 +156,8 @@ namespace Tests.PlayMode.Presentation.Enhancement
         public IEnumerator AnIceItem_IsRecoloredCold_OnItsBody()
         {
             Layer(ItemFx(ImbueElement.Ice), 12f);
-            yield return Render();
-            Color[] pixels = Pixels();
-
             int cold = 0;
-            foreach ((int x, int y) in new[] { (4, 4), (5, 5), (6, 3), (3, 6) })
-            {
-                Color c = At(pixels, x, y);
-                if (c.b > c.r + 0.1f) cold++;
-            }
+            yield return RenderUntil(pixels => (cold = CountBody(pixels, c => c.b > c.r + 0.1f)) >= 3);
 
             Assert.That(cold, Is.GreaterThanOrEqualTo(3));
         }
@@ -159,11 +166,13 @@ namespace Tests.PlayMode.Presentation.Enhancement
         public IEnumerator TheElementOutline_LightsThePixelsJustOutsideTheSilhouette_InTheElementColor()
         {
             Layer(ItemFx(ImbueElement.Fire), 12f);
-            yield return Render();
-            Color[] pixels = Pixels();
-
-            Color outline = At(pixels, 0, 5);
-            Color farOutside = At(pixels, -5, 5);
+            Color outline = default, farOutside = default;
+            yield return RenderUntil(pixels =>
+            {
+                outline = At(pixels, 0, 5);
+                farOutside = At(pixels, -5, 5);
+                return outline.r > 0.3f && outline.r > outline.b + 0.15f && farOutside.r + farOutside.g + farOutside.b < 0.9f;
+            });
 
             Assert.That(outline.r, Is.GreaterThan(0.3f), "the outline pixel left of the body");
             Assert.That(outline.r, Is.GreaterThan(outline.b + 0.15f), "in the fire color");
@@ -187,7 +196,7 @@ namespace Tests.PlayMode.Presentation.Enhancement
         [UnityTest]
         public IEnumerator TheApplyRing_IsTintedWithTheGemColor_AndStartsOnTheShaderClock()
         {
-            Layer(ItemEnhancementFxRules.Apply(new Color(0.15f, 0.35f, 1f), Time.timeSinceLevelLoad, 30f, Grid, Margin, 0.3f), Margin);
+            Layer(ItemEnhancementFxRules.Apply(new Color(0.15f, 0.35f, 1f), Time.time, 30f, Grid, Margin, 0.3f), Margin);
             yield return Render();
             Color[] pixels = Pixels();
 
@@ -201,7 +210,7 @@ namespace Tests.PlayMode.Presentation.Enhancement
         [UnityTest]
         public IEnumerator TheApplyRing_BeforeItsStartTime_DrawsNothing()
         {
-            Layer(ItemEnhancementFxRules.Apply(new Color(0.15f, 0.35f, 1f), Time.timeSinceLevelLoad + 60f, 1f, Grid, Margin, 0.3f), Margin);
+            Layer(ItemEnhancementFxRules.Apply(new Color(0.15f, 0.35f, 1f), Time.time + 60f, 1f, Grid, Margin, 0.3f), Margin);
             yield return Render();
 
             foreach (Color c in Pixels()) Assert.That(c.r + c.g + c.b, Is.LessThan(0.05f));

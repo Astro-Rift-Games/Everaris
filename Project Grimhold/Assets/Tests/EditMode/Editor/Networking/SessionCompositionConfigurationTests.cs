@@ -14,7 +14,7 @@ using Assert = NUnit.Framework.Assert;
 
 public sealed class SessionCompositionConfigurationTests
 {
-    private const int ContainerInventoryAuthoredSlotCount = 30;
+    private const int ContainerInventoryAuthoredSlotCount = 38;
     private const int PlayerInventoryAuthoredSlotCount = 30;
     // 9 equipment slots (the necklace included) plus the 4 Quick Slots wired into the Inventory screen.
     private const int EquipmentAndQuickSlotCount = 13;

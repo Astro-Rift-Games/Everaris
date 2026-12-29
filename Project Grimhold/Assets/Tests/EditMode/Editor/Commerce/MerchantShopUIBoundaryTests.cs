@@ -248,13 +248,16 @@ public class MerchantShopUIBoundaryTests
     }
 
     [Test]
-    public void Prefab_HeaderHoldsOnlyTheTitleAndClose()
+    public void Prefab_HeaderHoldsOnlyTheTitleTheRotationCountdownAndClose()
     {
         MerchantShopUI ui = LoadMerchantShop();
         Transform header = GetField<Button>(ui, "_closeButton").transform.parent;
 
         Assert.That(header.GetComponentsInChildren<Button>(true), Is.EqualTo(new[] { GetField<Button>(ui, "_closeButton") }));
-        Assert.That(header.GetComponentsInChildren<TMPro.TMP_Text>(true), Has.Length.EqualTo(1), "Only the title.");
+        Assert.That(header.GetComponentsInChildren<TMPro.TMP_Text>(true), Is.EquivalentTo(new[]
+        {
+            GetField<TMPro.TMP_Text>(ui, "_titleText"), GetField<TMPro.TMP_Text>(ui, "_rotationCountdownText")
+        }));
         foreach (string fieldName in FooterFields)
         {
             Assert.That(GetField<Component>(ui, fieldName).transform.IsChildOf(header), Is.False, fieldName);

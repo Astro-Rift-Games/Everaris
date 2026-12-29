@@ -8,14 +8,14 @@ namespace Tests.EditMode.Progression
 {
     public sealed class KillExperiencePrefabTests
     {
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 0L)]
-        [TestCase("Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab", 10L)]
-        [TestCase("Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab", 10L)]
-        [TestCase("Assets/Prefabs/Enemies/Slimes/RedSlime.prefab", 10L)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab", 15L)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 0f)]
+        [TestCase("Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab", 10f)]
+        [TestCase("Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab", 10f)]
+        [TestCase("Assets/Prefabs/Enemies/Slimes/RedSlime.prefab", 12.5f)] // GD "Slime de Catacumbas" §9
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab", 15f)]
         public void EnemyPrefab_HasOneNetworkedKillSourceWithIndependentValue(
             string path,
-            long expectedExperience)
+            float expectedExperience)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             Assert.That(prefab, Is.Not.Null, path);
@@ -27,7 +27,8 @@ namespace Tests.EditMode.Progression
             CombatContributionTracker[] trackers = prefab.GetComponents<CombatContributionTracker>();
 
             Assert.That(sources, Has.Length.EqualTo(1), path);
-            Assert.That(sources[0].KillExperience, Is.EqualTo(expectedExperience), path);
+            // KillExperience also reads the networked population origin, which only exists once spawned.
+            Assert.That(sources[0].BaseKillExperience, Is.EqualTo(expectedExperience), path);
             Assert.That(networkObject.NetworkedBehaviours, Does.Contain(sources[0]), path);
             Assert.That(extractionSource, Is.Not.Null, path);
             

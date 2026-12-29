@@ -19,11 +19,8 @@ namespace Tests.EditMode.Progression
 
             AssertReward("Assets/Prefabs/NetworkPlayer.prefab", 0);
 
-            AssertReward("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 0);
-            AssertReward("Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab", 0);
-            AssertReward("Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab", 0);
-            AssertReward("Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab", 0);
-            AssertReward("Assets/Prefabs/Enemies/Slimes/RedSlime.prefab", 0);
+            // Living enemies carry no container; their loot lives in the decoupled corpse container.
+            AssertReward("Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab", 0);
         }
 
         [Test]

@@ -38,6 +38,7 @@ namespace Tests.PlayMode.Presentation
             _host = new GameObject("TownAbilitiesPresenterTests");
             _menu = _host.AddComponent<TownPlayerMenuPresenter>();
             SetField(_menu, "_viewPrefab", Load<TownPlayerMenuView>(MenuPrefabPath));
+            _initialDebugger = AbilityPlayModeDebugger.Instance;
             _abilities = _host.AddComponent<TownAbilitiesPresenter>();
             SetField(_abilities, "_viewPrefab", Load<TownAbilitiesView>(AbilitiesPrefabPath));
             SetField(_abilities, "_abilityCatalog", Load<AbilityDefinitionCatalog>(CatalogPath));
@@ -49,12 +50,16 @@ namespace Tests.PlayMode.Presentation
             _menu.Bind(reader, _canvas.transform);
         }
 
+        private AbilityPlayModeDebugger _initialDebugger;
+
         [TearDown]
         public void TearDown()
         {
             Object.DestroyImmediate(_host);
             Object.DestroyImmediate(_readerObject);
             Object.DestroyImmediate(_canvas);
+            if (_initialDebugger == null && AbilityPlayModeDebugger.Instance != null)
+                Object.DestroyImmediate(AbilityPlayModeDebugger.Instance.gameObject);
         }
 
         // Dexterity stays at 3 so Trap is unlocked but its requirement is not met.
@@ -97,18 +102,23 @@ namespace Tests.PlayMode.Presentation
         {
             Start(Charge);
 
-            Assert.That(_host.GetComponent<AbilityPlayModeDebugger>(), Is.Not.Null);
+            Assert.That(AbilityPlayModeDebugger.Instance, Is.Not.Null);
         }
 
         [UnityTest]
-        public IEnumerator Unregister_RemovesTheDeveloperUnlockOverlay()
+        public IEnumerator Unregister_KeepsTheSharedDeveloperOverlay_AndRegisterReusesIt()
         {
             Start(Charge);
+            AbilityPlayModeDebugger overlay = AbilityPlayModeDebugger.Instance;
 
             _abilities.Unregister();
             yield return null;
+            Assert.That(AbilityPlayModeDebugger.Instance, Is.SameAs(overlay), "The overlay also serves the Raid, so it outlives the Town.");
 
-            Assert.That(_host.GetComponent<AbilityPlayModeDebugger>(), Is.Null);
+            _abilities.Register(_menu, _context, () => _canMutate);
+            yield return null;
+            Assert.That(AbilityPlayModeDebugger.Instance, Is.SameAs(overlay));
+            Assert.That(Object.FindObjectsByType<AbilityPlayModeDebugger>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
         }
 
         [Test]

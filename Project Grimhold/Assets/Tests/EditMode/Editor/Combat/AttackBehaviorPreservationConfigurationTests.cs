@@ -7,20 +7,21 @@ namespace Tests.EditMode.Combat
 {
     public sealed class AttackBehaviorPreservationConfigurationTests
     {
-        [TestCase("Assets/Prefabs/Enemies/Slimes/RedSlime.prefab")]
-        [TestCase("Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab")]
-        [TestCase("Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab")]
-        public void LegacyMeleeConsumers_PreserveEffectiveParameters(string prefabPath)
+        // Red and Green: GD "Slime de Catacumbas" §9. Blue is not in the MVP catalog and keeps its original values.
+        [TestCase("Assets/Prefabs/Enemies/Slimes/RedSlime.prefab", 12.5f, 2f, 1.5f)]
+        [TestCase("Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab", 10f, 2f, 1.5f)]
+        [TestCase("Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab", 10f, 0.5f, 0.5f)]
+        public void LegacyMeleeConsumers_PreserveEffectiveParameters(string prefabPath, float damage, float cooldownSeconds, float radius)
         {
             GameObject prefab = LoadPrefab(prefabPath);
             MeleeAttack attack = prefab.GetComponent<MeleeAttack>();
             Assert.That(attack, Is.Not.Null, prefabPath);
 
-            AssertParameters(attack, 10f, DamageType.Physical, 0.5f, 1.5f, 7f, prefabPath);
+            AssertParameters(attack, damage, DamageType.Physical, cooldownSeconds, 1.5f, 7f, prefabPath);
             var serializedAttack = new SerializedObject(attack);
             var config = serializedAttack.FindProperty("_config").objectReferenceValue as MeleeAttackConfig;
             Assert.That(config, Is.Not.Null, prefabPath);
-            Assert.That(config.Radius, Is.EqualTo(0.5f), prefabPath);
+            Assert.That(config.Radius, Is.EqualTo(radius), prefabPath);
         }
 
         [TestCase("Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab")]
@@ -30,7 +31,8 @@ namespace Tests.EditMode.Combat
             RangedAttack attack = prefab.GetComponent<RangedAttack>();
             Assert.That(attack, Is.Not.Null, prefabPath);
 
-            AssertParameters(attack, 10f, DamageType.Physical, 0.5f, 10f, 6f, prefabPath);
+            // GD "Esqueleto Lanzahuesos" §9.
+            AssertParameters(attack, 7.5f, DamageType.Physical, 3f, 10f, 6f, prefabPath);
         }
 
         [Test]

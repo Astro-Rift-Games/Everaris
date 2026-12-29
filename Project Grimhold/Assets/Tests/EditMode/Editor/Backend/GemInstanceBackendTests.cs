@@ -184,9 +184,9 @@ public sealed class GemInstanceBackendTests
     }
 
     [Test]
-    public void SchemaAboveSix_IsRejected()
+    public void SchemaAboveMaximum_IsRejected()
     {
-        Assert.That(Hydrate(Document(Gem(0, Fortitude, GemA), 7), out _), Is.False);
+        Assert.That(Hydrate(Document(Gem(0, Fortitude, GemA), ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion + 1), out _), Is.False);
     }
 
     [Test]

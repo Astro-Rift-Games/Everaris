@@ -18,7 +18,7 @@ MonoBehaviour:
   _attackReleaseSeconds: 0.35
   _usesReload: 0
   _reloadSeconds: 0
-  _range: 20
+  _range: 5
   _aimStanceDrawSeconds: 0.45
   _aimedReleaseSeconds: 0.1
   _aimStanceDrawnClipSeconds: 0.44

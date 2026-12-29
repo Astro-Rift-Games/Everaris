@@ -15,7 +15,7 @@ namespace Tests.PlayMode.Abilities
     /// <summary>
     /// Proof of the Trap's immobilize + periodic damage effect on a real runner, real creatures and the real
     /// damage pipeline. Creatures are inert (FSM, combat and movement disabled) unless the movement is under test;
-    /// attackers are other inert creatures carrying a recording damage sink.
+    /// attackers are <see cref="RecordingAttacker"/>s, because PvE creatures cannot damage each other.
     /// </summary>
     public sealed class ImmobilizeEffectPlayModeTests
     {
@@ -115,7 +115,8 @@ namespace Tests.PlayMode.Abilities
                 Assert.That(stun.RemainingSeconds, Is.Zero);
                 specter.AttackTargetPosition = player.transform.position;
                 specter.TransitionTo(ProjectGrimhold.Gameplay.Enemies.Specter.SpecterStateType.Canalizacion);
-                Assert.That(stun.TryApply(2f), Is.True);
+                // Far longer than the wait below, so a slow frame cannot run past its end.
+                Assert.That(stun.TryApply(10f), Is.True);
                 Assert.That(specter.CurrentState, Is.EqualTo(ProjectGrimhold.Gameplay.Enemies.Specter.SpecterStateType.Persecucion));
             });
             Vector3 held = enemy.transform.position;
@@ -244,11 +245,11 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator Ticks_AtTheConfiguredInterval_ForExactlyTheDuration_ThenEverythingStops()
         {
             yield return Begin();
-            var source = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
+            var source = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
             var movement = target.GetComponent<EnemyMovementAIController>();
-            var recorder = source.GetComponent<DamageRecorder>();
+            var recorder = source.GetComponent<RecordingAttacker>();
             float health = target.Health;
             int appliedAt = 0;
 
@@ -279,11 +280,11 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator ZeroDamage_StillImmobilizes_WithoutAnyTick()
         {
             yield return Begin();
-            var source = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
+            var source = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
             var movement = target.GetComponent<EnemyMovementAIController>();
-            var recorder = source.GetComponent<DamageRecorder>();
+            var recorder = source.GetComponent<RecordingAttacker>();
             float health = target.Health;
 
             bool applied = false;
@@ -304,11 +305,11 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator Purify_OnAPurifiableEffect_EndsImmobilizeAndDamageAtOnce_WithoutRevertingDamageDealt()
         {
             yield return Begin();
-            var source = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
+            var source = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
             var movement = target.GetComponent<EnemyMovementAIController>();
-            var recorder = source.GetComponent<DamageRecorder>();
+            var recorder = source.GetComponent<RecordingAttacker>();
 
             yield return Apply(effect, source.Id, 30f, 3f, Interval, DamageType.Physical, true);
             yield return WaitUntil(() => recorder.Events.Count >= 2);
@@ -335,11 +336,11 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator Purify_OnANonPurifiableEffect_IsIgnored_AndCancelStillEndsIt()
         {
             yield return Begin();
-            var source = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
+            var source = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
             var movement = target.GetComponent<EnemyMovementAIController>();
-            var recorder = source.GetComponent<DamageRecorder>();
+            var recorder = source.GetComponent<RecordingAttacker>();
 
             yield return Apply(effect, source.Id, 30f, 1f, Interval, DamageType.Physical, false);
             yield return WaitUntil(() => recorder.Events.Count >= 1);
@@ -367,11 +368,11 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator TargetDeath_EndsTheEffect_AndNoFurtherDamageIsDealt()
         {
             yield return Begin();
-            var source = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
+            var source = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
             var movement = target.GetComponent<EnemyMovementAIController>();
-            var recorder = source.GetComponent<DamageRecorder>();
+            var recorder = source.GetComponent<RecordingAttacker>();
 
             yield return Apply(effect, source.Id, 30f, 1f, Interval, DamageType.Physical, true);
             yield return WaitUntil(() => recorder.Events.Count >= 1);
@@ -420,13 +421,13 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator Reapply_WhileActive_RefreshesDurationAndSource_WithoutDoubleTicks()
         {
             yield return Begin();
-            var first = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
-            var second = SpawnEnemy(new Vector3(0f, 80f, 0f), withRecorder: true);
+            var first = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
+            var second = RecordingAttacker.Create(_runner, new Vector3(0f, 80f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
             var movement = target.GetComponent<EnemyMovementAIController>();
-            var firstRecorder = first.GetComponent<DamageRecorder>();
-            var secondRecorder = second.GetComponent<DamageRecorder>();
+            var firstRecorder = first.GetComponent<RecordingAttacker>();
+            var secondRecorder = second.GetComponent<RecordingAttacker>();
 
             yield return Apply(effect, first.Id, Duration, 1f, Interval, DamageType.Physical, true);
             yield return WaitUntil(() => firstRecorder.Events.Count >= 2);
@@ -455,12 +456,12 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator RestoredSource_IsRemapped_AndOnlyTheRemappedSourceIsCreditedAfterwards()
         {
             yield return Begin();
-            var stale = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
-            var remapped = SpawnEnemy(new Vector3(0f, 80f, 0f), withRecorder: true);
+            var stale = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
+            var remapped = RecordingAttacker.Create(_runner, new Vector3(0f, 80f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
-            var staleRecorder = stale.GetComponent<DamageRecorder>();
-            var remappedRecorder = remapped.GetComponent<DamageRecorder>();
+            var staleRecorder = stale.GetComponent<RecordingAttacker>();
+            var remappedRecorder = remapped.GetComponent<RecordingAttacker>();
 
             yield return Apply(effect, stale.Id, 30f, 1f, Interval, DamageType.Physical, true);
             int oldSource = 0;
@@ -481,11 +482,11 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator CancelRestoredEffect_EndsImmobilizeAndDamage_WhenTheSourceCannotBeRemapped()
         {
             yield return Begin();
-            var source = SpawnEnemy(new Vector3(0f, 60f, 0f), withRecorder: true);
+            var source = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
             var target = SpawnEnemy(new Vector3(0f, 0f, 0f));
             var effect = target.GetComponent<ImmobilizeEffect>();
             var movement = target.GetComponent<EnemyMovementAIController>();
-            var recorder = source.GetComponent<DamageRecorder>();
+            var recorder = source.GetComponent<RecordingAttacker>();
 
             yield return Apply(effect, source.Id, 30f, 1f, Interval, DamageType.Physical, true);
             yield return WaitUntil(() => recorder.Events.Count >= 1);
@@ -523,7 +524,7 @@ namespace Tests.PlayMode.Abilities
         }
 
         /// <summary>An inert creature: only the test (and the effect under test) acts on it.</summary>
-        private EnemyCharacter SpawnEnemy(Vector3 position, bool withRecorder = false)
+        private EnemyCharacter SpawnEnemy(Vector3 position)
         {
             var enemy = _runner.Spawn(LoadPrefab(GreenSlimePrefabGuid), position, Quaternion.identity);
             foreach (var behaviour in enemy.GetComponents<NetworkBehaviour>())
@@ -531,7 +532,6 @@ namespace Tests.PlayMode.Abilities
                 if (behaviour is EnemyFSM || behaviour is EnemyMovementAIController || behaviour is EnemyCombatAIController)
                     behaviour.enabled = false;
             }
-            if (withRecorder) enemy.gameObject.AddComponent<DamageRecorder>();
             Physics2D.SyncTransforms();
             return enemy.GetComponent<EnemyCharacter>();
         }
@@ -605,16 +605,6 @@ namespace Tests.PlayMode.Abilities
         private static void SetNetworked(object target, string name, object value, Type declaringType) =>
             declaringType.GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
                 .SetValue(target, value);
-
-        private sealed class DamageRecorder : MonoBehaviour, IResolvedDamageFeedbackSink
-        {
-            public readonly List<DamageResolvedEvent> Events = new List<DamageResolvedEvent>();
-
-            public void RecordResolvedDamage(in DamageResolvedEvent resolvedDamage)
-            {
-                if (resolvedDamage.Result.IsApplied) Events.Add(resolvedDamage);
-            }
-        }
     }
 }
 #endif

@@ -16,7 +16,7 @@ public sealed class CatacombsMinimapSceneTests
     public void RequireCleanScenes()
     {
         for (int i = 0; i < SceneManager.sceneCount; i++)
-            Assert.That(SceneManager.GetSceneAt(i).isDirty, Is.False, "Minimap tests require clean open scenes.");
+            Assert.That(OpenSceneGuard.HasUnsavedAuthoredChanges(SceneManager.GetSceneAt(i)), Is.False, "Minimap tests require clean open scenes.");
     }
 
     [Test]

@@ -188,7 +188,7 @@ public sealed class CatacombsEncounterRoomPreservationTests
     public void OpenSavedSceneReadOnly()
     {
         for (int i = 0; i < SceneManager.sceneCount; i++)
-            Assert.That(SceneManager.GetSceneAt(i).isDirty, Is.False, "Composition tests require clean open scenes.");
+            Assert.That(OpenSceneGuard.HasUnsavedAuthoredChanges(SceneManager.GetSceneAt(i)), Is.False, "Composition tests require clean open scenes.");
         _scene = EditorSceneManager.OpenPreviewScene(ScenePath);
     }
 

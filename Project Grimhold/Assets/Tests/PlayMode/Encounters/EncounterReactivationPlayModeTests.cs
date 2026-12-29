@@ -501,11 +501,14 @@ namespace Tests.PlayMode.Encounters
         private IEnumerator ResolveFirstCycle(int roomId = RoomId)
         {
             Assert.That(_manager.TryActivateEncounterRoom(new EncounterId(roomId), new uint[] { 1u, 2u }, out string failure), Is.True, failure);
+            int reactivations = Status(roomId).ReactivationCount;
             EnemyCharacter first = SpawnEnemy(roomId, 1u);
             EnemyCharacter second = SpawnEnemy(roomId, 2u);
             yield return Kill(first);
             yield return Kill(second);
-            Assert.That(Status(roomId).State, Is.Not.EqualTo(EncounterState.Active));
+            // On a slow frame the registry cadence may already have opened the next cycle: that also proves this one ended.
+            Assert.That(Status(roomId).State != EncounterState.Active || Status(roomId).ReactivationCount > reactivations,
+                Is.True, "The first cycle must be resolved.");
         }
 
         /// <summary>The avatar is driven by a Fusion NetworkTransform: only a teleport moves it for good on State Authority.</summary>

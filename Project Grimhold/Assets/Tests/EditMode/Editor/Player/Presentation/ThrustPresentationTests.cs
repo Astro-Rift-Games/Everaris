@@ -125,7 +125,7 @@ public sealed class ThrustPresentationTests
         var positions = new[]
         {
             new Vector3(-0.02f, -0.44f, 0f), new Vector3(-0.13f, -0.18f, 0f), new Vector3(0.18f, -0.51f, 0f),
-            new Vector3(-0.04f, 0f, 0f), new Vector3(-0.24f, 0.13f, 0f), new Vector3(0.07f, -0.2f, 0f)
+            new Vector3(-0.04f, 0f, 0f), new Vector3(-0.18f, -0.07f, 0f), new Vector3(0.07f, -0.2f, 0f)
         };
         var rotations = new[] { 90f, 45f, 135f, -90f, -45f, -135f };
         var sortingOrders = new[] { -9, -9, -9, 21, 21, 21 };

@@ -34,7 +34,7 @@ namespace Tests.EditMode.Scenario
             Assert.That(prefab.GetComponent<ExtractionSanctuary>(), Is.Not.Null);
             Assert.That(prefab.GetComponent<ExtractionZone>(), Is.Not.Null);
             Assert.That(prefab.GetComponent<ExtractionSanctuaryPresenter>(), Is.Not.Null);
-            Assert.That(prefab.GetComponent<BoxCollider2D>(), Is.Not.Null);
+            Assert.That(prefab.GetComponent<CapsuleCollider2D>(), Is.Not.Null);
             SpriteRenderer zoneRenderer = prefab.transform.Find("Visuals/Off").GetComponent<SpriteRenderer>();
             Assert.That(zoneRenderer, Is.Not.Null);
             Assert.That(zoneRenderer.enabled, Is.True);
@@ -49,7 +49,7 @@ namespace Tests.EditMode.Scenario
             SerializedObject serializedVisibility = new SerializedObject(visibilityPresenter);
             Assert.That(
                 serializedVisibility.FindProperty("_visibilityCollider").objectReferenceValue,
-                Is.SameAs(prefab.GetComponent<BoxCollider2D>()));
+                Is.SameAs(prefab.GetComponent<CapsuleCollider2D>()));
             Assert.That(
                 serializedVisibility.FindProperty("_useColliderBounds").boolValue,
                 Is.True);
@@ -231,10 +231,11 @@ namespace Tests.EditMode.Scenario
             Assert.That(renderers.arraySize, Is.EqualTo(2));
             Assert.That(renderers.GetArrayElementAtIndex(0).objectReferenceValue, Is.SameAs(off));
             Assert.That(renderers.GetArrayElementAtIndex(1).objectReferenceValue, Is.SameAs(on));
-            BoxCollider2D collider = prefab.GetComponent<BoxCollider2D>();
+            CapsuleCollider2D collider = prefab.GetComponent<CapsuleCollider2D>();
             Assert.That(prefab.GetComponentsInChildren<Collider2D>(true), Has.Length.EqualTo(1));
-            Assert.That(collider.size, Is.EqualTo(new Vector2(2f, 2f)));
-            Assert.That(collider.offset, Is.EqualTo(Vector2.zero));
+            // Footprint authored in 043f89da4 to match the large sanctuary art.
+            Assert.That(collider.size, Is.EqualTo(new Vector2(3.2564688f, 2.5645075f)));
+            Assert.That(collider.offset, Is.EqualTo(new Vector2(0.0075225807f, -0.030084297f)));
             Assert.That(collider.isTrigger, Is.True);
             Assert.That(new SerializedObject(prefab.GetComponent<ExtractionZone>()).FindProperty("_zoneCollider").objectReferenceValue, Is.SameAs(collider));
             Assert.That(new SerializedObject(prefab.GetComponent<ExtractionSanctuary>()).FindProperty("_interactionCollider").objectReferenceValue, Is.SameAs(collider));

@@ -373,6 +373,8 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 
     public void PostAttackSwing(WeaponAudioHand hand)
     {
+        if (!HasWeaponSwitch(hand)) return;
+
         PostEventIfInitialized(ResolveEventId(
             hand == WeaponAudioHand.Main ? _attackSwingMainEvent : _attackSwingOffEvent,
             hand == WeaponAudioHand.Main ? WwiseIdHash.AttackSwingMainEventId : WwiseIdHash.AttackSwingOffEventId));
@@ -380,6 +382,9 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 
     public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, Vector3 worldPosition)
     {
+        // Pooled emitters keep the last switch they were given: without a weapon the hit would borrow another one's.
+        if (weaponSwitchId == WwiseIdHash.InvalidId) return;
+
         uint eventId = ResolveEventId(
             hand == WeaponAudioHand.Main ? _attackHitMainEvent : _attackHitOffEvent,
             hand == WeaponAudioHand.Main ? WwiseIdHash.AttackHitMainEventId : WwiseIdHash.AttackHitOffEventId);
@@ -398,6 +403,8 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 
     public uint PostWeaponCharge(WeaponAudioHand hand)
     {
+        if (!HasWeaponSwitch(hand)) return WwiseIdHash.InvalidId;
+
         return PostEventIfInitialized(ResolveEventId(
             hand == WeaponAudioHand.Main ? _weaponChargeMainEvent : _weaponChargeOffEvent,
             hand == WeaponAudioHand.Main ? WwiseIdHash.WeaponChargeMainEventId : WwiseIdHash.WeaponChargeOffEventId));
@@ -405,6 +412,8 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 
     public void PostWeaponRelease(WeaponAudioHand hand)
     {
+        if (!HasWeaponSwitch(hand)) return;
+
         PostEventIfInitialized(ResolveEventId(
             hand == WeaponAudioHand.Main ? _weaponReleaseMainEvent : _weaponReleaseOffEvent,
             hand == WeaponAudioHand.Main ? WwiseIdHash.WeaponReleaseMainEventId : WwiseIdHash.WeaponReleaseOffEventId));
@@ -422,6 +431,13 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
             playingId,
             fadeOutMs);
     }
+
+    /// <summary>
+    /// Weapon attack events resolve their sound through the hand's weapon switch, which has no default value:
+    /// posting one before any weapon was set on this emitter plays nothing and makes Wwise report an error.
+    /// </summary>
+    private bool HasWeaponSwitch(WeaponAudioHand hand) =>
+        (hand == WeaponAudioHand.Main ? _lastSentMainSwitchId : _lastSentOffSwitchId) != WwiseIdHash.InvalidId;
 
     private uint PostEventIfInitialized(uint eventId)
     {

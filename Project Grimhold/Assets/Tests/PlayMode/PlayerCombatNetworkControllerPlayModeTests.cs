@@ -38,10 +38,14 @@ namespace Tests.PlayMode.Combat
         private PlayerCombatInputDriver _inputDriver;
         private PlayerCombatStrategySimulationDriver _strategyDriver;
 
+        private GameObject _audioManagerObject;
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
             LogAssert.ignoreFailingMessages = false;
+            // A failed nested wait abandons the test body without running its finally blocks.
+            if (_audioManagerObject != null) Object.DestroyImmediate(_audioManagerObject);
             _roster = null;
             if (_runner != null && _runner.IsRunning)
             {
@@ -108,7 +112,8 @@ namespace Tests.PlayMode.Combat
             Assert.That(registry.TryGetDamageable(victim.Id, out _), Is.True);
             var owner = new GameObject("Unbound audio observer");
             var presenter = owner.AddComponent<WeaponAudioPresenter>();
-            var managerObject = new GameObject("Registry audio test");
+            AssertNoPublishedAudioManager();
+            var managerObject = _audioManagerObject = new GameObject("Registry audio test");
             var manager = managerObject.AddComponent<AudioManager>();
             var audio = ScriptableObject.CreateInstance<WeaponAudioConfig>();
             var attack = AudioClip.Create("character impact", 44100, 1, 44100, false);
@@ -187,7 +192,8 @@ namespace Tests.PlayMode.Combat
             var genericAudio = ScriptableObject.CreateInstance<WeaponAudioConfig>();
             AudioClip shot = AudioClip.Create("shot cue", 44100 * 10, 1, 44100, false);
             AudioClip reload = AudioClip.Create("reload cue", 44100 * 10, 1, 44100, false);
-            var managerObject = new GameObject("Weapon audio integration");
+            AssertNoPublishedAudioManager();
+            var managerObject = _audioManagerObject = new GameObject("Weapon audio integration");
             var manager = managerObject.AddComponent<AudioManager>();
             void Set(object target, string field, object value) => target.GetType()
                 .GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
@@ -223,6 +229,8 @@ namespace Tests.PlayMode.Combat
                 yield return Equip(equipment, loot, EquipmentSlot.WeaponSetAMainHand);
                 var presenter = player.GetComponentInChildren<WeaponAudioPresenter>(true);
                 if (presenter == null) presenter = player.gameObject.AddComponent<WeaponAudioPresenter>();
+                // The player prefab ships it disabled since PlayerAudio (Wwise) took over weapon audio; this proves the presenter itself.
+                presenter.enabled = true;
                 Set(presenter, "_equipmentSource", equipment);
                 AttackPerformedEvent accepted = default;
                 combat.AttackPerformed += attack =>
@@ -1966,6 +1974,9 @@ namespace Tests.PlayMode.Combat
                 () => !ReadPreviousButtons(controller).IsSet(PlayerInputButton.PrimaryAttack),
                 "Combat did not consume the button release.");
         }
+
+        private static void AssertNoPublishedAudioManager() => Assert.That(AudioManager.Instance, Is.Null,
+            AudioManager.Instance == null ? null : $"'{AudioManager.Instance.name}' was already published by another test or scene.");
 
         private static IEnumerator WaitUntil(Func<bool> predicate, string failureMessage)
         {

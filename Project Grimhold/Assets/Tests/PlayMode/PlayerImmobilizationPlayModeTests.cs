@@ -126,7 +126,8 @@ namespace Tests.PlayMode.Abilities
             var rival = SpawnAvatar(2, center);
             var effect = rival.GetComponent<PlayerImmobilizationNetworkEffect>();
             var purification = rival.GetComponent<PurificationNetworkEffect>();
-            yield return InSimulation(() => Assert.That(purification.TryApply(0.5f), Is.True));
+            // Long enough to outlive the three spawns and a frame hitch that simulates many ticks at once.
+            yield return InSimulation(() => Assert.That(purification.TryApply(3f), Is.True));
             var trapObject = _runner.Spawn(Load(TrapGuid), center, Quaternion.identity,
                 onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkTrap>().InitializeNetworkState(
                     caster.Id, 10f, 1.5f, LayerMask.GetMask("Character"), 3f, 2f, 0.1f,
@@ -142,6 +143,7 @@ namespace Tests.PlayMode.Abilities
             float teammateHealth = teammate.Health;
             float unknownHealth = unknown.Health;
             yield return WaitTicks(3);
+            Assert.That(purification.IsProtectedFromPurifiableStates, Is.True, "Precondition: the rival is still protected.");
             Assert.That(_runner.TryFindObject(trapId, out _), Is.True);
             Assert.That(triggers, Is.Zero);
             yield return WaitFor(() => effect.IsActive);
@@ -263,7 +265,7 @@ namespace Tests.PlayMode.Abilities
             var tracker = rival.GetComponent<CombatContributionTracker>();
             float health = rival.Health;
             // A long interval leaves time to remove the caster's avatar between the trigger and the first tick.
-            SpawnTrap(casterId, center, 0.5f, playerImmobilizeSeconds: 2f);
+            SpawnTrap(casterId, center, 1.5f, playerImmobilizeSeconds: 4f);
             yield return WaitFor(() => effect.IsActive);
             yield return DespawnAvatar(caster);
             Assert.That(rival.Health, Is.EqualTo(health), "No damage tick has happened yet.");

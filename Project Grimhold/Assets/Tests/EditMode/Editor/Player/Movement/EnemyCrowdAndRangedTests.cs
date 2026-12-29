@@ -66,8 +66,9 @@ namespace Tests.EditMode.Editor.Player.Movement
                 .GetField("_rangedPreferredMinDistance", BindingFlags.Instance | BindingFlags.NonPublic);
 
             Assert.That((bool)useRangedField.GetValue(controller), Is.True);
-            Assert.That((float)retreatField.GetValue(controller), Is.EqualTo(2.5f).Within(0.01f));
-            Assert.That((float)prefMinField.GetValue(controller), Is.EqualTo(3.0f).Within(0.01f));
+            // GD "Esqueleto Lanzahuesos" §9: minimum distance 2, optimal distance 3.75.
+            Assert.That((float)retreatField.GetValue(controller), Is.EqualTo(2f).Within(0.01f));
+            Assert.That((float)prefMinField.GetValue(controller), Is.EqualTo(3.75f).Within(0.01f));
         }
 
         [Test]

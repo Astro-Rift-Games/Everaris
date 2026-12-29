@@ -132,7 +132,7 @@ namespace Tests.EditMode.Stash
         [Test]
         public void MissionClaim_FullStash_LeavesEntireRewardPackageAndPendingStateUnchanged()
         {
-            Create(60);
+            Create(60, fullLoadout: true);
             var mission = ScriptableObject.CreateInstance<MissionDefinition>();
             try
             {
@@ -155,7 +155,7 @@ namespace Tests.EditMode.Stash
         [Test]
         public void MissionClaim_RepeatedRewardId_ConsumesOneRemainingSlot()
         {
-            Create(59);
+            Create(59, fullLoadout: true);
             var mission = ScriptableObject.CreateInstance<MissionDefinition>();
             try
             {
@@ -201,14 +201,16 @@ namespace Tests.EditMode.Stash
             finally { UnityEngine.Object.DestroyImmediate(config); }
         }
 
-        private void Create(int count)
+        // Mission rewards fill the Loadout first and overflow to the Stash, so claim tests about the Stash need a full Loadout.
+        private void Create(int count, bool fullLoadout = false)
         {
             _repository = new InMemoryLocalProfileRepository();
             Assert.That(_repository.Initialize(_profile, _catalog), Is.True);
             _store = new LocalProfileStore(_repository, _profile, _catalog);
             var inventory = new InventoryData { revision = 2, preparedEquipment = new PreparedEquipmentData(),
                 stash = _ids.Take(count).Select(id => new InventoryItemData { lootId = id.Value, amount = 1 }).ToArray(),
-                loadout = new[] { new InventoryItemData { lootId = _ids[69].Value, amount = 1 } } };
+                loadout = (fullLoadout ? _ids.Take(LocalProfileSnapshot.MaxLoadoutSlots) : new[] { _ids[69] })
+                    .Select(id => new InventoryItemData { lootId = id.Value, amount = 1 }).ToArray() };
             Assert.That(_store.ReconcileRemoteState(inventory, null, _catalog, null), Is.EqualTo(StashOperationResult.Success));
             Assert.That(_repository.Snapshot.Stash, Has.Count.EqualTo(count));
             _commits = 0;

@@ -515,7 +515,7 @@ public sealed class NetworkProjectile : NetworkBehaviour
         }
         if (!enemyOnly)
         {
-            if (SourceWasPvEEnemy &&
+            if (shooter.IsPveEnemy &&
                 _registry.TryGetDamageable(targetId, out IDamageable pvpTarget) &&
                 pvpTarget is IAbilityEnemyTarget)
             {

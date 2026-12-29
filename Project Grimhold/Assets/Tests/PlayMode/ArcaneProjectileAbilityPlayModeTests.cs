@@ -257,7 +257,9 @@ namespace Tests.PlayMode.Abilities
             Assert.That(projectile, Is.Not.Null);
             NetworkObject networkObject = projectile.Object;
             Vector2 start = projectile.transform.position;
-            yield return WaitSimulationSeconds(1f);
+            // Observed distance, not a tick count: a slow frame can advance the runner's tick without moving the projectile as far.
+            yield return WaitUntil(() => networkObject == null || !networkObject.IsValid ||
+                Vector2.Distance(start, projectile.transform.position) > 1.5f);
             Assert.That(networkObject != null && networkObject.IsValid, Is.True, "The projectile is still within its lifetime and range.");
             float travelled = Vector2.Distance(start, projectile.transform.position);
             Assert.That(travelled, Is.GreaterThan(1.5f), "It keeps travelling along its fixed direction while bounded.");

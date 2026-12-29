@@ -909,7 +909,7 @@ namespace Tests.EditMode.Stash
             var coordinator = Create(snapshot =>
             {
                 foreach (LootId id in ids) snapshot.Stash.Add(new StashItem(id, 2));
-            });
+            }, withCatalog: true);
             _remote.OnCall = _ => Assert.That(_store.GetStash().Select(item => item.LootId), Is.EqualTo(ids));
             Assert.That((await coordinator.SortAsync(InventoryList.Stash)).IsSuccess, Is.True);
             Assert.That(_store.GetStash().Select(item => item.LootId), Is.EqualTo(ids.Reverse()));
@@ -924,7 +924,7 @@ namespace Tests.EditMode.Stash
             {
                 snapshot.Stash.Add(new StashItem(Sword, 1));
                 snapshot.Stash.Add(new StashItem(Bone, 2));
-            });
+            }, withCatalog: true);
             _remote.Succeeds = false;
             Assert.That((await coordinator.SortAsync(InventoryList.Stash)).IsSuccess, Is.False);
             Assert.That(_reconciliation.Calls, Is.EqualTo(1));
@@ -973,7 +973,7 @@ namespace Tests.EditMode.Stash
             {
                 snapshot.Stash.Add(new StashItem(Sword, 1));
                 snapshot.Stash.Add(new StashItem(Bone, 2));
-            });
+            }, withCatalog: true);
             // Remove an ID so the accepted remote permutation is no longer applicable.
             _remote.OnCall = _ => Assert.That(_store.TryTransferToLoadout(Bone, 2), Is.EqualTo(StashOperationResult.Success));
             _reconciliation.Succeeds = recoverySucceeds;
@@ -991,7 +991,7 @@ namespace Tests.EditMode.Stash
             {
                 snapshot.Stash.Add(new StashItem(Sword, 1));
                 snapshot.Stash.Add(new StashItem(Bone, 2));
-            });
+            }, withCatalog: true);
             _remote.OnCall = _ => throw new InvalidOperationException("unknown result");
             Assert.That((await coordinator.SortAsync(InventoryList.Stash)).IsSuccess, Is.False);
             Assert.That(_reconciliation.Calls, Is.EqualTo(1));
@@ -1024,7 +1024,7 @@ namespace Tests.EditMode.Stash
             {
                 snapshot.Loadout.Add(new StashItem(Sword, 3));
                 snapshot.Loadout.Add(new StashItem(Bone, 2));
-            });
+            }, withCatalog: true);
             _canMutateEquipment = false;
             Assert.That((await coordinator.SortAsync(InventoryList.Loadout)).IsSuccess, Is.True);
             Assert.That(_store.GetLoadout().Select(item => item.LootId), Is.EqualTo(new[] { Bone, Sword }));

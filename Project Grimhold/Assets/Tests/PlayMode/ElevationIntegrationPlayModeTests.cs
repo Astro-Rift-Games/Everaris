@@ -38,6 +38,14 @@ namespace Tests.PlayMode.Elevation
             LayeredNavigationGraph.Active = null;
             Physics2D.SyncTransforms();
             yield return null;
+
+            // A Single load leaves this scene, with its global light, as the only one. Give the next fixtures an empty scene.
+            Scene minimalScene = SceneManager.GetSceneByPath(MinimalScenePath);
+            if (minimalScene.IsValid() && minimalScene.isLoaded)
+            {
+                SceneManager.SetActiveScene(SceneManager.CreateScene("ElevationIntegrationRestored"));
+                yield return SceneManager.UnloadSceneAsync(minimalScene);
+            }
         }
 
         private GameObject Track(GameObject go)

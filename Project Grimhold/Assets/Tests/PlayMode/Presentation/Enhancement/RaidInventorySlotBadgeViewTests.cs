@@ -5,8 +5,10 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -477,7 +479,8 @@ namespace Tests.PlayMode.Presentation.Enhancement
         public IEnumerator TheApplyCeremony_PlaysOnce_TintedWithTheGemColor_ThenEnds()
         {
             _slot.Present(Weapon(WeaponScalingGrade.B, ImbueElement.Fire, Gem(GemType.Mana)));
-            float before = Time.timeSinceLevelLoad;
+            // URP feeds _Time from Time.time; the scene clock falls behind it after every scene change.
+            float before = Time.time;
 
             _slot.PlayEnhancementApply(GemType.Fortitude);
 
@@ -486,7 +489,7 @@ namespace Tests.PlayMode.Presentation.Enhancement
             ItemEnhancementFxParams ring = GlowOf(_badge.ApplyImage).Params;
             Assert.That(ring.Mode, Is.EqualTo(ItemEnhancementFxMode.Apply));
             Assert.That(ring.Color, Is.EqualTo(GemColor(GemType.Fortitude)));
-            Assert.That(ring.StartTime, Is.GreaterThanOrEqualTo(before).And.LessThanOrEqualTo(Time.timeSinceLevelLoad + 0.01f), "the shader clock");
+            Assert.That(ring.StartTime, Is.GreaterThanOrEqualTo(before).And.LessThanOrEqualTo(Time.time + 0.01f), "the shader clock");
             Assert.That(ring.Duration, Is.EqualTo(ItemEnhancementBadgeView.ApplyDuration));
             Assert.That(_badge.ApplyImage.sprite, Is.SameAs(IconOf(_slot).sprite));
             Assert.That(_badge.ApplyImage.material, Is.SameAs(_style.GlowMaterial));
@@ -495,6 +498,27 @@ namespace Tests.PlayMode.Presentation.Enhancement
 
             Assert.That(_badge.IsApplyPlaying, Is.False);
             Assert.That(_badge.ApplyImage.gameObject.activeSelf, Is.False, "the ring is gone once it has played");
+        }
+
+        [UnityTest]
+        public IEnumerator TheApplyCeremony_StartsOnTheShaderClock_AfterASceneChange()
+        {
+            const string scenePath = "Assets/Settings/Scenes/URP2DSceneTemplate.unity";
+            foreach (GameObject root in _roots) Object.DontDestroyOnLoad(root);
+            while (Time.time < 1f) yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(scenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            // Leave an empty scene for the next fixtures; the scene clock stays restarted.
+            Scene loaded = SceneManager.GetSceneByPath(scenePath);
+            SceneManager.SetActiveScene(SceneManager.CreateScene("BadgeViewRestored"));
+            yield return SceneManager.UnloadSceneAsync(loaded);
+            Assert.That(Time.time - Time.timeSinceLevelLoad, Is.GreaterThan(0.5f), "Precondition: the scene clock was restarted.");
+
+            _slot.Present(Weapon(WeaponScalingGrade.B, ImbueElement.Fire, Gem(GemType.Mana)));
+            _slot.PlayEnhancementApply(GemType.Mana);
+
+            Assert.That(GlowOf(_badge.ApplyImage).Params.StartTime, Is.EqualTo(Time.time).Within(0.01f),
+                "URP feeds the shader clock from Time.time: a ring started on the scene clock has already ended.");
+            Assert.That(_badge.IsApplyPlaying, Is.True);
         }
 
         [Test]

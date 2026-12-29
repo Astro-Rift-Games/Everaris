@@ -18,6 +18,7 @@ public class HubSessionLauncherTests
     private Task<bool> _startupTask;
     private Scene _ownedTownScene;
     private string _initialSceneName;
+    private AudioManager _initialAudioManager;
     private Tests.PlayMode.PlayModeMerchantComposition _localProfile;
 
     [SetUp]
@@ -27,6 +28,7 @@ public class HubSessionLauncherTests
         for (int i = 0; i < SceneManager.sceneCount; i++)
             _initialScenes.Add(SceneManager.GetSceneAt(i));
         _initialSceneName = SceneManager.GetActiveScene().name;
+        _initialAudioManager = AudioManager.Instance;
         _ownedTownScene = default;
         _startupTask = null;
         SceneManager.sceneLoaded += CaptureOwnedTownScene;
@@ -58,6 +60,10 @@ public class HubSessionLauncherTests
             while (unload != null && !unload.isDone)
                 yield return null;
         }
+
+        // The Town scene publishes a DontDestroyOnLoad AudioManager that outlives the scene unload.
+        if (AudioManager.Instance != null && AudioManager.Instance != _initialAudioManager)
+            Object.DestroyImmediate(AudioManager.Instance.gameObject);
 
         _localProfile?.Dispose();
         _localProfile = null;

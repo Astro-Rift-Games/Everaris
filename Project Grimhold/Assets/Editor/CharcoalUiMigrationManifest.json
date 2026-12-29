@@ -1441,41 +1441,6 @@
     },
     {
       "asset": "Assets/Prefabs/SocialPlayer.prefab",
-      "fileId": "6587226638198081365",
-      "hierarchy": "SocialPlayer[0]/TownInventoryCanvas[1]/TownInteractionHud[1]/InteractionPrompt[0]",
-      "sprite": "",
-      "spriteAsset": "",
-      "color": [
-        0.055,
-        0.07,
-        0.09,
-        0.94
-      ],
-      "sizeDelta": [
-        620,
-        54
-      ],
-      "anchorMin": [
-        0.5,
-        0
-      ],
-      "anchorMax": [
-        0.5,
-        0
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "panel_secondary",
-      "reason": "Rectangular interaction feedback/prompt container"
-    },
-    {
-      "asset": "Assets/Prefabs/SocialPlayer.prefab",
       "fileId": "3100163575692367047",
       "hierarchy": "SocialPlayer[0]/TownInventoryCanvas[1]/TownInteractionHud[1]/InteractionFeedback[1]",
       "sprite": "",
@@ -5652,8 +5617,8 @@
         1
       ],
       "sizeDelta": [
-        300,
-        50
+        440,
+        42
       ],
       "anchorMin": [
         0.5,
@@ -5687,8 +5652,8 @@
         1
       ],
       "sizeDelta": [
-        300,
-        50
+        440,
+        48
       ],
       "anchorMin": [
         0.5,
@@ -8788,41 +8753,6 @@
       "migrate": true,
       "target": "button_normal",
       "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab",
-      "fileId": "1187550265258275422",
-      "hierarchy": "LocalGameplayHud[0]/InteractionPrompt[4]",
-      "sprite": "UI_0",
-      "spriteAsset": "Assets/Art/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        320,
-        44
-      ],
-      "anchorMin": [
-        0.5,
-        0
-      ],
-      "anchorMax": [
-        0.5,
-        0
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": false,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "panel_main",
-      "reason": "Main rectangular window/HUD frame"
     },
     {
       "asset": "Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab",
@@ -14477,11 +14407,11 @@
       ],
       "anchorMin": [
         0.5,
-        1
+        0.5
       ],
       "anchorMax": [
         0.5,
-        1
+        0.5
       ],
       "pivot": [
         0.5,
@@ -14577,7 +14507,7 @@
         1
       ],
       "sizeDelta": [
-        675,
+        1250,
         710
       ],
       "anchorMin": [

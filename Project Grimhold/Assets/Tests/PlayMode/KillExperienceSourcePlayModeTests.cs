@@ -96,8 +96,8 @@ namespace Tests.PlayMode.Progression
             yield return ResolveDamage(ranged, _firstPlayer, 1f);
             yield return ResolveDamage(ranged, _secondPlayer, 1000f);
 
-            // Ranged has 15 Kill Experience. 15 / 2 = 7 (integer division)
-            AssertLedger(_firstParticipant, expectedKill: 0, expectedAssist: 7);
+            // Ranged has 15 Kill Experience. Half is 7.5, rounded away from zero when granted (EnemyReinforcementRewardRules).
+            AssertLedger(_firstParticipant, expectedKill: 0, expectedAssist: 8);
             AssertLedger(_secondParticipant, expectedKill: 15, expectedAssist: 0);
         }
 
@@ -293,7 +293,8 @@ namespace Tests.PlayMode.Progression
             tracker.TryRecordContribution(_firstParticipant.RaidParticipantId, p1Tick);
             
             // Advance some ticks
-            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            int laterTick = p1Tick + 5;
+            while (_runner.Tick < laterTick) yield return null;
             
             // Record P2 at tick 105
             int p2Tick = _runner.Tick;

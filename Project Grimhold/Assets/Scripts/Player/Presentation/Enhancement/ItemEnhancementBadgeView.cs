@@ -73,7 +73,7 @@ public sealed class ItemEnhancementBadgeView : UIBehaviour
     public bool IsHighlighted => _highlighted;
 
     /// <summary>The socketing ring is on screen: started and not yet faded.</summary>
-    public bool IsApplyPlaying => _apply != null && _apply.gameObject.activeSelf && Time.timeSinceLevelLoad < _applyEnd;
+    public bool IsApplyPlaying => _apply != null && _apply.gameObject.activeSelf && Time.time < _applyEnd;
 
     /// <summary>Canvas pixels per native slot pixel of the last layout.</summary>
     public int PixelScale { get; private set; } = 1;
@@ -186,7 +186,8 @@ public sealed class ItemEnhancementBadgeView : UIBehaviour
 
         _icon = icon;
         if (!TryGetItemGeometry(out Vector2 center, out Vector2 drawn, out float grid)) return;
-        float start = Time.timeSinceLevelLoad;
+        // The shader clock: URP feeds _Time from Time.time, not from the time since the scene loaded.
+        float start = Time.time;
         ItemEnhancementFxParams ring = ItemEnhancementFxRules.Apply(color, start, ApplyDuration, grid, ApplyMarginPixels * grid, Seed());
         PlaceLayer(_apply, center, drawn + Vector2.one * (2f * ApplyMarginPixels * grid), icon.sprite);
         _apply.gameObject.SetActive(true);

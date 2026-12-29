@@ -18,7 +18,9 @@ namespace Tests.EditMode.Loot
             Assert.That(prefab.GetComponent<Fusion.NetworkObject>().NetworkedBehaviours,
                 Does.Contain(presenter));
             Fusion.NetworkBehaviour[] baked = prefab.GetComponent<Fusion.NetworkObject>().NetworkedBehaviours;
-            Assert.That(baked[baked.Length - 1], Is.SameAs(presenter));
+            // The presenter observes the interactable, so it is baked after it; unrelated behaviours may follow.
+            Assert.That(System.Array.IndexOf(baked, presenter),
+                Is.GreaterThan(System.Array.IndexOf(baked, prefab.GetComponent<NetworkLootContainerInteractable>())));
             var serialized = new SerializedObject(presenter);
             Assert.That(serialized.FindProperty("_interactable").objectReferenceValue,
                 Is.SameAs(prefab.GetComponent<NetworkLootContainerInteractable>()));

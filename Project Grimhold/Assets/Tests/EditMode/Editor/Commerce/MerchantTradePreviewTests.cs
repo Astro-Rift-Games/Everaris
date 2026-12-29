@@ -55,10 +55,11 @@ public class MerchantTradePreviewTests
     }
 
     /// <summary>FIX-104: a buy-back restores the provenance of the sold stack, so the full-loadout preview must key it like the backend.</summary>
-    [TestCase("town", "", false, TestName = "Buyback_TownEntry_MergesIntoTheFullLoadoutsTownStack")]
-    [TestCase("dungeon", "raid-000101", true, TestName = "Buyback_DungeonEntry_NeedsASlotBecauseItNeverMergesWithTownUnits")]
-    [TestCase(null, null, false, TestName = "Buyback_EntryWithoutProvenance_IsTown")]
-    public void Buyback_CapacityPreview_IsKeyedByTheEntrysProvenance(string origin, string expeditionId, bool capacityExceeded)
+    [TestCase("town", "", TestName = "Buyback_TownEntry_MergesIntoTheFullLoadoutsTownStack")]
+    // US-102 (GD 07 §6): units of one stackable merge whatever their provenance, so the buyback needs no extra slot.
+    [TestCase("dungeon", "raid-000101", TestName = "Buyback_DungeonEntry_MergesWithTownUnitsAndNeedsNoSlot")]
+    [TestCase(null, null, TestName = "Buyback_EntryWithoutProvenance_IsTown")]
+    public void Buyback_KeepsTheEntrysProvenanceAndMergesIntoTheExistingStack(string origin, string expeditionId)
     {
         var ledger = new BuybackLedger();
         ledger.Replace(new Grimhold.Backend.BuybackData { entries = new[] {
@@ -71,7 +72,7 @@ public class MerchantTradePreviewTests
 
         var preview = MerchantTradePreview.Calculate(projection, 1, 100, _draft, id => 0, _catalog, ledger);
 
-        Assert.That(preview.HasBlock(MerchantTradeBlockReason.CapacityExceeded), Is.EqualTo(capacityExceeded));
+        Assert.That(preview.HasBlock(MerchantTradeBlockReason.CapacityExceeded), Is.False);
         Assert.That(ledger.Entries[0].Origin, Is.EqualTo(origin == "dungeon" ? "Dungeon" : "Town"));
         Assert.That(ledger.Entries[0].ExpeditionId, Is.EqualTo(origin == "dungeon" ? expeditionId : string.Empty));
     }

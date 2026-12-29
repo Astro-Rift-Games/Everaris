@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using Fusion;
 using NUnit.Framework;
 using UnityEditor;
@@ -16,6 +17,8 @@ namespace Tests.PlayMode.Loot
         private const string LootContainerPrefabGuid = "2c19a78647c64b84a765ff0280706b7d";
         private const string LockedChestPrefabGuid = "d3073f98b1bfb53448989241f9087814";
         private const string EnemyMeleePrefabGuid = "5deca87613df0fa409d98702aec643d4";
+        // The dedicated MVP creature tables roll no weapons; the general enemy table still does.
+        private const string GeneralEnemyTablePath = "Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset";
         private NetworkRunner _runner;
         private NetworkObject _prefab;
         private EnemyFatalDamageSimulationDriver _damageDriver;
@@ -349,7 +352,15 @@ namespace Tests.PlayMode.Loot
             yield return StartRunnerAndLoadPrefab(EnemyMeleePrefabGuid);
 
             EnemyCharacter enemyTemplate = _prefab.GetComponent<EnemyCharacter>();
-            LootContainerRandomContentConfig randomConfig = _prefab.GetComponent<LootContainerRandomContentConfig>();
+            var generalTable = UnityEditor.AssetDatabase.LoadAssetAtPath<LootContainerContentTable>(GeneralEnemyTablePath);
+            Assert.That(generalTable, Is.Not.Null, GeneralEnemyTablePath);
+            FieldInfo tableField = typeof(LootContainerRandomContentConfig).GetField("_table", BindingFlags.Instance | BindingFlags.NonPublic);
+            // Same authored configuration as the creature, over the general table, without touching the prefab asset.
+            var configOwner = new GameObject("GeneralEnemyLootConfig");
+            configOwner.transform.SetParent(_runner.transform);
+            var randomConfig = configOwner.AddComponent<LootContainerRandomContentConfig>();
+            UnityEditor.EditorUtility.CopySerialized(_prefab.GetComponent<LootContainerRandomContentConfig>(), randomConfig);
+            tableField.SetValue(randomConfig, generalTable);
             NetworkPrefabId corpsePrefabId = _runner.Config.PrefabTable.GetId(
                 (NetworkObjectGuid)enemyTemplate.CorpseLootContainerPrefab);
             NetworkLootContainer template = _runner.Config.PrefabTable.Load(corpsePrefabId, true)
@@ -390,8 +401,11 @@ namespace Tests.PlayMode.Loot
             string error = null;
             NetworkObject spawned = _runner.Spawn(_prefab, Vector3.zero, Quaternion.identity, inputAuthority: null,
                 onBeforeSpawned: (callbackRunner, instance) =>
+                {
+                    tableField.SetValue(instance.GetComponent<LootContainerRandomContentConfig>(), generalTable);
                     configured = NetworkSpawnManager.TryConfigureEnemyLootBeforeSpawn(
-                        callbackRunner, instance, seed, 0, out error));
+                        callbackRunner, instance, seed, 0, out error);
+                });
             Assert.That(configured, Is.True, error);
             EnemyCharacter enemy = spawned.GetComponent<EnemyCharacter>();
             Assert.That(spawned.GetComponent<NetworkLootContainer>(), Is.Null);

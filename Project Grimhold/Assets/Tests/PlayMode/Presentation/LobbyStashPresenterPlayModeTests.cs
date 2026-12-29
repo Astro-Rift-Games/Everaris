@@ -987,6 +987,20 @@ namespace Tests.PlayMode.Presentation
             Assert.That(modal.IsOpen, Is.True);
             Assert.That(ShownTexts(modal), Does.Contain("Gema engarzada."));
 
+            yield return PressEscape();
+
+            Assert.That(modal.IsOpen, Is.False, "Escape closes the outcome like the Close button");
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "gem:Stash:2:Loadout:4" }), "closing sends nothing more");
+        }
+
+        /// <summary>Queued keyboard events reach the game only with a focused Game view, unless the settings say otherwise.</summary>
+        private static IEnumerator PressEscape()
+        {
+            InputSettings settings = InputSystem.settings;
+            var background = settings.backgroundBehavior;
+            var editorInput = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var keyboard = InputSystem.AddDevice<Keyboard>();
             try
             {
@@ -995,10 +1009,12 @@ namespace Tests.PlayMode.Presentation
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return null;
             }
-            finally { InputSystem.RemoveDevice(keyboard); }
-
-            Assert.That(modal.IsOpen, Is.False, "Escape closes the outcome like the Close button");
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "gem:Stash:2:Loadout:4" }), "closing sends nothing more");
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = background;
+                settings.editorInputBehaviorInPlayMode = editorInput;
+            }
         }
 
         [UnityTest]
@@ -1011,15 +1027,7 @@ namespace Tests.PlayMode.Presentation
             var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
             Assert.That(modal.IsOpen, Is.True);
 
-            var keyboard = InputSystem.AddDevice<Keyboard>();
-            try
-            {
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
-                yield return null;
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                yield return null;
-            }
-            finally { InputSystem.RemoveDevice(keyboard); }
+            yield return PressEscape();
 
             Assert.That(modal.IsOpen, Is.False);
             Assert.That(_remote.Calls, Is.Empty);

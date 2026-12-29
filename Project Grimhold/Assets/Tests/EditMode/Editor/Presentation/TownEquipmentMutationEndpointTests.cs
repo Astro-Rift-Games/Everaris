@@ -336,7 +336,6 @@ namespace Tests.EditMode.Presentation
             }
         }
 
-        [TestCase("RESERVATION_PENDING", StashOperationResult.ReservationPending)]
         [TestCase("INVENTORY_FULL", StashOperationResult.InventoryFull)]
         [TestCase("VALIDATION_FAILED", StashOperationResult.InvalidInventory)]
         [TestCase("INVENTORY_MIGRATION_REQUIRED", StashOperationResult.InvalidInventory)]

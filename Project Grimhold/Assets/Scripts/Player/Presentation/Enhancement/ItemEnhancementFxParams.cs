@@ -47,7 +47,7 @@ public struct ItemEnhancementFxParams
     public float MarginPx;
     /// <summary>The item is hovered or selected: cream outline (the gem orbit is its own pair of layers).</summary>
     public bool Highlighted;
-    /// <summary>Apply ring start time on the shader clock (<c>Time.timeSinceLevelLoad</c>).</summary>
+    /// <summary>Apply ring start time on the shader clock (<c>Time.time</c>, which URP feeds to <c>_Time</c>).</summary>
     public float StartTime;
     public float Duration;
     /// <summary>Socketed gems in socket order (empty sockets are not listed).</summary>

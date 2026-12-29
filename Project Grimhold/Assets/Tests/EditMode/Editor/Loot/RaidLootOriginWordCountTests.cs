@@ -69,9 +69,13 @@ namespace Tests.EditMode.Loot
         // Decoupled enemy corpse container: living enemies no longer carry NetworkLootContainer (557),
         // ContainerRaidLootOriginState (913), or NetworkLootContainerInteractable (35), adding only 5 words on
         // EnemyCharacter (seed, luck, disabled flag, corpse container id): 1611 - 1505 + 5 = 111 words (measured).
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2130, 2130)]
+        // Guard break (9cb1b519c) and Mana Fountain (34a9c4771): the player replicates GuardBreakSequence, IsChannelingManaFountain,
+        // ManaFountainDisplayTimer and ManaFountainDisplayDuration, one word each: 2130 -> 2134 (+4 words, +16 B). Measured.
+        // US-104 (445791395, 924847153): the enemy replicates EnemyCombatAIController.RecoveryTimer plus IsDormant, IsActivating,
+        // ActivationTimer, SlowTimer and SlowSpeedMultiplier on EnemyMovementAIController: 111 -> 117 (+6 words, +24 B). Measured.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2134, 2134)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1508, 1508)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 111, 111)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 117, 117)]
         [TestCase("Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab", 820, 1508, 1508)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]
         public void ProductivePrefab_UsesMeasuredCompactBudget(

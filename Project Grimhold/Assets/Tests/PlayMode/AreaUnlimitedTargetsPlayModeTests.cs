@@ -61,7 +61,7 @@ namespace Tests.PlayMode.Combat
 
             var seismic = casterRuntime.GetComponent<SeismicStrikeAbilityBehaviour>();
             SetField(seismic, "_radius", 6f);
-            SetField(seismic, "_preparationSeconds", 0.25f);
+            SetField(seismic, "_preparationSeconds", 1.5f); // Observable even when a frame hitch simulates many ticks at once.
             SetField(seismic, "_damage", 5f);
             SetField(seismic, "_knockbackForce", 0f);
 
@@ -109,7 +109,7 @@ namespace Tests.PlayMode.Combat
 
             var seismic = casterRuntime.GetComponent<SeismicStrikeAbilityBehaviour>();
             SetField(seismic, "_radius", 8f);
-            SetField(seismic, "_preparationSeconds", 0.25f);
+            SetField(seismic, "_preparationSeconds", 1.5f); // Observable even when a frame hitch simulates many ticks at once.
             SetField(seismic, "_damage", 5f);
             SetField(seismic, "_knockbackForce", 0f);
 
@@ -325,6 +325,12 @@ namespace Tests.PlayMode.Combat
             var obj = _runner.Spawn(LoadPrefab(SlimeGuid), position, Quaternion.identity);
             var enemy = obj.GetComponent<EnemyCharacter>();
             Assert.That(enemy, Is.Not.Null);
+            // Inert targets: contact damage and attacks (US-105) would hurt the players whose health is under test.
+            foreach (var behaviour in obj.GetComponents<NetworkBehaviour>())
+            {
+                if (behaviour is EnemyFSM || behaviour is EnemyMovementAIController || behaviour is EnemyCombatAIController)
+                    behaviour.enabled = false;
+            }
             return enemy;
         }
 

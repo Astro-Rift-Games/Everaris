@@ -156,7 +156,8 @@ namespace Tests.EditMode.Stash
                 out LocalProfileSnapshot decoded, out _, out string error), Is.True, error);
             Assert.That(decoded.AdmissionPendingReservationId, Is.Null);
             Assert.That(decoded.PendingReservation?.ReservationId, Is.EqualTo(ReservationId));
-            Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(14));
+            // The marker exists since save schema 14; later schemas keep it.
+            Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.GreaterThanOrEqualTo(14));
         }
 
         [Test]

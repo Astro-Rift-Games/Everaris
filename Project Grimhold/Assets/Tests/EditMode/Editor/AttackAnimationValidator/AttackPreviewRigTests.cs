@@ -198,6 +198,26 @@ namespace Tests.EditMode.AttackAnimationValidator
             }
         }
 
+        [Test]
+        public void ReleaseBurst_IsCreatedInTheSceneOfItsRoot_WithoutAssertions()
+        {
+            // The rig lives in a preview scene, as a runner's avatar can live outside the active scene. Unity asserts
+            // when an enabled Light2D, authored in this burst, is reparented into another scene.
+            var weapon = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/MagicSword.asset");
+            ParticleSystem burst = weapon.WeaponDefinition.Presentation.ReleaseBurstParticles;
+            Assert.That(burst.GetComponentsInChildren<UnityEngine.Rendering.Universal.Light2D>(true), Is.Not.Empty,
+                "Fixture needs a release burst with a Light2D.");
+            Configure(false);
+            var pose = new AttackVfxDefinition.ResolvedPose(new Vector3(1f, 2f), Quaternion.Euler(0f, 0f, 37f), Vector3.one, 21);
+
+            // A single reparent does not always assert.
+            for (int i = 0; i < 10; i++) AttackReleaseBurstLifetime.Play(burst, _rig.Root.transform, pose, null, 0);
+
+            LogAssert.NoUnexpectedReceived();
+            Assert.That(Bursts(), Has.Length.EqualTo(10));
+            Assert.That(Bursts(), Has.All.Matches<AttackReleaseBurstLifetime>(b => b.gameObject.scene == _rig.Scene));
+        }
+
         private AttackReleaseBurstLifetime[] Bursts() => _rig.Root.GetComponentsInChildren<AttackReleaseBurstLifetime>(true);
 
         [Test]

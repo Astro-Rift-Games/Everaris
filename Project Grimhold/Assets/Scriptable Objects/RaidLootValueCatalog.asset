@@ -267,3 +267,7 @@ MonoBehaviour:
     _valuePerUnit: 100
   - _lootDefinition: {fileID: 11400000, guid: 4f3cd65171b7fe9498e87f62b095b904, type: 2}
     _valuePerUnit: 100
+  - _lootDefinition: {fileID: 11400000, guid: e2263004d53ab8f458dbb011fb92ab99, type: 2}
+    _valuePerUnit: 100
+  - _lootDefinition: {fileID: 11400000, guid: d5a3d76e17f7b2044a1d35c232c2cfc7, type: 2}
+    _valuePerUnit: 100

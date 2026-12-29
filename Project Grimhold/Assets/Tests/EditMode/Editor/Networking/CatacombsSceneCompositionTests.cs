@@ -27,7 +27,7 @@ namespace Tests.EditMode.Networking
         public void OpenSavedScenesReadOnly()
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
-                Assert.That(SceneManager.GetSceneAt(i).isDirty, Is.False,
+                Assert.That(OpenSceneGuard.HasUnsavedAuthoredChanges(SceneManager.GetSceneAt(i)), Is.False,
                     "Composition tests require clean open scenes.");
             _scene = EditorSceneManager.OpenPreviewScene(ScenePath);
             _reference = EditorSceneManager.OpenPreviewScene("Assets/Scenes/Gameplay.unity");

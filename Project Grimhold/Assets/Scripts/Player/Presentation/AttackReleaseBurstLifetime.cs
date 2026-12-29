@@ -8,14 +8,14 @@ public sealed class AttackReleaseBurstLifetime : MonoBehaviour
 
     internal static void Play(ParticleSystem prefab, Transform root, AttackVfxDefinition.ResolvedPose pose, Color? tint, int sortingLayer)
     {
-        // Reuse the shared effect factory; no gameplay object or network state is created.
-        GameObject instance = ParticleEffectPlayer.InstantiateAndPlay(prefab, root.TransformPoint(pose.Position), root.rotation * pose.Rotation);
-        if (instance == null) return;
+        if (prefab == null) return;
+        // Created under the root, not reparented to it: the root can live outside the active scene, and Unity asserts
+        // when the burst's Light2D changes scene. No gameplay object or network state is created.
+        ParticleSystem particles = Instantiate(prefab, root, false);
+        GameObject instance = particles.gameObject;
         instance.name = "AttackReleaseBurst";
-        instance.transform.SetParent(root, true);
         instance.transform.localPosition = pose.Position;
         instance.transform.localRotation = pose.Rotation;
-        ParticleSystem particles = instance.GetComponent<ParticleSystem>();
         particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         foreach (ParticleSystem system in instance.GetComponentsInChildren<ParticleSystem>(true))
         {

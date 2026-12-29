@@ -94,9 +94,8 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator Trigger_ImmobilizesTheEnemyAndDealsPeriodicDamageAttributedToTheCaster()
         {
             yield return Begin();
-            var caster = SpawnEnemy(new Vector3(0f, 60f, 0f));
-            caster.gameObject.AddComponent<DamageRecorder>();
-            var recorder = caster.GetComponent<DamageRecorder>();
+            var caster = RecordingAttacker.Create(_runner, new Vector3(0f, 60f, 0f));
+            var recorder = caster;
             var trap = SpawnTrap(TrapPosition, caster.Id, TrapLifetimeSeconds, out var triggered);
             var trapId = trap.Object.Id;
             var enemy = SpawnEnemy(TrapPosition + new Vector3(0.5f, 0f, 0f));
@@ -299,16 +298,6 @@ namespace Tests.PlayMode.Abilities
             }
             Physics2D.SyncTransforms();
             return enemy.GetComponent<EnemyCharacter>();
-        }
-
-        private sealed class DamageRecorder : MonoBehaviour, IResolvedDamageFeedbackSink
-        {
-            public readonly List<DamageResolvedEvent> Events = new List<DamageResolvedEvent>();
-
-            public void RecordResolvedDamage(in DamageResolvedEvent resolvedDamage)
-            {
-                if (resolvedDamage.Result.IsApplied) Events.Add(resolvedDamage);
-            }
         }
 
 
