@@ -313,15 +313,6 @@ public class ExtractionSanctuaryAssignmentService : MonoBehaviour
                 : SanctuaryAssignmentResult.Rejected(playerId, teamResult.FailureReason);
         }
 
-        if (RaidTeamId.TryCreate(playerId.Value, out RaidTeamId surrogate))
-        {
-            SanctuaryAssignmentResult teamResult = TryGetAssignment(surrogate);
-            if (teamResult.Success)
-            {
-                return SanctuaryAssignmentResult.Assigned(playerId, teamResult.SanctuaryId, teamResult.IsExistingAssignment);
-            }
-        }
-
         return SanctuaryAssignmentResult.Rejected(playerId, SanctuaryAssignmentFailureReason.InvalidPlayer);
     }
 
@@ -335,15 +326,7 @@ public class ExtractionSanctuaryAssignmentService : MonoBehaviour
                 : SanctuaryAssignmentResult.Rejected(playerId, teamResult.FailureReason);
         }
 
-        if (RaidTeamId.TryCreate(playerId.Value, out RaidTeamId surrogate))
-        {
-            SanctuaryAssignmentResult teamResult = TryAssign(surrogate);
-            if (teamResult.Success)
-            {
-                return SanctuaryAssignmentResult.Assigned(playerId, teamResult.SanctuaryId, teamResult.IsExistingAssignment);
-            }
-        }
-
+        Debug.LogWarning($"[{nameof(ExtractionSanctuaryAssignmentService)}] TryAssign rejected for player {playerId.Value}: no team could be resolved.");
         return SanctuaryAssignmentResult.Rejected(playerId, SanctuaryAssignmentFailureReason.InvalidPlayer);
     }
 
@@ -370,8 +353,8 @@ public class ExtractionSanctuaryAssignmentService : MonoBehaviour
             }
         }
 
-        // Fallback to default Team 1 for test environments or standalone avatars without matchmaking affiliations
-        return RaidTeamId.TryCreate(1, out teamId);
+        teamId = default;
+        return false;
     }
 
     private static bool TryGenerateSeed(out ulong seed)

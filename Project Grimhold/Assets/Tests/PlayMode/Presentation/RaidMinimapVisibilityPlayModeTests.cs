@@ -93,6 +93,8 @@ namespace Tests.PlayMode.Presentation
             _avatar.AssignInputAuthority(_runner.LocalPlayer);
             ExtractionProgressTestAssertions.AssertRegistered(_runner, _avatar);
             _progress = _avatar.GetComponent<PlayerExtractionProgressController>();
+            // This fixture has no launch roster, so the avatar receives its team explicitly.
+            SetTeamOverride(_firstTeam);
             _extraction = _avatar.GetComponent<PlayerExtractionController>();
             _sanctuary = _runner.Spawn(
                 Load(AssetDatabase.AssetPathToGUID(SanctuaryPath)), Vector3.right * 2f,

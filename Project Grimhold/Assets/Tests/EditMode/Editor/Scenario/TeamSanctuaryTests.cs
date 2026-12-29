@@ -1,8 +1,10 @@
 using System;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Fusion;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Assert = NUnit.Framework.Assert;
 
 namespace Tests.EditMode.Scenario
@@ -160,6 +162,50 @@ namespace Tests.EditMode.Scenario
             {
                 UnityEngine.Object.DestroyImmediate(characterObj);
             }
+        }
+
+        [Test]
+        public void UnresolvedTeam_CannotUseTheSanctuaryOfTeamOne()
+        {
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId team1), Is.True);
+            Assert.That(_sanctuary.TryAssignTeam(team1), Is.True);
+
+            var characterObj = new GameObject("UnaffiliatedPlayer");
+            MockPlayerCharacter mockChar = characterObj.AddComponent<MockPlayerCharacter>();
+            // The identity equals a real team number: neither may stand in for the missing team.
+            var charId = new EntityId(1);
+            mockChar.AssignedId = charId;
+            Assert.That(_registry.TryRegisterEntity(charId, mockChar, null), Is.True);
+
+            try
+            {
+                var request = new InteractionRequest(charId, _sanctuary.Id, 0);
+
+                Assert.That(_sanctuary.CanInteract(request), Is.False);
+                LogAssert.Expect(UnityEngine.LogType.Warning, new Regex("Unable to resolve team for Interactor 1"));
+                InteractionResult result = _sanctuary.Interact(request);
+                Assert.That(result.Success, Is.False);
+                Assert.That(result.FailureReason, Is.EqualTo(InteractionFailureReason.TargetUnavailable));
+
+                Assert.That(_sanctuary.TryGetRitualProgress(team1, out ExtractionRitualSnapshot ritual), Is.True);
+                Assert.That(ritual.State, Is.EqualTo(ExtractionRitualState.NotStarted), "Team 1's ritual is untouched.");
+
+                SetRitualState(_sanctuary, team1, ExtractionRitualState.Completed);
+                Assert.That(_sanctuary.IsOwnedBy(charId), Is.False);
+                Assert.That(_sanctuary.CanUseExtraction(charId), Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(characterObj);
+            }
+        }
+
+        [Test]
+        public void TryReserve_WithAnUnresolvedTeam_AssignsNoTeam()
+        {
+            Assert.That(_sanctuary.TryReserve(new EntityId(1)), Is.False);
+            Assert.That(_sanctuary.TryReserve(new EntityId(7)), Is.False);
+            Assert.That(_sanctuary.IsReserved, Is.False);
         }
 
         [Test]

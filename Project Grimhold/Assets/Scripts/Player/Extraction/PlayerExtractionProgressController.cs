@@ -125,6 +125,10 @@ public sealed class PlayerExtractionProgressController : NetworkBehaviour, IExtr
 
         if (!TryResolveTeamId(out RaidTeamId teamId))
         {
+            Debug.LogWarning(
+                $"[{nameof(PlayerExtractionProgressController)} {name}] {contribution.SourceType} contribution rejected: " +
+                $"no team could be resolved (Source={contribution.SourceId.Value}, Amount={contribution.Amount}).",
+                this);
             return false;
         }
 
@@ -165,7 +169,8 @@ public sealed class PlayerExtractionProgressController : NetworkBehaviour, IExtr
     }
 
     /// <summary>
-    /// Attempts to resolve the team identity of this extraction progress forwarder.
+    /// Attempts to resolve the team identity of this extraction progress forwarder from the frozen launch roster.
+    /// False when the avatar has no affiliation: no team stands in for it.
     /// </summary>
     public bool TryGetTeamId(out RaidTeamId teamId) => TryResolveTeamId(out teamId);
 
@@ -215,8 +220,8 @@ public sealed class PlayerExtractionProgressController : NetworkBehaviour, IExtr
             }
         }
 
-        // Fallback to default Team 1 for test environments or unassigned standalone avatars
-        return RaidTeamId.TryCreate(1, out teamId);
+        teamId = default;
+        return false;
     }
 
     private void CacheDependencies()

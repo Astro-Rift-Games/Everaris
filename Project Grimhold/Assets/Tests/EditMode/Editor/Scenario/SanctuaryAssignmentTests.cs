@@ -146,6 +146,23 @@ namespace Tests.EditMode.Scenario
             Assert.That(inconsistent.FailureReason, Is.EqualTo(SanctuaryAssignmentFailureReason.SanctuaryRegistryInconsistent));
         }
 
+        [TestCase(1)]
+        [TestCase(987)]
+        public void PlayerLookups_WithAnUnresolvedTeam_NeverReachTheSanctuaryOfTeamOne(int playerValue)
+        {
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId teamId), Is.True);
+            Register(new Sanctuary(new EntityId(101), teamId));
+            var playerId = new EntityId(playerValue);
+
+            SanctuaryAssignmentResult lookup = _service.TryGetAssignment(playerId);
+            Assert.That(lookup.Success, Is.False);
+            Assert.That(lookup.FailureReason, Is.EqualTo(SanctuaryAssignmentFailureReason.InvalidPlayer));
+
+            SanctuaryAssignmentResult assignment = _service.TryAssign(playerId);
+            Assert.That(assignment.Success, Is.False);
+            Assert.That(assignment.FailureReason, Is.EqualTo(SanctuaryAssignmentFailureReason.InvalidPlayer));
+        }
+
         [Test]
         public void TryGetAssignment_ResolvesEachTeamToItsOwnSanctuary()
         {

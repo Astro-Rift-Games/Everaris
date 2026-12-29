@@ -34,6 +34,8 @@ namespace Tests.PlayMode.Progression
         private const long ReinforcementSlimeKillExperience = 3;
         private const long ReinforcementSlimeAssistExperience = 1;
         private const int SlimeDefeatProgress = 10;
+        private const string FirstProfile = "first-profile";
+        private const string SecondProfile = "second-profile";
 
         private NetworkRunner _runner;
         private EnemyFatalDamageSimulationDriver _damageDriver;
@@ -322,11 +324,11 @@ namespace Tests.PlayMode.Progression
             PlayModeRunnerComposition.AddLocalInputContext(_runner);
             runnerObject.AddComponent<EntityRegistry>();
             _teamProgress = PlayModeRunnerComposition.AddTeamExtractionProgress(_runner);
-            // Without a launch roster the avatars resolve the fallback Team 1.
+            // Both avatars are the Duo of Team 1 in the frozen launch roster.
             Assert.That(RaidTeamId.TryCreate(1, out _team), Is.True);
             // Kill and assist sources resolve participants from the runner's tracked roster.
             Assert.That(runnerObject.AddComponent<NetworkSpawnManager>().InitializeForRunner(_runner,
-                default, default, Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, null), Is.True);
+                default, default, Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, CreateDuoLaunch(_team)), Is.True);
             _damageDriver = runnerObject.AddComponent<EnemyFatalDamageSimulationDriver>();
             _tickDriver = runnerObject.AddComponent<ExtractionProgressSimulationDriver>();
 
@@ -343,9 +345,22 @@ namespace Tests.PlayMode.Progression
             }
 
             Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
-            (_firstParticipant, _firstPlayer) = SpawnParticipantAndAvatar("first-profile", Vector3.left, 1);
-            (_secondParticipant, _secondPlayer) = SpawnParticipantAndAvatar("second-profile", Vector3.right, 2);
+            (_firstParticipant, _firstPlayer) = SpawnParticipantAndAvatar(FirstProfile, Vector3.left, 1);
+            (_secondParticipant, _secondPlayer) = SpawnParticipantAndAvatar(SecondProfile, Vector3.right, 2);
             yield return null;
+        }
+
+        private static RaidLaunchContext CreateDuoLaunch(RaidTeamId team)
+        {
+            var first = new ProfileId(FirstProfile);
+            var roster = new[]
+            {
+                new RaidLaunchParticipant(first, team),
+                new RaidLaunchParticipant(new ProfileId(SecondProfile), team)
+            };
+            Assert.That(RaidCode.TryParse("123456", out RaidCode code), Is.True);
+            Assert.That(RaidLaunchContext.TryCreate(code, first, roster, first, 1, out RaidLaunchContext launch), Is.True);
+            return launch;
         }
 
         private (NetworkRaidParticipant participant, NetworkObject avatar) SpawnParticipantAndAvatar(

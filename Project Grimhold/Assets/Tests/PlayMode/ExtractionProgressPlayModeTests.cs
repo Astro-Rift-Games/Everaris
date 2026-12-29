@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Fusion;
 using NUnit.Framework;
 using UnityEditor;
@@ -84,7 +85,7 @@ namespace Tests.PlayMode.Extraction
         /// Composes the authoritative team pool hosted by <see cref="NetworkMatchController"/>. Only
         /// progress tests compose it: the manager would also react to the Gameplay scene load.
         /// </summary>
-        private IEnumerator ComposeTeamProgress(RaidLaunchContext launch = null)
+        private IEnumerator ComposeTeamProgress(RaidLaunchContext launch)
         {
             _launch = launch;
             Assert.That(_runner.gameObject.AddComponent<NetworkSpawnManager>().InitializeForRunner(_runner,
@@ -92,7 +93,7 @@ namespace Tests.PlayMode.Extraction
             TeamExtractionProgress teamProgress =
                 Spawn(MatchControllerGuid, Vector3.zero).GetComponent<TeamExtractionProgress>();
 
-            // Without a launch roster the pool initializes the fallback solo team on its first tick.
+            // The pool initializes the launch teams on its first tick.
             Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId firstTeam), Is.True);
             yield return Execute(_ => { });
             Assert.That(teamProgress.IsAssignedToTeam(firstTeam), Is.True);
@@ -102,11 +103,16 @@ namespace Tests.PlayMode.Extraction
         }
 
         /// <summary>Freezes two solo teams: <see cref="FirstTeamProfile"/> in Team 1 and <see cref="SecondTeamProfile"/> in Team 2.</summary>
-        private static RaidLaunchContext CreateTwoTeamLaunch()
+        private static RaidLaunchContext CreateTwoTeamLaunch() => CreateLaunch(secondProfileTeam: 2);
+
+        /// <summary>Freezes both profiles as the Duo of Team 1.</summary>
+        private static RaidLaunchContext CreateDuoLaunch() => CreateLaunch(secondProfileTeam: 1);
+
+        private static RaidLaunchContext CreateLaunch(int secondProfileTeam)
         {
             Assert.That(RaidCode.TryParse("123456", out RaidCode code), Is.True);
             Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId firstTeam), Is.True);
-            Assert.That(RaidTeamId.TryCreate(2, out RaidTeamId secondTeam), Is.True);
+            Assert.That(RaidTeamId.TryCreate(secondProfileTeam, out RaidTeamId secondTeam), Is.True);
             var roster = new[]
             {
                 new RaidLaunchParticipant(FirstTeamProfile, firstTeam),
@@ -118,7 +124,8 @@ namespace Tests.PlayMode.Extraction
         }
 
         /// <summary>Spawns the avatar of a frozen launch participant so team resolution reads its affiliation.</summary>
-        private NetworkObject SpawnAffiliatedPlayer(ProfileId profileId, Vector3 position)
+        private NetworkObject SpawnAffiliatedPlayer(
+            ProfileId profileId, Vector3 position, PlayerRef? inputAuthority = null)
         {
             Assert.That(_launch, Is.Not.Null, "Compose the launch roster before spawning affiliated players.");
             var profiles = new ProfileId[_launch.Participants.Count];
@@ -149,7 +156,7 @@ namespace Tests.PlayMode.Extraction
                 Load(PlayerGuid),
                 position,
                 Quaternion.identity,
-                inputAuthority: null,
+                inputAuthority: inputAuthority,
                 onBeforeSpawned: (_, instance) =>
                     instance.GetComponent<RaidAvatarParticipantLink>().Initialize(participantObject));
             Assert.That(participantObject.GetComponent<NetworkRaidParticipant>().TrySetCurrentAvatar(avatar), Is.True);
@@ -253,9 +260,9 @@ namespace Tests.PlayMode.Extraction
         [UnityTest]
         public IEnumerator TeamProgress_AllowsSameTickContributionsSaturatesAndPersistsAcrossAvatars()
         {
-            yield return ComposeTeamProgress();
+            yield return ComposeTeamProgress(CreateDuoLaunch());
             SpawnSanctuary(Vector3.left * 4f);
-            NetworkObject player = Spawn(PlayerGuid, Vector3.zero);
+            NetworkObject player = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero);
             PlayerExtractionProgressController progress = player.GetComponent<PlayerExtractionProgressController>();
 
             yield return Execute(runner =>
@@ -271,7 +278,7 @@ namespace Tests.PlayMode.Extraction
 
             // Expedition progress is owned by the team (GD 06), so another avatar of the same team
             // observes the shared pool instead of starting from zero.
-            NetworkObject teammate = Spawn(PlayerGuid, Vector3.right * 2f);
+            NetworkObject teammate = SpawnAffiliatedPlayer(SecondTeamProfile, Vector3.right * 2f);
             PlayerExtractionProgressController teammateProgress =
                 teammate.GetComponent<PlayerExtractionProgressController>();
             Assert.That(teammateProgress.CurrentProgress, Is.EqualTo(15));
@@ -298,8 +305,35 @@ namespace Tests.PlayMode.Extraction
             yield return Execute(runner => progress.TryApplyContribution(new ExtractionProgressContribution(
                 ExtractionProgressSourceType.ContainerFirstOpen, new EntityId(503), long.MaxValue, runner.Tick)));
             Assert.That(progress.CurrentProgress, Is.EqualTo(progress.Quota));
-            Assert.That(progress.Quota, Is.EqualTo(100));
+            Assert.That(progress.Quota, Is.EqualTo(150), "Duo quota.");
             Assert.That((bool)progress.AssignmentRequested, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator UnresolvedTeam_ContributionIsRejectedAndTeamOneProgressIsUnchanged()
+        {
+            yield return ComposeTeamProgress(CreateTwoTeamLaunch());
+            PlayerExtractionProgressController teamOne = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero)
+                .GetComponent<PlayerExtractionProgressController>();
+            // An avatar outside the frozen launch roster has no team.
+            PlayerExtractionProgressController unaffiliated = Spawn(PlayerGuid, Vector3.right * 2f)
+                .GetComponent<PlayerExtractionProgressController>();
+            bool teamOneAccepted = false;
+            bool unaffiliatedAccepted = true;
+
+            LogAssert.Expect(UnityEngine.LogType.Warning, new Regex("contribution rejected: no team could be resolved"));
+            yield return Execute(runner =>
+            {
+                teamOneAccepted = teamOne.TryApplyContribution(new ExtractionProgressContribution(
+                    ExtractionProgressSourceType.Defeat, new EntityId(801), 10, runner.Tick));
+                unaffiliatedAccepted = unaffiliated.TryApplyContribution(new ExtractionProgressContribution(
+                    ExtractionProgressSourceType.Defeat, new EntityId(802), 10, runner.Tick));
+            });
+
+            Assert.That(teamOneAccepted, Is.True, "The affiliated avatar proves the contribution itself is valid.");
+            Assert.That(unaffiliatedAccepted, Is.False);
+            Assert.That(teamOne.CurrentProgress, Is.EqualTo(10));
+            Assert.That(unaffiliated.TryGetSnapshot(out _), Is.False);
         }
 
         [UnityTest]
@@ -380,8 +414,8 @@ namespace Tests.PlayMode.Extraction
         [UnityTest]
         public IEnumerator QuotaCompletion_WithoutSanctuariesPreservesProgressWithoutPartialAssignment()
         {
-            yield return ComposeTeamProgress();
-            NetworkObject player = Spawn(PlayerGuid, Vector3.zero);
+            yield return ComposeTeamProgress(CreateTwoTeamLaunch());
+            NetworkObject player = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero);
             PlayerExtractionProgressController progress = player.GetComponent<PlayerExtractionProgressController>();
             ExtractionSanctuaryAssignmentService service =
                 _runner.GetComponent<ExtractionSanctuaryAssignmentService>();
@@ -487,7 +521,7 @@ namespace Tests.PlayMode.Extraction
 
             Assert.That(_runner.GetComponent<ExtractionSanctuaryAssignmentService>()
                 .TryGetAssignment(new EntityId(987654321)).FailureReason,
-                Is.EqualTo(SanctuaryAssignmentFailureReason.AssignmentNotFound));
+                Is.EqualTo(SanctuaryAssignmentFailureReason.InvalidPlayer));
         }
 
         [UnityTest]
@@ -534,8 +568,8 @@ namespace Tests.PlayMode.Extraction
         [UnityTest]
         public IEnumerator Containers_ResolveFirstOpenAndMixedProvenanceWithoutDuplication()
         {
-            yield return ComposeTeamProgress();
-            NetworkObject player = Spawn(PlayerGuid, Vector3.zero);
+            yield return ComposeTeamProgress(CreateTwoTeamLaunch());
+            NetworkObject player = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero);
             PlayerExtractionProgressController progress = player.GetComponent<PlayerExtractionProgressController>();
             PlayerLootReceiver inventory = player.GetComponent<PlayerLootReceiver>();
             NetworkObject natural = SpawnContainer(new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 4) }, Vector3.right);
@@ -619,8 +653,8 @@ namespace Tests.PlayMode.Extraction
         public IEnumerator Pickups_NaturalLootAndTreasureNeverContributeExpeditionProgress()
         {
             // GD 06 §6: picking up normal Loot or owning treasures never generates Expedition Progress.
-            yield return ComposeTeamProgress();
-            NetworkObject player = Spawn(PlayerGuid, Vector3.zero);
+            yield return ComposeTeamProgress(CreateTwoTeamLaunch());
+            NetworkObject player = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero);
             PlayerCharacter character = player.GetComponent<PlayerCharacter>();
             PlayerLootReceiver inventory = player.GetComponent<PlayerLootReceiver>();
             PlayerExtractionProgressController progress = player.GetComponent<PlayerExtractionProgressController>();
@@ -649,8 +683,8 @@ namespace Tests.PlayMode.Extraction
         public IEnumerator ContainerWithdrawal_ThroughTransferControllerNeverContributesExpeditionProgress()
         {
             // GD 06 §6: transferring Loot never generates Expedition Progress; the first open still does.
-            yield return ComposeTeamProgress();
-            NetworkObject player = Spawn(PlayerGuid, Vector3.zero, _runner.LocalPlayer);
+            yield return ComposeTeamProgress(CreateTwoTeamLaunch());
+            NetworkObject player = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero, _runner.LocalPlayer);
             EntityId playerId = player.GetComponent<PlayerCharacter>().Id;
             PlayerLootReceiver inventory = player.GetComponent<PlayerLootReceiver>();
             PlayerLootTransferNetworkController transfer = player.GetComponent<PlayerLootTransferNetworkController>();

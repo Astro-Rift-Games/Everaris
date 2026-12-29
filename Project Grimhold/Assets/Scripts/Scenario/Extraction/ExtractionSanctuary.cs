@@ -40,6 +40,7 @@ public sealed class ExtractionSanctuary : NetworkBehaviour, IExtractionSanctuary
 
     private readonly TeamSanctuarySlot[] _editModeSlots = new TeamSanctuarySlot[RaidSessionRules.MaxTeams];
     private bool _allowEditModeSimulation;
+    private readonly HashSet<EntityId> _reportedUnresolvedInteractors = new HashSet<EntityId>();
 
     internal Func<RaidTeamId, int> RequiredMemberCountProviderForTest { get; set; }
     internal RaidTeamId OverrideTeamIdForTest { get; set; }
@@ -396,6 +397,7 @@ public sealed class ExtractionSanctuary : NetworkBehaviour, IExtractionSanctuary
 
         if (!TryResolveTeamId(request.InteractorId, out RaidTeamId teamId))
         {
+            ReportUnresolvedInteractorOnce(request.InteractorId);
             return false;
         }
 
@@ -441,15 +443,15 @@ public sealed class ExtractionSanctuary : NetworkBehaviour, IExtractionSanctuary
             return InteractionResult.Rejected(InteractionFailureReason.MissingStateAuthority);
         }
 
-        if (!CanInteract(request))
-        {
-            Debug.LogWarning($"[{nameof(ExtractionSanctuary)} {name}] Interact rejected: CanInteract returned false for Interactor {request.InteractorId.Value}.");
-            return InteractionResult.Rejected(InteractionFailureReason.TargetUnavailable);
-        }
-
         if (!TryResolveTeamId(request.InteractorId, out RaidTeamId teamId))
         {
             Debug.LogWarning($"[{nameof(ExtractionSanctuary)} {name}] Interact rejected: Unable to resolve team for Interactor {request.InteractorId.Value}.");
+            return InteractionResult.Rejected(InteractionFailureReason.TargetUnavailable);
+        }
+
+        if (!CanInteract(request))
+        {
+            Debug.LogWarning($"[{nameof(ExtractionSanctuary)} {name}] Interact rejected: CanInteract returned false for Interactor {request.InteractorId.Value}.");
             return InteractionResult.Rejected(InteractionFailureReason.TargetUnavailable);
         }
 
@@ -566,11 +568,6 @@ public sealed class ExtractionSanctuary : NetworkBehaviour, IExtractionSanctuary
         if (TryResolveTeamId(playerId, out RaidTeamId teamId))
         {
             return TryAssignTeam(teamId);
-        }
-
-        if (RaidTeamId.TryCreate(playerId.Value, out RaidTeamId fallbackTeam))
-        {
-            return TryAssignTeam(fallbackTeam);
         }
 
         return false;
@@ -744,7 +741,24 @@ public sealed class ExtractionSanctuary : NetworkBehaviour, IExtractionSanctuary
             }
         }
 
-        return RaidTeamId.TryCreate(1, out teamId);
+        teamId = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Interaction selection filters on <see cref="CanInteract"/> on every attempt, so State Authority reports each interactor
+    /// without a team once. Presentation peers poll the same check and stay silent.
+    /// </summary>
+    private void ReportUnresolvedInteractorOnce(EntityId interactorId)
+    {
+        if (Runner == null || !HasStateAuthority || !_reportedUnresolvedInteractors.Add(interactorId))
+        {
+            return;
+        }
+
+        Debug.LogWarning(
+            $"[{nameof(ExtractionSanctuary)} {name}] Interaction rejected: Unable to resolve team for Interactor {interactorId.Value}.",
+            this);
     }
 
     private int GetSlotCapacity()

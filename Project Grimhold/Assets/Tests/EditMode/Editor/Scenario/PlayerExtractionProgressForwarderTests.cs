@@ -93,6 +93,18 @@ namespace Tests.EditMode.Scenario
             Assert.That(_progressController.Quota, Is.EqualTo(_config.SoloProgressQuota));
         }
 
+        [Test]
+        public void UnresolvedTeam_ReadsNoTeamPool()
+        {
+            _progressController.SetTeamIdOverrideForTesting(default);
+            _mockTeamProgress.Current = 60;
+
+            Assert.That(_progressController.TryGetTeamId(out RaidTeamId teamId), Is.False);
+            Assert.That(teamId.IsValid, Is.False);
+            Assert.That(_progressController.TryGetSnapshot(out _), Is.False);
+            Assert.That(_progressController.CurrentProgress, Is.Zero);
+        }
+
         private static void SetField(object target, string fieldName, object value)
         {
             FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
