@@ -280,6 +280,8 @@ function serializePendingReservation(res, sorted = false, version = 2) {
   if (!res || !res.reservationId) return null;
   return {
     reservationId:    res.reservationId,
+    // Present once a raid ticket binds the reservation: the client uses it to match a pending extraction (FIX-25).
+    ...(res.raidId ? { raidId: res.raidId } : {}),
     admittedAt:       res.admittedAt ? res.admittedAt.toISOString() : null,
     startedAt:        res.startedAt ? res.startedAt.toISOString() : null,
     items:            serializeItems(res.items, sorted, version),

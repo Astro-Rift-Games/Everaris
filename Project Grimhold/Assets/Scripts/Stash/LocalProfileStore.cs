@@ -3445,6 +3445,8 @@ public sealed class LocalProfileStore : IMissionClaimService
             // operation, launch waits for the schema 4 hydration that replaces them.
             if (current.RequiresEquipmentHydration)
                 return ExpeditionPreparationResult.ProfileUnavailable;
+            if (IsExtractionAwaitingBackend(current))
+                return ExpeditionPreparationResult.ExtractionPending;
 
             PreparedEquipmentLoadout prepared = current.PendingReservation?.PreparedEquipment ?? current.PreparedEquipment;
             if (prepared.HasAnyWeapon && !PreparedEquipmentLoadout.TryValidate(
@@ -3459,6 +3461,13 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
     }
 
+    /// <summary>
+    /// FIX-25: an unconfirmed extraction owns the optimistic Loadout, which cannot enter another raid until the
+    /// backend settles it. An offline development profile has no backend that could ever settle it.
+    /// </summary>
+    private bool IsExtractionAwaitingBackend(LocalProfileSnapshot snapshot) =>
+        snapshot.PendingExtractionCommit != null && !DevelopmentProfileIdentity.IsDevelopmentProfile(_profileId);
+
     public StashOperationResult TryCreateLoadoutReservation(
         string reservationId,
         out PendingLoadoutReservation reservation)
@@ -3472,6 +3481,7 @@ public sealed class LocalProfileStore : IMissionClaimService
         
         var current = _repository.Snapshot;
         if (current.RequiresEquipmentHydration) return StashOperationResult.InvalidInventory;
+        if (IsExtractionAwaitingBackend(current)) return StashOperationResult.ReservationPending;
         if (current.PendingReservation != null)
         {
             if (!string.Equals(current.PendingReservation.ReservationId, reservationId, StringComparison.Ordinal))
@@ -4004,7 +4014,10 @@ public sealed class LocalProfileStore : IMissionClaimService
                 inventory.revision < acknowledgedRevision || inventory.revision < current.RemoteRevision ||
                 inventory.lastAppliedExtractionReceipt.raidId != receipt.RaidId ||
                 inventory.lastAppliedExtractionReceipt.resultSequence != receipt.ResultSequence ||
-                !string.IsNullOrEmpty(inventory.pendingReservation.reservationId) ||
+                // The backend credits a result and drops its reservation in one write, so a reservation of the same
+                // raid is a stale read, while any other is newer than this extraction and is hydrated intact.
+                (!string.IsNullOrEmpty(inventory.pendingReservation.reservationId) &&
+                 inventory.pendingReservation.raidId == receipt.RaidId) ||
                 inventory.loadout == null || inventory.stash == null)
                 return StashOperationResult.HydrationFailed;
 

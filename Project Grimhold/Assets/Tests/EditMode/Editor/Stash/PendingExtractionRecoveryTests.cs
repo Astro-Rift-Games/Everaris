@@ -92,7 +92,6 @@ public sealed class PendingExtractionRecoveryTests
 
     [TestCase("TIMEOUT")]
     [TestCase("CONCURRENT_MUTATION")]
-    [TestCase("RESULT_ALREADY_CONSUMED")]
     [TestCase("RESULT_CONFLICT")]
     [TestCase("REVISION_CONFLICT")]
     public async Task OtherFailures_RetainExactPendingState_WithoutReconciling(string code)
@@ -359,17 +358,199 @@ public sealed class PendingExtractionRecoveryTests
         LogAssert.NoUnexpectedReceived();
     }
 
+    // ---- FIX-25: only the reservation of the extracted raid belongs to the pending extraction ----------------
+
+    private const string OtherRaid = "raid_other";
+
+    [Test]
+    public void Login_ConfirmsTheReservationOfTheExtractedRaid()
+    {
+        InventoryData backend = BackendWithEquipment(3, StaleReservationId, _receipt.RaidId);
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), backend);
+
+        Assert.That(ApplicationStashServiceBootstrapper.ConfirmPlayedReservationOnLogin(store, backend),
+            Is.EqualTo(StaleReservationId));
+        Assert.That(store.PendingReservation, Is.Null);
+    }
+
+    [TestCase(OtherRaid)]
+    [TestCase("")]
+    [TestCase(null)]
+    public void Login_LeavesAReservationNotProvenToBeOfTheExtractedRaid(string raidId)
+    {
+        InventoryData backend = BackendWithEquipment(3, NewReservationId, raidId);
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), backend);
+        int commits = 0;
+        store.ProfileCommitted += _ => commits++;
+
+        Assert.That(ApplicationStashServiceBootstrapper.ConfirmPlayedReservationOnLogin(store, backend), Is.Null);
+        Assert.That(store.PendingReservation.ReservationId, Is.EqualTo(NewReservationId));
+        Assert.That(commits, Is.Zero);
+    }
+
+    [Test]
+    public void Login_WithoutBackendInventory_LeavesTheReservation()
+    {
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), staleReservation: true);
+
+        Assert.That(ApplicationStashServiceBootstrapper.ConfirmPlayedReservationOnLogin(store, null), Is.Null);
+        Assert.That(store.PendingReservation.ReservationId, Is.EqualTo(StaleReservationId));
+    }
+
+    [Test]
+    public void Login_WithAPendingDefeat_LeavesTheReservationToItsReceiptBoundCompletion()
+    {
+        InventoryData backend = BackendWithEquipment(3, StaleReservationId, _receipt.RaidId);
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), backend);
+        Assert.That(store.TryCommitDefeatProgression(new ProgressionReceipt(OtherRaid, _profile, 1, 10, 1), 1, 10),
+            Is.EqualTo(StashOperationResult.Success));
+        // Login hydration brings the reservation back while both commits are pending.
+        Assert.That(store.ReconcileRemoteState(backend, null, _catalog, null), Is.EqualTo(StashOperationResult.Success));
+        Assert.That(store.PendingDefeatCommit, Is.Not.Null);
+        Assert.That(store.PendingReservation.ReservationId, Is.EqualTo(StaleReservationId));
+
+        Assert.That(ApplicationStashServiceBootstrapper.ConfirmPlayedReservationOnLogin(store, backend), Is.Null);
+        Assert.That(store.PendingReservation.ReservationId, Is.EqualTo(StaleReservationId));
+    }
+
+    [TestCase("NO_AUTHORITATIVE_RESULT")]
+    [TestCase("RESULT_RESERVATION_MISMATCH")]
+    public async Task RetiredExtraction_NeverReleasesTheReservationOfAnotherRaid(string code)
+    {
+        InventoryData backend = BackendWithEquipment(5, NewReservationId, OtherRaid);
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), backend);
+        LogAssert.Expect(LogType.Warning, new Regex("not proven to belong to the pending extraction"));
+        string playedId = ApplicationStashServiceBootstrapper.ConfirmPlayedReservationOnLogin(store, backend);
+        LogAssert.Expect(LogType.Warning, new Regex("Pending extraction retired"));
+
+        bool saved = await ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync(store,
+            _ => Task.FromResult((false, default(CommitExtractionUnifiedResult), new BackendError { error = code })),
+            (_, _) => throw new Exception("Nothing was credited, so nothing can be completed."),
+            () => Task.FromResult(store.ReconcileRemoteState(backend, null, _catalog, null) == StashOperationResult.Success),
+            playedId,
+            _ => throw new Exception("The other raid's reservation must not be cleared as a loss."));
+
+        Assert.That(saved, Is.False);
+        Assert.That(store.PendingExtractionCommit, Is.Null);
+        Assert.That(store.PendingReservation.ReservationId, Is.EqualTo(NewReservationId));
+        Assert.That(store.PendingReservation.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand).InstanceId,
+            Is.EqualTo(ReservedWeaponInstance), "The reserved equipment is intact.");
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [TestCase("RESULT_ALREADY_CONSUMED")]
+    [TestCase("RESULT_RESERVATION_MISMATCH")]
+    public async Task SettledResult_RetiresAndReconciles_WithoutClearingAnyReservation(string code)
+    {
+        CommitPending(_receipt, new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
+        int reconciles = 0;
+        LogAssert.Expect(LogType.Warning, new Regex($"Pending extraction retired: .*{code}"));
+
+        bool saved = await ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync(_store,
+            _ => Task.FromResult((false, default(CommitExtractionUnifiedResult), new BackendError { error = code })),
+            (_, _) => throw new Exception("A failed commit must not complete."),
+            () =>
+            {
+                reconciles++;
+                return Task.FromResult(_store.ReconcileRemoteState(BackendInventory(5), null, _catalog, null) ==
+                                       StashOperationResult.Success);
+            },
+            StaleReservationId,
+            _ => throw new Exception("The commit that consumed the result may still be writing; nothing is released."));
+
+        Assert.That(saved, Is.False);
+        Assert.That(reconciles, Is.EqualTo(1));
+        Assert.That(_store.PendingExtractionCommit, Is.Null);
+        Assert.That(_store.RemoteRevision, Is.EqualTo(5));
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [TestCase("TOO_MANY_REQUESTS", 2, true)]
+    [TestCase("REVISION_CONFLICT", 2, true)]
+    [TestCase("NO_AUTHORITATIVE_RESULT", 1, false)]
+    public async Task LoginReplay_RetriesTransientFailures_ButNotAMissingResult(string code, int expectedCalls, bool succeeds)
+    {
+        Func<int, Task> previousDelay = RemoteIdempotentRetryPolicy.DelayAsync;
+        RemoteIdempotentRetryPolicy.DelayAsync = _ => Task.CompletedTask;
+        try
+        {
+            int calls = 0;
+            var outcome = await ApplicationStashServiceBootstrapper.CommitPendingExtractionWithRetryAsync(() =>
+                Task.FromResult(++calls == 1
+                    ? (false, default(CommitExtractionUnifiedResult), new BackendError { error = code })
+                    : (true, new CommitExtractionUnifiedResult { revision = 8 }, default(BackendError))));
+            Assert.That(outcome.success, Is.EqualTo(succeeds));
+            Assert.That(calls, Is.EqualTo(expectedCalls));
+        }
+        finally { RemoteIdempotentRetryPolicy.DelayAsync = previousDelay; }
+    }
+
+    [TestCase(OtherRaid, false)]
+    [TestCase("raid_extraction_pending", true)]
+    [TestCase(null, true)]
+    public void ServerPendingExtraction_DoesNotClaimTheReservationOfAnotherRaid(string reservationRaid, bool recovers)
+    {
+        InventoryData backend = BackendWithEquipment(3, NewReservationId, reservationRaid);
+        backend.pendingAuthoritativeExtraction = new ExtractionReceiptData { raidId = _receipt.RaidId, resultSequence = 1 };
+
+        Assert.That(ApplicationStashServiceBootstrapper.HasPendingServerAuthoritativeExtraction(backend, out _),
+            Is.EqualTo(recovers));
+    }
+
+    [Test]
+    public void PendingExtraction_BlocksANewReservation_UntilItIsResolved()
+    {
+        LocalProfileStore store = StoreWithArmedPendingExtraction(_profile);
+        int commits = 0;
+        store.ProfileCommitted += _ => commits++;
+
+        Assert.That(store.TryPrepareExpeditionEquipment(), Is.EqualTo(ExpeditionPreparationResult.ExtractionPending));
+        Assert.That(store.TryCreateLoadoutReservation(NewReservationId, out PendingLoadoutReservation refused),
+            Is.EqualTo(StashOperationResult.ReservationPending));
+        Assert.That(refused, Is.Null);
+        Assert.That(store.PendingReservation, Is.Null);
+        Assert.That(commits, Is.Zero);
+
+        Assert.That(store.ClearPendingExtractionCommit(), Is.EqualTo(StashOperationResult.Success));
+        Assert.That(store.TryPrepareExpeditionEquipment(), Is.EqualTo(ExpeditionPreparationResult.Success));
+        Assert.That(store.TryCreateLoadoutReservation(NewReservationId, out _), Is.EqualTo(StashOperationResult.Success));
+    }
+
+    [Test]
+    public void OfflineDevelopmentProfile_HasNoBackendToWaitFor_AndCanReserveAgain()
+    {
+        Assert.That(DevelopmentProfileIdentity.TryCreate("fix-25", out ProfileId development), Is.True);
+        LocalProfileStore store = StoreWithArmedPendingExtraction(development);
+
+        Assert.That(store.TryPrepareExpeditionEquipment(), Is.EqualTo(ExpeditionPreparationResult.Success));
+        Assert.That(store.TryCreateLoadoutReservation(NewReservationId, out _), Is.EqualTo(StashOperationResult.Success));
+    }
+
+    private LocalProfileStore StoreWithArmedPendingExtraction(ProfileId profile)
+    {
+        var repository = new InMemoryLocalProfileRepository();
+        Assert.That(repository.Initialize(profile, _catalog), Is.True);
+        var store = new LocalProfileStore(repository, profile, _catalog);
+        PreparedEquipmentLoadout armed = default(PreparedEquipmentLoadout)
+            .With(EquipmentSlot.WeaponSetAMainHand, new LootId("rapier"));
+        Assert.That(store.TryCommitExtraction(new ExtractionReceipt(_receipt.RaidId, profile, 1),
+            Array.Empty<StashItem>(), armed, 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
+        return store;
+    }
+
     /// <summary>
     /// The state an abruptly stopped raid leaves behind: the backend inventory (with instances), an optional
     /// reservation for the raid, and a pending extraction whose optimistic equipment has no backend instance.
     /// </summary>
-    private LocalProfileStore CreateInterruptedRaidStore(MemoryFileStore files, bool staleReservation)
+    private LocalProfileStore CreateInterruptedRaidStore(MemoryFileStore files, bool staleReservation) =>
+        CreateInterruptedRaidStore(files, BackendWithEquipment(3, staleReservation ? StaleReservationId : null));
+
+    private LocalProfileStore CreateInterruptedRaidStore(MemoryFileStore files, InventoryData backend)
     {
         var repository = new LocalProfileRepository(files, ".");
         Assert.That(repository.Initialize(_profile, _catalog), Is.True);
         var store = new LocalProfileStore(repository, _profile, _catalog);
-        Assert.That(store.ReconcileRemoteState(
-                BackendWithEquipment(3, staleReservation ? StaleReservationId : null), null, _catalog, null),
+        Assert.That(store.ReconcileRemoteState(backend, null, _catalog, null),
             Is.EqualTo(StashOperationResult.Success));
         PreparedEquipmentLoadout optimistic = default(PreparedEquipmentLoadout)
             .With(EquipmentSlot.Helmet, new LootId("placeholder_helmet"));
@@ -378,7 +559,7 @@ public sealed class PendingExtractionRecoveryTests
         return store;
     }
 
-    private static InventoryData BackendWithEquipment(int revision, string reservationId = null)
+    private static InventoryData BackendWithEquipment(int revision, string reservationId = null, string raidId = null)
     {
         InventoryData data = BackendInventory(revision);
         data.preparedEquipment = WeaponEquipment(BackendWeaponInstance);
@@ -386,6 +567,7 @@ public sealed class PendingExtractionRecoveryTests
             data.pendingReservation = new PendingReservationData
             {
                 reservationId = reservationId,
+                raidId = raidId,
                 items = new InventoryItemData[0],
                 preparedEquipment = WeaponEquipment(ReservedWeaponInstance)
             };

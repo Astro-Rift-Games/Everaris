@@ -14,6 +14,8 @@ public sealed class PostExtractionRehydrationTests
         "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
 
     [TestCase("success")]
+    [TestCase("other-raid-reservation")]
+    [TestCase("unbound-reservation")]
     [TestCase("write-failure")]
     [TestCase("missing-instance")]
     [TestCase("revision-mismatch")]
@@ -55,7 +57,17 @@ public sealed class PostExtractionRehydrationTests
         if (outcome == "missing-instance") authoritative.preparedEquipment = Equipment(false);
         if (outcome == "revision-mismatch") progression.revision++;
         if (outcome == "wrong-receipt") authoritative.lastAppliedExtractionReceipt.raidId = "other-raid";
-        if (outcome == "backend-reservation") authoritative.pendingReservation = new PendingReservationData { reservationId = "r1" };
+        if (outcome == "backend-reservation") authoritative.pendingReservation = new PendingReservationData { reservationId = "r1", raidId = receipt.RaidId };
+        // Newer than the credited extraction: the backend credits a result and drops its reservation in one write.
+        bool laterReservation = outcome is "other-raid-reservation" or "unbound-reservation";
+        if (laterReservation) authoritative.pendingReservation = new PendingReservationData
+        {
+            reservationId = "r2", raidId = outcome == "other-raid-reservation" ? "raid-later" : "",
+            items = Array.Empty<InventoryItemData>(),
+            preparedEquipment = PreparedEquipmentData.FromLoadout(default(PreparedEquipmentLoadout).With(
+                EquipmentSlot.WeaponSetAMainHand, new LootId("rapier"),
+                new EquipmentInstance("444444444444444444444444", default(WeaponInstanceModifiers))))
+        };
         if (outcome == "already-completed")
             Assert.That(store.TryCompleteExtractionCommit(receipt, 8, authoritative, progression), Is.EqualTo(StashOperationResult.Success));
         var pending = store.PendingExtractionCommit;
@@ -69,7 +81,7 @@ public sealed class PostExtractionRehydrationTests
                 new System.Text.RegularExpressions.Regex(@"\[LocalProfileStore\] Commit failed\..*Injected write rejection"));
         var applyReceipt = outcome == "other-local-receipt" ? new ExtractionReceipt("raid-other", Profile, 1) : receipt;
         apply = store.TryCompleteExtractionCommit(applyReceipt, outcome == "stale-ack" ? 9 : 8, authoritative, progression);
-        if (outcome != "success")
+        if (outcome != "success" && !laterReservation)
         {
             Assert.That(apply, Is.EqualTo(outcome == "write-failure" ? StashOperationResult.PersistenceFailed : StashOperationResult.HydrationFailed));
             if (outcome == "already-completed") Assert.That(store.PendingExtractionCommit, Is.Null);
@@ -89,6 +101,12 @@ public sealed class PostExtractionRehydrationTests
         Assert.That(store.GetCurrentExperience(), Is.EqualTo(17));
         Assert.That(store.TryGetCharacterAttributeState(out var attributes), Is.True);
         Assert.That(attributes.Vitality, Is.EqualTo(10));
+        if (laterReservation)
+        {
+            Assert.That(store.PendingExtractionCommit, Is.Null);
+            Assert.That(store.PendingReservation.ReservationId, Is.EqualTo("r2"), "The later reservation survives.");
+            return;
+        }
         Assert.That(store.TryCreateLoadoutReservation("next-raid", out _), Is.EqualTo(StashOperationResult.Success));
         Assert.That(store.PendingExtractionCommit, Is.Null);
         Assert.That(store.PendingReservation.Items.Single().Instance.InstanceId, Is.EqualTo("333333333333333333333333"));

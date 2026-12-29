@@ -161,6 +161,8 @@ namespace Grimhold.Backend
     public struct PendingReservationData
     {
         public string                reservationId;
+        /// <summary>Backend raid the reservation is bound to; empty until a raid ticket binds it.</summary>
+        public string                raidId;
         public string                admittedAt;
         public InventoryItemData[]   items;
         public PreparedEquipmentData preparedEquipment;

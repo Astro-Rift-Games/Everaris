@@ -18,8 +18,9 @@ public sealed class EquipmentInstanceBackendTests
     {
         string json = "{\"inventorySchemaVersion\":3,\"revision\":9,\"loadout\":[{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Block +
             "}],\"preparedEquipment\":{\"weaponSlot1\":{\"lootId\":\"rapier\",\"instance\":" + Block.Replace(Id,"1123456789abcdef01234567") +
-            "}},\"pendingReservation\":{\"reservationId\":\"r\",\"items\":[{\"slot\":40,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Block.Replace(Id,"2123456789abcdef01234567") + "}]}}";
+            "}},\"pendingReservation\":{\"reservationId\":\"r\",\"raidId\":\"raid_x\",\"items\":[{\"slot\":40,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Block.Replace(Id,"2123456789abcdef01234567") + "}]}}";
         var data = JsonConvert.DeserializeObject<InventoryData>(json);
+        Assert.That(data.pendingReservation.raidId, Is.EqualTo("raid_x"));
         var profile = new ProfileId("49494949494949494949494949494949");
         var snapshot = new LocalProfileSnapshot { ProfileId = profile, RequiresEquipmentHydration = true };
         Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(profile, snapshot, data, null, Catalog, null), Is.True);

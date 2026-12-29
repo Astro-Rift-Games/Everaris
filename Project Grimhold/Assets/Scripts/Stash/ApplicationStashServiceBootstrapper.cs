@@ -154,6 +154,9 @@ public static class ApplicationStashServiceBootstrapper
             : ResolveAdmissionMarkOnLogin(store, inventoryData);
         bool? orphanRollback = null;
         string orphanReservationId = store.PendingReservation?.ReservationId;
+        // The extraction succeeded locally, so its own reservation is never rolled back. Only that one may be
+        // released later as a loss, so the retry receives the proven id and never the orphan id.
+        string playedReservationId = ConfirmPlayedReservationOnLogin(store, inventoryData);
         if (store.PendingDefeatCommit != null)
         {
             // Do not orphan-rollback either the played reservation or a later one. The
@@ -162,13 +165,6 @@ public static class ApplicationStashServiceBootstrapper
         else if (store.PendingExtractionCommit != null)
         {
             Debug.LogWarning($"[{nameof(ApplicationStashServiceBootstrapper)}] Retrying pending extraction commit from a previous session crash.");
-            
-            // Since we know the extraction succeeded locally, the reservation should not be rolled back.
-            // We clear it locally and retry the extraction commit to the backend.
-            if (store.PendingReservation != null)
-            {
-                store.TryConfirmLoadoutReservation(store.PendingReservation.ReservationId);
-            }
             
             // Start the retry only after the application reconciliation service is initialized.
         }
@@ -236,7 +232,7 @@ public static class ApplicationStashServiceBootstrapper
             var backendConfig = BackendConfigurationProvider.Resolve();
             if (!string.IsNullOrEmpty(authToken) && backendConfig != null)
                 _ = RetryPendingExtractionAsync(store, backendConfig, authToken, reconciliationService,
-                    remoteInventoryService, orphanReservationId);
+                    remoteInventoryService, playedReservationId);
         }
         else if (hasPendingServerExtraction)
         {
@@ -662,6 +658,37 @@ public static class ApplicationStashServiceBootstrapper
         return store.TryCompleteDefeatCommit(pending.Receipt, outcome.result) == StashOperationResult.Success;
     }
 
+    /// <summary>
+    /// FIX-25: discards locally the reservation played in the raid of the pending extraction and returns its id,
+    /// or null. Only the backend's raid binding proves which raid a reservation belongs to; one of another raid,
+    /// or not bound to any, is left untouched for the ordinary orphan recovery of a later login. A pending defeat
+    /// owns the reservation through its own receipt-bound completion.
+    /// </summary>
+    internal static string ConfirmPlayedReservationOnLogin(LocalProfileStore store, Grimhold.Backend.InventoryData? inventoryData)
+    {
+        string reservationId = store.PendingReservation?.ReservationId;
+        if (string.IsNullOrEmpty(reservationId) || store.PendingExtractionCommit == null ||
+            store.PendingDefeatCommit != null || !inventoryData.HasValue) return null;
+
+        Grimhold.Backend.PendingReservationData backend = inventoryData.Value.pendingReservation;
+        if (backend.reservationId != reservationId || backend.raidId != store.PendingExtractionCommit.Receipt.RaidId)
+        {
+            Debug.LogWarning($"[{nameof(ApplicationStashServiceBootstrapper)}] The active reservation is not proven to belong to the pending extraction; it is kept.");
+            return null;
+        }
+
+        return store.TryConfirmLoadoutReservation(reservationId) == StashOperationResult.Success ? reservationId : null;
+    }
+
+    /// <summary>
+    /// Login replay transport: a pending extraction blocks the next raid, so a transient failure must not cost a
+    /// whole session. A missing result cannot be cured by waiting and is returned at once.
+    /// </summary>
+    internal static System.Threading.Tasks.Task<(bool success, CommitExtractionUnifiedResult result, BackendError error)> CommitPendingExtractionWithRetryAsync(
+        System.Func<System.Threading.Tasks.Task<(bool success, CommitExtractionUnifiedResult result, BackendError error)>> commitAsync) =>
+        RemoteIdempotentRetryPolicy.ExecuteWithRetryAsync(
+            commitAsync, retryRevisionConflict: true, stopOnError: "NO_AUTHORITATIVE_RESULT");
+
     internal static bool HasPendingServerAuthoritativeExtraction(
         Grimhold.Backend.InventoryData? inventoryData,
         out Grimhold.Backend.ExtractionReceiptData receipt)
@@ -674,6 +701,13 @@ public static class ApplicationStashServiceBootstrapper
 
         Grimhold.Backend.ExtractionReceiptData candidate = inventoryData.Value.pendingAuthoritativeExtraction;
         if (string.IsNullOrWhiteSpace(candidate.raidId) || candidate.resultSequence <= 0)
+        {
+            return false;
+        }
+
+        // FIX-25: that result can only consume the reservation of its own raid; another raid's keeps its own recovery.
+        string reservationRaidId = inventoryData.Value.pendingReservation.raidId;
+        if (!string.IsNullOrEmpty(reservationRaidId) && reservationRaidId != candidate.raidId)
         {
             return false;
         }
@@ -741,7 +775,8 @@ public static class ApplicationStashServiceBootstrapper
         string reservationId) =>
         RetryPendingExtractionAsync(
             store,
-            request => InventoryClient.CommitExtractionUnifiedAsync(backendConfig, authToken, request),
+            request => CommitPendingExtractionWithRetryAsync(
+                () => InventoryClient.CommitExtractionUnifiedAsync(backendConfig, authToken, request)),
             reconciliationService.CompleteExtractionAsync,
             reconciliationService.ReconcileAsync,
             reservationId,
@@ -752,7 +787,10 @@ public static class ApplicationStashServiceBootstrapper
     /// <paramref name="complete"/>. A <c>NO_AUTHORITATIVE_RESULT</c> response cannot be cured by waiting
     /// (the Host publishes the result before the client commit RPC, and unconsumed results never expire),
     /// so it retires the matching record in one write, then <paramref name="reconcile"/> applies the backend
-    /// state. Retirement is not a credit; the raid's loot is lost. Every other failure retains the record.
+    /// state. Retirement is not a credit; the raid's loot is lost.
+    /// <c>RESULT_ALREADY_CONSUMED</c> and <c>RESULT_RESERVATION_MISMATCH</c> are equally final (the result was
+    /// settled, or its reservation is gone), so they retire and reconcile too, but release no reservation: the
+    /// commit that consumed the result may still be writing. Every other failure retains the record.
     /// The backend keeps the retired raid's reservation (a no-result outcome never clears it) and
     /// reconciliation would restore it locally, blocking the next raid, so after a successful retirement
     /// <paramref name="reservationId"/> (the reservation the profile held for that raid at login) is released as a
@@ -813,6 +851,14 @@ public static class ApplicationStashServiceBootstrapper
             // Retirement is not a credit; never report the extraction as saved.
             if (clearLoss != null && !string.IsNullOrEmpty(reservationId))
                 await clearLoss(reservationId);
+            if (reconcile != null) await reconcile();
+            return false;
+        }
+
+        if (error.error is "RESULT_ALREADY_CONSUMED" or "RESULT_RESERVATION_MISMATCH" &&
+            store.TryRetireExtractionCommit(commit.Receipt) == StashOperationResult.Success)
+        {
+            Debug.LogWarning($"[{nameof(ApplicationStashServiceBootstrapper)}] Pending extraction retired: the backend already settled this result ({error.error}). Backend inventory remains authoritative.");
             if (reconcile != null) await reconcile();
             return false;
         }

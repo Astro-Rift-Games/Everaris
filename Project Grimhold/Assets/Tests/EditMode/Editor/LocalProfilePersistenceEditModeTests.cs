@@ -297,6 +297,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         Assert.That(
             store.TryCommitExtraction(new ExtractionReceipt("raid-next", profile, 1), items, new PreparedEquipmentLoadout(), 0, 1, 0),
             Is.EqualTo(StashOperationResult.Success));
+        Assert.That(store.ClearPendingExtractionCommit(), Is.EqualTo(StashOperationResult.Success), "FIX-25: resolved before reserving.");
         Assert.That(
             store.TryAssignPreparedEquipment(EquipmentSlot.WeaponSetAMainHand, new LootId("rapier")),
             Is.EqualTo(StashOperationResult.Success));

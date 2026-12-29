@@ -124,6 +124,14 @@ public sealed class ExpeditionWeaponRequirementTests
     }
 
     [Test]
+    public void PendingExtraction_ExplainsWhyTheExpeditionCannotStart()
+    {
+        _view.ShowPreparationRejected(ExpeditionPreparationResult.ExtractionPending);
+        Assert.That(_view.transform.Find("RaidCodePanel/Status").GetComponent<TMP_Text>().text,
+            Is.EqualTo("Tu última extracción todavía se está guardando. Esperá unos segundos; si sigue igual, volvé a iniciar sesión."));
+    }
+
+    [Test]
     public async Task UninitializedReconciliation_StillRejectsWithoutTransport()
     {
         var service = _root.AddComponent<ProfileReconciliationService>();

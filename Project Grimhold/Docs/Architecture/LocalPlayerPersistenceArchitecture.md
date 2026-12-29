@@ -102,7 +102,8 @@ reconciliation continues to preserve pending extraction ownership. Unity never f
 or relaxes reservation validation to acknowledge extraction.
 
 Retry rule: the login replay (`ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync`) retires
-the matching pending extraction only when the backend answers `422 NO_AUTHORITATIVE_RESULT`. Since the
+the matching pending extraction when the backend answers `422 NO_AUTHORITATIVE_RESULT`, or with one of the
+settled codes below. Since the
 Host publishes the authoritative result before dispatching the client commit RPC, and unconsumed results
 never expire, that answer cannot be cured by waiting. `LocalProfileStore.TryRetireExtractionCommit(receipt)`
 clears only the record whose receipt equals the replayed one, in **one write**; a receipt mismatch (the
@@ -114,27 +115,51 @@ existing `RequiresEquipmentHydration` gates refuse equipment mutations, reservat
 `RemoteInventoryService.UpdatePreparedEquipmentAsync`. After the save succeeds, one warning is logged
 and, before ordinary authoritative reconciliation, the replay releases the backend reservation as a loss
 through `ClearPendingReservationAsync`, guarded by the exact reservation ID the profile held at login
-(captured after login hydration and before `TryConfirmLoadoutReservation`; an absent ID never invokes
+(the one `ConfirmPlayedReservationOnLogin` proved to belong to that raid; an absent ID never invokes
 unguarded cleanup). The backend never clears a reservation on a no-result outcome, and reconciliation
 would otherwise restore it locally and block the next raid with a reservation ID mismatch. A failed
 release never skips reconciliation: the orphan is left for the next login's orphan recovery. Reconciliation
 then replaces the optimistic local loot, equipment and progression with the backend's, so the loot of that
 raid and the reserved loadout are lost. Retirement is not a credit and is never reported as saved. The
 pending extraction stores no `ReservationId` (no persisted-format change); the login replay takes the ID
-from the profile's pending reservation instead. Every other failure (transport,
-`TIMEOUT`, `REVISION_CONFLICT`, `RESULT_CONFLICT`, `RESULT_ALREADY_CONSUMED`, any other code) and a
+from the profile's pending reservation instead, only when that reservation is proven to be of the same raid. Every other failure (transport,
+`TIMEOUT`, `REVISION_CONFLICT`, `RESULT_CONFLICT`, any other code) and a
 successful commit whose hydration fails retain the record unchanged; a successful commit still completes
 through `TryCompleteExtractionCommit`. The live extraction path is unchanged: it keeps deferring to the
 login retry, and `NO_AUTHORITATIVE_RESULT` stays classified as retryable.
 
+**Restart recovery (FIX-25).**
+
+- *Reservation ownership.* The inventory payload exposes `pendingReservation.raidId` once a raid ticket binds
+  the reservation. With a pending extraction, login discards the active reservation only when that value equals
+  the receipt's `RaidId` (`ConfirmPlayedReservationOnLogin`). A reservation of another raid, or one with no
+  proven raid (unbound, or a backend that does not send the field), is neither confirmed nor cleared: it stays
+  for the ordinary orphan recovery of a later login. The same rule stops an unconsumed server result from
+  claiming the reservation of a different raid (`HasPendingServerAuthoritativeExtraction`).
+- *Completion next to a later reservation.* The backend credits a result and drops its reservation in one write,
+  so `TryCompleteExtractionCommit` rejects only a reservation of the same raid (a stale read) and hydrates any
+  other one intact, together with level, experience and attributes.
+- *Settled results.* `RESULT_ALREADY_CONSUMED` and `RESULT_RESERVATION_MISMATCH` cannot be cured by retrying.
+  They retire the record and reconcile, but release no reservation: the commit that consumed the result may
+  still be writing. They are not reported as saved.
+- *Reservation gate.* While an extraction is pending, `TryCreateLoadoutReservation` returns `ReservationPending`
+  and `TryPrepareExpeditionEquipment` returns `ExtractionPending`, which Town explains to the player. Offline
+  development profiles (`dev-local-*`) are exempt because no backend can ever settle their extraction. Because
+  the gate blocks the next raid, the login replay uses `RemoteIdempotentRetryPolicy` (three attempts), except for
+  a missing result, which returns at once.
+- *No republication.* The client never republishes a result at login: only the raid's Host may publish it
+  (Bounded Player-Host Authority), and the raid no longer exists.
+
 Known limitations (follow-up, not yet handled):
 
+- **One replay per login.** After the live commit and its retries fail, or its hydration fails, the replay runs
+  only at the next login; Town shows the pending message until then.
 - **Superseded pending extraction.** Acknowledgement requires the backend's
   `lastAppliedExtractionReceipt` to match the pending receipt. If the backend has already applied a
   *later* extraction for the profile (for example from another device), the receipts never match:
   the pending payload is retained and logged on every login and keeps blocking new loadout
   reservations. This fails safe (no ownership is lost or invented) but there is no automatic
-  recovery, except the `NO_AUTHORITATIVE_RESULT` retirement described above (a replay answered with
+  recovery, except the retirements described above (a replay answered with
   any other code retains the record); a future rule must decide when a newer backend receipt proves
   the pending one applied.
 - **Misleading live-path error.** When the pending extraction was already acknowledged (for example

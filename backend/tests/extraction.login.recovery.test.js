@@ -81,6 +81,8 @@ describe('FIX-09: Pending authoritative extraction recovery on login after pre-A
       raidId: 'RAID-FIX09',
       resultSequence: 1
     });
+    // FIX-25: the client confirms a reservation only when it is bound to the extracted raid.
+    assert.equal(beforeRecovery.pendingReservation.raidId, 'RAID-FIX09');
 
     // 2. Client recovers by committing with only { raidId, resultSequence } (no local PendingExtractionCommit needed).
     const firstCommit = await ExtractionCommitService.commit(accountId, {

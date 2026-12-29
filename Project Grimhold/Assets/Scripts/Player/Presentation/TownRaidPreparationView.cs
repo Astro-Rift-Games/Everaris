@@ -612,6 +612,8 @@ public sealed class TownRaidPreparationView : MonoBehaviour
             "No hay espacio en el Loadout para preparar un arma.",
         ExpeditionPreparationResult.ReservationFailed =>
             "No se pudo reservar el loadout de la expedición.",
+        ExpeditionPreparationResult.ExtractionPending =>
+            "Tu última extracción todavía se está guardando. Esperá unos segundos; si sigue igual, volvé a iniciar sesión.",
         ExpeditionPreparationResult.ProfileUnavailable =>
             "El perfil local no está disponible.",
         _ => "No se pudo preparar la expedición."

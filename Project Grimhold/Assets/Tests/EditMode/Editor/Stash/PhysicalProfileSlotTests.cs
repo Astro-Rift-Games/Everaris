@@ -210,6 +210,8 @@ public sealed class PhysicalProfileSlotTests
         Assert.That(store.TryCommitExtraction(receipt, items, equipment, 0, 1, 0),
             Is.EqualTo(StashOperationResult.Success));
         Assert.That(store.GetLoadout(), Is.EqualTo(items));
+        Assert.That(store.ClearPendingExtractionCommit(), Is.EqualTo(StashOperationResult.Success), "FIX-25: resolved before reserving.");
+        events = 1;
         int writes = files.Writes;
         // RED must report the reservation rejection, not fail merely because it logged it.
         LogAssert.ignoreFailingMessages = true;
@@ -227,7 +229,6 @@ public sealed class PhysicalProfileSlotTests
         Assert.That(store.GetPreparedEquipment().HasAnyEquipment, Is.False);
         Assert.That(store.GetStash(), Is.Empty);
         Assert.That(store.GetCurrency(), Is.EqualTo(10));
-        Assert.That(store.PendingExtractionCommit.Receipt, Is.EqualTo(receipt));
         Assert.That(events, Is.EqualTo(2));
         Assert.That(files.Writes, Is.EqualTo(writes + 1));
         Assert.That(store.TryCreateLoadoutReservation("capacity-next", out var retry),
@@ -247,6 +248,7 @@ public sealed class PhysicalProfileSlotTests
         var items = new[] { new StashItem(Bone, definition.StackMax * 31) };
         Assert.That(store.TryCommitExtraction(receipt, items, default, 0, 1, 0),
             Is.EqualTo(StashOperationResult.Success));
+        Assert.That(store.ClearPendingExtractionCommit(), Is.EqualTo(StashOperationResult.Success), "FIX-25: resolved before reserving.");
         string before = LocalProfileSaveCodec.Encode(repository.Snapshot);
         int writes = files.Writes, events = 0;
         store.ProfileCommitted += _ => events++;

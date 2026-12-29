@@ -27,5 +27,8 @@ public enum ExpeditionPreparationResult
     ReservationFailed,
 
     /// <summary>The normalized aggregate could not be committed.</summary>
-    PersistenceFailed
+    PersistenceFailed,
+
+    /// <summary>The backend has not confirmed the last extraction, which still owns the Loadout.</summary>
+    ExtractionPending
 }
