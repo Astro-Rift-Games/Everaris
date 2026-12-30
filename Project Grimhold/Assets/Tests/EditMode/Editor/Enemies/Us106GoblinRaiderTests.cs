@@ -251,8 +251,7 @@ namespace Tests.EditMode.Enemies
         [Test]
         public void AbilitySandbox_HasGoblinRaiderPrefabWired()
         {
-            var prev = EditorSceneManager.GetActiveScene().path;
-            var scene = EditorSceneManager.OpenScene(SandboxScenePath, OpenSceneMode.Single);
+            var scene = EditorSceneManager.OpenScene(SandboxScenePath, OpenSceneMode.Additive);
             try
             {
                 var spawner = UnityEngine.Object.FindAnyObjectByType<SandboxEnemySpawner>();
@@ -265,10 +264,7 @@ namespace Tests.EditMode.Enemies
             }
             finally
             {
-                if (!string.IsNullOrEmpty(prev) && prev != SandboxScenePath)
-                {
-                    EditorSceneManager.OpenScene(prev, OpenSceneMode.Single);
-                }
+                EditorSceneManager.CloseScene(scene, true);
             }
         }
     }
