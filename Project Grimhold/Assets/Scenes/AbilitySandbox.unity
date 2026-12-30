@@ -2389,6 +2389,8 @@ MonoBehaviour:
     RawGuidValue: 7b1e4a92c3f84d1ea05c8b2149d3e111l
   _catacombsBatPrefab:
     RawGuidValue: 1c49e44473616964db9f1596759f1550l
+  _goblinRaiderPrefab:
+    RawGuidValue: e397db961b8e41844abaf3d11270c9d9l
   _maxCountPerRequest: 50
   _maxAlive: 200
 --- !u!114 &962304094

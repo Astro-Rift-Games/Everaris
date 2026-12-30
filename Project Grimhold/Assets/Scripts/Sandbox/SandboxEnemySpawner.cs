@@ -29,6 +29,7 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
     [SerializeField] private NetworkPrefabRef _specterPrefab;
     [SerializeField] private NetworkPrefabRef _boneGolemPrefab;
     [SerializeField] private NetworkPrefabRef _catacombsBatPrefab;
+    [SerializeField] private NetworkPrefabRef _goblinRaiderPrefab;
 
     [Header("Limits")]
     [SerializeField, Min(1)] private int _maxCountPerRequest = SandboxSpawnPlanner.DefaultMaxCount;
@@ -418,6 +419,7 @@ public sealed class SandboxEnemySpawner : NetworkBehaviour
             case SandboxEnemyKind.Specter: prefab = _specterPrefab; break;
             case SandboxEnemyKind.BoneGolem: prefab = _boneGolemPrefab; break;
             case SandboxEnemyKind.CatacombsBat: prefab = _catacombsBatPrefab; break;
+            case SandboxEnemyKind.GoblinRaider: prefab = _goblinRaiderPrefab; break;
             default:
                 prefab = default;
                 Debug.LogError($"{nameof(SandboxEnemySpawner)}: unknown kind '{kind}'.", this);
