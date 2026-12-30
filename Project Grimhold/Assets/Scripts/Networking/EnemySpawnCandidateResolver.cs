@@ -69,6 +69,7 @@ namespace Spawning
 
                 string normalizedId = MvpEnemyCatalog.NormalizeId(metadata.EnemyId);
                 bool isBat = string.Equals(normalizedId, MvpEnemyCatalog.CatacombsBatId, System.StringComparison.OrdinalIgnoreCase);
+                bool isGoblin = string.Equals(normalizedId, MvpEnemyCatalog.GoblinRaiderId, System.StringComparison.OrdinalIgnoreCase);
                 return new EnemySpawnCandidate<T>(
                     item,
                     normalizedId,
@@ -76,9 +77,9 @@ namespace Spawning
                     metadata.ThreatCost,
                     metadata.RequiredEnvironment,
                     hasDefinedThreatCost: true,
-                    minPackSize: isBat ? 4 : 1,
-                    maxPackSize: isBat ? 6 : 1,
-                    maxInstancesPerEncounter: isBat ? 8 : int.MaxValue);
+                    minPackSize: isBat ? 4 : (isGoblin ? 3 : 1),
+                    maxPackSize: isBat ? 6 : (isGoblin ? 4 : 1),
+                    maxInstancesPerEncounter: isBat ? 8 : (isGoblin ? 6 : int.MaxValue));
             }
 
             if (gameObject.TryGetComponent<ProjectGrimhold.Gameplay.Enemies.Specter.SpecterAIController>(out _) ||
@@ -107,6 +108,7 @@ namespace Spawning
                 if (MvpEnemyCatalog.TryGetProfile(defeatSource.TargetId, postMvpFlags, out MvpEnemyProfile resolved))
                 {
                     bool isBat = string.Equals(resolved.ProfileId, MvpEnemyCatalog.CatacombsBatId, System.StringComparison.OrdinalIgnoreCase);
+                    bool isGoblin = string.Equals(resolved.ProfileId, MvpEnemyCatalog.GoblinRaiderId, System.StringComparison.OrdinalIgnoreCase);
                     return new EnemySpawnCandidate<T>(
                         item,
                         resolved.ProfileId,
@@ -114,9 +116,9 @@ namespace Spawning
                         threatCost: resolved.ThreatCost,
                         requiredEnvironment: string.IsNullOrEmpty(resolved.RequiredEnvironment) ? defeatSource.ZoneId : resolved.RequiredEnvironment,
                         hasDefinedThreatCost: true,
-                        minPackSize: isBat ? 4 : 1,
-                        maxPackSize: isBat ? 6 : 1,
-                        maxInstancesPerEncounter: isBat ? 8 : int.MaxValue);
+                        minPackSize: isBat ? 4 : (isGoblin ? 3 : 1),
+                        maxPackSize: isBat ? 6 : (isGoblin ? 4 : 1),
+                        maxInstancesPerEncounter: isBat ? 8 : (isGoblin ? 6 : int.MaxValue));
                 }
 
                 return new EnemySpawnCandidate<T>(

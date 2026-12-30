@@ -19,8 +19,16 @@ namespace Spawning
 
         [SerializeField] private NetworkPrefabRef _catacombsBatPrefab;
 
+        [Header("Goblin Raider (US-106 — GD-28 Post-MVP)")]
+        [Tooltip("Disabled by default per Doc 10 §9.1. Enable only to allow Goblin Raider in encounters, reactivations, and Collapse reinforcements.")]
+        [SerializeField] private bool _enableGoblinRaider;
+
+        [SerializeField] private NetworkPrefabRef _goblinRaiderPrefab;
+
         public bool EnableCatacombsBat => _enableCatacombsBat;
         public NetworkPrefabRef CatacombsBatPrefab => _catacombsBatPrefab;
+        public bool EnableGoblinRaider => _enableGoblinRaider;
+        public NetworkPrefabRef GoblinRaiderPrefab => _goblinRaiderPrefab;
 
         public PostMvpEnemyFlags ActiveFlags
         {
@@ -32,19 +40,25 @@ namespace Spawning
                     flags |= PostMvpEnemyFlags.CatacombsBat;
                 }
 
+                if (_enableGoblinRaider && _goblinRaiderPrefab.IsValid)
+                {
+                    flags |= PostMvpEnemyFlags.GoblinRaider;
+                }
+
                 return flags;
             }
         }
 
         public NetworkPrefabRef[] ResolveEffectiveEnemyPrefabs(NetworkPrefabRef[] baseMvpPrefabs)
         {
-            int baseCount = baseMvpPrefabs != null ? baseMvpPrefabs.Length : 0;
-            if ((ActiveFlags & PostMvpEnemyFlags.CatacombsBat) == 0)
+            PostMvpEnemyFlags flags = ActiveFlags;
+            if (flags == PostMvpEnemyFlags.None)
             {
                 return baseMvpPrefabs ?? Array.Empty<NetworkPrefabRef>();
             }
 
-            var resolved = new List<NetworkPrefabRef>(baseCount + 1);
+            int baseCount = baseMvpPrefabs != null ? baseMvpPrefabs.Length : 0;
+            var resolved = new List<NetworkPrefabRef>(baseCount + 2);
             if (baseMvpPrefabs != null)
             {
                 for (int i = 0; i < baseMvpPrefabs.Length; i++)
@@ -56,19 +70,14 @@ namespace Spawning
                 }
             }
 
-            bool alreadyPresent = false;
-            for (int i = 0; i < resolved.Count; i++)
-            {
-                if (resolved[i] == _catacombsBatPrefab)
-                {
-                    alreadyPresent = true;
-                    break;
-                }
-            }
-
-            if (!alreadyPresent)
+            if ((flags & PostMvpEnemyFlags.CatacombsBat) != 0 && !resolved.Contains(_catacombsBatPrefab))
             {
                 resolved.Add(_catacombsBatPrefab);
+            }
+
+            if ((flags & PostMvpEnemyFlags.GoblinRaider) != 0 && !resolved.Contains(_goblinRaiderPrefab))
+            {
+                resolved.Add(_goblinRaiderPrefab);
             }
 
             return resolved.ToArray();

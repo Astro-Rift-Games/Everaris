@@ -10,6 +10,7 @@ namespace Spawning
     public enum PostMvpEnemyFlags
     {
         None = 0,
-        CatacombsBat = 1 << 0
+        CatacombsBat = 1 << 0,
+        GoblinRaider = 1 << 1
     }
 }
