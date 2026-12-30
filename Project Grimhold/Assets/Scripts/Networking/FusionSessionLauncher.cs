@@ -106,10 +106,12 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
         string sessionName,
         byte[] connectionToken,
         INetworkSceneManager sceneManager,
+        INetworkObjectProvider objectProvider,
         int initialSceneBuildIndex,
         FusionAppSettings appSettings)
     {
         if (appSettings == null) throw new ArgumentNullException(nameof(appSettings));
+        if (objectProvider == null) throw new ArgumentNullException(nameof(objectProvider));
 
         var args = new StartGameArgs
         {
@@ -118,6 +120,7 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
             PlayerCount = RaidPlayerCapacity,
             ConnectionToken = connectionToken,
             SceneManager = sceneManager,
+            ObjectProvider = objectProvider,
             CustomPhotonAppSettings = appSettings
         };
 
@@ -149,9 +152,11 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
         string sessionName,
         byte[] connectionToken,
         INetworkSceneManager sceneManager,
+        INetworkObjectProvider objectProvider,
         FusionAppSettings appSettings)
     {
         if (appSettings == null) throw new ArgumentNullException(nameof(appSettings));
+        if (objectProvider == null) throw new ArgumentNullException(nameof(objectProvider));
 
         return new StartGameArgs
         {
@@ -160,6 +165,7 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
             PlayerCount = RaidPlayerCapacity,
             ConnectionToken = connectionToken,
             SceneManager = sceneManager,
+            ObjectProvider = objectProvider,
             EnableClientSessionCreation = false,
             CustomPhotonAppSettings = appSettings
         };
@@ -249,6 +255,7 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                 ticket.SessionName,
                 token,
                 composition.SceneManager,
+                composition.ObjectProvider,
                 appSettings);
 
             StartGameResult result = await _runner.StartGame(args);
@@ -573,6 +580,7 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                 sessionName,
                 token,
                 composition.SceneManager,
+                composition.ObjectProvider,
                 initialSceneBuildIndex,
                 appSettings);
 

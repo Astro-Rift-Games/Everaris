@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(NetworkObject))]
-public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
+public sealed class NetworkLootPickup : NetworkBehaviour, IPickup, IPooledNetworkObjectState
 {
     [Header("Loot Configuration")]
     [SerializeField]
@@ -78,6 +78,9 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
     private TickTimer _spawnCooldownOverride;
     private LootDefinition _resolvedLootDefinition;
     private bool _locallySelected;
+    // The resolved content overwrites both; a pooled instance starts again from the authored ones.
+    private LootDefinition _authoredLootDefinition;
+    private Sprite _authoredWorldSprite;
 
     /// <summary>Static loot definition resolved locally from replicated catalog identity.</summary>
     public LootDefinition LootDefinition => _resolvedLootDefinition;
@@ -135,7 +138,16 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
             _worldRenderer = GetComponentInChildren<SpriteRenderer>(true);
         }
 
+        _authoredLootDefinition = _lootDefinition;
+        _authoredWorldSprite = _worldRenderer != null ? _worldRenderer.sprite : null;
         ApplyWorldPresentation();
+    }
+
+    void IPooledNetworkObjectState.ResetForReuse()
+    {
+        _lootDefinition = _authoredLootDefinition;
+        if (_worldRenderer != null) _worldRenderer.sprite = _authoredWorldSprite;
+        _registry = null;
     }
 
     public override void Spawned()
@@ -177,6 +189,7 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
         _locallySelected = false;
         _spawnContentOverride = default;
         _hasSpawnContentOverride = false;
+        _spawnEligibleAmountOverride = 0;
         _spawnOriginOverride = null;
         _spawnCooldownOverride = default;
         _spawnStartsPublished = true;

@@ -20,6 +20,7 @@ public sealed class SessionAppSettingsTests
     private ContentCatalogFixture _catalogs;
     private GameObject _sceneManagerObject;
     private NetworkSceneManagerDefault _sceneManager;
+    private PooledNetworkObjectProvider _objectProvider;
 
     [SetUp]
     public void SetUp()
@@ -30,6 +31,7 @@ public sealed class SessionAppSettingsTests
             new[] { "mission_a", "mission_b" });
         _sceneManagerObject = new GameObject("SessionAppSettingsTests.SceneManager");
         _sceneManager = _sceneManagerObject.AddComponent<NetworkSceneManagerDefault>();
+        _objectProvider = _sceneManagerObject.AddComponent<PooledNetworkObjectProvider>();
     }
 
     [TearDown]
@@ -227,8 +229,9 @@ public sealed class SessionAppSettingsTests
         byte[] token = { 4, 5 };
 
         StartGameArgs args = FusionSessionLauncher.BuildSessionStartGameArgs(
-            GameMode.Host, "RAID-123456", token, _sceneManager, 3, settings);
+            GameMode.Host, "RAID-123456", token, _sceneManager, _objectProvider, 3, settings);
 
+        Assert.That(args.ObjectProvider, Is.SameAs(_objectProvider));
         Assert.That(args.CustomPhotonAppSettings.AppVersion, Is.EqualTo(expected));
         Assert.That(args.CustomPhotonAppSettings, Is.SameAs(settings));
         Assert.That(args.GameMode, Is.EqualTo(GameMode.Host));
@@ -249,8 +252,9 @@ public sealed class SessionAppSettingsTests
         FusionAppSettings settings = CreateFingerprintedSettings(out string expected);
 
         StartGameArgs args = FusionSessionLauncher.BuildSessionStartGameArgs(
-            GameMode.Client, "RAID-123456", new byte[] { 7 }, _sceneManager, -1, settings);
+            GameMode.Client, "RAID-123456", new byte[] { 7 }, _sceneManager, _objectProvider, -1, settings);
 
+        Assert.That(args.ObjectProvider, Is.SameAs(_objectProvider));
         Assert.That(args.CustomPhotonAppSettings.AppVersion, Is.EqualTo(expected));
         Assert.That(args.GameMode, Is.EqualTo(GameMode.Client));
         Assert.That(args.EnableClientSessionCreation, Is.False);
@@ -266,8 +270,9 @@ public sealed class SessionAppSettingsTests
         byte[] token = { 9 };
 
         StartGameArgs args = FusionSessionLauncher.BuildReconnectStartGameArgs(
-            "RAID-654321", token, _sceneManager, settings);
+            "RAID-654321", token, _sceneManager, _objectProvider, settings);
 
+        Assert.That(args.ObjectProvider, Is.SameAs(_objectProvider));
         Assert.That(args.CustomPhotonAppSettings, Is.SameAs(settings));
         Assert.That(args.CustomPhotonAppSettings.AppVersion, Is.EqualTo(expected));
         Assert.That(args.GameMode, Is.EqualTo(GameMode.Client));
@@ -288,8 +293,9 @@ public sealed class SessionAppSettingsTests
         byte[] token = { 6 };
 
         StartGameArgs args = HostMigrationLifecycleController.BuildReplacementStartGameArgs(
-            mode, null, restore, token, scene, settings);
+            mode, null, restore, token, scene, _objectProvider, settings);
 
+        Assert.That(args.ObjectProvider, Is.SameAs(_objectProvider));
         Assert.That(args.CustomPhotonAppSettings, Is.SameAs(settings));
         Assert.That(args.CustomPhotonAppSettings.AppVersion, Is.EqualTo(expected));
         Assert.That(args.GameMode, Is.EqualTo(mode));
@@ -309,11 +315,11 @@ public sealed class SessionAppSettingsTests
         Assert.Throws<ArgumentNullException>(() =>
             HubSessionLauncher.BuildStartGameArgs(scene, _sceneManager, null, null));
         Assert.Throws<ArgumentNullException>(() =>
-            FusionSessionLauncher.BuildSessionStartGameArgs(GameMode.Host, "RAID", null, _sceneManager, -1, null));
+            FusionSessionLauncher.BuildSessionStartGameArgs(GameMode.Host, "RAID", null, _sceneManager, _objectProvider, -1, null));
         Assert.Throws<ArgumentNullException>(() =>
-            FusionSessionLauncher.BuildReconnectStartGameArgs("RAID", null, _sceneManager, null));
+            FusionSessionLauncher.BuildReconnectStartGameArgs("RAID", null, _sceneManager, _objectProvider, null));
         Assert.Throws<ArgumentNullException>(() =>
-            HostMigrationLifecycleController.BuildReplacementStartGameArgs(GameMode.Client, null, null, null, scene, null));
+            HostMigrationLifecycleController.BuildReplacementStartGameArgs(GameMode.Client, null, null, null, scene, _objectProvider, null));
     }
 
     [Test]

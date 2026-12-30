@@ -151,9 +151,11 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
         Action<NetworkRunner> hostRestoreCallback,
         byte[] connectionToken,
         NetworkSceneInfo sceneInfo,
+        INetworkObjectProvider objectProvider,
         FusionAppSettings appSettings)
     {
         if (appSettings == null) throw new ArgumentNullException(nameof(appSettings));
+        if (objectProvider == null) throw new ArgumentNullException(nameof(objectProvider));
 
         return new StartGameArgs
         {
@@ -163,6 +165,7 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
             ConnectionToken = connectionToken,
             PlayerCount = RaidSessionRules.MaxParticipants,
             Scene = sceneInfo,
+            ObjectProvider = objectProvider,
             IsOpen = true,
             IsVisible = false,
             CustomPhotonAppSettings = appSettings
@@ -283,6 +286,7 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
                 replacement.SnapshotRestorer.HostMigrationResumeCallback,
                 _connectionToken,
                 sceneInfo,
+                replacement.ObjectProvider,
                 _appSettings);
 
             Debug.Log(

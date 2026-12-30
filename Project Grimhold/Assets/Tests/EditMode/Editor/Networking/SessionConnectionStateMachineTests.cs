@@ -688,6 +688,7 @@ public sealed class SessionConnectionStateMachineTests
             replacementObject,
             replacementRunner,
             sceneManager,
+            replacementObject.AddComponent<PooledNetworkObjectProvider>(),
             spawnManager,
             sanctuary,
             migrationController,

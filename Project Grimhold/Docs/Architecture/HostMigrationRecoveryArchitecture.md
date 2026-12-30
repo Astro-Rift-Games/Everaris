@@ -225,6 +225,10 @@ not treated as migration failure.
 Restored objects use `CopyStateFrom`, reference fixups, and restore guards in
 state-writing `Spawned()` paths, including extraction sanctuary/zone and traps.
 
+The replacement runner gets its own `PooledNetworkObjectProvider` (TASK-410). The pool of the closed runner is destroyed
+in its shutdown, so no instance crosses a migration. Fusion destroys the temporary snapshot copies itself, without the
+provider, so they never enter the pool.
+
 The player avatar's `PlayerStaminaNetworkController` participates in the same snapshot copy.
 `CurrentStamina`, `IsExhausted`, its initialization marker and regeneration-delay `TickTimer` are
 networked state and are restored by `NetworkObject.CopyStateFrom`. The restore-spawn guard prevents

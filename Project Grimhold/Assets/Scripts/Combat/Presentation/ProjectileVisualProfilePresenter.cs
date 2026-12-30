@@ -122,6 +122,10 @@ public sealed class ProjectileVisualProfilePresenter : MonoBehaviour
             }
             if (_spriteRenderer != null)
             { _spriteRenderer.sprite = _originalSprite; _spriteRenderer.color = _originalColor; }
+            _originalSprite = null;
+            _originalColor = default;
+            _originalController = null;
+            _originalAnimatorEnabled = false;
         }
         _applied = false;
         _profile = null;

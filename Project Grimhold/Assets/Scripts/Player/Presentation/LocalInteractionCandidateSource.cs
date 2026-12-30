@@ -217,12 +217,8 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
     /// </summary>
     private void SelectPickup(NetworkLootPickup pickup)
     {
-        if (ReferenceEquals(_selectedPickup, pickup))
-        {
-            return;
-        }
-
-        if (_selectedPickup != null)
+        // The same instance can come back from the network object pool as another pickup, with its selection cleared.
+        if (_selectedPickup != null && !ReferenceEquals(_selectedPickup, pickup))
         {
             _selectedPickup.SetLocallySelected(false);
         }

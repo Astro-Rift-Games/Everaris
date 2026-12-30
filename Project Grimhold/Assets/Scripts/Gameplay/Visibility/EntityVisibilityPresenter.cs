@@ -8,7 +8,7 @@ namespace ProjectGrimhold.Gameplay.Visibility
     /// fades its renderers with the opacity the system computes.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class EntityVisibilityPresenter : MonoBehaviour, IVisibilityTarget
+    public sealed class EntityVisibilityPresenter : MonoBehaviour, IVisibilityTarget, IPooledNetworkObjectState
     {
         [Tooltip("Renderers hidden or shown when this entity's visibility changes. Sprites fade through their color alpha; other renderers switch with forceRenderingOff.")]
         [SerializeField] private Renderer[] _renderers;
@@ -235,7 +235,21 @@ namespace ProjectGrimhold.Gameplay.Visibility
             }
         }
 
-        
+        /// <summary>Undoes the fade, unless another presenter already wrote its own color over it.</summary>
+        void IPooledNetworkObjectState.ResetForReuse()
+        {
+            for (int i = 0; _renderers != null && i < _renderers.Length; i++)
+            {
+                if (_renderers[i] != null) _renderers[i].forceRenderingOff = false;
+                if (_spriteRenderers == null || !_hasWrittenColor[i]) continue;
+                if (_spriteRenderers[i] != null && _spriteRenderers[i].color == _writtenColors[i])
+                    _spriteRenderers[i].color = _baseColors[i];
+                _hasWrittenColor[i] = false;
+            }
+
+            _appliedAlpha = 1f;
+            _lastSentAudioVisibility = -1f;
+        }
 
 #if UNITY_EDITOR
         private const float StateGizmoRadius = 0.25f;

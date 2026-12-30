@@ -11,7 +11,7 @@ using UnityEngine;
 [RequireComponent(typeof(NetworkTransform))]
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Collider2D))]
-public sealed class NetworkProjectile : NetworkBehaviour
+public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectState
 {
     [Header("Local Components")]
     [SerializeField]
@@ -906,6 +906,16 @@ public sealed class NetworkProjectile : NetworkBehaviour
             Expired?.Invoke(transform.position, Direction);
         // Terminal subscribers consume the profile before any pooled instance resets its visuals.
         if (_visualProfile != null) _visualProfile.RestoreDefaults();
+    }
+
+    /// <summary>Drops the caster's and the runner's references; <see cref="Spawned"/> and the spawner supply new ones.</summary>
+    void IPooledNetworkObjectState.ResetForReuse()
+    {
+        _damageResolver = null;
+        _registry = null;
+        _spawnManager = null;
+        _elevationConfig = null;
+        _despawnPresented = false;
     }
 
 #if UNITY_EDITOR

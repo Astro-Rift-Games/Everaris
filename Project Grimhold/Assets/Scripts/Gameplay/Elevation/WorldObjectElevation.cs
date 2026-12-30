@@ -7,7 +7,7 @@ using UnityEngine;
 /// (Doc 24 §2, §11, TASK-352).
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
+public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider, IPooledNetworkObjectState
 {
     [SerializeField] private byte _initialFloorIndex;
     [SerializeField] private ElevationBand _initialBand = ElevationBand.Base;
@@ -20,6 +20,8 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
     private EntityId _registeredEntityId;
     private bool _isRegistered;
     private bool _networkedStateInitialized;
+    private byte _authoredFloorIndex;
+    private ElevationBand _authoredBand;
 
     public byte FloorIndex => HasValidNetworkState ? ReplicatedFloorIndex : _initialFloorIndex;
     public ElevationBand CurrentBand => HasValidNetworkState
@@ -32,6 +34,20 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
     public bool IsAerialFlying => false;
 
     private bool HasValidNetworkState => Object != null && Object.IsValid;
+
+    private void Awake()
+    {
+        _authoredFloorIndex = _initialFloorIndex;
+        _authoredBand = _initialBand;
+    }
+
+    void IPooledNetworkObjectState.ResetForReuse()
+    {
+        _initialFloorIndex = _authoredFloorIndex;
+        _initialBand = _authoredBand;
+        _networkedStateInitialized = false;
+        _registry = null;
+    }
 
     public override void Spawned()
     {
