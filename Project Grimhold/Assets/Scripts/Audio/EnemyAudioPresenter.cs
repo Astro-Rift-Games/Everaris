@@ -264,7 +264,7 @@ public class EnemyAudioPresenter : MonoBehaviour
             return false;
         }
 
-        bool isReadable = _specterController.Object != null && _specterController.Object.IsValid;
+        bool isReadable = _specterController.StateBufferIsValid;
         return _scatterObserver.Observe(isReadable, isReadable ? _specterController.AbsorbedPhysicalHitCount : 0);
     }
 
@@ -278,7 +278,7 @@ public class EnemyAudioPresenter : MonoBehaviour
 
     private bool IsHealthReadable()
     {
-        return _characterBase != null && _characterBase.Object != null && _characterBase.Object.IsValid;
+        return _characterBase != null && _characterBase.StateBufferIsValid;
     }
 
     private HealthAudioCue ObserveHealth()

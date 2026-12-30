@@ -20,9 +20,9 @@
     "ClientsRecordFrameAndPacketTimingTraces": false,
     "Simulation": {
         "InputDataWordCount": 0,
-        "ReplicationFeatures": 0,
+        "ReplicationFeatures": 2,
         "InterestManagementConfig": {
-            "AreaOfInterestCellSize": 32,
+            "AreaOfInterestCellSize": 16,
             "AreaOfInterestCellGridSize": {
                 "x": 1024,
                 "y": 1024,

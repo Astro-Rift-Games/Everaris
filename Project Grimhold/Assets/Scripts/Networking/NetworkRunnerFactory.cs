@@ -9,6 +9,7 @@ public static class NetworkRunnerFactory
         public readonly GameObject RunnerObject;
         public readonly NetworkRunner Runner;
         public readonly NetworkSceneManagerDefault SceneManager;
+        public readonly PooledNetworkObjectProvider ObjectProvider;
         public readonly NetworkSpawnManager SpawnManager;
         public readonly ExtractionSanctuaryAssignmentService SanctuaryAssignmentService;
         public readonly HostMigrationLifecycleController HostMigrationController;
@@ -18,6 +19,7 @@ public static class NetworkRunnerFactory
             GameObject runnerObject,
             NetworkRunner runner,
             NetworkSceneManagerDefault sceneManager,
+            PooledNetworkObjectProvider objectProvider,
             NetworkSpawnManager spawnManager,
             ExtractionSanctuaryAssignmentService sanctuaryAssignmentService,
             HostMigrationLifecycleController hostMigrationController,
@@ -26,6 +28,7 @@ public static class NetworkRunnerFactory
             RunnerObject = runnerObject;
             Runner = runner;
             SceneManager = sceneManager;
+            ObjectProvider = objectProvider;
             SpawnManager = spawnManager;
             SanctuaryAssignmentService = sanctuaryAssignmentService;
             HostMigrationController = hostMigrationController;
@@ -59,7 +62,9 @@ public static class NetworkRunnerFactory
         GameObject runnerObject = new GameObject("NetworkRunner");
         NetworkRunner runner = runnerObject.AddComponent<NetworkRunner>();
         var sceneManager = runnerObject.AddComponent<NetworkSceneManagerDefault>();
+        var objectProvider = runnerObject.AddComponent<PooledNetworkObjectProvider>();
         runnerObject.AddComponent<EntityRegistry>();
+        runnerObject.AddComponent<RaidInterestTicker>();
         
         var sanctuaryAssignmentService = runnerObject.AddComponent<ExtractionSanctuaryAssignmentService>();
         if (!sanctuaryAssignmentService.Initialize(runner, mode))
@@ -142,6 +147,7 @@ public static class NetworkRunnerFactory
             runnerObject,
             runner,
             sceneManager,
+            objectProvider,
             spawnManager,
             sanctuaryAssignmentService,
             hostMigrationController,

@@ -53,7 +53,7 @@ MonoBehaviour:
   SortKey: 3534679830
   SendPriority: 1
   EnableInterpolation: 1
-  Flags: 262402
+  Flags: 1310978
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 700000000000000005}

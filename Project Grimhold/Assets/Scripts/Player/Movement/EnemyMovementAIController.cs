@@ -279,14 +279,22 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     public Vector2 NoiseInvestigatePosition => _noiseInvestigatePosition;
     public ElevationBand NoiseInvestigateBand => _noiseInvestigateBand;
 
+    // The simulation reads and writes these. PublishLocomotion copies them to the networked state.
+    private Vector2 _facing = Vector2.down;
+    private Vector2 _previousFacing = Vector2.down;
+    private Vector2 _velocity;
+
     // ─────────────────────────────────────────────────────────────────────────
     // Networked state
     // ─────────────────────────────────────────────────────────────────────────
 
     [Networked] public NetworkBool IsControlEnabled { get; private set; }
-    [Networked] public Vector2 FacingDirection { get; private set; }
+    /// <summary>Exact on State Authority. Everywhere else it is within <see cref="ReplicationThrottle.FacingToleranceDegrees"/>.</summary>
+    public Vector2 FacingDirection => HasStateAuthority ? _facing : ReplicatedFacing;
+    [Networked] private Vector2 ReplicatedFacing { get; set; }
     [Networked] public NetworkBool IsMoving { get; private set; }
-    [Networked] private Vector2 CurrentVelocity { get; set; }
+    /// <summary>Only for Host Migration: the simulation uses <see cref="_velocity"/>.</summary>
+    [Networked] private Vector2 SavedVelocity { get; set; }
     [Networked] public NetworkBool IsDormant { get; private set; }
     [Networked] public NetworkBool IsActivating { get; private set; }
     [Networked] private TickTimer ActivationTimer { get; set; }
@@ -454,9 +462,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                     ? _defaultFacingDirection.normalized
                     : Vector2.down;
 
-                FacingDirection = initialFacing;
+                ReplicatedFacing = initialFacing;
                 IsMoving = false;
-                CurrentVelocity = Vector2.zero;
+                SavedVelocity = Vector2.zero;
                 IsOnPursuit = false;
                 IsAttacking = false;
                 HomeAreaPosition = transform.position;
@@ -493,6 +501,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                     _patrolRoute = FindClosestPatrolRoute(transform.position, ElevationFloorIndex, ElevationEffectiveBand);
                 }
             }
+
+            _facing = _previousFacing = ReplicatedFacing;
+            _velocity = SavedVelocity;
         }
     }
 
@@ -568,8 +579,10 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             _homeAreaBand = safeHome.EffectiveBand;
             _patrolRoute = FindClosestPatrolRoute(safeHome.Position, safeHome.FloorIndex, safeHome.EffectiveBand);
             PatrolWaypointIndex = 0;
-            _pathfindingNavigator?.InvalidatePath();
         }
+
+        // The fall cut the route, whether or not the home moved.
+        _pathfindingNavigator?.InvalidatePath(isRouteCut: true);
     }
 
     private EnemyPatrolRoute FindClosestPatrolRoute(Vector2 position, byte floorIndex, ElevationBand band)
@@ -580,9 +593,6 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         foreach (var route in routes)
         {
-
-        // The fall cut the route, whether or not the home moved.
-        _pathfindingNavigator?.InvalidatePath(isRouteCut: true);
             if (route == null || !route.HasWaypoints) continue;
             if (route.FloorIndex != floorIndex || route.Band != band) continue;
 
@@ -648,7 +658,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         if (_elevationController != null && _elevationController.VerticalState == VerticalMovementState.Falling)
         {
             IsMoving = false;
-            CurrentVelocity = Vector2.zero;
+            _velocity = Vector2.zero;
             return;
         }
 
@@ -676,7 +686,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         Vector2 displacement;
         if (!isAlive || IsImmobilized || stunned || IsDormant || IsActivating || blockedByRecovery)
         {
-            CurrentVelocity = Vector2.zero;
+            _velocity = Vector2.zero;
             displacement = Vector2.zero;
         }
         else
@@ -687,19 +697,19 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
             if (_useConstantSpeedWithoutAcceleration)
             {
-                CurrentVelocity = targetVelocity;
+                _velocity = targetVelocity;
             }
             else
             {
-                CurrentVelocity = EnemyLocomotionRules.StepVelocity(
-                    CurrentVelocity,
+                _velocity = EnemyLocomotionRules.StepVelocity(
+                    _velocity,
                     targetVelocity,
                     _acceleration,
                     _deceleration,
                     Runner.DeltaTime);
             }
 
-            displacement = CurrentVelocity * Runner.DeltaTime;
+            displacement = _velocity * Runner.DeltaTime;
         }
 
         bool knockbackWasActive = KnockbackActive;
@@ -771,6 +781,15 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             IsMoving = true;
         }
+
+        PublishLocomotion();
+    }
+
+    private void PublishLocomotion()
+    {
+        if (ReplicationThrottle.ShouldPublishFacing(_facing, _previousFacing, ReplicatedFacing)) ReplicatedFacing = _facing;
+        _previousFacing = _facing;
+        if (ReplicationThrottle.ShouldSaveHostOnlyValue(Runner.Tick, (int)Object.Id.Raw)) SavedVelocity = _velocity;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1544,7 +1563,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         if (isAlive && holdingFixedAim &&
             _combatAIController.PreparedAttackDirection.sqrMagnitude > ValidDirectionSqrThreshold)
         {
-            FacingDirection = _combatAIController.PreparedAttackDirection.normalized;
+            _facing = _combatAIController.PreparedAttackDirection.normalized;
             return;
         }
 
@@ -1565,8 +1584,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 guardTargetTransform.position,
                 out Vector2 guardTargetDirection))
         {
-            FacingDirection = EnemyLocomotionRules.RotateDirectionTowards(
-                FacingDirection,
+            _facing = EnemyLocomotionRules.RotateDirectionTowards(
+                _facing,
                 guardTargetDirection,
                 _turnSpeedDegreesPerSecond,
                 Runner.DeltaTime);
@@ -1583,8 +1602,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 targetTransform.position,
                 out Vector2 targetDirection))
         {
-            FacingDirection = EnemyLocomotionRules.RotateDirectionTowards(
-                FacingDirection,
+            _facing = EnemyLocomotionRules.RotateDirectionTowards(
+                _facing,
                 targetDirection,
                 _turnSpeedDegreesPerSecond,
                 Runner.DeltaTime);
@@ -1593,8 +1612,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (canMove && moveDirection.sqrMagnitude > ValidDirectionSqrThreshold)
         {
-            FacingDirection = EnemyLocomotionRules.RotateDirectionTowards(
-                FacingDirection,
+            _facing = EnemyLocomotionRules.RotateDirectionTowards(
+                _facing,
                 moveDirection.normalized,
                 _turnSpeedDegreesPerSecond,
                 Runner.DeltaTime);

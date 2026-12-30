@@ -78,12 +78,12 @@ namespace ProjectGrimhold.Gameplay.Enemies.SkeletonWarrior
 
         private void SyncBaselines()
         {
-            if (_shieldController != null && _shieldController.Object != null && _shieldController.Object.IsValid)
+            if (_shieldController != null && _shieldController.StateBufferIsValid)
             {
                 _lastBlockSequence = _shieldController.ShieldBlockSequence;
             }
 
-            if (_slashAttack != null && _slashAttack.Object != null && _slashAttack.Object.IsValid)
+            if (_slashAttack != null && _slashAttack.StateBufferIsValid)
             {
                 _lastSlashSequence = _slashAttack.SlashSequence;
             }

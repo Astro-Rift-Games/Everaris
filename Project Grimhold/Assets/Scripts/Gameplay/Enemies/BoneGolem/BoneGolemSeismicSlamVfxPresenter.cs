@@ -67,7 +67,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.BoneGolem
 
         private void SyncSequenceBaselines()
         {
-            if (_slamAttack != null && _slamAttack.Object != null && _slamAttack.Object.IsValid)
+            if (_slamAttack != null && _slamAttack.StateBufferIsValid)
             {
                 _lastAnticipationSeq = _slamAttack.SlamAnticipationSequence;
                 _lastImpactSeq = _slamAttack.SlamImpactSequence;
@@ -75,7 +75,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.BoneGolem
                 _lastWaveActive = _slamAttack.IsWaveActive;
             }
 
-            if (_movementController != null && _movementController.Object != null && _movementController.Object.IsValid)
+            if (_movementController != null && _movementController.StateBufferIsValid)
             {
                 _lastActivating = _movementController.IsActivating;
             }

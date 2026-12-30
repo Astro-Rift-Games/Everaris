@@ -103,6 +103,12 @@ query center remains `1.0` because the executor converts effective range as `1.5
 `MeleeAttackGizmoDrawer` reads this same executor transformation. `SlimeAttackConfig` remains an
 unused legacy asset and is not promoted into the productive attack path by this ownership refactor.
 
+### Replication rate
+
+The Host simulates with exact local values and publishes less (`ReplicationThrottle`, TASK-413): `FacingDirection` when it turned more
+than 3° or when it stopped turning, and the velocity, which no Client reads, every 16 ticks for the Host Migration snapshot. On State
+Authority `FacingDirection` returns the exact value.
+
 ### Facing vs. Aim
 
 `IMovementState.FacingDirection` and the attack aim direction are separate concerns and must not be conflated:

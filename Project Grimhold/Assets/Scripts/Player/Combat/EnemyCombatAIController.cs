@@ -339,6 +339,12 @@ public sealed class EnemyCombatAIController : NetworkBehaviour, ICombatControlle
         }
     }
 
+    /// <summary>An enemy that returns to the area of interest of a Client must not present the attacks of its absence.</summary>
+    private void OnEnable()
+    {
+        if (StateBufferIsValid) _lastObservedSequence = AttackSequence;
+    }
+
     public override void Render()
     {
         if (!_dependenciesValid)

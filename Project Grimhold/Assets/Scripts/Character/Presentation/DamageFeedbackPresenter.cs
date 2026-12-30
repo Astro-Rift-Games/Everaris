@@ -181,7 +181,7 @@ public sealed class DamageFeedbackPresenter : MonoBehaviour
 
     private void InitializeHealthTracking()
     {
-        if (_characterBase != null && _characterBase.Object != null && _characterBase.Object.IsValid)
+        if (_characterBase != null && _characterBase.StateBufferIsValid)
         {
             _lastObservedHealth = _characterBase.Health;
             _isInitialized = true;

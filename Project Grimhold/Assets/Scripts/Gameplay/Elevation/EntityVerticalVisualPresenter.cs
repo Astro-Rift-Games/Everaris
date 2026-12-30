@@ -53,6 +53,15 @@ public sealed class EntityVerticalVisualPresenter : MonoBehaviour
         CaptureBase();
     }
 
+    private void OnEnable()
+    {
+        // A fall that ended while the object was disabled must not play its landing now.
+        _lastObservedState = _elevationController != null && _elevationController.StateBufferIsValid
+            ? _elevationController.VerticalState
+            : VerticalMovementState.Grounded;
+        _landingSquashTimer = 0f;
+    }
+
     private void LateUpdate()
     {
         if (_elevationController == null)

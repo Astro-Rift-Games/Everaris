@@ -73,7 +73,7 @@ Runs immediately before `PlayerMovementNetworkController` (`-10`) and `PlayerCom
 - `FallStartHeight` (`float`), `FallTargetBand` (`sbyte`), `FallStartTick` (`int`), `FallDurationTicks` (`int`)
 - `FallOriginPosition` (`Vector2`), `FallTargetPosition` (`Vector2`), `FallCauseAttackerIdValue` (`int`)
 - `LandingEndTick` (`int`), `LandingSlowEndTick` (`int`), `LandingFallDistance` (`float`)
-- `StepDistanceAccumulator` (`float`) — tracks walked distance for breakable floor wear (not animation frames).
+- `SavedStepDistance` (`float`) — walked distance for breakable floor wear (not animation frames). The Host accumulates it in a local field and saves it at most every 16 ticks, for Host Migration only.
 
 ### World Elevation State
 - `WorldObjectElevation` (`NetworkBehaviour` or static component): replicates `FloorIndex` and `CurrentBand`

@@ -57,7 +57,7 @@ public sealed class BreakableWwiseAudioPresenter : MonoBehaviour
             return;
         }
 
-        bool isReadable = _breakable.Object != null && _breakable.Object.IsValid;
+        bool isReadable = _breakable.StateBufferIsValid;
         StepObservation(isReadable, isReadable ? _breakable.Health : 0f, isReadable && _breakable.IsDestroyed);
     }
 

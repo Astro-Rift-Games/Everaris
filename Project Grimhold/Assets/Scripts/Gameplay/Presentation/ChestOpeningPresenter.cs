@@ -50,6 +50,12 @@ public sealed class ChestOpeningPresenter : NetworkBehaviour
         ApplyFrame(0);
     }
 
+    private void OnEnable()
+    {
+        // Opened while it was disabled: show it open, without the animation and its sound.
+        if (_initialized && CanObserve()) _state.Initialize(_interactable.FirstOpenResolved);
+    }
+
     public override void Spawned()
     {
         if (!_configurationValid || _interactable == null || _renderer == null)

@@ -43,7 +43,9 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     [Networked] public int LandingEndTick { get; private set; }
     [Networked] public int LandingSlowEndTick { get; private set; }
     [Networked] public float LandingFallDistance { get; private set; }
-    [Networked] public float StepDistanceAccumulator { get; private set; }
+    /// <summary>Only for Host Migration: the simulation uses <see cref="_stepDistance"/>.</summary>
+    [Networked] private float SavedStepDistance { get; set; }
+    private float _stepDistance;
 
     private CharacterBase _character;
     private EnemyMovementAIController _enemyMovement;
@@ -131,8 +133,10 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
             LandingEndTick = 0;
             LandingSlowEndTick = 0;
             LandingFallDistance = 0f;
-            StepDistanceAccumulator = 0f;
+            SavedStepDistance = 0f;
         }
+
+        _stepDistance = SavedStepDistance;
 
         if (_motor != null)
         {
@@ -667,12 +671,14 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         }
 
         float threshold = _config != null ? _config.StepWearDistanceUnits : 1.0f;
-        StepDistanceAccumulator += stepDistanceUnits;
-        int steps = Mathf.FloorToInt(StepDistanceAccumulator / threshold);
+        _stepDistance += stepDistanceUnits;
+        int steps = Mathf.FloorToInt(_stepDistance / threshold);
         if (steps > 0)
         {
-            StepDistanceAccumulator -= steps * threshold;
+            _stepDistance -= steps * threshold;
         }
+
+        if (ReplicationThrottle.ShouldSaveHostOnlyValue(Runner.Tick, (int)Object.Id.Raw)) SavedStepDistance = _stepDistance;
 
         return steps;
     }

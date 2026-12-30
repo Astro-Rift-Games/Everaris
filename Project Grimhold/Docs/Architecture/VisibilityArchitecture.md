@@ -379,9 +379,10 @@ deliberately once the team validates the look.
 
 ## Limitation
 
-This is local presentation only. Every client still receives the state of every
-entity, so a modified client can see through walls. Real PvP protection
-requires Fusion interest management and is outside this contract.
+This is local presentation only. A client receives every entity of its area of
+interest (32 units, see `SessionLifecycleAndSpawning.md`, "Area of interest"),
+including what is behind a wall, and every player at any distance. The area saves
+traffic; it is not a PvP protection against a modified client.
 
 ## Validation
 

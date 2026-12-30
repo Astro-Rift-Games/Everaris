@@ -65,7 +65,7 @@ public sealed class SpecterAudioPresenter : MonoBehaviour
     private SpecterAudioCue Observe()
     {
         // Leer una propiedad [Networked] de un objeto no spawneado/inválido lanza; se valida antes.
-        bool isReadable = _controller != null && _controller.Object != null && _controller.Object.IsValid;
+        bool isReadable = _controller != null && _controller.StateBufferIsValid;
         return _observer.Observe(isReadable, isReadable ? _controller.CurrentState : default);
     }
 

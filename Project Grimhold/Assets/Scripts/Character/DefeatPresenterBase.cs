@@ -114,7 +114,7 @@ public abstract class DefeatPresenterBase : MonoBehaviour
 
     private void InitializeDeathTracking()
     {
-        if (_characterBase != null && _characterBase.Object != null && _characterBase.Object.IsValid)
+        if (_characterBase != null && _characterBase.StateBufferIsValid)
         {
             _isInitialized = true;
             if (!_characterBase.IsAlive)

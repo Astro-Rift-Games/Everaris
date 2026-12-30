@@ -248,6 +248,24 @@ The phase transition does not load CatacombsMap: the Raid runner started with th
 selected. Town Create/Join/Ready and the player-facing Host Start remain owned by
 `TownRaidQueueArchitecture.md`.
 
+## Area of interest
+
+Interest management is on in `NetworkProjectConfig` (cell of 16 units) and only affects prefabs whose `ObjectInterest` is
+`AreaOfInterest`: enemies, projectiles, pickups, containers, breakables and trap prefabs. Everything else is `Global`: players,
+participants, the match controller, sanctuaries, doors, breakable floors, altars, bombs and smoke, and all of the Town.
+A new spatial Raid prefab with a `NetworkTransform` must choose `AreaOfInterest`; one that a Client reads from far must stay `Global`.
+
+`RaidInterestController`, on every Raid runner including the Host Migration replacement, owns both sides:
+
+- **Host:** every 8 ticks, one area of 32 units around the avatar of each remote player. A participant that no longer raids also gets
+  one around each raiding avatar, because the spectated player is a local choice that the Host does not know.
+- **Client:** an object that leaves the area keeps its last state, so its GameObject is switched off until it returns. Fusion applies the
+  new state before it reports the return. A presenter that compares with the last observed value must therefore take its baseline in
+  `OnEnable`, or it plays what happened far away.
+- **Host Migration:** the snapshot comes from the Host state, so it includes what no Client could see.
+
+An RPC of an object in area mode does not reach Clients that are outside the area.
+
 ## 9. Host Migration resume
 
 The Host role is not tied to a person. When the Host leaves an `InProgress` Raid, abruptly or by a

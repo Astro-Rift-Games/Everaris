@@ -42,6 +42,15 @@ namespace ProjectGrimhold.Gameplay.Enemies.CatacombsBat
             HideInheritedBaseSprite();
         }
 
+        private void OnEnable()
+        {
+            // The hits and bites of the time that it was disabled must not play now.
+            _hasObservedHealth = false;
+            _flashRemaining = 0f;
+            _lungeRemaining = 0f;
+            if (_biteAttack != null && _biteAttack.StateBufferIsValid) _lastBiteSequence = _biteAttack.BiteSequence;
+        }
+
         private void LateUpdate()
         {
             if (_visualRoot == null)

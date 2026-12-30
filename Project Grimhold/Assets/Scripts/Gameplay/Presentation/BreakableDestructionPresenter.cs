@@ -73,12 +73,19 @@ public sealed class BreakableDestructionPresenter : NetworkBehaviour
         ApplyExplosionFrame(0);
     }
 
+    private void OnEnable()
+    {
+        // Broken while it was disabled: show the remains, not the explosion.
+        if (_initialized && _breakable.StateBufferIsValid) SeedFromReplicatedState();
+    }
+
     public override void Spawned()
     {
-        if (!_configurationValid)
-        {
-            return;
-        }
+        if (_configurationValid) SeedFromReplicatedState();
+    }
+
+    private void SeedFromReplicatedState()
+    {
 
         // Seeds from replicated state so a late join or restored breakable shows its current look.
         ReleaseDebris();

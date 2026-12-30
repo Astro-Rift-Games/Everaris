@@ -43,6 +43,13 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
             EnsureTelegraphLine();
         }
 
+        // The Animator restarts when the object is enabled again, and the state may have changed meanwhile.
+        private void OnEnable()
+        {
+            _animationSelector.Reset();
+            _scatterObserver.Reset();
+        }
+
         public override void Spawned()
         {
             CacheDependencies();
