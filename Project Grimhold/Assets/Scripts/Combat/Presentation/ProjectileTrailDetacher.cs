@@ -41,6 +41,7 @@ public sealed class ProjectileTrailDetacher : NetworkBehaviour
         foreach (GameObject root in _registered)
         {
             if (root == null) continue;
+            if (detach && root.TryGetComponent(out PooledTrail pooled) && pooled.TryFinish()) continue;
             if (detach)
             {
                 float remaining = 0f;

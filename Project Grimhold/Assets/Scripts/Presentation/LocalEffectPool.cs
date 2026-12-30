@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Reuses the local one-shot effects and stuck projectiles of one scene (TASK-414). It lives in that scene, like everything that it
+/// Reuses the local one-shot effects, flight trails and stuck projectiles of one scene (TASK-414). It lives in that scene, like everything that it
 /// creates, so unloading the scene releases all of it.
 /// </summary>
 [DisallowMultipleComponent]
@@ -21,6 +21,8 @@ public sealed class LocalEffectPool : MonoBehaviour
     private readonly List<StuckProjectileVisual> _stuck = new();
     private readonly Stack<StuckProjectileVisual> _parkedStuck = new();
     private readonly Dictionary<StuckSpriteCut, Sprite> _cuts = new();
+    private readonly List<PooledTrail> _finishingTrails = new();
+    private readonly Dictionary<GameObject, Stack<PooledTrail>> _parkedTrails = new();
 
     /// <summary>The pool of the active scene. Null outside Play Mode, where nothing would ever return to it.</summary>
     internal static LocalEffectPool Active
@@ -48,6 +50,42 @@ public sealed class LocalEffectPool : MonoBehaviour
         }
 
         return queue.Play(position, rotation, tint, oneShot);
+    }
+
+    /// <summary>A trail that follows the flight until <see cref="PooledTrail.TryFinish"/>. Never more than the projectiles that overlap.</summary>
+    internal GameObject BeginTrail(GameObject prefab, Transform flight, Color? tint)
+    {
+        PooledTrail trail = null;
+        if (_parkedTrails.TryGetValue(prefab, out Stack<PooledTrail> parked))
+            while (trail == null && parked.Count > 0) trail = parked.Pop();
+        if (trail == null)
+        {
+            trail = Instantiate(prefab, flight, false).AddComponent<PooledTrail>();
+            trail.Initialize(this, prefab);
+        }
+
+        trail.Begin(flight, tint);
+        return trail.gameObject;
+    }
+
+    internal void FinishTrail(PooledTrail trail) => _finishingTrails.Add(trail);
+
+    private void ParkFinishedTrails()
+    {
+        for (int index = _finishingTrails.Count - 1; index >= 0; index--)
+        {
+            PooledTrail trail = _finishingTrails[index];
+            if (trail != null)
+            {
+                if (!trail.IsFinished) continue;
+                trail.gameObject.SetActive(false);
+                if (!_parkedTrails.TryGetValue(trail.Prefab, out Stack<PooledTrail> parked))
+                    _parkedTrails[trail.Prefab] = parked = new Stack<PooledTrail>();
+                parked.Push(trail);
+            }
+
+            _finishingTrails.RemoveAt(index);
+        }
     }
 
     /// <summary>A visual to initialize, active and without a parent.</summary>
@@ -83,6 +121,7 @@ public sealed class LocalEffectPool : MonoBehaviour
     private void Update()
     {
         foreach (EffectQueue queue in _queues) queue.ParkFinished();
+        ParkFinishedTrails();
     }
 
     private void OnDestroy()

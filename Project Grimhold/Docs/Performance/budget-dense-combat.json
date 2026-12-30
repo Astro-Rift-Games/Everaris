@@ -4,12 +4,12 @@
         {
             "Metric": "projectile_burst_ms",
             "Statistic": 0,
-            "Max": 6.1
+            "Max": 3.2
         },
         {
             "Metric": "projectile_burst_alloc_bytes",
             "Statistic": 0,
-            "Max": 100000.0
+            "Max": 12500.0
         },
         {
             "Metric": "pickup_spawn_alloc_bytes",
@@ -34,12 +34,12 @@
         {
             "Metric": "instantiate_per_tick",
             "Statistic": 0,
-            "Max": 0.92
+            "Max": 0.05
         },
         {
             "Metric": "destroy_per_tick",
             "Statistic": 0,
-            "Max": 1.22
+            "Max": 0.05
         },
         {
             "Metric": "draw_calls",
@@ -50,11 +50,6 @@
             "Metric": "frame_time_ms",
             "Statistic": 2,
             "Max": 58.4
-        },
-        {
-            "Metric": "texture_memory_bytes",
-            "Statistic": 0,
-            "Max": 480000000.0
         }
     ]
 }

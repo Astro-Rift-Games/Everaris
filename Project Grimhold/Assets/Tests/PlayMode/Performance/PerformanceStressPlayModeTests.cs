@@ -343,14 +343,19 @@ namespace Tests.PlayMode.Performance
 
             _probe.StopLoad();
             _probe.TickMeasured = null;
+            // With every object pooled the load records none, so a zero needs proof that the counters still count.
+            recorder.Clear();
+            Object.Destroy(Object.Instantiate(new GameObject("ChurnProbe")));
+            Object.Destroy(GameObject.Find("ChurnProbe"));
+            yield return AdvanceTo(_probe.ForwardTicks + 10, recorder);
+            Assert.That(recorder.Total("instantiate_frame_count"), Is.GreaterThan(0), "The instantiate counter does not count.");
+            Assert.That(recorder.Total("destroy_frame_count"), Is.GreaterThan(0), "The destroy counter does not count.");
             _recorder = null;
             PerformanceReport report = PerformanceReport.MedianOf(runs);
             PerformanceReportStore.Publish(report);
             if (_errors.Count > 0) Debug.LogWarning($"[Performance] {scenario} logged errors:\n{string.Join("\n", _errors)}");
             Assert.That(report.TryGetMetric("draw_calls", out PerformanceMetric draws) && draws.P50 > 0, Is.True,
                 "The Game view did not render, so the draw calls are not a measurement.");
-            Assert.That(report.TryGetMetric("instantiate_frame_count", out PerformanceMetric churn) && churn.Total > 0, Is.True,
-                "No instantiation was recorded under a load that spawns objects.");
             if (repathBursts)
                 Assert.That(report.TryGetMetric("cross_cota_enemies", out PerformanceMetric cross) && cross.Mean >= EnemyCount / 3, Is.True,
                     "Too few enemies pursued from another cota.");

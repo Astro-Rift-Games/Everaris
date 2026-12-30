@@ -40,9 +40,26 @@
 - Managed bytes per tick also fell (11,112 to 3,561 and 3,578), but there is only one run before and the metric is noisy.
 - **Not covered:** the look of the effects in a manual game session.
 
+## Extension: flight trails (requested by the owner on 2026-12-30)
+
+- **Requirement:** a profile trail is reused after its tail finished, with its authored look and without a line or particles of the
+  previous flight; a runner teardown leaves nothing visible.
+- **Design:** `PooledTrail` on each instance, owned by `LocalEffectPool`. `ProjectileTrailDetacher` hands it over on a normal despawn; without
+  a pool (edit mode, scene gone) the old path stays.
+- **RED then GREEN:** `ProfileTrail_IsReused_WithoutTracesOfItsPreviousFlight` with the three shipped trails.
+- **Benchmark `dense-combat`** (one run before, three after; limits lowered to 12,500 bytes, 3.2 ms and 0.05 objects):
+
+| Metric | Before | After |
+| --- | --- | --- |
+| Objects created / destroyed per tick | 0.80 / 1.06 | 0.00 / 0.00 |
+| Burst of 8 projectiles, bytes | 83,790 | 10,451-10,829 (-87%) |
+| Burst of 8 projectiles, ms | 3.94 | 2.39 (-39%) |
+
+- The benchmark required some instantiation as proof that its counter works. That is now zero by design, so it creates one object on purpose.
+- `texture_memory_bytes` was 427 MB before and 497-499 MB after an Editor restart and the merge of US-106. No trail owns a texture, but the
+  cause of the difference was not found. Its limit was removed; see `Docs/Performance/README.md`.
+
 ## Follow-ups (out of scope)
 
-- Profile trails are still created per projectile (`ProjectileVisualProfilePresenter.BeginFlight`) and destroyed by `ProjectileTrailDetacher`.
-  Without them a burst of 8 projectiles goes from about 83,800 to 10,600 bytes and from 3.9 to 1.9 ms, so this is the largest cost left.
 - `LootPickupFeedbackTests.ConfirmedPickupSound_IsDeduplicatedWithItsVisual` fails also without the pickup particle. Probable cause:
   `m_DisableAudio: 1`, as with the crossbow audio test.

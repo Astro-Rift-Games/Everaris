@@ -52,6 +52,9 @@ of passes drifted more in draw calls (9%), SetPass calls (20%) and frame time (1
 
 The dense and multilayer baselines are the mean of two passes.
 
+`texture_memory_bytes` is reported but has no limit: it includes the windows and resources of the Editor, and the same content gave from
+383 to 618 MB in different Editor sessions.
+
 ## What the scripted metrics mean
 
 - `projectile_burst_*` is one call that spawns 8 projectiles and `pickup_spawn_*` one that spawns a pickup. They run

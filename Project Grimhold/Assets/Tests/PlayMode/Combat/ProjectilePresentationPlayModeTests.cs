@@ -311,6 +311,104 @@ namespace Tests.PlayMode.Combat
         }
 
         [UnityTest]
+        public IEnumerator ProfileTrail_IsReused_WithoutTracesOfItsPreviousFlight(
+            [Values("Magic/MagicProjectileTrail", "Ranged/ArrowTrail", "Ranged/BoltTrail")] string trailName)
+        {
+            yield return Begin();
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/VFX/{trailName}.prefab");
+            ProjectileVisualProfile profile = TrailProfile(prefab, out LootDefinitionCatalog catalog);
+            Set(profile, "_overrideTint", true);
+            Set(profile, "_tint", Color.magenta);
+            ProjectileVisualProfilePresenter flight = NewFlight(catalog, new Vector2(-20f, 0f));
+            GameObject trail = BeginTrail(flight, prefab);
+            Assert.That(trail.GetComponentInChildren<TrailRenderer>().startColor, Is.EqualTo(Color.magenta));
+            yield return Travel(flight.transform, 3f);
+            Assert.That(trail.GetComponentInChildren<TrailRenderer>().positionCount, Is.GreaterThan(1), "The first flight must draw.");
+            flight.GetComponent<ProjectileTrailDetacher>().Despawned(_runner, true);
+
+            // The tail of the first flight still shows, so the next one needs its own.
+            Set(profile, "_overrideTint", false);
+            ProjectileVisualProfilePresenter overlapping = NewFlight(catalog, new Vector2(0f, 20f));
+            Assert.That(trail.activeInHierarchy, Is.True, "The tail must finish after the flight.");
+            Assert.That(trail.transform.IsChildOf(flight.transform), Is.False);
+            Assert.That(BeginTrail(overlapping, prefab), Is.Not.SameAs(trail));
+            yield return Until(() => trail == null || !trail.activeInHierarchy);
+
+            ProjectileVisualProfilePresenter next = NewFlight(catalog, new Vector2(20f, 0f));
+            Assert.That(BeginTrail(next, prefab), Is.SameAs(trail));
+            Assert.That(trail.transform.localPosition, Is.EqualTo(prefab.transform.localPosition));
+            Assert.That(trail.transform.localScale, Is.EqualTo(prefab.transform.localScale));
+            var line = trail.GetComponentInChildren<TrailRenderer>();
+            var authored = prefab.GetComponentInChildren<TrailRenderer>();
+            Assert.That(line.startColor, Is.EqualTo(authored.startColor));
+            Assert.That(line.endColor, Is.EqualTo(authored.endColor));
+            foreach (ParticleSystem particles in trail.GetComponentsInChildren<ParticleSystem>())
+            {
+                Assert.That(particles.particleCount, Is.Zero, "Particles of the previous flight.");
+                Assert.That(particles.isEmitting, Is.True);
+                Assert.That(particles.main.startColor.color, Is.EqualTo(prefab.GetComponentInChildren<ParticleSystem>().main.startColor.color));
+            }
+
+            yield return Travel(next.transform, 3f);
+            Assert.That(line.positionCount, Is.GreaterThan(1), "The reused trail must draw.");
+            for (int index = 0; index < line.positionCount; index++)
+                Assert.That(line.GetPosition(index).x, Is.GreaterThan(19f), "A line from the previous flight crosses the screen.");
+        }
+
+        [UnityTest]
+        public IEnumerator ProfileTrail_AfterRunnerTeardown_LeavesNothingVisible()
+        {
+            yield return Begin();
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/VFX/Magic/MagicProjectileTrail.prefab");
+            TrailProfile(prefab, out LootDefinitionCatalog catalog);
+            ProjectileVisualProfilePresenter flight = NewFlight(catalog, Vector2.zero);
+            GameObject trail = BeginTrail(flight, prefab);
+            flight.GetComponent<ProjectileTrailDetacher>().Despawned(null, false);
+            yield return null;
+            Assert.That(trail == null || !trail.activeInHierarchy, Is.True);
+            Assert.That(flight.transform.childCount, Is.Zero, "A pooled projectile must not keep the trail.");
+        }
+
+        private ProjectileVisualProfile TrailProfile(GameObject trailPrefab, out LootDefinitionCatalog catalog)
+        {
+            var profile = Config<ProjectileVisualProfile>();
+            Set(profile, "_trailPrefab", trailPrefab);
+            var weapon = Config<WeaponDefinition>();
+            Set(weapon, "_projectileVisual", profile);
+            var loot = Config<LootDefinition>();
+            Set(loot, "_weaponDefinition", weapon);
+            catalog = Config<LootDefinitionCatalog>();
+            Set(loot, "_id", "projectile-trail-test");
+            Set(catalog, "_definitions", new List<LootDefinition> { loot });
+            return profile;
+        }
+
+        private ProjectileVisualProfilePresenter NewFlight(LootDefinitionCatalog catalog, Vector2 position)
+        {
+            GameObject root = Own(new GameObject("TrailFlight"));
+            root.transform.position = position;
+            root.AddComponent<ProjectileTrailDetacher>();
+            var presenter = root.AddComponent<ProjectileVisualProfilePresenter>();
+            Set(presenter, "_catalog", catalog);
+            return presenter;
+        }
+
+        private static GameObject BeginTrail(ProjectileVisualProfilePresenter flight, GameObject prefab)
+        {
+            flight.BeginFlight(new WeaponAttackTag(EquipmentSlot.WeaponSetAMainHand, 1, 1, AttackType.Ranged), DamageType.Magical);
+            return flight.transform.Find(prefab.name + "(Clone)").gameObject;
+        }
+
+        private static IEnumerator Travel(Transform flight, float distance)
+        {
+            for (int frame = 0; frame < 6; frame++)
+            {
+                flight.position += Vector3.right * (distance / 6f);
+                yield return null;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ProjectileLifecycle_EmitsNoCombatTrace()
         {
             yield return Begin();

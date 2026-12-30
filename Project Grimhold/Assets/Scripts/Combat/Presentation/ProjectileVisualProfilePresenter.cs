@@ -99,9 +99,12 @@ public sealed class ProjectileVisualProfilePresenter : MonoBehaviour
         }
         if (_profile.TrailPrefab != null && _trailDetacher != null)
         {
-            GameObject trail = Instantiate(_profile.TrailPrefab, transform, false);
+            LocalEffectPool pool = LocalEffectPool.Active;
+            GameObject trail = pool != null
+                ? pool.BeginTrail(_profile.TrailPrefab, transform, _tint)
+                : Instantiate(_profile.TrailPrefab, transform, false);
             _trailDetacher.Register(trail);
-            if (_tint.HasValue)
+            if (pool == null && _tint.HasValue)
             {
                 foreach (TrailRenderer renderer in trail.GetComponentsInChildren<TrailRenderer>(true))
                 { renderer.startColor = _tint.Value; renderer.endColor = _tint.Value; }

@@ -22,7 +22,7 @@ El mecanismo utilizado se basa en la **Observación** (a través de `LateUpdate(
 
 3. **Expiración y estelas de proyectil**
    `NetworkProjectile` marca `[Networked] ExpiryConsumed` antes del despawn por alcance o vida útil. En `Despawned`, si no hubo impacto, emite `Expired(posición, dirección)` una sola vez; los proxies leen la causa autoritativa, no la infieren de su posición interpolada. Sin estado válido, durante shutdown del runner (incluida la migración), o ante un despawn externo sin causa terminal, no se emite expiración. `ProjectileExpiryParticlePresenter` escucha el evento y reproduce un fizzle opcional orientado al vuelo; la instancia desactiva looping y vuelve al pool local al terminar.
-   `ProjectileTrailDetacher` separa únicamente hijos visuales asignados (TrailRenderer/ParticleSystem) en despawns normales, detiene la emisión y programa su destrucción tras la vida restante, incluida la estela de partículas. Durante teardown siguen siendo hijos del proyectil. No prolonga la simulación ni busca componentes en la jerarquía; captura las partículas vivas con una asignación por despawn, no por frame.
+   `ProjectileTrailDetacher` separa únicamente hijos visuales asignados (TrailRenderer/ParticleSystem) en despawns normales, detiene la emisión y programa su destrucción tras la vida restante, incluida la estela de partículas. Durante teardown siguen siendo hijos del proyectil. No prolonga la simulación ni busca componentes en la jerarquía; captura las partículas vivas con una asignación por despawn, no por frame. Las estelas de perfil en Play Mode siguen otra vía: `LocalEffectPool` las recicla.
 
 4. **Consumo de Ítems**
    Se utiliza el evento `ConsumeConfirmed` ya existente en `PlayerConsumableNetworkController`. El Presenter reacciona reproduciendo las partículas asociadas desde el scriptable object de la definición del consumible, en la posición local del jugador.
@@ -141,9 +141,10 @@ Clase estática que estandariza las dos aproximaciones:
 Pool local de presentación (TASK-414), sin relación con el pool de objetos de red. Vive en la escena activa junto con todo lo que crea, así que descargar la escena (Raid → Town) libera instancias y sprites; la escena siguiente crea el suyo al primer uso. Fuera de Play Mode no existe y los efectos se instancian como antes.
 - **Efectos**: una cola por prefab, con un máximo de `MaxEffectsPerPrefab` (32); al superarlo se recicla el más antiguo. Cada reproducción limpia las partículas y restaura looping y color del prefab antes de aplicar tinte y `oneShot`. La instancia vuelve cuando no queda ninguna partícula viva en su jerarquía; su `stopAction` se anula porque los prefabs se autodestruyen.
 - **Proyectiles clavados**: hasta `MaxStuckProjectiles` (128), con reciclado del más antiguo. Al volver al pool sueltan cuerpo, anchor y sprite.
+- **Estelas de perfil** (`PooledTrail`): viajan como hijas del proyectil. En un despawn normal pasan al pool, terminan de desvanecerse y recién entonces quedan libres. Cada uso restaura pose, degradado y color del prefab y limpia la línea después de moverla. No tienen máximo propio: nunca hay más que proyectiles con estela visible a la vez. En un teardown se destruyen.
 - **Sprites recortados**: uno por `StuckSpriteCut` (sprite, eje, lado de la punta y píxeles conservados), destruidos con el pool.
 
-`AttackReleaseBurstLifetime` no usa este pool: su `Light2D` no puede cambiar de escena. Reutiliza las ráfagas terminadas bajo su misma raíz. Las estelas de perfil siguen instanciándose por proyectil.
+`AttackReleaseBurstLifetime` no usa este pool: su `Light2D` no puede cambiar de escena. Reutiliza las ráfagas terminadas bajo su misma raíz.
 
 ## Principios Cumplidos
 

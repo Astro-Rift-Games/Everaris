@@ -1378,7 +1378,8 @@ authored looping. `ProjectileImpactParticlePresenter` now emits on character as 
 geometry terminal impacts for **all projectiles**, with its own optional damage-type palette even
 without a weapon profile/tag. Null palette keeps authored particle color. Profile trail roots are
 registered through `ProjectileTrailDetacher.Register`; they must contain only visual components,
-never NetworkObjects/gameplay. Terminal subscribers consume profile overrides before `RestoreDefaults`
+never NetworkObjects/gameplay. In Play Mode those roots come from `LocalEffectPool` and return to it when
+their tail ends. Terminal subscribers consume profile overrides before `RestoreDefaults`
 restores sprite, Animator controller/enabled state and tint; disable and new flight also restore them.
 Raid runners recycle projectiles and world pickups through `PooledNetworkObjectProvider` (TASK-410): a
 component of those prefabs that keeps local state across `Despawned` must restore it in
