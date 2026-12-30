@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -6,6 +5,8 @@ using UnityEngine;
 /// </summary>
 public static class EnemyVerticalPursuitRules
 {
+    private static readonly float[] SafeAnchorRadii = { 0.75f, 1.5f, 2.25f, 3.0f };
+
     public enum VerticalPursuitAction : byte
     {
         FollowMultiLayerPath = 0,
@@ -54,8 +55,7 @@ public static class EnemyVerticalPursuitRules
         {
             var start = new LayeredNodeCoord(currentIdentity.FloorIndex, currentIdentity.EffectiveBand, cx, cy);
             var home = new LayeredNodeCoord(originalHomeIdentity.FloorIndex, originalHomeIdentity.EffectiveBand, hx, hy);
-            var scratch = new List<LayeredNodeCoord>(32);
-            if (solver.TryFindPath(graph, in start, in home, in capabilities, scratch))
+            if (solver.IsReachable(graph, in start, in home, in capabilities))
             {
                 resolvedHomeAnchor = originalHomeIdentity;
                 return false; // Original home remains reachable; no fallback needed.
@@ -92,10 +92,9 @@ public static class EnemyVerticalPursuitRules
         }
 
         // Local neighborhood search on the current cota (spiral offsets) to avoid resting directly on fragile surfaces.
-        float[] radii = { 0.75f, 1.5f, 2.25f, 3.0f };
-        for (int r = 0; r < radii.Length; r++)
+        for (int r = 0; r < SafeAnchorRadii.Length; r++)
         {
-            float dist = radii[r];
+            float dist = SafeAnchorRadii[r];
             for (int a = 0; a < 8; a++)
             {
                 float angle = a * (Mathf.PI * 0.25f);

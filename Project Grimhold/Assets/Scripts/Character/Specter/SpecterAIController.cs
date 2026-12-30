@@ -359,7 +359,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                 _pathfindingNavigator.Grid != null &&
                 _pathfindingNavigator.Grid.IsBuilt)
             {
-                dir = _pathfindingNavigator.GetDirectionToTarget(myPos, targetPos, Runner.Tick);
+                dir = _pathfindingNavigator.GetDirectionToTarget(myPos, targetPos, Runner.Tick, PathRequestActivity.Pursuit);
                 if (_pathfindingNavigator.IsStuck)
                 {
                     BeginReturnToHomeViaFade();

@@ -528,7 +528,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (brokenFloor.FloorIndex == ElevationFloorIndex)
         {
-            _pathfindingNavigator?.InvalidatePath();
+            _pathfindingNavigator?.InvalidatePath(isRouteCut: true);
         }
     }
 
@@ -539,17 +539,17 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             return;
         }
 
-        _postFallSolver ??= new LayeredAStarSolver();
         SpatialIdentity currentIdentity = _elevationController.SpatialIdentity;
         var originalHome = new SpatialIdentity(currentIdentity.FloorIndex, HomeAreaPosition, _homeAreaBand);
 
-        LayeredNavigationGraph layeredGraph = _pathfindingNavigator != null && _pathfindingNavigator.Grid != null
-            ? _pathfindingNavigator.Grid.LayeredGraph
-            : LayeredNavigationGraph.Active;
+        PathfindingGrid grid = _pathfindingNavigator != null ? _pathfindingNavigator.Grid : null;
+        LayeredNavigationGraph layeredGraph = grid != null ? grid.LayeredGraph : LayeredNavigationGraph.Active;
+        LayeredAStarSolver solver = grid != null ? grid.SharedLayeredSolver : _postFallSolver ??= new LayeredAStarSolver();
+        grid?.RequestScheduler?.Charge(1, Runner.Tick);
 
         if (EnemyVerticalPursuitRules.TryResolvePostFallHomeAnchor(
                 layeredGraph,
-                _postFallSolver,
+                solver,
                 in _verticalCapabilities,
                 in currentIdentity,
                 in originalHome,
@@ -580,6 +580,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         foreach (var route in routes)
         {
+
+        // The fall cut the route, whether or not the home moved.
+        _pathfindingNavigator?.InvalidatePath(isRouteCut: true);
             if (route == null || !route.HasWaypoints) continue;
             if (route.FloorIndex != floorIndex || route.Band != band) continue;
 
@@ -1796,7 +1799,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 ? _entityRegistry.ResolveSpatialIdentityOrDefault(_currentTarget.Id, navigationGoal).EffectiveBand
                 : ElevationEffectiveBand;
             Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(
-                transform.position, navigationGoal, Runner.Tick, targetBand, _verticalCapabilities);
+                transform.position, navigationGoal, Runner.Tick, targetBand, _verticalCapabilities,
+                PathRequestActivity.Pursuit);
 
             if (_pathfindingNavigator.IsStuck && !IsAttacking)
             {

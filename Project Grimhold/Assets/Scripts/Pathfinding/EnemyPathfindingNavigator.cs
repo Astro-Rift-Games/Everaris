@@ -5,8 +5,8 @@ using UnityEngine;
 /// <summary>
 /// Manages the lifecycle of a single enemy's active path on State Authority:
 /// shared-solver queries, partial-path fallback for unreachable targets, tick-based repath cadence,
-/// deterministic initial staggering, arrival detection, no-progress stuck detection, and
-/// immediate invalidation when <see cref="PathfindingGrid.TopologyVersion"/> changes (e.g. doors).
+/// arrival detection, no-progress stuck detection, and invalidation when <see cref="PathfindingGrid.TopologyVersion"/> changes (e.g. doors).
+/// Every search waits for its turn in the grid's <see cref="PathRequestScheduler"/>.
 ///
 /// Resimulation safety: all timers, waypoint advances, and progress checks are keyed to
 /// Fusion's <c>Runner.Tick</c> rather than frame time.
@@ -26,7 +26,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     [SerializeField, Min(0.05f)]
     private float _waypointReachRadius = 0.3f;
 
-    [Tooltip("How far the target must move before a repath is triggered immediately.")]
+    [Tooltip("A goal that jumps farther than this between two queries is a new destination and drops the current path.")]
     [SerializeField, Min(0.1f)]
     private float _targetMovedThreshold = 1.5f;
 
@@ -49,7 +49,6 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     private bool _enablePathSmoothing = false;
 
     private AStarPathSolver _solver;
-    private LayeredAStarSolver _layeredSolver;
     private PathfindingGrid _grid;
     private EntityElevationNetworkController _elevationController;
 
@@ -62,6 +61,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     private bool _hasValidPath;
     private bool _hasAttemptedPath;
     private bool _forceRepathOnNextQuery;
+    private bool _isRouteCut;
     private bool _hasReachedDestination;
     private bool _isStuck;
     private bool _lastSearchHitIterationLimit;
@@ -72,9 +72,8 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     private int _lastWarningTick = int.MinValue;
     private int _observedTopologyVersion = -1;
 
-    private int _staggerOffsetTicks;
-    private int _initialActivationTick = int.MinValue;
-
+    private uint _requestKey;
+    private Vector2 _lastQueriedTargetPosition;
     private Vector2 _lastKnownTargetPosition;
     private Vector2 _progressAnchorPosition;
     private int _progressAnchorTick = int.MinValue;
@@ -115,9 +114,9 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     }
 
     /// <summary>
-    /// Explicit authority and stagger-seed initialization for runtime and deterministic EditMode tests.
+    /// Explicit authority and request-key initialization for runtime and deterministic EditMode tests.
     /// </summary>
-    public void Initialize(NetworkRunner runner, bool hasStateAuthority, uint? staggerSeedOverride = null)
+    public void Initialize(NetworkRunner runner, bool hasStateAuthority, uint? requestKeyOverride = null)
     {
         _runner = runner;
         _grid = UnityEngine.Object.FindFirstObjectByType<PathfindingGrid>();
@@ -146,21 +145,20 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
 
         ResetState();
 
-        if (hasStateAuthority)
-        {
-            uint seed = staggerSeedOverride ?? ResolveNetworkObjectSeed();
-            int repathTicks = RepathIntervalTicks;
-            _staggerOffsetTicks = repathTicks > 1 ? (int)(seed % (uint)repathTicks) : 0;
-        }
+        _requestKey = requestKeyOverride ?? ResolveNetworkObjectSeed();
     }
 
     /// <summary>
     /// Returns the normalized direction toward the next waypoint for <paramref name="targetPos"/>.
     /// Respects repath cadence even when unreachable, falls back to the closest reachable point,
-    /// invalidates immediately on map topology changes, and tracks arrival and stuck status.
+    /// drops the path on map topology changes, and tracks arrival and stuck status.
     /// </summary>
-    public Vector2 GetDirectionToTarget(Vector2 currentPos, Vector2 targetPos, int currentTick)
-        => GetDirectionToTarget(currentPos, targetPos, currentTick, null, null);
+    public Vector2 GetDirectionToTarget(
+        Vector2 currentPos,
+        Vector2 targetPos,
+        int currentTick,
+        PathRequestActivity activity = PathRequestActivity.Routine)
+        => GetDirectionToTarget(currentPos, targetPos, currentTick, null, null, activity);
 
     /// <summary>
     /// Elevation-aware overload that uses <see cref="LayeredNavigationGraph"/> and <see cref="LayeredAStarSolver"/>
@@ -171,7 +169,8 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         Vector2 targetPos,
         int currentTick,
         ElevationBand? targetBandOverride,
-        EnemyVerticalCapabilities? capabilitiesOverride)
+        EnemyVerticalCapabilities? capabilitiesOverride,
+        PathRequestActivity activity = PathRequestActivity.Routine)
     {
         if (_grid == null || !_grid.IsBuilt)
         {
@@ -187,25 +186,31 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         ElevationBand resolvedTargetBand = targetBandOverride ?? agentBand;
         bool targetBandChanged = _hasAttemptedPath && resolvedTargetBand != _lastKnownTargetBand;
 
-        bool topologyInvalidated = CheckTopologyInvalidation(currentPos);
+        // A walking target never jumps: this is another destination, and neither the path nor the arrival belong to it.
+        if (_hasAttemptedPath && IsFartherThanThreshold(targetPos, _lastQueriedTargetPosition)) InvalidatePath();
+        _lastQueriedTargetPosition = targetPos;
 
-        if (!_hasAttemptedPath)
+        bool topologyInvalidated = CheckTopologyInvalidation(currentPos);
+        bool isPathUnusable = !_hasAttemptedPath || _forceRepathOnNextQuery || topologyInvalidated;
+        if (isPathUnusable || targetBandChanged || ShouldRepath(currentTick))
         {
-            if (!CanExecuteInitialRequest(currentTick, topologyInvalidated))
+            bool isRouteCut = _isRouteCut || topologyInvalidated || targetBandChanged;
+            if (_grid.RequestScheduler.TryAcquire(
+                this, _requestKey, activity, isRouteCut, Vector2.SqrMagnitude(targetPos - currentPos), currentTick))
             {
+                RequestPath(currentPos, targetPos, currentTick, resolvedTargetBand, capabilitiesOverride);
+            }
+            else if (isPathUnusable)
+            {
+                // The old path may cross a closed door or a broken floor, so wait in place. Waiting is not being stuck.
+                PauseProgressTracking(currentTick);
                 return Vector2.zero;
             }
+        }
 
-            RequestPath(currentPos, targetPos, currentTick, resolvedTargetBand, capabilitiesOverride);
-        }
-        else if (_forceRepathOnNextQuery ||
-                 topologyInvalidated ||
-                 targetBandChanged ||
-                 ShouldRepath(currentTick) ||
-                 TargetHasMoved(targetPos))
-        {
-            RequestPath(currentPos, targetPos, currentTick, resolvedTargetBand, capabilitiesOverride);
-        }
+        // The target walked away from the point that this path leads to.
+        bool hasGoalDrifted = IsFartherThanThreshold(targetPos, _lastKnownTargetPosition);
+        if (hasGoalDrifted) _hasReachedDestination = false;
 
         if (_hasReachedDestination)
         {
@@ -215,7 +220,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         if (!_hasValidPath || _waypointCount == 0)
         {
             UpdateProgressTracking(currentPos, currentTick);
-            return Vector2.zero;
+            return hasGoalDrifted ? SteerToDriftedGoal(currentPos, targetPos, agentBand, resolvedTargetBand) : Vector2.zero;
         }
 
         // Advance waypoints (including the final waypoint!) at most once per simulation tick.
@@ -252,7 +257,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         if (_waypointIndex >= _waypointCount)
         {
             _hasValidPath = false;
-            _hasReachedDestination = _lastPathStatus == AStarPathStatus.Complete;
+            _hasReachedDestination = _lastPathStatus == AStarPathStatus.Complete && !hasGoalDrifted;
             if (_hasReachedDestination)
             {
                 _isStuck = false;
@@ -262,7 +267,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                 // Reached the end of a partial fallback path: evaluate stuck progress so callers can recover.
                 UpdateProgressTracking(currentPos, currentTick);
             }
-            return Vector2.zero;
+            return hasGoalDrifted ? SteerToDriftedGoal(currentPos, targetPos, agentBand, resolvedTargetBand) : Vector2.zero;
         }
 
         UpdateProgressTracking(currentPos, currentTick);
@@ -280,8 +285,10 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     /// Immediately invalidates the current path, arrival flag, and stuck timer so the next
     /// query requests a fresh path to the new destination.
     /// </summary>
-    public void InvalidatePath()
+    /// <param name="isRouteCut">True when the map changed under the enemy, which puts its request first.</param>
+    public void InvalidatePath(bool isRouteCut = false)
     {
+        _isRouteCut |= isRouteCut;
         _hasValidPath = false;
         _waypointCount = 0;
         _waypointIndex = 0;
@@ -317,21 +324,6 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     private int StuckTimeoutTicks => Mathf.Max(1, Mathf.CeilToInt(_stuckTimeoutSeconds / SimulationDeltaTime));
 
     private int WarningCooldownTicks => Mathf.Max(1, Mathf.CeilToInt(_warningCooldownSeconds / SimulationDeltaTime));
-
-    private bool CanExecuteInitialRequest(int currentTick, bool topologyInvalidated)
-    {
-        if (topologyInvalidated || _staggerOffsetTicks <= 0)
-        {
-            return true;
-        }
-
-        if (_initialActivationTick == int.MinValue)
-        {
-            _initialActivationTick = currentTick;
-        }
-
-        return (currentTick - _initialActivationTick) >= _staggerOffsetTicks;
-    }
 
     private bool CheckTopologyInvalidation(Vector2 currentPos)
     {
@@ -377,10 +369,23 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         return _lastRepathTick == int.MinValue || (currentTick - _lastRepathTick) >= RepathIntervalTicks;
     }
 
-    private bool TargetHasMoved(Vector2 targetPos)
+    private bool IsFartherThanThreshold(Vector2 a, Vector2 b)
+        => Vector2.SqrMagnitude(a - b) > _targetMovedThreshold * _targetMovedThreshold;
+
+    /// <summary>
+    /// The path ended and the target walked on. Until the cadence allows a new search, follow it in a straight line when the grid
+    /// allows it, so a close chase does not stop.
+    /// </summary>
+    private Vector2 SteerToDriftedGoal(Vector2 currentPos, Vector2 targetPos, ElevationBand agentBand, ElevationBand targetBand)
+        => _lastPathStatus == AStarPathStatus.Complete && agentBand == targetBand && _grid.IsWalkableLine(currentPos, targetPos, agentBand)
+            ? (targetPos - currentPos).normalized
+            : Vector2.zero;
+
+    private void PauseProgressTracking(int currentTick)
     {
-        return Vector2.SqrMagnitude(targetPos - _lastKnownTargetPosition) >
-               _targetMovedThreshold * _targetMovedThreshold;
+        if (_progressAnchorTick == int.MinValue || currentTick <= _lastProgressEvalTick) return;
+        _progressAnchorTick += currentTick - _lastProgressEvalTick;
+        _lastProgressEvalTick = currentTick;
     }
 
     private void RequestPath(
@@ -392,6 +397,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     {
         _hasAttemptedPath = true;
         _forceRepathOnNextQuery = false;
+        _isRouteCut = false;
         _lastRepathTick = currentTick;
         _lastKnownTargetPosition = targetPos;
         _lastKnownTargetBand = targetBand;
@@ -409,7 +415,6 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         if (layeredGraph != null && (agentBand != targetBand || caps.CanFlyOverOpenings))
         {
             _waypointBuffer.Clear();
-            _layeredSolver ??= new LayeredAStarSolver();
             bool hasStart = caps.CanFlyOverOpenings
                 ? TryGetNearestTraversableLayeredNode(layeredGraph, currentPos, agentBand, in caps, out int sx, out int sy)
                 : _grid.TryGetNearestWalkableNode(currentPos, agentBand, out sx, out sy);
@@ -421,7 +426,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
             {
                 var startCoord = new LayeredNodeCoord(agentFloor, agentBand, sx, sy);
                 var goalCoord = new LayeredNodeCoord(agentFloor, targetBand, gx, gy);
-                if (_layeredSolver.TryFindPath(layeredGraph, in startCoord, in goalCoord, in caps, _layeredPathBuffer, maxIterations) &&
+                if (_grid.SharedLayeredSolver.TryFindPath(layeredGraph, in startCoord, in goalCoord, in caps, _layeredPathBuffer, maxIterations) &&
                     _layeredPathBuffer.Count > 0)
                 {
                     for (int i = 0; i < _layeredPathBuffer.Count; i++)
@@ -448,6 +453,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
             // toward the edge/target instead of freezing in place (TASK-359).
             if (status == AStarPathStatus.NoPath)
             {
+                _grid.RequestScheduler.Charge(1, currentTick);
                 status = _solver.FindPathWithStatus(
                     _grid,
                     currentPos,
@@ -608,6 +614,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         _hasValidPath = false;
         _hasAttemptedPath = false;
         _forceRepathOnNextQuery = false;
+        _isRouteCut = false;
         _hasReachedDestination = false;
         _isStuck = false;
         _lastSearchHitIterationLimit = false;
@@ -616,8 +623,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         _lastWaypointAdvanceTick = int.MinValue;
         _lastWarningTick = int.MinValue;
         _observedTopologyVersion = _grid != null ? _grid.TopologyVersion : -1;
-        _staggerOffsetTicks = 0;
-        _initialActivationTick = int.MinValue;
+        _lastQueriedTargetPosition = Vector2.zero;
         _lastKnownTargetPosition = Vector2.zero;
         _progressAnchorPosition = Vector2.zero;
         _progressAnchorTick = int.MinValue;

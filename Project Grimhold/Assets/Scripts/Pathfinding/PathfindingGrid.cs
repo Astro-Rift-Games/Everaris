@@ -37,6 +37,8 @@ public sealed class PathfindingGrid : MonoBehaviour
 
     // Shared solver instance owned by the grid (O(1) memory regardless of enemy count).
     private AStarPathSolver _sharedSolver;
+    private LayeredAStarSolver _sharedLayeredSolver;
+    private PathRequestScheduler _requestScheduler;
 
     // Scene/grid-scoped crowd separation and surround-slot coordinator (TASK-318).
     private readonly EnemyCrowdCoordinator _crowdCoordinator = new EnemyCrowdCoordinator();
@@ -67,6 +69,12 @@ public sealed class PathfindingGrid : MonoBehaviour
 
     /// <summary>Shared stateless A* solver sized for this grid.</summary>
     public AStarPathSolver SharedSolver => _sharedSolver;
+
+    /// <summary>Shared multi-cota solver; its buffers grow on the first search.</summary>
+    public LayeredAStarSolver SharedLayeredSolver => _sharedLayeredSolver ??= new LayeredAStarSolver();
+
+    /// <summary>Per-tick budget that every navigator of this grid shares (Host only; null until built).</summary>
+    public PathRequestScheduler RequestScheduler => _requestScheduler;
 
     /// <summary>Grid-scoped enemy crowd separation and surround coordinator (Host only).</summary>
     public EnemyCrowdCoordinator CrowdCoordinator => _crowdCoordinator;
@@ -319,6 +327,18 @@ public sealed class PathfindingGrid : MonoBehaviour
         return GetBandArray(band)[y * _width + x].IsWalkable;
     }
 
+    /// <summary>True when the straight line between both points only crosses walkable nodes.</summary>
+    public bool IsWalkableLine(Vector2 from, Vector2 to, ElevationBand band)
+    {
+        int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / (_config.NodeSize * 0.5f)));
+        for (int i = 1; i <= steps; i++)
+        {
+            if (!IsWalkableWorldPosition(Vector2.Lerp(from, to, i / (float)steps), band)) return false;
+        }
+
+        return true;
+    }
+
     public bool IsInBounds(int x, int y)
     {
         return x >= 0 && x < _width && y >= 0 && y < _height;
@@ -392,6 +412,7 @@ public sealed class PathfindingGrid : MonoBehaviour
         }
 
         _sharedSolver = new AStarPathSolver(_width, _height, _config);
+        _requestScheduler = new PathRequestScheduler(_config.MaxPathSearchesPerTick);
         _topologyVersion++;
         _dirtyWriteCursor = 0;
         for (int i = 0; i < DirtyBoundsHistoryCapacity; i++)

@@ -13,10 +13,20 @@ public sealed class LayeredAStarSolver
         (1, 1, 1.4142135f), (1, -1, 1.4142135f), (-1, 1, 1.4142135f), (-1, -1, 1.4142135f)
     };
 
-    private readonly Dictionary<LayeredNodeCoord, float> _gScore = new Dictionary<LayeredNodeCoord, float>(256);
-    private readonly Dictionary<LayeredNodeCoord, LayeredNodeCoord> _cameFrom = new Dictionary<LayeredNodeCoord, LayeredNodeCoord>(256);
-    private readonly HashSet<LayeredNodeCoord> _closed = new HashSet<LayeredNodeCoord>(256);
-    private readonly List<(LayeredNodeCoord node, float fScore)> _open = new List<(LayeredNodeCoord, float)>(256);
+    // Search state for each (band, y, x) cell. A cell belongs to the current search when its stamp matches, so nothing is cleared.
+    private float[] _gScore = System.Array.Empty<float>();
+    private int[] _cameFrom = System.Array.Empty<int>();
+    private int[] _seenStamp = System.Array.Empty<int>();
+    private int[] _closedStamp = System.Array.Empty<int>();
+    private int _stamp;
+    private int _width;
+    private int _height;
+
+    // Binary min-heap by f, oldest first on ties. A cell that improves is pushed again and its old entry is skipped when
+    // popped. The order of expansion decides which of several equal-cost routes is returned, so it must not change.
+    private (float f, int sequence, int cell)[] _open = new (float, int, int)[256];
+    private int _openCount;
+    private int _sequence;
 
     public int LastSearchIterations { get; private set; }
 
@@ -29,6 +39,26 @@ public sealed class LayeredAStarSolver
         int maxIterations = 8000)
     {
         resultPath.Clear();
+        return Search(graph, in start, in goal, in capabilities, resultPath, maxIterations);
+    }
+
+    /// <summary>The same search as <see cref="TryFindPath"/> for callers that do not need the route.</summary>
+    public bool IsReachable(
+        LayeredNavigationGraph graph,
+        in LayeredNodeCoord start,
+        in LayeredNodeCoord goal,
+        in EnemyVerticalCapabilities capabilities,
+        int maxIterations = 8000)
+        => Search(graph, in start, in goal, in capabilities, null, maxIterations);
+
+    private bool Search(
+        LayeredNavigationGraph graph,
+        in LayeredNodeCoord start,
+        in LayeredNodeCoord goal,
+        in EnemyVerticalCapabilities capabilities,
+        List<LayeredNodeCoord> resultPath,
+        int maxIterations)
+    {
         LastSearchIterations = 0;
         if (graph == null || !graph.IsTraversable(in start, in capabilities) || !graph.IsTraversable(in goal, in capabilities))
         {
@@ -37,7 +67,7 @@ public sealed class LayeredAStarSolver
 
         if (start.Equals(goal))
         {
-            resultPath.Add(start);
+            resultPath?.Add(start);
             return true;
         }
 
@@ -46,35 +76,34 @@ public sealed class LayeredAStarSolver
             return false;
         }
 
-        _gScore.Clear();
-        _cameFrom.Clear();
-        _closed.Clear();
-        _open.Clear();
-
-        _gScore[start] = 0f;
-        _open.Add((start, Heuristic(start, goal)));
+        BeginSearch(graph);
+        int startCell = ToCell(in start);
+        int goalCell = ToCell(in goal);
+        _gScore[startCell] = 0f;
+        _cameFrom[startCell] = -1;
+        _seenStamp[startCell] = _stamp;
+        Push(Heuristic(start, goal), startCell);
 
         int iterations = 0;
-        while (_open.Count > 0 && iterations < maxIterations)
+        while (_openCount > 0 && iterations < maxIterations)
         {
             iterations++;
-            int bestIdx = FindLowestFIndex();
-            LayeredNodeCoord current = _open[bestIdx].node;
-            _open.RemoveAt(bestIdx);
-
-            if (!_closed.Add(current))
+            int currentCell = Pop();
+            if (_closedStamp[currentCell] == _stamp)
             {
                 continue;
             }
 
-            if (current.Equals(goal))
+            _closedStamp[currentCell] = _stamp;
+            if (currentCell == goalCell)
             {
                 LastSearchIterations = iterations;
-                ReconstructPath(current, resultPath);
+                if (resultPath != null) ReconstructPath(currentCell, graph.FloorIndex, resultPath);
                 return true;
             }
 
-            float currentG = _gScore[current];
+            LayeredNodeCoord current = ToCoord(currentCell, graph.FloorIndex);
+            float currentG = _gScore[currentCell];
 
             // 1. Same-cota 8-way neighbors (with corner-cut prevention on diagonals).
             for (int i = 0; i < Neighbors.Length; i++)
@@ -91,7 +120,7 @@ public sealed class LayeredAStarSolver
                 }
 
                 var neighbor = new LayeredNodeCoord(current.FloorIndex, current.Band, nx, ny);
-                RelaxEdge(current, neighbor, currentG + moveCost, goal);
+                RelaxEdge(currentCell, neighbor, currentG + moveCost, goal);
             }
 
             // 2. Vertical connection links (stairs, installed ladders/ropes, openings).
@@ -120,7 +149,7 @@ public sealed class LayeredAStarSolver
                 }
 
                 if (!graph.IsTraversable(in next, in capabilities)) continue;
-                RelaxEdge(current, next, currentG + link.TraversalCost, goal);
+                RelaxEdge(currentCell, next, currentG + link.TraversalCost, goal);
             }
         }
 
@@ -128,39 +157,94 @@ public sealed class LayeredAStarSolver
         return false;
     }
 
-    private void RelaxEdge(in LayeredNodeCoord from, in LayeredNodeCoord to, float tentativeG, in LayeredNodeCoord goal)
+    private void BeginSearch(LayeredNavigationGraph graph)
     {
-        if (_closed.Contains(to)) return;
-        if (_gScore.TryGetValue(to, out float existingG) && tentativeG >= existingG) return;
+        _width = graph.Width;
+        _height = graph.Height;
+        int cells = _width * _height * 3;
+        if (_gScore.Length < cells)
+        {
+            _gScore = new float[cells];
+            _cameFrom = new int[cells];
+            _seenStamp = new int[cells];
+            _closedStamp = new int[cells];
+            _stamp = 0;
+        }
 
-        _cameFrom[to] = from;
-        _gScore[to] = tentativeG;
-        _open.Add((to, tentativeG + Heuristic(to, goal)));
+        if (_stamp == int.MaxValue)
+        {
+            System.Array.Clear(_seenStamp, 0, _seenStamp.Length);
+            System.Array.Clear(_closedStamp, 0, _closedStamp.Length);
+            _stamp = 0;
+        }
+
+        _stamp++;
+        _openCount = 0;
+        _sequence = 0;
     }
 
-    private int FindLowestFIndex()
+    private int ToCell(in LayeredNodeCoord node)
+        => (LayeredNavigationGraph.BandToArrayIndex(node.Band) * _height + node.Y) * _width + node.X;
+
+    private LayeredNodeCoord ToCoord(int cell, byte floorIndex)
     {
-        int best = 0;
-        float bestF = _open[0].fScore;
-        for (int i = 1; i < _open.Count; i++)
-        {
-            if (_open[i].fScore < bestF)
-            {
-                bestF = _open[i].fScore;
-                best = i;
-            }
-        }
-        return best;
+        int row = cell / _width;
+        return new LayeredNodeCoord(floorIndex, (ElevationBand)(row / _height - 1), cell % _width, row % _height);
     }
 
-    private void ReconstructPath(LayeredNodeCoord current, List<LayeredNodeCoord> dest)
+    private void RelaxEdge(int from, in LayeredNodeCoord to, float tentativeG, in LayeredNodeCoord goal)
     {
-        dest.Add(current);
-        while (_cameFrom.TryGetValue(current, out LayeredNodeCoord parent))
+        int cell = ToCell(in to);
+        if (_closedStamp[cell] == _stamp) return;
+        if (_seenStamp[cell] == _stamp && tentativeG >= _gScore[cell]) return;
+
+        _seenStamp[cell] = _stamp;
+        _cameFrom[cell] = from;
+        _gScore[cell] = tentativeG;
+        Push(tentativeG + Heuristic(to, goal), cell);
+    }
+
+    private void Push(float f, int cell)
+    {
+        if (_openCount == _open.Length) System.Array.Resize(ref _open, _open.Length * 2);
+        var entry = (f, _sequence++, cell);
+        int index = _openCount++;
+        while (index > 0)
         {
-            current = parent;
-            dest.Add(current);
+            int parent = (index - 1) / 2;
+            if (!IsBefore(in entry, in _open[parent])) break;
+            _open[index] = _open[parent];
+            index = parent;
         }
+
+        _open[index] = entry;
+    }
+
+    private int Pop()
+    {
+        int top = _open[0].cell;
+        (float f, int sequence, int cell) last = _open[--_openCount];
+        int index = 0;
+        while (true)
+        {
+            int child = 2 * index + 1;
+            if (child >= _openCount) break;
+            if (child + 1 < _openCount && IsBefore(in _open[child + 1], in _open[child])) child++;
+            if (!IsBefore(in _open[child], in last)) break;
+            _open[index] = _open[child];
+            index = child;
+        }
+
+        _open[index] = last;
+        return top;
+    }
+
+    private static bool IsBefore(in (float f, int sequence, int cell) a, in (float f, int sequence, int cell) b)
+        => a.f < b.f || (a.f == b.f && a.sequence < b.sequence);
+
+    private void ReconstructPath(int cell, byte floorIndex, List<LayeredNodeCoord> dest)
+    {
+        for (; cell >= 0; cell = _cameFrom[cell]) dest.Add(ToCoord(cell, floorIndex));
         dest.Reverse();
     }
 

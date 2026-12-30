@@ -48,6 +48,11 @@ public sealed class PathfindingGridConfig : ScriptableObject
     [SerializeField, Min(100)]
     private int _maxPathIterations = 8000;
 
+    [Tooltip("How many path searches the Host runs in one simulation tick. The other requests wait for the next ticks: " +
+             "first the enemies whose route was cut, then pursuers, then the nearest ones.")]
+    [SerializeField, Min(1)]
+    private int _maxPathSearchesPerTick = 4;
+
     /// <summary>Distance between adjacent node centres, in world units.</summary>
     public float NodeSize => _nodeSize;
 
@@ -63,6 +68,9 @@ public sealed class PathfindingGridConfig : ScriptableObject
 
     /// <summary>Maximum A* iterations before aborting a path search.</summary>
     public int MaxPathIterations => _maxPathIterations;
+
+    /// <summary>Path searches that all enemies share in one simulation tick.</summary>
+    public int MaxPathSearchesPerTick => _maxPathSearchesPerTick;
 
     /// <summary>Radio final utilizado por el CircleCast de SmoothPath (cuando está activado).</summary>
     public float PathSmoothingRadius => _physicalColliderRadius + _pathSmoothingSafetyMargin;

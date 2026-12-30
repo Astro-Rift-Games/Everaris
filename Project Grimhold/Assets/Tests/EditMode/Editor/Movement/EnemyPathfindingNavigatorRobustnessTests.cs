@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -103,7 +105,7 @@ namespace Tests.EditMode.Movement
             EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 2.0f);
             SetField(nav, "_stuckTimeoutSeconds", 0.5f); // 25 ticks at default 0.02s dt
             SetField(nav, "_stuckMinProgressDistance", 0.25f);
-            nav.Initialize(null, hasStateAuthority: true, staggerSeedOverride: 0);
+            nav.Initialize(null, hasStateAuthority: true, requestKeyOverride: 0);
 
             Vector2 stuckPos = new Vector2(2f, 2f);
             Vector2 goal = new Vector2(8f, 2f);
@@ -124,30 +126,238 @@ namespace Tests.EditMode.Movement
         }
 
         [Test]
-        public void MultipleNavigatorsActivatedOnSameTick_StaggerInitialPathRequests()
+        public void MassInvalidation_SpreadsTheSearchesOverTicks_AndServesEveryEnemy()
+        {
+            const int budget = 3;
+            const int enemies = 12;
+            PathfindingGrid grid = CreateGrid(12, 12);
+            SetField(_config, "_maxPathSearchesPerTick", budget);
+            Physics2D.SyncTransforms();
+            grid.Build();
+            var navigators = new List<EnemyPathfindingNavigator>();
+            for (int i = 0; i < enemies; i++)
+            {
+                EnemyPathfindingNavigator navigator = CreateNavigator(repathIntervalSeconds: 5f);
+                navigator.Initialize(null);
+                navigators.Add(navigator);
+            }
+
+            var start = new Vector2(2f, 2f);
+            var goal = new Vector2(9f, 9f);
+            AssertServedWithinBudget(firstTick: 10);
+            foreach (EnemyPathfindingNavigator navigator in navigators) navigator.InvalidatePath();
+            AssertServedWithinBudget(firstTick: 40);
+
+            void AssertServedWithinBudget(int firstTick)
+            {
+                for (int tick = firstTick; tick < firstTick + enemies / budget; tick++)
+                {
+                    int searches = 0;
+                    foreach (EnemyPathfindingNavigator navigator in navigators)
+                    {
+                        navigator.GetDirectionToTarget(start, goal, tick);
+                        if (GetPrivateField<int>(navigator, "_lastRepathTick") == tick) searches++;
+                    }
+
+                    Assert.That(searches, Is.EqualTo(budget), $"tick {tick}");
+                }
+
+                foreach (EnemyPathfindingNavigator navigator in navigators) Assert.That(navigator.HasValidPath, Is.True);
+            }
+        }
+
+        [Test]
+        public void ClosingADoorOnSeveralPursuers_StopsThemUntilEachGetsANewPath()
+        {
+            const int budget = 2;
+            const int enemies = 8;
+            PathfindingGrid grid = CreateGrid(12, 12);
+            SetField(_config, "_maxPathSearchesPerTick", budget);
+            CreateWall("LeftWall", new Vector2(2.75f, 6f), new Vector2(5.5f, 1f));
+            CreateWall("RightWall", new Vector2(8f, 6f), new Vector2(3f, 1f));
+            BoxCollider2D door = CreateWall("Door", new Vector2(6f, 6f), Vector2.one).GetComponent<BoxCollider2D>();
+            door.enabled = false;
+            Physics2D.SyncTransforms();
+            grid.Build();
+            var start = new Vector2(6f, 3f);
+            var goal = new Vector2(6f, 9f);
+            var navigators = new List<EnemyPathfindingNavigator>();
+            for (int i = 0; i < enemies; i++)
+            {
+                EnemyPathfindingNavigator navigator = CreateNavigator(repathIntervalSeconds: 5f);
+                navigator.Initialize(null);
+                navigators.Add(navigator);
+            }
+
+            for (int tick = 1; tick <= enemies / budget; tick++)
+                foreach (EnemyPathfindingNavigator navigator in navigators) navigator.GetDirectionToTarget(start, goal, tick);
+
+            door.enabled = true;
+            Physics2D.SyncTransforms();
+            grid.RefreshRegion(door.bounds);
+            for (int wait = 1; wait <= enemies / budget; wait++)
+            {
+                int tick = 20 + wait;
+                int served = 0;
+                foreach (EnemyPathfindingNavigator navigator in navigators)
+                {
+                    Vector2 direction = navigator.GetDirectionToTarget(start, goal, tick);
+                    if (GetPrivateField<int>(navigator, "_lastRepathTick") > 20) served++;
+                    else Assert.That(direction, Is.EqualTo(Vector2.zero), $"Walks through the closed door on tick {tick}.");
+                }
+
+                Assert.That(served, Is.EqualTo(wait * budget), $"tick {tick}");
+            }
+        }
+
+        [Test]
+        public void ChasingAWalkingTarget_NeverStops([Values(1f, 2f, 3f)] float gap, [Values(3f, 4f)] float targetSpeed)
+        {
+            PathfindingGrid grid = CreateGrid(40, 6);
+            Physics2D.SyncTransforms();
+            grid.Build();
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 0.5f);
+            nav.Initialize(null);
+            var enemy = new Vector2(3f, 2f);
+            Vector2 target = enemy + Vector2.right * gap;
+            // Closer than the moved threshold plus the waypoint radius, the enemy counts as arrived.
+            const float arrivalMargin = 1.5f + 0.3f;
+            int stopped = 0;
+            for (int tick = 1; tick <= 250; tick++)
+            {
+                target += Vector2.right * (targetSpeed * 0.02f);
+                Vector2 direction = nav.GetDirectionToTarget(enemy, target, tick);
+                if (direction == Vector2.zero && Vector2.Distance(enemy, target) > arrivalMargin) stopped++;
+                enemy += direction * (3.5f * 0.02f);
+            }
+
+            Assert.That(stopped, Is.Zero);
+        }
+
+        [Test]
+        public void TargetBehindAWall_IsNotFollowedInAStraightLine()
+        {
+            PathfindingGrid grid = CreateGrid(14, 8);
+            CreateWall("Wall", new Vector2(7f, 5f), new Vector2(1f, 6f));
+            Physics2D.SyncTransforms();
+            grid.Build();
+
+            Assert.That(grid.IsWalkableLine(new Vector2(3f, 5f), new Vector2(11f, 5f), ElevationBand.Base), Is.False);
+            Assert.That(grid.IsWalkableLine(new Vector2(3f, 5f), new Vector2(5f, 5f), ElevationBand.Base), Is.True);
+
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 5f);
+            nav.Initialize(null);
+            var enemy = new Vector2(5.5f, 5f);
+            for (int tick = 1; tick <= 40; tick++)
+            {
+                // The target slides across the wall while the enemy stands at the end of its path.
+                Vector2 direction = nav.GetDirectionToTarget(enemy, enemy + Vector2.right * (tick * 0.1f), tick);
+                if (tick > 20) Assert.That(direction, Is.EqualTo(Vector2.zero), $"tick {tick}");
+            }
+        }
+
+        [Test]
+        public void RepathAcrossCotas_AllocatesNothing_OnceWarm()
+        {
+            PathfindingGrid grid = CreateGrid(14, 6);
+            Physics2D.SyncTransforms();
+            grid.Build();
+            var graph = new LayeredNavigationGraph(0, grid.Width, grid.Height, _config.NodeSize, Vector2.zero);
+            SetField(grid, "_layeredGraph", graph);
+            graph.FillBandWalkable(ElevationBand.Base, true);
+            graph.FillBandWalkable(ElevationBand.Upper, true);
+            graph.RegisterDynamicConnectionLink(1, 0, ElevationBand.Base, new Vector2(6f, 2f), ElevationBand.Upper,
+                new Vector2(6f, 2f), ElevationConnectionType.StructuralStair, false);
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 5f);
+            nav.Initialize(null);
+            int tick = 1;
+            void Repath()
+            {
+                nav.InvalidatePath();
+                nav.GetDirectionToTarget(new Vector2(2f, 2f), new Vector2(11f, 2f), ++tick, ElevationBand.Upper,
+                    EnemyVerticalCapabilities.TerrestrialStandard, PathRequestActivity.Pursuit);
+            }
+
+            Repath();
+            Assert.That(nav.HasValidPath, Is.True);
+            Assert.That(GetPrivateField<List<LayeredNodeCoord>>(nav, "_layeredPathBuffer"), Is.Not.Empty, "No multi-cota search ran.");
+            Assert.That(Repath, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void WaitingForATurn_KeepsAUsablePath_AndIsNotBeingStuck()
+        {
+            PathfindingGrid grid = CreateGrid(14, 6);
+            SetField(_config, "_maxPathSearchesPerTick", 1);
+            Physics2D.SyncTransforms();
+            grid.Build();
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 0.1f); // 5 ticks
+            SetField(nav, "_stuckTimeoutSeconds", 0.25f); // 13 ticks
+            nav.Initialize(null);
+            var start = new Vector2(2f, 2f);
+            var goal = new Vector2(11f, 2f);
+            nav.GetDirectionToTarget(start, goal, currentTick: 1);
+
+            // The refresh is due on tick 6, but other searches took the budget until tick 40.
+            grid.RequestScheduler.Charge(40, 1);
+            Assert.That(nav.GetDirectionToTarget(start, goal, currentTick: 6).x, Is.GreaterThan(0.5f));
+            Assert.That(GetPrivateField<int>(nav, "_lastRepathTick"), Is.EqualTo(1));
+
+            nav.InvalidatePath();
+            for (int tick = 7; tick <= 30; tick++)
+            {
+                Assert.That(nav.GetDirectionToTarget(start, goal, tick), Is.EqualTo(Vector2.zero), $"tick {tick}");
+                Assert.That(nav.IsStuck, Is.False, $"tick {tick}");
+            }
+        }
+
+        [Test]
+        public void FirstRequest_IsServedOnTheSameTick()
         {
             PathfindingGrid grid = CreateGrid(10, 10);
             Physics2D.SyncTransforms();
             grid.Build();
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 0.5f);
+            nav.Initialize(null, hasStateAuthority: true, requestKeyOverride: 5);
 
-            EnemyPathfindingNavigator navA = CreateNavigator(repathIntervalSeconds: 0.5f); // 25 ticks
-            EnemyPathfindingNavigator navB = CreateNavigator(repathIntervalSeconds: 0.5f);
-            navA.Initialize(null, hasStateAuthority: true, staggerSeedOverride: 0);
-            navB.Initialize(null, hasStateAuthority: true, staggerSeedOverride: 5);
+            Assert.That(nav.GetDirectionToTarget(new Vector2(2f, 2f), new Vector2(8f, 2f), currentTick: 10).x, Is.GreaterThan(0.5f));
+        }
 
-            Vector2 start = new Vector2(2f, 2f);
-            Vector2 goal = new Vector2(8f, 2f);
+        [Test]
+        public void TargetThatKeepsMoving_IsFollowedAtTheConfiguredCadence()
+        {
+            PathfindingGrid grid = CreateGrid(30, 6);
+            Physics2D.SyncTransforms();
+            grid.Build();
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 0.5f); // 25 ticks
+            nav.Initialize(null);
+            var searches = new List<int>();
+            for (int tick = 1; tick <= 100; tick++)
+            {
+                nav.GetDirectionToTarget(new Vector2(2f, 2f), new Vector2(4f + tick * 0.2f, 2f), tick);
+                if (GetPrivateField<int>(nav, "_lastRepathTick") == tick) searches.Add(tick);
+            }
 
-            // Both activated on tick 10: navA runs immediately (offset 0), navB waits until tick 15 (offset 5)
-            navA.GetDirectionToTarget(start, goal, currentTick: 10);
-            navB.GetDirectionToTarget(start, goal, currentTick: 10);
+            Assert.That(searches, Is.EqualTo(new[] { 1, 26, 51, 76 }));
+        }
 
-            Assert.That(GetPrivateField<int>(navA, "_lastRepathTick"), Is.EqualTo(10));
-            Assert.That(GetPrivateField<int>(navB, "_lastRepathTick"), Is.EqualTo(int.MinValue),
-                "Second enemy activated on the same tick must defer its first A* call by its stagger offset.");
+        [Test]
+        public void NewDestinationAfterAnArrival_IsNotReportedAsReached()
+        {
+            PathfindingGrid grid = CreateGrid(14, 6);
+            Physics2D.SyncTransforms();
+            grid.Build();
+            EnemyPathfindingNavigator nav = CreateNavigator(repathIntervalSeconds: 5f);
+            nav.Initialize(null);
+            var goal = new Vector2(5f, 2f);
+            nav.GetDirectionToTarget(new Vector2(2f, 2f), goal, currentTick: 1);
+            nav.GetDirectionToTarget(goal, goal, currentTick: 2);
+            Assert.That(nav.HasReachedDestination, Is.True);
 
-            navB.GetDirectionToTarget(start, goal, currentTick: 15);
-            Assert.That(GetPrivateField<int>(navB, "_lastRepathTick"), Is.EqualTo(15));
+            Vector2 direction = nav.GetDirectionToTarget(goal, new Vector2(11f, 2f), currentTick: 3);
+
+            Assert.That(nav.HasReachedDestination, Is.False, "The arrival belongs to the previous destination.");
+            Assert.That(direction.x, Is.GreaterThan(0.5f));
         }
 
         [Test]
