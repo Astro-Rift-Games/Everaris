@@ -32,6 +32,6 @@ public sealed class ProjectileImpactParticlePresenter : MonoBehaviour
         if (_visual == null) _visual = GetComponent<ProjectileVisualProfilePresenter>();
         if (_impactParticles == null || (_visual != null && _visual.HasImpactOverride)) return;
         Color? tint = _tintPalette != null && _tintPalette.TryGetTint(_damageType, out Color color) ? color : (Color?)null;
-        ProjectileParticlePlayer.Play(_impactParticles, position, transform.rotation, tint);
+        ParticleEffectPlayer.Play(_impactParticles, position, transform.rotation, tint);
     }
 }

@@ -1185,7 +1185,7 @@ Optional `Presentation.ReleaseBurstParticles` accompanies slash, thrust or cast 
 position/rotation/sorting with the same tint. It fires once when the release-relative VFX window opens
 (`ReleaseLeadSeconds`, not a new gameplay deadline); thus a cast's .025 s art lead also applies here.
 Late notification outside that visual window is consumed silently. `AttackReleaseBurstLifetime` makes
-the clone one-shot and waits for child particles before cleanup. Neither optional effect changes release,
+the clone one-shot, waits for child particles, then deactivates it and uses it again under the same root. Neither optional effect changes release,
 damage, mana, projectile speed/lifetime or the shared `RangePlayerAttackConfig` values.
 
 Visual authoring keeps those responsibilities explicit. The presentation grip point is
@@ -1344,9 +1344,9 @@ current flight sprite with its tip cropped away so only the trailing `StickVisib
 sprite length shows outside the surface (the arrow reads as embedded). The crop runs along the sprite
 axis that follows the flight direction (seen through the renderer rotation and flips), keeps at least
 one pixel, and places the sprite pivot on the cut edge, which sits `StickPenetration` (default 0) plus the
-oblique-hit sinking below past the contact surface point along the flight direction. The visual owns the cropped `Sprite` and destroys it;
+oblique-hit sinking below past the contact surface point along the flight direction. `LocalEffectPool` owns the cropped `Sprite` and shares it between equal cuts;
 Tight-packed sprites fall back to the uncropped sprite. The copy is held `StickHoldSeconds`,
-faded over `StickFadeSeconds` and destroyed. It is presentation only and never extends flight
+faded over `StickFadeSeconds` and returned to `LocalEffectPool`. It is presentation only and never extends flight
 gameplay. For every terminal impact the authority records the presentation-only `[Networked]`
 `ImpactSurfacePoint` (the contact surface point of the terminal contact, not the projectile center,
 which stops a collider radius short; exposed by `TryGetImpactSurfacePoint`, reset in
@@ -1374,13 +1374,15 @@ the world.
 
 Non-null profile impact/fizzle independently supersede the corresponding default presenter (not the
 attacker-only weapon particle layer). Profile clones are one-shot; default impact clones preserve
-authored looping/stop action. `ProjectileImpactParticlePresenter` now emits on character as well as
+authored looping. `ProjectileImpactParticlePresenter` now emits on character as well as
 geometry terminal impacts for **all projectiles**, with its own optional damage-type palette even
 without a weapon profile/tag. Null palette keeps authored particle color. Profile trail roots are
 registered through `ProjectileTrailDetacher.Register`; they must contain only visual components,
 never NetworkObjects/gameplay. Terminal subscribers consume profile overrides before `RestoreDefaults`
 restores sprite, Animator controller/enabled state and tint; disable and new flight also restore them.
-This reset contract does not imply pooling: the current Fusion default provider destroys projectiles.
+Raid runners recycle projectiles and world pickups through `PooledNetworkObjectProvider` (TASK-410): a
+component of those prefabs that keeps local state across `Despawned` must restore it in
+`IPooledNetworkObjectState.ResetForReuse`. The Town runner keeps Fusion's default provider.
 
 Optional `ProjectileExpiryParticlePresenter` subscribes/unsubscribes with enable/disable and instantiates
 a direction-aligned fizzle with looping disabled and `StopAction.Destroy`. `ProjectileTrailDetacher`

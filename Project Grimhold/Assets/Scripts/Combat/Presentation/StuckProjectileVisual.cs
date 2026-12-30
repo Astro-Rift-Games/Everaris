@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Local, presentation-only copy of a projectile sprite left embedded at its impact point.
 /// It never touches simulation: it follows an optional body, mirrors that body's vision opacity,
-/// holds, fades out and destroys itself. A destroyed body ends it immediately, and so does an anchor
+/// holds, fades out and returns to <see cref="LocalEffectPool"/>. A destroyed body ends it immediately, and so does an anchor
 /// collider that was disabled, deactivated or destroyed (for example a broken breakable object), or a
 /// body whose <see cref="IStuckProjectileSurface"/> stops holding stuck projectiles.
 /// The copy shows only the trailing part of the sprite, cut at the surface, so it reads as embedded.
@@ -30,6 +30,7 @@ public sealed class StuckProjectileVisual : MonoBehaviour
     private float _fadeSeconds;
     private float _elapsed;
     private Sprite _ownedSprite;
+    private LocalEffectPool _pool;
 
     public bool IsExpired { get; private set; }
 
@@ -46,13 +47,16 @@ public sealed class StuckProjectileVisual : MonoBehaviour
         float visibleFraction, Transform target, float holdSeconds, float fadeSeconds, int sortingLayerId,
         Collider2D anchor = null, float extraKeptWorldLength = 0f)
     {
-        Sprite cropped = CreateCroppedSprite(source, flightDirection, visibleFraction, extraKeptWorldLength);
+        LocalEffectPool pool = LocalEffectPool.Active;
+        Sprite cropped = null;
+        if (StuckSpriteCut.TryResolve(source, flightDirection, visibleFraction, extraKeptWorldLength, out StuckSpriteCut cut))
+            cropped = pool != null ? pool.GetCutSprite(in cut) : cut.CreateSprite();
+        StuckProjectileVisual visual = pool != null ? pool.TakeStuckProjectile() : CreateInstance();
         Transform sourceTransform = source.transform;
-        var root = new GameObject("StuckProjectile");
-        root.transform.SetPositionAndRotation(worldPosition, sourceTransform.rotation);
-        root.transform.localScale = sourceTransform.lossyScale;
+        visual.transform.SetPositionAndRotation(worldPosition, sourceTransform.rotation);
+        visual.transform.localScale = sourceTransform.lossyScale;
 
-        SpriteRenderer copy = root.AddComponent<SpriteRenderer>();
+        SpriteRenderer copy = visual._renderer;
         copy.sprite = cropped != null ? cropped : source.sprite;
         copy.color = source.color;
         copy.flipX = source.flipX;
@@ -61,10 +65,29 @@ public sealed class StuckProjectileVisual : MonoBehaviour
         copy.sortingLayerID = sortingLayerId;
         copy.sortingOrder = source.sortingOrder;
 
-        StuckProjectileVisual visual = root.AddComponent<StuckProjectileVisual>();
-        visual._ownedSprite = cropped;
-        visual.Initialize(copy, target, anchor, holdSeconds, fadeSeconds);
+        visual._pool = pool;
+        visual._ownedSprite = pool != null ? null : cropped;
+        visual.Initialize(target, anchor, holdSeconds, fadeSeconds);
         return visual;
+    }
+
+    internal static StuckProjectileVisual CreateInstance()
+    {
+        var root = new GameObject("StuckProjectile");
+        SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
+        StuckProjectileVisual visual = root.AddComponent<StuckProjectileVisual>();
+        visual._renderer = renderer;
+        return visual;
+    }
+
+    /// <summary>Drops the references of the finished use while the pool keeps this visual.</summary>
+    internal void Clear()
+    {
+        _renderer.sprite = null;
+        _target = null;
+        _targetVisibility = null;
+        _targetSurface = null;
+        _anchor = null;
     }
 
     /// <summary>
@@ -81,48 +104,6 @@ public sealed class StuckProjectileVisual : MonoBehaviour
         float across = Mathf.Abs(flight.x * normal.y - flight.y * normal.x);
         float along = Mathf.Abs(Vector2.Dot(flight, normal));
         return Mathf.Clamp(edgeWidth * 0.5f * across / Mathf.Max(along, MinObliqueCosine), 0f, edgeWidth);
-    }
-
-    /// <summary>
-    /// Crops the trailing part of the source sprite (opposite the tip, as seen through the renderer's
-    /// rotation and flips) and places its pivot on the cut edge. Returns null when the sprite cannot be
-    /// cropped (missing or Tight-packed), so the caller falls back to the uncropped sprite.
-    /// </summary>
-    private static Sprite CreateCroppedSprite(SpriteRenderer source, Vector2 flightDirection, float visibleFraction,
-        float extraKeptWorldLength)
-    {
-        Sprite sprite = source.sprite;
-        if (sprite == null || (sprite.packed && sprite.packingMode == SpritePackingMode.Tight)) return null;
-
-        Rect rect = sprite.packed ? sprite.textureRect : sprite.rect;
-        Vector2 local = source.transform.InverseTransformDirection(flightDirection);
-        if (source.flipX) local.x = -local.x;
-        if (source.flipY) local.y = -local.y;
-
-        bool alongX = Mathf.Abs(local.x) >= Mathf.Abs(local.y);
-        bool tipAtMax = (alongX ? local.x : local.y) >= 0f;
-        float length = alongX ? rect.width : rect.height;
-        Vector3 scale = source.transform.lossyScale;
-        float axisScale = Mathf.Max(Mathf.Abs(alongX ? scale.x : scale.y), 1e-6f);
-        float extraPixels = Mathf.Max(0f, extraKeptWorldLength) * sprite.pixelsPerUnit / axisScale;
-        float kept = Mathf.Clamp(Mathf.RoundToInt(length * Mathf.Clamp01(visibleFraction) + extraPixels), 1f, length);
-
-        Vector2 pivot = new Vector2(sprite.pivot.x / rect.width, sprite.pivot.y / rect.height);
-        float cutPivot = tipAtMax ? 1f : 0f;
-        if (alongX)
-        {
-            rect = new Rect(tipAtMax ? rect.x : rect.xMax - kept, rect.y, kept, rect.height);
-            pivot.x = cutPivot;
-        }
-        else
-        {
-            rect = new Rect(rect.x, tipAtMax ? rect.y : rect.yMax - kept, rect.width, kept);
-            pivot.y = cutPivot;
-        }
-
-        Sprite cropped = Sprite.Create(sprite.texture, rect, pivot, sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-        cropped.name = sprite.name + " (stuck)";
-        return cropped;
     }
 
     /// <summary>False only when <paramref name="body"/> exposes a surface that currently refuses stuck projectiles.</summary>
@@ -149,7 +130,7 @@ public sealed class StuckProjectileVisual : MonoBehaviour
         return Mathf.Clamp01(1f - (elapsed - holdSeconds) / fadeSeconds);
     }
 
-    /// <summary>Advances the visual; returns true once it has expired and must be destroyed.</summary>
+    /// <summary>Advances the visual; returns true once it has expired and must be released.</summary>
     public bool Tick(float deltaTime)
     {
         if (IsExpired) return true;
@@ -176,10 +157,14 @@ public sealed class StuckProjectileVisual : MonoBehaviour
         return false;
     }
 
-    private void Initialize(SpriteRenderer renderer, Transform target, Collider2D anchor, float holdSeconds, float fadeSeconds)
+    private void Initialize(Transform target, Collider2D anchor, float holdSeconds, float fadeSeconds)
     {
-        _renderer = renderer;
-        _baseColor = renderer.color;
+        IsExpired = false;
+        _elapsed = 0f;
+        _renderer.forceRenderingOff = false;
+        _baseColor = _renderer.color;
+        _targetVisibility = null;
+        _targetSurface = null;
         _holdSeconds = Mathf.Max(0f, holdSeconds);
         _fadeSeconds = Mathf.Max(0f, fadeSeconds);
         _target = target;
@@ -210,6 +195,8 @@ public sealed class StuckProjectileVisual : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (Tick(Time.deltaTime)) Destroy(gameObject);
+        if (!Tick(Time.deltaTime)) return;
+        if (_pool != null) _pool.Park(this);
+        else Destroy(gameObject);
     }
 }

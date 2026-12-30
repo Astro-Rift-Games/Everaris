@@ -279,6 +279,16 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
         DespawnTimer = TickTimer.CreateFromSeconds(Runner, _postDetonationSeconds);
     }
 
+    private static readonly Dictionary<float, ParticleSystem> s_fireTemplates = new();
+    private static Material s_fireMaterial;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        s_fireTemplates.Clear();
+        s_fireMaterial = null;
+    }
+
     private void PresentDetonation(Vector2 position, float radius)
     {
         PlayFireParticles(position, radius);
@@ -293,21 +303,20 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
 
     private void PlayFireParticles(Vector2 position, float radius)
     {
-        if (_explosionParticles != null)
-        {
-            ParticleSystem ps = Instantiate(_explosionParticles, position, Quaternion.identity);
-            ps.Play();
-            Destroy(ps.gameObject, ps.main.duration + ps.main.startLifetime.constantMax + 0.5f);
-            return;
-        }
-
-        SpawnProceduralFireExplosion(position, radius);
+        ParticleSystem prefab = _explosionParticles != null ? _explosionParticles : GetFireTemplate(radius);
+        ParticleEffectPlayer.Play(prefab, position, oneShot: true);
     }
 
-    public static void SpawnProceduralFireExplosion(Vector2 position, float radius)
+    /// <summary>Procedural explosion, used like a prefab. It is rebuilt when the scene that holds it is gone.</summary>
+    private static ParticleSystem GetFireTemplate(float radius)
+    {
+        if (s_fireTemplates.TryGetValue(radius, out ParticleSystem template) && template != null) return template;
+        return s_fireTemplates[radius] = CreateFireTemplate(radius);
+    }
+
+    private static ParticleSystem CreateFireTemplate(float radius)
     {
         GameObject go = new GameObject("VFX_ExplosiveBomb_Fire");
-        go.transform.position = position;
         go.SetActive(false);
 
         ParticleSystem ps = go.AddComponent<ParticleSystem>();
@@ -363,17 +372,14 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
         ParticleSystemRenderer renderer = go.GetComponent<ParticleSystemRenderer>();
         renderer.sortingLayerName = "VFX";
         renderer.sortingOrder = 10;
-        Material mat = Resources.Load<Material>("Materials/Default-Particle");
-        if (mat == null)
+        if (s_fireMaterial == null) s_fireMaterial = Resources.Load<Material>("Materials/Default-Particle");
+        if (s_fireMaterial == null)
         {
             Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("Particles/Standard Unlit");
-            if (shader != null) mat = new Material(shader);
+            if (shader != null) s_fireMaterial = new Material(shader);
         }
-        if (mat != null) renderer.material = mat;
-
-        go.SetActive(true);
-        ps.Play();
-        UnityEngine.Object.Destroy(go, 2.0f);
+        if (s_fireMaterial != null) renderer.sharedMaterial = s_fireMaterial;
+        return ps;
     }
 
     public void Configure(float damage, float radius, float fuseSeconds)

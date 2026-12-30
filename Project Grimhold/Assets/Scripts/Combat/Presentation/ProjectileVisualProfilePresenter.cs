@@ -133,7 +133,7 @@ public sealed class ProjectileVisualProfilePresenter : MonoBehaviour
     }
     public void PresentImpact(Vector2 position, bool geometry)
     {
-        if (HasImpactOverride) ProjectileParticlePlayer.Play(_profile.ImpactParticles, position, transform.rotation, _tint, oneShot: true);
+        if (HasImpactOverride) ParticleEffectPlayer.Play(_profile.ImpactParticles, position, transform.rotation, _tint, oneShot: true);
         if (!HasStickOverride) return;
         // A projectile stopped by a defensive interceptor has no surface to stick into.
         if (_projectile != null && _projectile.WasImpactIntercepted) return;
@@ -255,6 +255,6 @@ public sealed class ProjectileVisualProfilePresenter : MonoBehaviour
         if (!HasFizzleOverride) return;
         Quaternion rotation = direction.sqrMagnitude > .0001f
             ? Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg) : transform.rotation;
-        ProjectileParticlePlayer.Play(_profile.FizzleParticles, position, rotation, _tint, oneShot: true);
+        ParticleEffectPlayer.Play(_profile.FizzleParticles, position, rotation, _tint, oneShot: true);
     }
 }

@@ -41,7 +41,17 @@ namespace Tests.PlayMode.Presentation
             yield return new WaitForSeconds(.15f);
             Assert.That(burst != null, Is.True, "Root completion must not truncate a longer child");
             yield return new WaitForSeconds(.5f);
-            Assert.That(burst == null, Is.True);
+            Assert.That(burst.gameObject.activeSelf, Is.False);
+            var nextPose = new AttackVfxDefinition.ResolvedPose(new Vector3(-3f, 4f), Quaternion.Euler(0, 0, 90), Vector3.one * 2f, 5);
+            AttackReleaseBurstLifetime.Play(prefab, _root.transform, nextPose, null, 0);
+            Assert.That(burst.localPosition, Is.EqualTo(nextPose.Position));
+            Assert.That(Quaternion.Angle(burst.localRotation, nextPose.Rotation), Is.LessThan(.001f));
+            Assert.That(burst.localScale, Is.EqualTo(Vector3.one), "The pose scale does not apply to bursts.");
+            foreach (var renderer in burst.GetComponentsInChildren<ParticleSystemRenderer>(true))
+                Assert.That(renderer.sortingOrder, Is.EqualTo(5));
+            Assert.That(_root.transform.childCount, Is.EqualTo(1), "A finished burst must be used again.");
+            Assert.That(burst.gameObject.activeSelf, Is.True);
+            Assert.That(burst.GetComponent<ParticleSystem>().main.startColor.color, Is.EqualTo(Color.white), "Tint of the previous use.");
             Assert.That(prefab.main.loop, Is.True, "Shared prefab remains untouched");
             Assert.That(childParticles.main.loop, Is.True);
             Assert.That(prefab.main.startColor.color, Is.EqualTo(Color.white));

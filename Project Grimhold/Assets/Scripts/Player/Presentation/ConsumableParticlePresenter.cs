@@ -53,7 +53,7 @@ public sealed class ConsumableParticlePresenter : MonoBehaviour
 
         if (consumableDef.ConsumeParticles != null)
         {
-            ParticleEffectPlayer.InstantiateAndPlay(consumableDef.ConsumeParticles, transform.position);
+            ParticleEffectPlayer.Play(consumableDef.ConsumeParticles, transform.position);
         }
 
         IElevationProvider elev = GetComponentInParent<IElevationProvider>();

@@ -25,24 +25,44 @@ public static class ParticleEffectPlayer
     }
 
     /// <summary>
-    /// Instancia una copia de un prefab de ParticleSystem en la posición indicada y lo reproduce.
-    /// Útil para eventos donde la entidad emisora es despawneada inmediatamente (ej. impactos de proyectil)
-    /// o para eventos puntuales independientes (ej. consumo de ítems).
-    /// El prefab debe tener configurado Stop Action = Destroy.
+    /// Reproduce un efecto one-shot independiente de quien lo pide (ej. impactos de proyectil, consumo de ítems).
+    /// En Play Mode la instancia sale de <see cref="LocalEffectPool"/> y vuelve sola al terminar: no guardar la referencia.
     /// </summary>
-    /// <param name="prefab">Prefab de ParticleSystem a instanciar. Puede ser null.</param>
+    /// <param name="prefab">Prefab de ParticleSystem. Puede ser null.</param>
     /// <param name="position">Posición global donde emitir las partículas.</param>
-    /// <param name="rotation">Rotación de las partículas instanciadas. Por defecto es identity.</param>
-    /// <returns>El GameObject instanciado, o null si el prefab era null.</returns>
-    public static GameObject InstantiateAndPlay(ParticleSystem prefab, Vector2 position, Quaternion? rotation = null)
+    /// <param name="rotation">Rotación de la instancia. Por defecto es identity.</param>
+    /// <param name="tint">Color inicial de todos los sistemas. Sin valor usa el del prefab.</param>
+    /// <param name="oneShot">Desactiva el loop del prefab.</param>
+    /// <returns>El GameObject en uso, o null si el prefab era null.</returns>
+    public static GameObject Play(ParticleSystem prefab, Vector2 position, Quaternion? rotation = null, Color? tint = null, bool oneShot = false)
     {
         if (prefab == null)
         {
             return null;
         }
 
-        ParticleSystem instance = Object.Instantiate(prefab, position, rotation ?? Quaternion.identity);
-        instance.Play();
-        return instance.gameObject;
+        LocalEffectPool pool = LocalEffectPool.Active;
+        return (pool != null
+            ? pool.Play(prefab, position, rotation ?? Quaternion.identity, tint, oneShot)
+            : PlayUnpooled(prefab, position, rotation ?? Quaternion.identity, tint, oneShot)).gameObject;
+    }
+
+    private static ParticleSystem PlayUnpooled(ParticleSystem prefab, Vector2 position, Quaternion rotation, Color? tint, bool oneShot)
+    {
+        ParticleSystem root = Object.Instantiate(prefab, position, rotation);
+        // Clear any play-on-awake emission before presenting the configured one-shot this frame.
+        root.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        foreach (ParticleSystem particles in root.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = particles.main;
+            if (oneShot)
+            {
+                main.loop = false;
+                main.stopAction = particles == root ? ParticleSystemStopAction.Destroy : ParticleSystemStopAction.None;
+            }
+            if (tint.HasValue) main.startColor = tint.Value;
+        }
+        root.Play();
+        return root;
     }
 }

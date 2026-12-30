@@ -383,12 +383,7 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
             AudioManager.Instance.PlaySfxAtElevation(in clip, transform.position, floor, band);
         }
 
-        GameObject effect = ParticleEffectPlayer.InstantiateAndPlay(particles, transform.position);
-        if (effect != null && effect.TryGetComponent(out ParticleSystem instance))
-        {
-            ParticleSystem.MainModule main = instance.main;
-            main.stopAction = ParticleSystemStopAction.Destroy;
-        }
+        ParticleEffectPlayer.Play(particles, transform.position);
     }
 
     private void RestoreOriginalState()

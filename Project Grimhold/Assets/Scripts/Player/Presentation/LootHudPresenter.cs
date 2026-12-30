@@ -104,7 +104,7 @@ public sealed class LootHudPresenter : MonoBehaviour
 
         Vector3 pickupPosition = _lootReceiver.transform.position;
         AudioManager.Instance?.PlaySfx(_pickupSound, pickupPosition, SfxSpatialMode.Flat2D);
-        ParticleEffectPlayer.InstantiateAndPlay(_pickupParticles, pickupPosition);
+        ParticleEffectPlayer.Play(_pickupParticles, pickupPosition);
     }
 
     private void HideToast()

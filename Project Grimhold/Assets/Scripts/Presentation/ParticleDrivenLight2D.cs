@@ -35,7 +35,17 @@ public sealed class ParticleDrivenLight2D : MonoBehaviour
     private void Awake() => Initialize();
 
     // The vision fog reads registered lights; it only reacts to those the local viewer can see.
-    private void OnEnable() => FogLightSourceRegistry.Register(_light);
+    private void OnEnable()
+    {
+        // A pooled effect can be disabled before the light of its previous use faded out.
+        if (_initialized && _light != null)
+        {
+            _level = 0f;
+            Apply();
+        }
+
+        FogLightSourceRegistry.Register(_light);
+    }
 
     private void OnDisable() => FogLightSourceRegistry.Unregister(_light);
 
