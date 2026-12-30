@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1622,
-  "canonicalEntries": 1619,
+  "rawCommits": 1628,
+  "canonicalEntries": 1625,
   "before": {
-    "Other Changes": 412,
+    "Other Changes": 418,
     "Bug Fixes": 278,
     "Tests": 78,
     "Features": 633,
@@ -13,10 +13,10 @@
     "Refactoring": 17
   },
   "after": {
-    "Other Changes": 199,
+    "Tests": 86,
+    "Features": 789,
+    "Other Changes": 200,
     "Bug Fixes": 296,
-    "Tests": 85,
-    "Features": 785,
     "Maintenance": 35,
     "Documentation": 183,
     "Architecture & Infrastructure": 7,
@@ -25,29 +25,29 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Abilities": 186,
-    "Inventory & Loot": 657,
-    "Build & Tooling": 862,
-    "Tests": 1038,
-    "World & Visibility": 283,
-    "Networking & Sessions": 465,
-    "Combat": 557,
+    "Build & Tooling": 863,
+    "Tests": 1039,
+    "Abilities": 187,
+    "Inventory & Loot": 660,
+    "Networking & Sessions": 466,
+    "World & Visibility": 284,
+    "Combat": 558,
+    "Persistence & Backend": 414,
+    "Movement": 138,
+    "UI": 425,
     "Extraction": 237,
-    "Persistence & Backend": 413,
-    "Movement": 137,
     "Unassigned": 69,
     "Audio": 87,
     "Art & Animation": 318,
     "Documentation": 547,
-    "UI": 424,
     "Input": 40
   },
   "canonical": {
     "sections": {
-      "Other Changes": 198,
+      "Tests": 86,
+      "Features": 788,
+      "Other Changes": 199,
       "Bug Fixes": 295,
-      "Tests": 85,
-      "Features": 784,
       "Maintenance": 35,
       "Documentation": 183,
       "Architecture & Infrastructure": 7,
@@ -55,25 +55,70 @@
       "Refactoring": 30
     },
     "systems": {
-      "Abilities": 184,
-      "Inventory & Loot": 657,
-      "Build & Tooling": 860,
-      "Tests": 1036,
-      "World & Visibility": 281,
-      "Networking & Sessions": 465,
-      "Combat": 555,
+      "Build & Tooling": 861,
+      "Tests": 1037,
+      "Abilities": 185,
+      "Inventory & Loot": 660,
+      "Networking & Sessions": 466,
+      "World & Visibility": 282,
+      "Combat": 556,
+      "Persistence & Backend": 414,
+      "Movement": 138,
+      "UI": 424,
       "Extraction": 237,
-      "Persistence & Backend": 413,
-      "Movement": 137,
       "Unassigned": 69,
       "Audio": 87,
       "Art & Animation": 315,
       "Documentation": 545,
-      "UI": 423,
       "Input": 40
     }
   },
   "unknownEntries": [
+    {
+      "sha": "3f96da08568f6217582d24441ef92a332ca3e24d",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3f96da08568f6217582d24441ef92a332ca3e24d",
+      "subject": "Wire Post-MVP Goblin Raider flag, Catacombs catalog entry, and pack rules",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "b089611c97fb8d2cc1844220c2297aa1ca056505",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b089611c97fb8d2cc1844220c2297aa1ca056505",
@@ -78107,6 +78152,374 @@
   ],
   "examples": [
     {
+      "sha": "4f86dc409e9a8f3d213ac730ba37032276a72377",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4f86dc409e9a8f3d213ac730ba37032276a72377",
+      "subject": "Add US-106 Goblin Raider EditMode and PlayMode automated tests",
+      "body": "",
+      "date": "2026-12-30T12:13:55-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "inferred",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "artifact-paths",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs, Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "1b2026f0d96519276c61f0bfc7fe99e34f69d2bb",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1b2026f0d96519276c61f0bfc7fe99e34f69d2bb",
+      "subject": "Add Goblin Raider to AbilitySandbox F9 enemy spawner",
+      "body": "",
+      "date": "2026-12-30T12:13:55-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemyKind.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemySpawner.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Abilities"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Goblin Raider to AbilitySandbox F9 enemy spawner",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+          "supports": "Abilities"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "875fa69ea97655555602bfea1d91b43823e0aa3c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/875fa69ea97655555602bfea1d91b43823e0aa3c",
+      "subject": "Add Goblin Raider prefabs, 9-slot corpse prefab, config, and loot table",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinRaider.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinRaider.prefab.meta",
+        "Project Grimhold/Assets/Scriptable Objects/GoblinRaiderConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/GoblinRaiderConfig.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Goblin Raider prefabs, 9-slot corpse prefab, config, and loot table",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "278aa4cbb4f36fa159806199de52b2aa3a5dd589",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/278aa4cbb4f36fa159806199de52b2aa3a5dd589",
+      "subject": "Implement Goblin Raider combat, dislodge, 3-slot bag, looting AI, and presenter",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeCooldownRegistry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeCooldownRegistry.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootingCoordinator.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootingCoordinator.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderAIController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderAIController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderVisualPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderVisualPresenter.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Implement Goblin Raider combat, dislodge, 3-slot bag, looting AI, and presenter",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs.meta",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "b16d23437a64f46ceb29cf8623698f6cac2c80d8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b16d23437a64f46ceb29cf8623698f6cac2c80d8",
+      "subject": "Add core movement override, dislodgement, traceability, and 9-slot corpse hooks",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs.meta",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Movement",
+        "Inventory & Loot",
+        "UI"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add core movement override, dislodgement, traceability, and 9-slot corpse hooks",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs",
+          "supports": "UI"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "e5918eff59d5639da9a9ffa4daaf162e202c1c75",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e5918eff59d5639da9a9ffa4daaf162e202c1c75",
       "subject": "Fix RaidInventoryPresenter despawned container check before reading networked state",
@@ -78703,373 +79116,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
-    },
-    {
-      "sha": "2a3ca8beda3244ed68de071916dad8661ee5a38d",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2a3ca8beda3244ed68de071916dad8661ee5a38d",
-      "subject": "Add Skeleton Warrior prefab variants, loot, audio, catalog and encounter integration (US-103 / TASK-389)",
-      "body": "",
-      "date": "2026-12-28T02:15:59-03:00",
-      "files": [
-        "Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorDefensive.prefab",
-        "Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorDefensive.prefab.meta",
-        "Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorOffensive.prefab",
-        "Project Grimhold/Assets/Prefabs/Enemies/SkeletonWarriorOffensive.prefab.meta",
-        "Project Grimhold/Assets/Prefabs/Systems.prefab",
-        "Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset",
-        "Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset.meta",
-        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset",
-        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs",
-        "Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "Inventory & Loot",
-        "Audio"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "Add Skeleton Warrior prefab variants, loot, audio, catalog and encounter integration (US-103 / TASK-389)",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SkeletonWarriorLootTable.asset.meta",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "message-term",
-          "value": "loot",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonWarriorAudioConfig.asset.meta",
-          "supports": "Audio"
-        },
-        {
-          "source": "message-term",
-          "value": "audio",
-          "supports": "Audio"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "04852b24d1023da75240aa613fb6cffbe517e917",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/04852b24d1023da75240aa613fb6cffbe517e917",
-      "subject": "Add Skeleton Warrior slash and double-slash sequential combo attack with visuals (US-103 / TASK-388)",
-      "body": "",
-      "date": "2026-12-28T02:15:59-03:00",
-      "files": [
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorVisualPresenter.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorVisualPresenter.cs.meta"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "Combat"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "Add Skeleton Warrior slash and double-slash sequential combo attack with visuals (US-103 / TASK-388)",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorCombatRules.cs.meta",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorSlashAttack.cs.meta",
-          "supports": "Combat"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "8ba45ab2a61e6dd5b428d7b002027bed89b6b088",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8ba45ab2a61e6dd5b428d7b002027bed89b6b088",
-      "subject": "Add Defensive Skeleton Warrior directional shield defense controller (US-103 / TASK-387)",
-      "body": "",
-      "date": "2026-12-28T02:15:59-03:00",
-      "files": [
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldDefenseController.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldDefenseController.cs.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldRules.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorShieldRules.cs.meta"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "Add Defensive Skeleton Warrior directional shield defense controller (US-103 / TASK-387)",
-          "supports": "Features"
-        }
-      ],
-      "diagnostics": [
-        {
-          "code": "unassigned-system",
-          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
-        }
-      ],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "180e1d84f5b8d6e12238b8ecba6022437df953ab",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/180e1d84f5b8d6e12238b8ecba6022437df953ab",
-      "subject": "Add Skeleton Warrior profiles, base configs and shared AI/elevation hooks (US-103 / TASK-386)",
-      "body": "",
-      "date": "2026-12-28T02:15:58-03:00",
-      "files": [
-        "Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorDefensiveConfig.asset",
-        "Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorDefensiveConfig.asset.meta",
-        "Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorOffensiveConfig.asset",
-        "Project Grimhold/Assets/Scriptable Objects/SkeletonWarriorOffensiveConfig.asset.meta",
-        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
-        "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
-        "Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs",
-        "Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs.meta",
-        "Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs",
-        "Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs.meta",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs",
-        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs.meta",
-        "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
-        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "Combat",
-        "Movement",
-        "Persistence & Backend"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "Add Skeleton Warrior profiles, base configs and shared AI/elevation hooks (US-103 / TASK-386)",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Character/States/EnemyAttackState.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Combat/IShieldDefenseProvider.cs.meta",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Core/ISequentialAttackController.cs.meta",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Player/Combat/EnemyCombatAIController.cs",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
-          "supports": "Movement"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileConfig.cs.meta",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileRules.cs.meta",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs",
-          "supports": "Persistence & Backend"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/SkeletonWarrior/SkeletonWarriorProfileType.cs.meta",
-          "supports": "Persistence & Backend"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
-    },
-    {
-      "sha": "80ec979f7eb205135d2becce34d3e7c18319e410",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/80ec979f7eb205135d2becce34d3e7c18319e410",
-      "subject": "add combat sounds",
-      "body": "",
-      "date": "2026-12-12T19:55:56-03:00",
-      "files": [
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "Combat",
-        "Audio"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "add combat sounds",
-          "supports": "Features"
-        },
-        {
-          "source": "message-term",
-          "value": "combat",
-          "supports": "Combat"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
-          "supports": "Audio"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
-          "supports": "Audio"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
     }
   ],
   "periods": [
@@ -79078,8 +79124,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 745,
-      "canonicalEntries": 745
+      "originalCommits": 751,
+      "canonicalEntries": 751
     },
     {
       "key": "v0.5.0",
@@ -79123,6 +79169,419 @@
     }
   ],
   "commits": [
+    {
+      "sha": "4f86dc409e9a8f3d213ac730ba37032276a72377",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4f86dc409e9a8f3d213ac730ba37032276a72377",
+      "subject": "Add US-106 Goblin Raider EditMode and PlayMode automated tests",
+      "body": "",
+      "date": "2026-12-30T12:13:55-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "inferred",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "artifact-paths",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs, Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "1b2026f0d96519276c61f0bfc7fe99e34f69d2bb",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1b2026f0d96519276c61f0bfc7fe99e34f69d2bb",
+      "subject": "Add Goblin Raider to AbilitySandbox F9 enemy spawner",
+      "body": "",
+      "date": "2026-12-30T12:13:55-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemyKind.cs",
+        "Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemySpawner.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Abilities"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Goblin Raider to AbilitySandbox F9 enemy spawner",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+          "supports": "Abilities"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "875fa69ea97655555602bfea1d91b43823e0aa3c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/875fa69ea97655555602bfea1d91b43823e0aa3c",
+      "subject": "Add Goblin Raider prefabs, 9-slot corpse prefab, config, and loot table",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinRaider.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/GoblinRaider.prefab.meta",
+        "Project Grimhold/Assets/Scriptable Objects/GoblinRaiderConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/GoblinRaiderConfig.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add Goblin Raider prefabs, 9-slot corpse prefab, config, and loot table",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "3f96da08568f6217582d24441ef92a332ca3e24d",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3f96da08568f6217582d24441ef92a332ca3e24d",
+      "subject": "Wire Post-MVP Goblin Raider flag, Catacombs catalog entry, and pack rules",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset",
+        "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs",
+        "Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "278aa4cbb4f36fa159806199de52b2aa3a5dd589",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/278aa4cbb4f36fa159806199de52b2aa3a5dd589",
+      "subject": "Implement Goblin Raider combat, dislodge, 3-slot bag, looting AI, and presenter",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeCooldownRegistry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeCooldownRegistry.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootingCoordinator.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootingCoordinator.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderAIController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderAIController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderVisualPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderVisualPresenter.cs.meta"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Implement Goblin Raider combat, dislodge, 3-slot bag, looting AI, and presenter",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs.meta",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "b16d23437a64f46ceb29cf8623698f6cac2c80d8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b16d23437a64f46ceb29cf8623698f6cac2c80d8",
+      "subject": "Add core movement override, dislodgement, traceability, and 9-slot corpse hooks",
+      "body": "",
+      "date": "2026-12-30T12:13:54-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs.meta",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs",
+        "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Movement",
+        "Inventory & Loot",
+        "UI"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Add core movement override, dislodgement, traceability, and 9-slot corpse hooks",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs",
+          "supports": "UI"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "b089611c97fb8d2cc1844220c2297aa1ca056505",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b089611c97fb8d2cc1844220c2297aa1ca056505",
