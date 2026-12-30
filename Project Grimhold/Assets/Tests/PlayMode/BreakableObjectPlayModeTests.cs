@@ -294,7 +294,7 @@ namespace Tests.PlayMode.Loot
 
             Assert.That(view.Presenter.IsPlaying, Is.False, "Nothing plays while the crate is intact.");
             Assert.That(view.Intact.sprite, Is.SameAs(view.IntactSprite));
-            Assert.That(view.IntactSprite.texture.name, Is.EqualTo("Crate-Intact"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(view.IntactSprite, false).name, Is.EqualTo("Crate-Intact"));
         }
 
         [UnityTest]
@@ -317,7 +317,7 @@ namespace Tests.PlayMode.Loot
             Assert.That((bool)crate.IsDestroyed, Is.False);
             Assert.That(view.Intact.enabled, Is.True);
             Assert.That(view.Intact.sprite, Is.SameAs(view.CrackedSprite), "The first hit damages the crate.");
-            Assert.That(view.CrackedSprite.texture.name, Is.EqualTo("Crate-Damaged"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(view.CrackedSprite, false).name, Is.EqualTo("Crate-Damaged"));
             Assert.That(view.Remains.enabled, Is.False);
             Assert.That(view.Shards.enabled, Is.False);
             Assert.That(view.Presenter.IsPlaying, Is.False, "Damage is a look, not a playback.");
@@ -346,8 +346,8 @@ namespace Tests.PlayMode.Loot
             Assert.That(sample.PlayingFrameSeen, Is.True, "The presenter reported the hold as playing.");
             Assert.That(sample.PickupsWhilePlaying, Is.EqualTo(1), "Loot exists while the remains first show.");
             Assert.That(view.Presenter.IsPlaying, Is.False);
-            Assert.That(view.Remains.sprite.texture.name, Is.EqualTo("Crate-Broken-Base"));
-            Assert.That(view.ShardFrames[0].texture.name, Is.EqualTo("Crate-Broken-Debris"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(view.Remains.sprite, false).name, Is.EqualTo("Crate-Broken-Base"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(view.ShardFrames[0], false).name, Is.EqualTo("Crate-Broken-Debris"));
             Assert.That(view.Remains.sprite, Is.SameAs(view.ExplosionFrames[0]));
             // The static debris shows first and is then replaced by the individual pieces of the same image.
             Assert.That(sample.StaticShardFrames, Is.GreaterThan(0), "The static debris shows until the hand-off.");
@@ -385,8 +385,8 @@ namespace Tests.PlayMode.Loot
             // Spawned() seeds the presenter from that state, and nothing must play.
             view.Presenter.Spawned();
             Assert.That(view.Presenter.IsPlaying, Is.False);
-            Assert.That(view.Remains.sprite.texture.name, Is.EqualTo("Crate-Broken-Base"));
-            Assert.That(view.Shards.sprite.texture.name, Is.EqualTo("Crate-Broken-Debris"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(view.Remains.sprite, false).name, Is.EqualTo("Crate-Broken-Base"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(view.Shards.sprite, false).name, Is.EqualTo("Crate-Broken-Debris"));
 
             for (int frame = 0; frame < 6; frame++)
             {
@@ -663,7 +663,7 @@ namespace Tests.PlayMode.Loot
 
             Assert.That(Quaternion.Angle(view.Shards.transform.rotation, Quaternion.Euler(0f, 0f, rotationZ)), Is.LessThan(0.01f));
             Sprite reference = view.ShardFrames[view.ShardFrames.Length - 1];
-            Texture2D staticTexture = ReadTexture(reference.texture);
+            Texture2D staticTexture = ReadTexture(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(reference, false));
             Texture2D piecesTexture = null;
             try
             {
@@ -678,7 +678,7 @@ namespace Tests.PlayMode.Loot
                 {
                     SpriteRenderer piece = view.Debris.GetPieceRenderer(index);
                     Sprite sprite = piece.sprite;
-                    piecesTexture ??= ReadTexture(sprite.texture);
+                    piecesTexture ??= ReadTexture(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false));
                     Matrix4x4 pieceToWorld = piece.transform.localToWorldMatrix;
                     for (int py = 0; py < (int)sprite.rect.height; py++)
                     {
@@ -984,7 +984,7 @@ namespace Tests.PlayMode.Loot
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             try
             {
-                ImageConversion.LoadImage(texture, System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(reference.texture)));
+                ImageConversion.LoadImage(texture, System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(reference, false))));
                 Rect cell = reference.rect;
                 Color32[] pixels = texture.GetPixels32();
                 int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;

@@ -120,7 +120,8 @@ using Object = UnityEngine.Object;
 
         private static SpritePixels ReadSpritePixels(Sprite sprite)
         {
-            var source = sprite.texture;
+            // The source sheet: the texture of a packed sprite is a page of its atlas, where the sprite has another rect.
+            var source = UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, getAtlasData: false);
             Texture2D readback = null;
             RenderTexture temporary = null;
             var previous = RenderTexture.active;

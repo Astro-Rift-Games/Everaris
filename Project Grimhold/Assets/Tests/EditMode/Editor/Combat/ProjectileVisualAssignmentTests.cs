@@ -72,7 +72,8 @@ namespace Tests.EditMode.Combat
             importer.ReadTextureSettings(settings);
             Assert.That(settings.spriteMeshType, Is.EqualTo(SpriteMeshType.FullRect));
             var sprite = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().Single();
-            Assert.That(sprite.rect, Is.EqualTo(new Rect(0, 0, sprite.texture.width, sprite.texture.height)));
+            Texture2D sheet = UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false);
+            Assert.That(sprite.rect, Is.EqualTo(new Rect(0, 0, sheet.width, sheet.height)));
             Assert.That(sprite.pivot, Is.EqualTo(sprite.rect.size * .5f));
         }
 

@@ -93,16 +93,16 @@ namespace Tests.EditMode.Loot
             Assert.That(coffin.GetComponent<NetworkLootContainer>(), Is.Not.Null);
 
             SpriteRenderer renderer = coffin.GetComponentInChildren<SpriteRenderer>(true);
-            Assert.That(renderer.sprite.texture.name, Is.EqualTo("Coffin-Close"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(renderer.sprite, false).name, Is.EqualTo("Coffin-Close"));
 
             var presenter = new SerializedObject(coffin.GetComponent<ChestOpeningPresenter>());
             SerializedProperty frames = presenter.FindProperty("_openingFrames");
             Assert.That(frames.arraySize, Is.GreaterThanOrEqualTo(2));
             Assert.That(
-                (frames.GetArrayElementAtIndex(0).objectReferenceValue as Sprite).texture.name,
+                UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(frames.GetArrayElementAtIndex(0).objectReferenceValue as Sprite, false).name,
                 Is.EqualTo("Coffin-Close"));
             Assert.That(
-                (frames.GetArrayElementAtIndex(frames.arraySize - 1).objectReferenceValue as Sprite).texture.name,
+                UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(frames.GetArrayElementAtIndex(frames.arraySize - 1).objectReferenceValue as Sprite, false).name,
                 Is.EqualTo("Coffin-Open"));
         }
 

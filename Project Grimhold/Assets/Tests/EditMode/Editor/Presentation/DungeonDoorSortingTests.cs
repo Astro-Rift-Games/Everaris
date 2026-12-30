@@ -233,7 +233,7 @@ public sealed class DungeonDoorSortingTests
         {
             // Decode source pixels without changing the importer's read/write setting.
             Assert.That(ImageConversion.LoadImage(texture,
-                System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite.texture))), Is.True);
+                System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite))), Is.True);
             Rect rect = sprite.rect;
             for (int y = 0; y < rect.height; y++)
             {

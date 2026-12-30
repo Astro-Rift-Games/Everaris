@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!612988286 &1
+SpriteAtlasAsset:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 2
+  m_MasterAtlas: {fileID: 0}
+  m_ImporterData:
+    packables:
+    - {fileID: 2800000, guid: 01a5da557f118cc479118a5d853cac66, type: 3}
+    - {fileID: 2800000, guid: 3524ade2671ea77458e5050879e225c5, type: 3}
+    - {fileID: 2800000, guid: de7b892925f668b428eabde08cf1ca87, type: 3}
+    - {fileID: 2800000, guid: 455ae794b95a5b24e8a8c419a7b8aed5, type: 3}
+    - {fileID: 2800000, guid: 9194ec39e019d89449aa0785feec1bcb, type: 3}
+    - {fileID: 2800000, guid: c7ac2389984fe4a42877894ca682af8e, type: 3}
+    - {fileID: 2800000, guid: 123aa29ca1885824ea99df485402187b, type: 3}
+    - {fileID: 2800000, guid: 96fc999f70ee99a44a6837f25e09f50d, type: 3}
+    - {fileID: 2800000, guid: f60b4926d7665b042b4bd811b157f3b0, type: 3}
+    - {fileID: 2800000, guid: 8314851c05ed63b4aba1d045931e0127, type: 3}
+    - {fileID: 2800000, guid: ef35b64af4ec656488e7ce5bcdc174f8, type: 3}
+    - {fileID: 2800000, guid: d94cf47fcb87f2e41a69245d1f9c4d81, type: 3}
+    - {fileID: 2800000, guid: a72e493c3311eb64087c242349e107ed, type: 3}
+    - {fileID: 2800000, guid: 2f6ed1f13aa6dfd41929dfd381f7b66d, type: 3}
+    - {fileID: 2800000, guid: 89c31811cd977184c9b7e4f0bd84d891, type: 3}
+    - {fileID: 2800000, guid: 7da3a46bf98ff7f42bc4e9e5adcade30, type: 3}
+    - {fileID: 2800000, guid: 56e3091b94883784da6e9d6b503fe2bd, type: 3}
+    - {fileID: 2800000, guid: 8120c8ca7b470374ca8f5061b1f51dd5, type: 3}
+    - {fileID: 2800000, guid: 1d146328d2b503e49b51da00f2533826, type: 3}
+    - {fileID: 2800000, guid: 7485781e4c8d2cc4d9a9cfac1b80fa7e, type: 3}
+    - {fileID: 2800000, guid: 7217448340f985440bd015eebad900c7, type: 3}
+    - {fileID: 2800000, guid: d838be43d9cf0fc489d70648c568c02b, type: 3}
+    - {fileID: 2800000, guid: 1a771025b2567a74bb18f4f16808131c, type: 3}
+    - {fileID: 2800000, guid: 80186f91817d624409bdda124143f71b, type: 3}
+    - {fileID: 2800000, guid: d4a24585f523bfc4188c1189bceaaf51, type: 3}
+    - {fileID: 102900000, guid: 59753d5733416f848b6ecdb82bd16692, type: 3}
+    - {fileID: 2800000, guid: 6beb71dcbe9fc03458b830d56e4a5cd1, type: 3}
+    - {fileID: 2800000, guid: a5edc292d1951b84794a014ba47c3601, type: 3}
+    - {fileID: 2800000, guid: 77b610d398756214dbf4e8c66f53759a, type: 3}
+    - {fileID: 2800000, guid: 68e48817dcb497848a4af07586e74da1, type: 3}
+    - {fileID: 102900000, guid: a27fa27040f65b443a2f574604e39e19, type: 3}
+    - {fileID: 2800000, guid: 64d8e9221a824f74baa1a1deed73b767, type: 3}
+    - {fileID: 2800000, guid: 805d7d084208f9549a83d5778d83930b, type: 3}
+    - {fileID: 2800000, guid: c43a0c5368c4f2e428d1d2510ba209a7, type: 3}
+    - {fileID: 2800000, guid: 4567c6a5cd0530d4884ef69ab072f2a0, type: 3}
+    - {fileID: 102900000, guid: 6337e3f2dbc79d440b1a7be4bbbb7293, type: 3}
+  m_IsVariant: 0
+  m_ScriptablePacker: {fileID: 0}

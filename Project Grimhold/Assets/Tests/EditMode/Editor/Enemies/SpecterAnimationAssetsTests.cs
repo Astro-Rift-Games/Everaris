@@ -142,7 +142,7 @@ namespace Tests.EditMode.Enemies
             AnimationClip clip = Clip(scatter);
             Sprite[] frames = SpriteKeys(clip);
             Assert.That(clip.isLooping, Is.False);
-            Assert.That(frames.Take(frames.Length - 1).All(sprite => sprite != null && sprite.texture.name == "Wraith-Scatter-Sheet"), Is.True);
+            Assert.That(frames.Take(frames.Length - 1).All(sprite => sprite != null && UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false).name == "Wraith-Scatter-Sheet"), Is.True);
             Assert.That(frames.Last(), Is.Null, "The scatter clears itself when it ends.");
         }
 
@@ -176,7 +176,7 @@ namespace Tests.EditMode.Enemies
             Sprite[] frames = SpriteKeys(Clip(state));
 
             Assert.That(frames.Length, Is.GreaterThan(0), stateName);
-            Assert.That(frames.All(sprite => sprite != null && sprite.texture.name == sheetName), Is.True,
+            Assert.That(frames.All(sprite => sprite != null && UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false).name == sheetName), Is.True,
                 $"'{stateName}' must only key sprites of {sheetName}.");
         }
 

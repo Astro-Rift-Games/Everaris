@@ -77,11 +77,11 @@ namespace Tests.EditMode.Loot
             Assert.That(intactRenderer, Is.Not.Null);
             Assert.That(remainsRenderer, Is.Not.Null);
             Assert.That(debrisRenderer, Is.Not.Null);
-            Assert.That(intactRenderer.sprite.texture.name, Is.EqualTo("Crate-Intact"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(intactRenderer.sprite, false).name, Is.EqualTo("Crate-Intact"));
             Assert.That(remainsRenderer.gameObject.name, Is.EqualTo("Remains"));
-            Assert.That(remainsRenderer.sprite.texture.name, Is.EqualTo("Crate-Broken-Base"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(remainsRenderer.sprite, false).name, Is.EqualTo("Crate-Broken-Base"));
             Assert.That(debrisRenderer.gameObject.name, Is.EqualTo("RemainsShards"));
-            Assert.That(debrisRenderer.sprite.texture.name, Is.EqualTo("Crate-Broken-Debris"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(debrisRenderer.sprite, false).name, Is.EqualTo("Crate-Broken-Debris"));
             Assert.That(intactRenderer.enabled, Is.True, "a fresh crate shows its intact look");
             Assert.That(remainsRenderer.enabled, Is.False, "the remains appear only once it is broken");
             Assert.That(debrisRenderer.enabled, Is.False, "the debris appears only once it is broken");
@@ -115,7 +115,7 @@ namespace Tests.EditMode.Loot
             Assert.That(shardsRenderer, Is.Not.Null);
             Assert.That(destroyedRenderer, Is.Not.SameAs(intactRenderer));
             Assert.That(shardsRenderer, Is.Not.SameAs(destroyedRenderer));
-            Assert.That(intactRenderer.sprite.texture.name, Is.EqualTo("Pot-Close"));
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(intactRenderer.sprite, false).name, Is.EqualTo("Pot-Close"));
             Assert.That(destroyedRenderer.sprite.name, Is.EqualTo("Pot-Break-Base-Sheet_5"),
                 "the stump is the last base cell of the break sequence");
             Assert.That(shardsRenderer.sprite.name, Is.EqualTo("Pot-Break-Shards-Sheet_5"),

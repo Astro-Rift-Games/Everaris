@@ -75,6 +75,37 @@ namespace Tests.EditMode.Combat
             _owned.Clear();
         }
 
+        /// <summary>The shipped sprites that stick: the cut only supports whole sprites, so their atlas must not trim or rotate them.</summary>
+        [TestCase("Projectiles-Arrow", "Assets/Art/Projectiles/Projectiles-Arrow.png")]
+        [TestCase("Projectiles-Arrow-V1", "Assets/Art/Projectiles/New/Projectiles-Arrow-V1.png")]
+        [TestCase("Projectiles-Arrow-V2", "Assets/Art/Projectiles/New/Projectiles-Arrow-V2.png")]
+        public void PackedSprite_IsCutLikeTheLooseOne(string label, string path)
+        {
+            var loose = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            var atlas = AssetDatabase.LoadAssetAtPath<UnityEngine.U2D.SpriteAtlas>("Assets/Art/Atlases/World_NoNormals.spriteatlasv2");
+            Sprite packed = Own(atlas.GetSprite(loose.name));
+            Assert.That(packed.packed, Is.True);
+            Assert.That(packed.textureRect.size, Is.EqualTo(loose.rect.size));
+
+            Bounds expected = StickAndMeasure(loose);
+            Bounds actual = StickAndMeasure(packed);
+
+            Assert.That(Vector3.Distance(actual.min, expected.min), Is.LessThan(0.001f), label);
+            Assert.That(Vector3.Distance(actual.max, expected.max), Is.LessThan(0.001f), label);
+        }
+
+        private Bounds StickAndMeasure(Sprite sprite)
+        {
+            _renderer.sprite = sprite;
+            StuckProjectileVisual stuck = StuckProjectileVisual.Create(_renderer, Vector3.zero, Vector2.up, 0.5f, null, 1f, 1f, 0, null, 0f);
+            Sprite cropped = stuck.GetComponent<SpriteRenderer>().sprite;
+            Assert.That(cropped, Is.Not.SameAs(sprite), "Not cropped.");
+            Bounds bounds = cropped.bounds;
+            Object.DestroyImmediate(stuck.gameObject);
+            Object.DestroyImmediate(cropped);
+            return bounds;
+        }
+
         [Test]
         public void GeometryImpact_LeavesWorldStuckCopyOfFlightSprite_CutEdgeAtImpactPlusPenetration()
         {

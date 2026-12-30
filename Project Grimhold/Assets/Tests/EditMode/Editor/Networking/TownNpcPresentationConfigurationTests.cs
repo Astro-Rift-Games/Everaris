@@ -135,7 +135,7 @@ public sealed class TownNpcPresentationConfigurationTests
                     {
                         Sprite sprite = frames[frameIndex].value as Sprite;
                         Assert.That(sprite, Is.Not.Null);
-                        Assert.That(sprite.texture.name, Is.EqualTo(npc.Set));
+                        Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false).name, Is.EqualTo(npc.Set));
                         int group = npc.Groups[layerIndex][directionIndex];
                         int x = ((group % 4) * 6 + frameIndex) * 96;
                         int y = sprite.texture.height - ((group / 4) + 1) * 96;
@@ -213,7 +213,7 @@ public sealed class TownNpcPresentationConfigurationTests
                 Assert.That(renderer.sortingLayerName, Is.EqualTo("Characters"));
                 Assert.That(renderer.sortingOrder, Is.EqualTo(parent.sortingOrder + 1));
                 Assert.That(renderer.sharedMaterial, Is.SameAs(parent.sharedMaterial));
-                Assert.That(renderer.sprite.texture.name, Is.EqualTo(npc.Set));
+                Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(renderer.sprite, false).name, Is.EqualTo(npc.Set));
             }
         }
     }

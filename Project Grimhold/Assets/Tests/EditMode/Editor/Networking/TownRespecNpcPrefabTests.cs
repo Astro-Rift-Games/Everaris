@@ -100,7 +100,7 @@ public sealed class TownRespecNpcPrefabTests
         }
 
         string[] exclusiveSets = { "Blacksmith-Set", "DungeonMaster-Set", "Merchant-Set", "Merchanr-Set" };
-        Assert.That(renderers.Select(renderer => renderer.sprite.texture.name).Intersect(exclusiveSets), Is.Empty);
+        Assert.That(renderers.Select(renderer => UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(renderer.sprite, false).name).Intersect(exclusiveSets), Is.Empty);
     }
 
     [Test]

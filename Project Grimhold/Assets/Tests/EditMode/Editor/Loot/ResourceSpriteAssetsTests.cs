@@ -77,8 +77,8 @@ namespace Tests.EditMode.Loot
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             Assert.That(sprite, Is.Not.Null, $"{id} missing Sprite sub-asset at {path}");
             Assert.That(sprite.rect, Is.EqualTo(new Rect(0f, 0f, 16f, 16f)), path);
-            Assert.That(sprite.texture.width, Is.EqualTo(16), path);
-            Assert.That(sprite.texture.height, Is.EqualTo(16), path);
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false).width, Is.EqualTo(16), path);
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false).height, Is.EqualTo(16), path);
             Assert.That(sprite.pixelsPerUnit, Is.EqualTo(16f), path);
             Assert.That(sprite.pivot, Is.EqualTo(new Vector2(8f, 8f)), path);
             return sprite;

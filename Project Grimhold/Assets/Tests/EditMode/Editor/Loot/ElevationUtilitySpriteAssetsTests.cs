@@ -142,8 +142,8 @@ namespace Tests.EditMode.Loot
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             Assert.That(sprite, Is.Not.Null, path);
             Assert.That(sprite.rect, Is.EqualTo(new Rect(0, 0, 16, 16)), path);
-            Assert.That(sprite.texture.width, Is.EqualTo(16), path);
-            Assert.That(sprite.texture.height, Is.EqualTo(16), path);
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false).width, Is.EqualTo(16), path);
+            Assert.That(UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false).height, Is.EqualTo(16), path);
             Assert.That(sprite.pixelsPerUnit, Is.EqualTo(16), path);
             Assert.That(sprite.pivot, Is.EqualTo(new Vector2(8, 8)), path);
 

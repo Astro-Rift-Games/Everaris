@@ -216,7 +216,7 @@ namespace Tests.EditMode.AttackAnimationValidator
         private static Color[] ReadSprite(Sprite sprite)
         {
             if (SpritePixels.TryGetValue(sprite, out var cached)) return cached;
-            Texture2D source = sprite.texture;
+            Texture2D source = UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, false);
             var previous = RenderTexture.active;
             var temporary = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
                 RenderTextureReadWrite.Linear);

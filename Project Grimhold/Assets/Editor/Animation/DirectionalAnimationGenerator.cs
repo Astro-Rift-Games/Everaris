@@ -666,13 +666,14 @@ public static class DirectionalAnimationGenerator
     public static Vector2 ResolveSpriteAnchor(Sprite sprite)
     {
         if (sprite == null) throw new ArgumentNullException(nameof(sprite));
-        string path = AssetDatabase.GetAssetPath(sprite.texture);
+        Texture2D sheet = UnityEditor.Sprites.SpriteUtility.GetSpriteTexture(sprite, getAtlasData: false);
+        string path = AssetDatabase.GetAssetPath(sheet);
         var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         try
         {
             // Decode the source file so sampling does not depend on the importer's Read/Write flag.
             if (!texture.LoadImage(File.ReadAllBytes(path)) ||
-                texture.width != sprite.texture.width || texture.height != sprite.texture.height)
+                texture.width != sheet.width || texture.height != sheet.height)
                 throw new InvalidOperationException($"Cannot sample source pixels of {sprite.name} at {path}.");
             Rect rect = sprite.rect;
             Color32[] pixels = texture.GetPixels32();
