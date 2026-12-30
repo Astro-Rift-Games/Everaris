@@ -66,3 +66,13 @@
 - **Host + Client (Photon):** `RaidInterestPeers` 4, `PooledNetworkObjectPeers` 2, `SocketAltarReplication` 5, `RaidDefeatedReconnect` 3
   (one failed first with `GameNotFound` and passed when repeated).
 - Neither suite was run again in full after the test fixes; only the affected classes.
+
+## Integration with US-106 (merged on 2026-12-30)
+
+- `GoblinCorpseLootContainer` was `Global`; containers belong to the area, so it is now `AreaOfInterest`. `GoblinRaider` inherits it.
+- `GoblinRaiderVisualPresenter.OnEnable` read a networked property before the state existed, which threw on a Client when a Goblin entered
+  its area. It now checks `StateBufferIsValid`, like the other enemies.
+- `RaidInterestPeersPlayModeTests`: traps killed the Bat and the Goblin took the pickup of the shared pile, so both stand apart. The hit
+  reaction (0.2 s) was invisible at 8 frames per second, so the test makes it longer.
+- After the fixes: `RaidInterestPeers` 4/4, the scene objects test twice in a row, and both US-106 classes pass. The full suites were not
+  repeated after the merge.

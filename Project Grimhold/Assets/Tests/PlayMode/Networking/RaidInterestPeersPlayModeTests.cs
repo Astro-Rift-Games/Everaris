@@ -145,7 +145,8 @@ namespace Tests.PlayMode.Networking
 
             Assert.That(attacks, Is.Zero, "A false attack.");
             yield return Until(() => _client.TryFindObject(late.Id, out _), "The enemy that spawned far away never arrived.");
-            // The reaction can be shorter than a slow frame, so one hit is not enough to see it.
+            // A reaction shorter than a slow frame starts and ends without being seen.
+            typeof(DamageFeedbackPresenter).GetField("_duration", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(feedback, 2f);
             bool reacted = false;
             for (int hit = 0; hit < 10 && !reacted; hit++)
             {
@@ -187,7 +188,7 @@ namespace Tests.PlayMode.Networking
             yield return Until(() => _client.TryFindObject(clientAvatar.Id, out _), "The Client never saw its avatar.");
             yield return new WaitForSecondsRealtime(0.5f);
             NetworkObject[] all = Object.FindObjectsByType<NetworkObject>(FindObjectsInactive.Include)
-                .Where(item => Vector2.Distance(item.transform.position, ScenePosition) < 1f).ToArray();
+                .Where(item => Vector2.Distance(item.transform.position, ScenePosition) < 9f).ToArray();
             Dictionary<string, NetworkObject> onHost = all.Where(item => item.Runner == _host).ToDictionary(item => item.name);
             Dictionary<string, NetworkObject> onClient = all.Where(item => item.Runner != _host).ToDictionary(item => item.name);
             Assert.That(onHost.Count, Is.EqualTo(PeerSceneManager.ScenePrefabs.Length));
@@ -265,6 +266,9 @@ namespace Tests.PlayMode.Networking
 
         // Far enough from both avatars.
         private static readonly Vector2 ScenePosition = new(-200f, 0f);
+        // Next to the enemies, a trap can kill the weakest one and the Goblin Raider takes the pickup before the test looks.
+        private static readonly Vector2 TrapOffset = new(8f, 0f);
+        private static readonly Vector2 PickupOffset = new(-8f, 0f);
 
         /// <summary>Every enemy, container, breakable, trap and pickup prefab in area mode.</summary>
         private static string[] AreaPrefabs() => AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" })
@@ -393,8 +397,15 @@ namespace Tests.PlayMode.Networking
                         foreach (GameObject root in loaded.GetRootGameObjects()) root.SetActive(false);
                     }
 
-                    foreach (string path in ScenePrefabs) SceneManager.MoveGameObjectToScene(
-                        Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), ScenePosition, Quaternion.identity), loaded);
+                    foreach (string path in ScenePrefabs)
+                    {
+                        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                        Vector2 position = ScenePosition;
+                        if (prefab.TryGetComponent(out BaseTrap _)) position += TrapOffset;
+                        if (prefab.TryGetComponent(out NetworkLootPickup _)) position += PickupOffset;
+                        SceneManager.MoveGameObjectToScene(Object.Instantiate(prefab, position, Quaternion.identity), loaded);
+                    }
+
                     yield return base.OnSceneLoaded(sceneRef, loaded, sceneParams);
                 }
                 finally

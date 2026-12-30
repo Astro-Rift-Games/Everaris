@@ -45,7 +45,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.GoblinRaider
         private void OnEnable()
         {
             CacheDependencies();
-            if (_daggerAttack != null && _daggerAttack.Object != null && _daggerAttack.Object.IsValid)
+            if (_daggerAttack != null && _daggerAttack.StateBufferIsValid)
             {
                 _lastSlashSequence = _daggerAttack.SlashSequence;
             }
