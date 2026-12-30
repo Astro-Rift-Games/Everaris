@@ -267,6 +267,7 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
             _entityRegistry);
         _raidHudPresenter.BindStatusFeedback(_empowerEffect, _purificationEffect, _immobilizationEffect,
             _movementController, _consumableController);
+        _raidHudPresenter.BindDislodgeFeedback(_lootDropController);
         _abilityHudPresenter.Bind(_abilityController, _manaController, _staminaController);
         BindTeammateHud();
         if (_downedHudPresenter != null)

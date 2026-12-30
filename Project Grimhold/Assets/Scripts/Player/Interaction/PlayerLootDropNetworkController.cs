@@ -56,6 +56,7 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
     public event Action<LootDropConfirmation> DropConfirmed;
     public event Action<bool> RequestInFlightChanged;
     public event Action<LootTransferTransportRejectionReason> TransportRejected;
+    public event Action<string> ItemsDislodgedNotice;
 
     public bool HasRequestInFlight => _clientRequest.HasInFlight;
 
@@ -100,6 +101,9 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
                     break;
                 case PresentationNotificationKind.DropConfirmed:
                     DropConfirmed?.Invoke(notification.Confirmation);
+                    break;
+                case PresentationNotificationKind.ItemsDislodged:
+                    ItemsDislodgedNotice?.Invoke(notification.DislodgeMessage);
                     break;
             }
         }
@@ -477,6 +481,278 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
             definition.LootId);
     }
 
+    /// <summary>
+    /// State-Authority involuntary dislodging triggered by a Goblin Raider dagger hit (GD-28 §4, Doc 07 §6).
+    /// Extracts up to <paramref name="maxSlots"/> distinct eligible backpack slots (1 unit per stack, full piece
+    /// if non-stackable), spawns independent world Pickups in divergent directions (1–2 u) with fallback to the
+    /// player position, preserves traceability/origins/equipment records/utility cooldowns, and notifies the HUD.
+    /// Returns the number of Pickups successfully materialized (shared 15 s cooldown starts only when > 0).
+    /// </summary>
+    internal int TryAuthoritativeDislodgeByGoblin(
+        EntityId attackerGoblinId,
+        int maxSlots,
+        float minDistance,
+        float maxDistance,
+        ulong seed)
+    {
+        if (!HasStateAuthority || !_dependenciesValid || _lootReceiver == null || _lootCatalog == null ||
+            !_pickupPrefab.IsValid || maxSlots <= 0)
+        {
+            return 0;
+        }
+
+        var eligibleSlots = new List<int>(LootInventoryRules.PhysicalSlotCount);
+        for (int slotIndex = 0; slotIndex < LootInventoryRules.PhysicalSlotCount; slotIndex++)
+        {
+            if (!_lootReceiver.TryGetInventorySlot(slotIndex, out LootInventorySlot slot) || slot.IsEmpty || !slot.IsValid)
+            {
+                continue;
+            }
+
+            if (!_lootCatalog.TryGetByIndex(slot.CatalogIndex, out LootDefinition def) ||
+                !ProjectGrimhold.Gameplay.Enemies.GoblinRaider.GoblinDislodgeRules.IsDefinitionEligibleForDislodge(def))
+            {
+                continue;
+            }
+
+            eligibleSlots.Add(slotIndex);
+        }
+
+        if (eligibleSlots.Count == 0)
+        {
+            return 0;
+        }
+
+        var selectedSlots = new List<int>(maxSlots);
+        ProjectGrimhold.Gameplay.Enemies.GoblinRaider.GoblinDislodgeRules.SelectDistinctSlotIndices(
+            eligibleSlots, maxSlots, seed, selectedSlots);
+
+        Vector2 origin = _dropOrigin != null ? (Vector2)_dropOrigin.position : (Vector2)transform.position;
+        IElevationProvider dropperElev = GetComponent<IElevationProvider>();
+        byte dropperFloor = dropperElev != null ? dropperElev.FloorIndex : (byte)0;
+        ElevationBand dropperBand = dropperElev != null ? dropperElev.EffectiveBand : ElevationBand.Base;
+        IUtilityCooldownProvider cooldownProvider = _consumableController;
+        int tick = Runner.Tick;
+
+        int succeeded = 0;
+        Span<int> dislodgedCatalogIndices = stackalloc int[3];
+        Span<Vector2> candidateOffsets = stackalloc Vector2[5];
+
+        for (int ordinal = 0; ordinal < selectedSlots.Count; ordinal++)
+        {
+            int slotIndex = selectedSlots[ordinal];
+            if (!_lootReceiver.TryGetInventorySlot(slotIndex, out LootInventorySlot slot) || slot.IsEmpty || !slot.IsValid ||
+                !_lootCatalog.TryGetByIndex(slot.CatalogIndex, out LootDefinition def))
+            {
+                continue;
+            }
+
+            int revision = _lootReceiver.LootChangeSequence;
+            var planningRequest = new LootTransferRequest(
+                _lootReceiver.Id,
+                _lootReceiver.Id,
+                def.LootId,
+                1,
+                tick,
+                slotIndex,
+                revision);
+
+            if (!_lootReceiver.TryResolveRaidLootOriginTransfer(
+                    planningRequest,
+                    RaidLootOriginSelectionOrder.PlayerFirst,
+                    out RaidLootOriginTransfer originTransfer))
+            {
+                continue;
+            }
+
+            int candidateCount = ProjectGrimhold.Gameplay.Enemies.GoblinRaider.GoblinDislodgeRules.ComputeSectorCandidateOffsets(
+                ordinal, selectedSlots.Count, minDistance, maxDistance, seed, candidateOffsets);
+
+            if (!TryResolveDislodgePosition(origin, dropperFloor, dropperBand, candidateOffsets.Slice(0, candidateCount), out Vector2 spawnPos))
+            {
+                // Individual failure keeps this item in inventory without cancelling the other slots (CA-10).
+                continue;
+            }
+
+            TickTimer utilityCooldown = cooldownProvider != null ? cooldownProvider.GetUtilityCooldown(def.LootId) : default;
+            var entry = new LootEntry(def.LootId, 1);
+            bool overrideApplied = false;
+            NetworkLootPickup callbackPickup = null;
+
+            NetworkSpawnStatus spawnStatus = Runner.TrySpawn(
+                _pickupPrefab,
+                out NetworkObject pickupObject,
+                spawnPos,
+                Quaternion.identity,
+                inputAuthority: null,
+                onBeforeSpawned: (callbackRunner, instance) =>
+                {
+                    if (instance != null && instance.TryGetComponent(out WorldObjectElevation pickupElev))
+                    {
+                        pickupElev.SetElevationAuthoritative(dropperFloor, dropperBand);
+                    }
+
+                    callbackPickup = instance != null ? instance.GetComponent<NetworkLootPickup>() : null;
+                    overrideApplied = callbackPickup != null &&
+                        callbackPickup.TrySetSpawnContentOverride(
+                            callbackRunner,
+                            instance,
+                            entry,
+                            initiallyPublished: false,
+                            firstAcquisitionEligibleAmount: 0,
+                            originTransfer: originTransfer,
+                            cooldownExpiration: utilityCooldown);
+                });
+
+            bool validSpawn = spawnStatus == NetworkSpawnStatus.Spawned &&
+                pickupObject != null && pickupObject.Id.IsValid && callbackPickup != null &&
+                callbackPickup.Object == pickupObject && overrideApplied &&
+                callbackPickup.IsInitialized && callbackPickup.Amount == 1 &&
+                callbackPickup.LootDefinition == def &&
+                callbackPickup.ValidateDropPublication(Runner, pickupObject);
+
+            if (!validSpawn)
+            {
+                CompensateFailedSpawn(pickupObject);
+                continue;
+            }
+
+            var extraction = new LootTransferRequest(
+                _lootReceiver.Id,
+                callbackPickup.Id,
+                def.LootId,
+                1,
+                tick,
+                slotIndex,
+                revision);
+
+            if (_lootReceiver.ValidateExtraction(extraction) != LootTransferFailureReason.None)
+            {
+                CompensateFailedSpawn(pickupObject);
+                continue;
+            }
+
+            _lootReceiver.CommitRaidLootExtraction(extraction, originTransfer);
+            if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+            {
+                RaidTraceabilityOwnerKey sourceKey = RaidTraceabilityOwnerKey.PlayerBackpack(_lootReceiver.Id);
+                RaidTraceabilityOwnerKey destKey = RaidTraceabilityOwnerKey.Pickup(callbackPickup.Id);
+                if (EquipmentInstance.IsEquipment(def))
+                {
+                    ledger.TransferUnit(sourceKey, destKey, slot.CatalogIndex, originTransfer.Record, originTransfer.Record);
+                }
+                else
+                {
+                    ledger.TransferStackable(sourceKey, destKey, slot.CatalogIndex, 1, isGem: def.GemDefinition != null);
+                }
+            }
+
+            PlayerMissionContributionLedger.NotifyPlayerRaidResourcePossession(this, def.LootId);
+            if (cooldownProvider != null && _lootReceiver.GetLootAmount(def.LootId) == 0)
+            {
+                cooldownProvider.ClearUtilityCooldown(def.LootId);
+            }
+
+            callbackPickup.CommitDropPublication(Runner, pickupObject);
+            if (succeeded < dislodgedCatalogIndices.Length)
+            {
+                dislodgedCatalogIndices[succeeded] = slot.CatalogIndex;
+            }
+            succeeded++;
+        }
+
+        if (succeeded > 0)
+        {
+            RPC_NotifyItemsDislodged(
+                succeeded,
+                succeeded > 0 ? dislodgedCatalogIndices[0] : -1,
+                succeeded > 1 ? dislodgedCatalogIndices[1] : -1,
+                succeeded > 2 ? dislodgedCatalogIndices[2] : -1);
+        }
+
+        return succeeded;
+    }
+
+    private bool TryResolveDislodgePosition(
+        Vector2 origin,
+        byte floorIndex,
+        ElevationBand band,
+        ReadOnlySpan<Vector2> candidateOffsets,
+        out Vector2 resolvedPosition)
+    {
+        for (int i = 0; i < candidateOffsets.Length; i++)
+        {
+            Vector2 target = origin + candidateOffsets[i];
+            if (EnemyVisionRules.HasLineOfSightOnBand(floorIndex, band, origin, target, _worldCollisionMask) &&
+                IsPlacementClear(target, floorIndex, band))
+            {
+                resolvedPosition = target;
+                return true;
+            }
+        }
+
+        // Fallback to victim's own position when every radial candidate is blocked (CA-10).
+        if (IsPlacementClear(origin, floorIndex, band))
+        {
+            resolvedPosition = origin;
+            return true;
+        }
+
+        resolvedPosition = default;
+        return false;
+    }
+
+    private bool IsPlacementClear(Vector2 candidate, byte floorIndex, ElevationBand band)
+    {
+        var filter = new ContactFilter2D
+        {
+            useLayerMask = true,
+            useTriggers = false
+        };
+        filter.SetLayerMask(_worldCollisionMask);
+
+        int hitCount = Physics2D.OverlapCircle(candidate, _clearanceRadius, filter, _placementHits);
+        for (int h = 0; h < hitCount; h++)
+        {
+            Collider2D col = _placementHits[h];
+            if (col == null) continue;
+            ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(col);
+            if (ElevationCollisionRules.ShouldCollideWithSurface(floorIndex, band, in surface))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority, InvokeLocal = true)]
+    private void RPC_NotifyItemsDislodged(int count, int idx0, int idx1, int idx2)
+    {
+        if (count <= 0 || _lootCatalog == null)
+        {
+            return;
+        }
+
+        int[] indices = { idx0, idx1, idx2 };
+        var names = new List<string>(Mathf.Clamp(count, 1, 3));
+        for (int i = 0; i < count && i < indices.Length; i++)
+        {
+            if (indices[i] >= 0 && _lootCatalog.TryGetByIndex(indices[i], out LootDefinition def) && def != null)
+            {
+                names.Add(def.DisplayName);
+            }
+        }
+
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        string msg = $"¡Te desprendieron: {string.Join(", ", names)}!";
+        Enqueue(PresentationNotification.Dislodged(msg));
+    }
+
     private bool TryResolveDropPosition(out Vector2 position)
     {
         position = default;
@@ -641,7 +917,8 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
     {
         RequestInFlightChanged,
         TransportRejected,
-        DropConfirmed
+        DropConfirmed,
+        ItemsDislodged
     }
 
     private readonly struct PresentationNotification
@@ -650,17 +927,20 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
         public bool HasRequestInFlight { get; }
         public LootTransferTransportRejectionReason TransportRejectionReason { get; }
         public LootDropConfirmation Confirmation { get; }
+        public string DislodgeMessage { get; }
 
         private PresentationNotification(
             PresentationNotificationKind kind,
             bool hasRequestInFlight,
             LootTransferTransportRejectionReason transportRejectionReason,
-            in LootDropConfirmation confirmation)
+            in LootDropConfirmation confirmation,
+            string dislodgeMessage = null)
         {
             Kind = kind;
             HasRequestInFlight = hasRequestInFlight;
             TransportRejectionReason = transportRejectionReason;
             Confirmation = confirmation;
+            DislodgeMessage = dislodgeMessage;
         }
 
         public static PresentationNotification RequestState(bool inFlight) =>
@@ -671,6 +951,9 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
 
         public static PresentationNotification Drop(in LootDropConfirmation confirmation) =>
             new(PresentationNotificationKind.DropConfirmed, false, default, confirmation);
+
+        public static PresentationNotification Dislodged(string message) =>
+            new(PresentationNotificationKind.ItemsDislodged, false, default, default, message);
     }
 
 #if UNITY_EDITOR

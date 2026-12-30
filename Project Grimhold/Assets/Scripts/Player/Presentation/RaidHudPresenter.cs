@@ -19,6 +19,7 @@ public sealed class RaidHudPresenter : MonoBehaviour
     private PlayerInputReader _feedbackInputReader;
     private PlayerMovementNetworkController _feedbackMovement;
     private PlayerConsumableNetworkController _feedbackConsumable;
+    private PlayerLootDropNetworkController _feedbackDropController;
     private bool _hasSprintRejectionBaseline;
     private int _observedSprintRejectedSequence;
 
@@ -216,6 +217,11 @@ public sealed class RaidHudPresenter : MonoBehaviour
             _feedbackConsumable.ArcaneDetectorActivated -= OnArcaneDetectorActivated;
         }
         _feedbackConsumable = null;
+        if (_feedbackDropController != null)
+        {
+            _feedbackDropController.ItemsDislodgedNotice -= ShowRejectionNotice;
+            _feedbackDropController = null;
+        }
         _feedbackMovement = null;
         _hasSprintRejectionBaseline = false;
         _character = null;
@@ -286,6 +292,20 @@ public sealed class RaidHudPresenter : MonoBehaviour
         else
         {
             Debug.LogError($"{nameof(RaidHudPresenter)} requires its serialized status feedback view.", this);
+        }
+    }
+
+    public void BindDislodgeFeedback(PlayerLootDropNetworkController dropController)
+    {
+        if (_feedbackDropController != null)
+        {
+            _feedbackDropController.ItemsDislodgedNotice -= ShowRejectionNotice;
+        }
+
+        _feedbackDropController = dropController;
+        if (_feedbackDropController != null)
+        {
+            _feedbackDropController.ItemsDislodgedNotice += ShowRejectionNotice;
         }
     }
 

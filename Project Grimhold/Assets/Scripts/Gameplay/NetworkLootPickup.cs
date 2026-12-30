@@ -482,6 +482,104 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
         return ToInteractionResult(transferResult, true);
     }
 
+    /// <summary>
+    /// State-Authority atomic collection by a Goblin Raider (US-106 / TASK-405).
+    /// Uses the same <see cref="IsConsumed"/> mutex as player <see cref="Interact"/> so concurrent
+    /// player and Goblin pickups never duplicate or lose units. Supports partial stack collection.
+    /// </summary>
+    internal bool TryCollectByGoblin(
+        EntityId goblinId,
+        int maxAdmissibleAmount,
+        out LootDefinition definition,
+        out int collectedAmount,
+        out RaidLootOriginTransfer collectedOrigins,
+        out EquipmentUnitNetworkData collectedModifiers,
+        out TickTimer collectedCooldown)
+    {
+        definition = null;
+        collectedAmount = 0;
+        collectedOrigins = null;
+        collectedModifiers = default;
+        collectedCooldown = default;
+
+        if (!HasStateAuthority || !IsAvailable || _resolvedLootDefinition == null ||
+            SynchronizedAmount <= 0 || maxAdmissibleAmount <= 0 || goblinId.Value == 0)
+        {
+            return false;
+        }
+
+        int totalAmount = SynchronizedAmount;
+        bool isEquipment = EquipmentInstance.IsEquipment(_resolvedLootDefinition);
+        int take = isEquipment ? 1 : System.Math.Min(totalAmount, maxAdmissibleAmount);
+        if (take <= 0 || (isEquipment && maxAdmissibleAmount < 1))
+        {
+            return false;
+        }
+
+        IsConsumed = true;
+        if (!TryResolveRaidOriginTransfer(out RaidLootOriginTransfer originTransfer) ||
+            !originTransfer.TrySplit(take, out collectedOrigins, out RaidLootOriginTransfer remainderOrigins))
+        {
+            IsConsumed = false;
+            return false;
+        }
+
+        if (!LootFirstAcquisitionRules.TryResolveExtraction(
+                totalAmount,
+                FirstAcquisitionEligibleAmount,
+                take,
+                out _,
+                out int remainingAmount,
+                out int remainingEligibleAmount))
+        {
+            IsConsumed = false;
+            return false;
+        }
+
+        RaidLootPickupCompactOriginState remainderOriginState = default;
+        if (remainingAmount > 0 &&
+            !RaidLootPickupOriginStateCodec.TryEncode(remainderOrigins, remainingAmount, out remainderOriginState))
+        {
+            IsConsumed = false;
+            return false;
+        }
+
+        definition = _resolvedLootDefinition;
+        collectedAmount = take;
+        collectedModifiers = Modifiers;
+        collectedCooldown = CooldownExpiration;
+        if (!Modifiers.IsEmpty)
+        {
+            collectedOrigins = collectedOrigins.WithRecord(Modifiers);
+        }
+
+        if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            RaidTraceabilityOwnerKey sourceKey = RaidTraceabilityOwnerKey.Pickup(Id);
+            RaidTraceabilityOwnerKey destKey = RaidTraceabilityOwnerKey.GoblinLootBag(goblinId);
+            if (isEquipment)
+            {
+                ledger.TransferUnit(sourceKey, destKey, LootCatalogIndex, Modifiers, Modifiers);
+            }
+            else
+            {
+                ledger.TransferStackable(sourceKey, destKey, LootCatalogIndex, take, isGem: definition.GemDefinition != null);
+            }
+        }
+
+        FirstAcquisitionEligibleAmount = remainingEligibleAmount;
+        if (remainingAmount > 0)
+        {
+            SynchronizedAmount = remainingAmount;
+            RaidOriginState = remainderOriginState;
+            IsConsumed = false;
+            return true;
+        }
+
+        Runner.Despawn(Object);
+        return true;
+    }
+
     private LootTransferRequest CreateTransferRequest(in InteractionRequest request, int amount) =>
         new(Id, request.InteractorId, _resolvedLootDefinition.LootId, amount, request.SimulationTick);
 

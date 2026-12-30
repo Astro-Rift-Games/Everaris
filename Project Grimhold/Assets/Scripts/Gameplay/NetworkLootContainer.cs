@@ -47,6 +47,10 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
     [SerializeField, Range(1, MaxDistinctLootTypes)]
     private int _slotCapacity = DefaultWorldSlotCapacity;
 
+    [Tooltip("Extra reserved slots beyond the base world capacity (e.g. 3 for Goblin Raider 9-slot corpse: 6 own + 3 stolen).")]
+    [SerializeField, Min(0)]
+    private int _reservedBonusSlotCapacity;
+
     [SerializeField]
     private bool _startsAvailable = true;
 
@@ -125,6 +129,8 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
 
     public new EntityId Id => Object != null ? new EntityId(unchecked((int)Object.Id.Raw)) : default;
     public int SlotCapacity => _slotCapacity;
+    public int ReservedBonusSlotCapacity => _reservedBonusSlotCapacity;
+    public int OwnLootSlotCapacity => Mathf.Max(1, _slotCapacity - _reservedBonusSlotCapacity);
     public LootDefinitionCatalog LootCatalog => _lootCatalog;
     public bool StartsAvailable => _startsAvailable;
     public bool StartsLocked => _startsLocked;
@@ -1838,6 +1844,59 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
         }
     }
 
+    /// <summary>
+    /// State-Authority deposit of an item transferred intact from an enemy's internal bag (e.g. Goblin Raider's
+    /// 3 stolen slots into the 9-slot corpse). Never rerolls loot and never applies Luck or Chaos Coin modifiers.
+    /// </summary>
+    internal bool TryDepositTransferredBagEntryAuthoritative(
+        LootId lootId,
+        int amount,
+        RaidLootOriginTransfer originTransfer,
+        TickTimer utilityCooldown,
+        EntityId sourceEnemyId)
+    {
+        if (!HasStateAuthority || !IsInitialized || !IsAvailable || !_isRegistered ||
+            _raidOriginState == null || _lootCatalog == null || amount <= 0 ||
+            originTransfer == null || !lootId.IsValid || sourceEnemyId.Value == 0 ||
+            !_lootCatalog.TryGetIndex(lootId, out int catalogIndex) ||
+            !_lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition definition))
+        {
+            return false;
+        }
+
+        var request = new LootTransferRequest(sourceEnemyId, Id, lootId, amount, Runner != null ? Runner.Tick : 0);
+        if (ValidateReceive(request) != LootTransferFailureReason.None ||
+            ValidateRaidLootOriginReceive(request, originTransfer) != LootTransferFailureReason.None)
+        {
+            return false;
+        }
+
+        CommitRaidLootReceive(request, originTransfer);
+
+        if (Runner != null && !utilityCooldown.ExpiredOrNotRunning(Runner))
+        {
+            SetUtilityCooldown(lootId, utilityCooldown);
+        }
+
+        if (Runner != null && RaidLootTraceabilityLedger.TryGet(Runner, out RaidLootTraceabilityLedger ledger))
+        {
+            RaidTraceabilityOwnerKey sourceKey = RaidTraceabilityOwnerKey.GoblinLootBag(sourceEnemyId);
+            RaidTraceabilityOwnerKey destKey = RaidTraceabilityOwnerKey.Container(Id);
+            if (EquipmentInstance.IsEquipment(definition))
+            {
+                ledger.TransferUnit(sourceKey, destKey, catalogIndex, originTransfer.Record, originTransfer.Record);
+            }
+            else
+            {
+                ledger.TransferStackable(sourceKey, destKey, catalogIndex, amount, isGem: definition.GemDefinition != null);
+            }
+        }
+
+        return true;
+    }
+
     private int MaximumConfiguredSlotCapacity =>
-        _supportsFullPlayerInventory ? MaxDistinctLootTypes : DefaultWorldSlotCapacity;
+        _supportsFullPlayerInventory
+            ? MaxDistinctLootTypes
+            : Mathf.Min(MaxDistinctLootTypes, DefaultWorldSlotCapacity + _reservedBonusSlotCapacity);
 }
