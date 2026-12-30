@@ -1,0 +1,75 @@
+{
+    "Scenario": "multilayer-pursuit",
+    "Limits": [
+        {
+            "Metric": "projectile_burst_ms",
+            "Statistic": 0,
+            "Max": 5.8
+        },
+        {
+            "Metric": "projectile_burst_alloc_bytes",
+            "Statistic": 0,
+            "Max": 35300.0
+        },
+        {
+            "Metric": "pickup_spawn_alloc_bytes",
+            "Statistic": 0,
+            "Max": 2710.0
+        },
+        {
+            "Metric": "tick_ms",
+            "Statistic": 0,
+            "Max": 4.4
+        },
+        {
+            "Metric": "tick_ms",
+            "Statistic": 2,
+            "Max": 8.28
+        },
+        {
+            "Metric": "gc_alloc_tick_bytes",
+            "Statistic": 0,
+            "Max": 7250.0
+        },
+        {
+            "Metric": "instantiate_per_tick",
+            "Statistic": 0,
+            "Max": 1.84
+        },
+        {
+            "Metric": "destroy_per_tick",
+            "Statistic": 0,
+            "Max": 3.39
+        },
+        {
+            "Metric": "draw_calls",
+            "Statistic": 0,
+            "Max": 318.0
+        },
+        {
+            "Metric": "frame_time_ms",
+            "Statistic": 2,
+            "Max": 44.0
+        },
+        {
+            "Metric": "repath_burst_peak_tick_ms",
+            "Statistic": 0,
+            "Max": 12.0
+        },
+        {
+            "Metric": "repath_burst_peak_tick_ms",
+            "Statistic": 2,
+            "Max": 15.6
+        },
+        {
+            "Metric": "repath_burst_wait_ticks",
+            "Statistic": 0,
+            "Max": 5.0
+        },
+        {
+            "Metric": "repath_burst_unserved",
+            "Statistic": 4,
+            "Max": 0.0
+        }
+    ]
+}

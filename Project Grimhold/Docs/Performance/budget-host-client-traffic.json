@@ -1,0 +1,25 @@
+{
+    "Scenario": "host-client-traffic",
+    "Limits": [
+        {
+            "Metric": "host_out_bytes_per_second",
+            "Statistic": 0,
+            "Max": 16100.0
+        },
+        {
+            "Metric": "client_out_bytes_per_second",
+            "Statistic": 0,
+            "Max": 970.0
+        },
+        {
+            "Metric": "host_words_written_per_second",
+            "Statistic": 0,
+            "Max": 3730.0
+        },
+        {
+            "Metric": "network_receive_ms_per_second",
+            "Statistic": 0,
+            "Max": 9.8
+        }
+    ]
+}

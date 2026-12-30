@@ -1,0 +1,40 @@
+{
+    "Scenario": "isolated-allocations",
+    "Repetitions": 1,
+    "RecordedUtc": "2026-12-29T22:12:25.2783666Z",
+    "Commit": "d8a917a418a899148fd627ae41fbe2581302cf0f",
+    "DirtyTree": true,
+    "UnityVersion": "6000.6.8f1",
+    "Processor": "AMD Ryzen 7 6800H with Radeon Graphics ",
+    "GraphicsDevice": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "Resolution": "1920x1080",
+    "Environment": "Editor PlayMode",
+    "Metrics": [
+        {
+            "Name": "bomb_detonation_alloc_bytes",
+            "Unit": "B",
+            "Count": 30,
+            "Mean": 2009.6,
+            "P50": 976.0,
+            "P95": 9200.0,
+            "P99": 17392.0,
+            "Max": 17392.0,
+            "Total": 60288.0,
+            "P95Min": 9200.0,
+            "P95Max": 9200.0
+        },
+        {
+            "Name": "arcane_detector_alloc_bytes",
+            "Unit": "B",
+            "Count": 30,
+            "Mean": 1458.6666666666667,
+            "P50": 1188.0,
+            "P95": 2000.0,
+            "P99": 2000.0,
+            "Max": 2000.0,
+            "Total": 43760.0,
+            "P95Min": 2000.0,
+            "P95Max": 2000.0
+        }
+    ]
+}

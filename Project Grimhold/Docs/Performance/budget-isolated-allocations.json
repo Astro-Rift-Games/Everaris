@@ -1,0 +1,15 @@
+{
+    "Scenario": "isolated-allocations",
+    "Limits": [
+        {
+            "Metric": "bomb_detonation_alloc_bytes",
+            "Statistic": 0,
+            "Max": 2220.0
+        },
+        {
+            "Metric": "arcane_detector_alloc_bytes",
+            "Statistic": 0,
+            "Max": 1600.0
+        }
+    ]
+}

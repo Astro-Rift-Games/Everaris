@@ -1,0 +1,60 @@
+{
+    "Scenario": "dense-combat",
+    "Limits": [
+        {
+            "Metric": "projectile_burst_ms",
+            "Statistic": 0,
+            "Max": 6.1
+        },
+        {
+            "Metric": "projectile_burst_alloc_bytes",
+            "Statistic": 0,
+            "Max": 100000.0
+        },
+        {
+            "Metric": "pickup_spawn_alloc_bytes",
+            "Statistic": 0,
+            "Max": 2770.0
+        },
+        {
+            "Metric": "tick_ms",
+            "Statistic": 0,
+            "Max": 3.09
+        },
+        {
+            "Metric": "tick_ms",
+            "Statistic": 2,
+            "Max": 6.9
+        },
+        {
+            "Metric": "gc_alloc_tick_bytes",
+            "Statistic": 0,
+            "Max": 13500.0
+        },
+        {
+            "Metric": "instantiate_per_tick",
+            "Statistic": 0,
+            "Max": 0.92
+        },
+        {
+            "Metric": "destroy_per_tick",
+            "Statistic": 0,
+            "Max": 1.22
+        },
+        {
+            "Metric": "draw_calls",
+            "Statistic": 0,
+            "Max": 496.0
+        },
+        {
+            "Metric": "frame_time_ms",
+            "Statistic": 2,
+            "Max": 58.4
+        },
+        {
+            "Metric": "texture_memory_bytes",
+            "Statistic": 0,
+            "Max": 480000000.0
+        }
+    ]
+}
