@@ -265,6 +265,10 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Fixed an out-of-memory network crash during multiplayer raids.
 - Ranged enemies no longer jitter, stall after cooldown, or lose their target when backing into walls.
 - Falling through a broken floor or off a ledge near a wall no longer drops characters or items through the wall into another room.
+- The ring animation now plays when you socket a gem.
+- The Rapier's thrust glint now follows the blade when attacking down-right.
+- Your Duo partner can now extract safely after the player hosting the raid is defeated.
+- Restarting the game right after an extraction no longer discards the gear you had prepared for another raid.
 
 ### Balanced
 
@@ -276,6 +280,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The General Merchant sells up to 10 Rune Fragments per player each week, renewed on Monday.
 - Imbued weapons no longer add extra damage; their element now applies to the whole hit, so enemies weak to it take double and resistant ones take half.
 - Collapse reinforcement waves that include a Specter now bring fewer enemies, since a Specter counts as a bigger threat.
+- The Training Wand's range is back to its intended, shorter distance.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08
