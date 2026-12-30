@@ -11,6 +11,7 @@ public enum SandboxEnemyKind : byte
     SkeletonWarriorOffensive = 6,
     Specter = 7,
     BoneGolem = 8,
-    CatacombsBat = 9
+    CatacombsBat = 9,
+    GoblinRaider = 10
 }
 #endif

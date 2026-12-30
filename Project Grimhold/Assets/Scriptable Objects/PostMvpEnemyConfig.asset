@@ -15,3 +15,6 @@ MonoBehaviour:
   _enableCatacombsBat: 0
   _catacombsBatPrefab:
     RawGuidValue: 1c49e44473616964db9f1596759f1550l
+  _enableGoblinRaider: 0
+  _goblinRaiderPrefab:
+    RawGuidValue: e397db961b8e41844abaf3d11270c9d9l

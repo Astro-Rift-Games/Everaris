@@ -252,6 +252,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private IShieldDefenseProvider _shieldDefense;
     private IEnemySteeringModifier _steeringModifier;
     private IEnemyTargetAcquisitionListener _targetAcquisitionListener;
+    private IEnemyMovementOverride _movementOverride;
     private EntityElevationNetworkController _elevationController;
     private ElevationBand _homeAreaBand = ElevationBand.Base;
     private LayeredAStarSolver _postFallSolver;
@@ -666,23 +667,55 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         // Update sensor flags exactly once per tick; FSM states read the results.
         EvaluateSensors();
+        if (_movementOverride != null && _movementOverride.SuppressAttackInitiation)
+        {
+            IsAttacking = false;
+        }
         bool stunned = _stun != null && _stun.IsActive;
-
-        Vector2 moveDirection = ComputeMoveDirection();
 
         bool isAlive = _characterBase == null || _characterBase.IsAlive;
         bool blockedByRecovery = _combatAIController != null && (_combatAIController.IsInRecovery || _combatAIController.IsSequentialAttackInProgress);
+        bool blockedByAttackSequence = _combatAIController != null && _combatAIController.IsAttackSequenceActive;
+
+        bool usingMovementOverride = false;
+        Vector2 moveDirection;
+        float overrideSpeed = 0f;
+        if (isAlive && !IsImmobilized && !stunned && !IsDormant && !IsActivating && !blockedByRecovery && !blockedByAttackSequence &&
+            _movementOverride != null && _movementOverride.IsOverridingMovement &&
+            _movementOverride.TryResolveOverrideMove(out Vector2 overrideDir, out float requestedOverrideSpeed))
+        {
+            usingMovementOverride = true;
+            overrideSpeed = Mathf.Max(0f, requestedOverrideSpeed);
+            moveDirection = overrideDir;
+            if (_enableObstacleAvoidance && moveDirection.sqrMagnitude > ValidDirectionSqrThreshold && _characterBase != null)
+            {
+                Vector2 lookAheadTarget = (Vector2)transform.position + moveDirection.normalized * 1.5f;
+                moveDirection = _obstacleAvoidance.Steer(
+                    transform.position,
+                    lookAheadTarget,
+                    moveDirection,
+                    in _avoidanceSettings,
+                    (int)_characterBase.Id.Value,
+                    ElevationFloorIndex,
+                    ElevationEffectiveBand);
+            }
+        }
+        else
+        {
+            moveDirection = ComputeMoveDirection();
+        }
+
         // IsImmobilized is deliberately separate from IsControlEnabled (rewritten by every FSM state Enter). It
         // zeroes only the voluntary displacement below: the knockback block stays untouched, and attacking never
         // reads this value. Feeding it into canMove also makes an attacking, held enemy keep facing its target
         // (UpdateFacingDirection) and stops pursuit facing from following a path it cannot walk.
         // During Landing, ActiveMovementSpeedMultiplier already applies ElevationConfig 60%/30% speed while
         // EnemyCombatAIController blocks offensive actions via CanPerformOffensiveActions == false.
-        bool canMove = IsControlEnabled && isAlive && !IsImmobilized && !stunned && !IsDormant && !IsActivating && !blockedByRecovery;
+        bool canMove = (IsControlEnabled || usingMovementOverride) && isAlive && !IsImmobilized && !stunned && !IsDormant && !IsActivating && !blockedByRecovery;
 
         UpdateFacingDirection(moveDirection, canMove, isAlive);
 
-        float speed = (IsOnPursuit ? PursuitSpeed : _patrolSpeed) * ActiveMovementSpeedMultiplier;
+        float speed = (usingMovementOverride ? overrideSpeed : (IsOnPursuit ? PursuitSpeed : _patrolSpeed)) * ActiveMovementSpeedMultiplier;
         Vector2 displacement;
         if (!isAlive || IsImmobilized || stunned || IsDormant || IsActivating || blockedByRecovery)
         {
@@ -800,6 +833,25 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     /// Layer mask used for enemy line-of-sight and obstacle checks.
     /// </summary>
     public LayerMask ObstacleLayer => _obstacleLayer;
+    public LayerMask PlayerLayer => _playerLayer;
+    public float LeashRadius => _leashRadius;
+    public ElevationBand HomeAreaBand => _homeAreaBand;
+    public EnemyPathfindingNavigator PathfindingNavigator => _pathfindingNavigator;
+
+    /// <summary>Forces an authoritative return to Home Area without healing (e.g., Goblin fleeing beyond Combat Leash).</summary>
+    public void ForceReturnHomeAuthoritative()
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        ClearCurrentTarget();
+        IsOnPursuit = false;
+        IsAttacking = false;
+        IsReturningHome = true;
+        _pathfindingNavigator?.InvalidatePath();
+    }
 
     public byte ElevationFloorIndex => _elevationController != null ? _elevationController.FloorIndex : (byte)0;
     public ElevationBand ElevationEffectiveBand => _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
@@ -2345,6 +2397,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         if (_shieldDefense == null) _shieldDefense = GetComponent<IShieldDefenseProvider>();
         if (_steeringModifier == null) _steeringModifier = GetComponent<IEnemySteeringModifier>();
         if (_targetAcquisitionListener == null) _targetAcquisitionListener = GetComponent<IEnemyTargetAcquisitionListener>();
+        if (_movementOverride == null) _movementOverride = GetComponent<IEnemyMovementOverride>();
         if (_elevationController == null) _elevationController = GetComponent<EntityElevationNetworkController>();
         if (_combatAIController == null) _combatAIController = GetComponent<EnemyCombatAIController>();
         if (_movementMotor == null)

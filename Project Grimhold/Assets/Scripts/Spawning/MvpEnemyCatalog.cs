@@ -53,6 +53,7 @@ namespace Spawning
         public const string SpecterId = "specter";
         public const string BoneGolemId = "bone-golem";
         public const string CatacombsBatId = "catacombs-bat";
+        public const string GoblinRaiderId = "goblin-raider";
 
         public const string SkeletonWarriorArchetypeKey = "skeleton-warrior";
 
@@ -60,6 +61,11 @@ namespace Spawning
             CatacombsBatId, CatacombsBatId, "bat",
             threatCost: 1, baseSpawnWeight: 40, requiredEnvironment: DungeonEnvironmentResolver.Catacombs,
             minClearanceRadius: 0.35f, allowsFragileFloorSpawn: true);
+
+        private static readonly MvpEnemyProfile GoblinRaiderProfile = new MvpEnemyProfile(
+            GoblinRaiderId, GoblinRaiderId, "goblin",
+            threatCost: 3, baseSpawnWeight: 40, requiredEnvironment: DungeonEnvironmentResolver.Catacombs,
+            minClearanceRadius: 0.45f, allowsFragileFloorSpawn: true);
 
         private static readonly MvpEnemyProfile[] Profiles =
         {
@@ -161,6 +167,11 @@ namespace Spawning
                 case "murcielago-catacumbas":
                 case "murcielago-de-catacumbas":
                     return CatacombsBatId;
+                case "goblin":
+                case "goblinraider":
+                case "goblin-saqueador":
+                case "goblin-saqueador-de-catacumbas":
+                    return GoblinRaiderId;
                 default:
                     return key;
             }
@@ -185,6 +196,13 @@ namespace Spawning
                 return true;
             }
 
+            if ((postMvpFlags & PostMvpEnemyFlags.GoblinRaider) != 0 &&
+                string.Equals(normalized, GoblinRaiderId, StringComparison.OrdinalIgnoreCase))
+            {
+                profile = GoblinRaiderProfile;
+                return true;
+            }
+
             return ProfilesByNormalizedId.TryGetValue(normalized, out profile);
         }
 
@@ -201,6 +219,12 @@ namespace Spawning
 
             if ((postMvpFlags & PostMvpEnemyFlags.CatacombsBat) != 0 &&
                 string.Equals(normalized, CatacombsBatId, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if ((postMvpFlags & PostMvpEnemyFlags.GoblinRaider) != 0 &&
+                string.Equals(normalized, GoblinRaiderId, StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
@@ -223,7 +247,7 @@ namespace Spawning
 
         public static string ResolveArchetypeKey(string rawId)
         {
-            if (TryGetProfile(rawId, PostMvpEnemyFlags.CatacombsBat, out MvpEnemyProfile profile))
+            if (TryGetProfile(rawId, PostMvpEnemyFlags.CatacombsBat | PostMvpEnemyFlags.GoblinRaider, out MvpEnemyProfile profile))
             {
                 return profile.ArchetypeKey;
             }

@@ -350,7 +350,9 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
     private void SpawnCorpseLootContainerIfNeeded()
     {
-        if (!HasStateAuthority || EnemyLootDisabled || CorpseLootContainerId.IsValid)
+        IEnemyCorpseBonusLootProvider bonusLootProvider = GetComponent<IEnemyCorpseBonusLootProvider>();
+        bool hasBonusLoot = bonusLootProvider != null && bonusLootProvider.HasBonusCorpseLoot;
+        if (!HasStateAuthority || (EnemyLootDisabled && !hasBonusLoot) || CorpseLootContainerId.IsValid)
         {
             return;
         }
@@ -377,43 +379,50 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
         if (exactOverride == null)
         {
-            NetworkPrefabId corpsePrefabId = Runner.Config.PrefabTable.GetId((NetworkObjectGuid)_corpseLootContainerPrefab);
-            NetworkObject corpseTemplate = corpsePrefabId.IsValid
-                ? Runner.Config.PrefabTable.Load(corpsePrefabId, true)
-                : null;
-            NetworkLootContainer corpseTemplateContainer = corpseTemplate != null
-                ? corpseTemplate.GetComponent<NetworkLootContainer>()
-                : null;
-            if (corpseTemplateContainer == null)
+            if (EnemyLootDisabled)
             {
-                Debug.LogError(
-                    $"{nameof(EnemyCharacter)} cannot spawn corpse loot because {nameof(_corpseLootContainerPrefab)} has no {nameof(NetworkLootContainer)}.",
-                    this);
-                return;
+                exactOverride = Array.Empty<LootEntry>();
             }
-
-            if (!NetworkSpawnManager.TryRollEnemyLootContent(
-                    randomConfig,
-                    corpseTemplateContainer.LootCatalog,
-                    corpseTemplateContainer.SlotCapacity,
-                    effectiveSeed,
-                    additionalLuckBasisPoints,
-                    dropProbabilityMultiplier,
-                    out IReadOnlyList<LootEntry> preRolledContent,
-                    out string preRollError))
+            else
             {
-                Debug.LogError(
-                    $"{nameof(EnemyCharacter)} failed to roll corpse loot on death: {preRollError}",
-                    this);
-                return;
-            }
+                NetworkPrefabId corpsePrefabId = Runner.Config.PrefabTable.GetId((NetworkObjectGuid)_corpseLootContainerPrefab);
+                NetworkObject corpseTemplate = corpsePrefabId.IsValid
+                    ? Runner.Config.PrefabTable.Load(corpsePrefabId, true)
+                    : null;
+                NetworkLootContainer corpseTemplateContainer = corpseTemplate != null
+                    ? corpseTemplate.GetComponent<NetworkLootContainer>()
+                    : null;
+                if (corpseTemplateContainer == null)
+                {
+                    Debug.LogError(
+                        $"{nameof(EnemyCharacter)} cannot spawn corpse loot because {nameof(_corpseLootContainerPrefab)} has no {nameof(NetworkLootContainer)}.",
+                        this);
+                    return;
+                }
 
-            exactOverride = preRolledContent.Count == 0
-                ? Array.Empty<LootEntry>()
-                : new LootEntry[preRolledContent.Count];
-            for (int i = 0; i < preRolledContent.Count; i++)
-            {
-                exactOverride[i] = preRolledContent[i];
+                if (!NetworkSpawnManager.TryRollEnemyLootContent(
+                        randomConfig,
+                        corpseTemplateContainer.LootCatalog,
+                        corpseTemplateContainer.OwnLootSlotCapacity,
+                        effectiveSeed,
+                        additionalLuckBasisPoints,
+                        dropProbabilityMultiplier,
+                        out IReadOnlyList<LootEntry> preRolledContent,
+                        out string preRollError))
+                {
+                    Debug.LogError(
+                        $"{nameof(EnemyCharacter)} failed to roll corpse loot on death: {preRollError}",
+                        this);
+                    return;
+                }
+
+                exactOverride = preRolledContent.Count == 0
+                    ? Array.Empty<LootEntry>()
+                    : new LootEntry[preRolledContent.Count];
+                for (int i = 0; i < preRolledContent.Count; i++)
+                {
+                    exactOverride[i] = preRolledContent[i];
+                }
             }
         }
 
@@ -472,6 +481,10 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
         }
 
         CorpseLootContainerId = spawnedCorpse.Id;
+        if (hasBonusLoot)
+        {
+            bonusLootProvider.TransferBonusLootToCorpseAuthoritative(spawnedContainer, Runner);
+        }
     }
 
     private void NotifyEncounterOfDeath()

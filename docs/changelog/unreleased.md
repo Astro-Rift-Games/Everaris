@@ -4,32 +4,318 @@
 
 Release: Unreleased
 
-745 original commits; 745 canonical entries.
+751 original commits; 751 canonical entries.
 
 ## Canonical classification
 
-325 features; 202 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 56 tests; 24 maintenance; 37 other changes
+329 features; 202 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 57 tests; 24 maintenance; 38 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 43 | 21 | 1 | 0 | 15 | 2 |
+| Abilities | 44 | 21 | 1 | 0 | 15 | 2 |
 | Art & Animation | 64 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 33 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 210 | 129 | 5 | 2 | 67 | 8 |
-| Combat | 140 | 56 | 2 | 0 | 39 | 4 |
+| Build & Tooling | 210 | 129 | 5 | 2 | 68 | 8 |
+| Combat | 141 | 56 | 2 | 0 | 39 | 4 |
 | Documentation | 95 | 69 | 1 | 0 | 37 | 2 |
 | Extraction | 53 | 42 | 2 | 0 | 15 | 6 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 173 | 106 | 4 | 2 | 49 | 7 |
-| Movement | 27 | 12 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 109 | 69 | 0 | 0 | 29 | 2 |
-| Persistence & Backend | 103 | 87 | 2 | 1 | 31 | 4 |
-| Tests | 255 | 172 | 5 | 2 | 77 | 6 |
-| UI | 79 | 42 | 2 | 0 | 23 | 9 |
+| Inventory & Loot | 176 | 106 | 4 | 2 | 49 | 7 |
+| Movement | 28 | 12 | 0 | 0 | 8 | 1 |
+| Networking & Sessions | 109 | 69 | 0 | 0 | 29 | 3 |
+| Persistence & Backend | 104 | 87 | 2 | 1 | 31 | 4 |
+| Tests | 255 | 172 | 5 | 2 | 78 | 6 |
+| UI | 80 | 42 | 2 | 0 | 23 | 9 |
 | Unassigned | 6 | 6 | 1 | 0 | 36 | 2 |
-| World & Visibility | 95 | 41 | 2 | 0 | 19 | 16 |
+| World & Visibility | 95 | 41 | 2 | 0 | 19 | 17 |
 
 ## Original commit records
+
+### 4f86dc409e9a8f3d213ac730ba37032276a72377
+
+[4f86dc409e9a8f3d213ac730ba37032276a72377](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4f86dc409e9a8f3d213ac730ba37032276a72377)
+
+Date: 2026-12-30T12:13:55-03:00 · Classification: Tests (inferred) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+Add US-106 Goblin Raider EditMode and PlayMode automated tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- artifact-paths → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs, Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/Us106GoblinRaiderTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Enemies/Us106GoblinRaiderPlayModeTests.cs.meta
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1b2026f0d96519276c61f0bfc7fe99e34f69d2bb
+
+[1b2026f0d96519276c61f0bfc7fe99e34f69d2bb](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1b2026f0d96519276c61f0bfc7fe99e34f69d2bb)
+
+Date: 2026-12-30T12:13:55-03:00 · Classification: Features (inferred) · Systems: Abilities
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Goblin Raider to AbilitySandbox F9 enemy spawner
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scenes/AbilitySandbox.unity
+Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemyKind.cs
+Project Grimhold/Assets/Scripts/Sandbox/SandboxEnemySpawner.cs
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Goblin Raider to AbilitySandbox F9 enemy spawner
+- path → Abilities: Project Grimhold/Assets/Scenes/AbilitySandbox.unity
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 875fa69ea97655555602bfea1d91b43823e0aa3c
+
+[875fa69ea97655555602bfea1d91b43823e0aa3c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/875fa69ea97655555602bfea1d91b43823e0aa3c)
+
+Date: 2026-12-30T12:13:54-03:00 · Classification: Features (inferred) · Systems: Inventory & Loot
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add Goblin Raider prefabs, 9-slot corpse prefab, config, and loot table
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab
+Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab.meta
+Project Grimhold/Assets/Prefabs/Enemies/GoblinRaider.prefab
+Project Grimhold/Assets/Prefabs/Enemies/GoblinRaider.prefab.meta
+Project Grimhold/Assets/Scriptable Objects/GoblinRaiderConfig.asset
+Project Grimhold/Assets/Scriptable Objects/GoblinRaiderConfig.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset.meta
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add Goblin Raider prefabs, 9-slot corpse prefab, config, and loot table
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Enemies/GoblinCorpseLootContainer.prefab.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/GoblinRaiderLootTable.asset.meta
+- message-term → Inventory &amp; Loot: loot
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 3f96da08568f6217582d24441ef92a332ca3e24d
+
+[3f96da08568f6217582d24441ef92a332ca3e24d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3f96da08568f6217582d24441ef92a332ca3e24d)
+
+Date: 2026-12-30T12:13:54-03:00 · Classification: Other Changes (unknown) · Systems: Networking & Sessions, World & Visibility
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Wire Post-MVP Goblin Raider flag, Catacombs catalog entry, and pack rules
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/PostMvpEnemyConfig.asset
+Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+Project Grimhold/Assets/Scripts/Spawning/MvpEnemyCatalog.cs
+Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyConfig.cs
+Project Grimhold/Assets/Scripts/Spawning/PostMvpEnemyFlags.cs
+```
+
+#### Classification evidence
+
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/EnemySpawnCandidateResolver.cs
+- message-term → World &amp; Visibility: Catacombs
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### 278aa4cbb4f36fa159806199de52b2aa3a5dd589
+
+[278aa4cbb4f36fa159806199de52b2aa3a5dd589](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/278aa4cbb4f36fa159806199de52b2aa3a5dd589)
+
+Date: 2026-12-30T12:13:54-03:00 · Classification: Features (inferred) · Systems: Combat, Inventory & Loot, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Implement Goblin Raider combat, dislodge, 3-slot bag, looting AI, and presenter
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeCooldownRegistry.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeCooldownRegistry.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinDislodgeRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootingCoordinator.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootingCoordinator.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderAIController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderAIController.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderConfig.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderVisualPresenter.cs.meta
+```
+
+#### Classification evidence
+
+- subject-action → Features: Implement Goblin Raider combat, dislodge, 3-slot bag, looting AI, and presenter
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderDaggerAttack.cs.meta
+- message-term → Combat: combat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagController.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinLootBagRules.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/Enemies/GoblinRaider/GoblinRaiderProfileRules.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b16d23437a64f46ceb29cf8623698f6cac2c80d8
+
+[b16d23437a64f46ceb29cf8623698f6cac2c80d8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b16d23437a64f46ceb29cf8623698f6cac2c80d8)
+
+Date: 2026-12-30T12:13:54-03:00 · Classification: Features (inferred) · Systems: Movement, Inventory & Loot, UI
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Add core movement override, dislodgement, traceability, and 9-slot corpse hooks
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs
+Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs
+Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs.meta
+Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs
+Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+```
+
+#### Classification evidence
+
+- subject-action → Features: Add core movement override, dislodgement, traceability, and 9-slot corpse hooks
+- path → Movement: Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Core/IEnemyMovementOverride.cs.meta
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+- message-term → Movement: movement
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Core/IEnemyCorpseBonusLootProvider.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/RaidLootTraceabilityLedger.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### b089611c97fb8d2cc1844220c2297aa1ca056505
 

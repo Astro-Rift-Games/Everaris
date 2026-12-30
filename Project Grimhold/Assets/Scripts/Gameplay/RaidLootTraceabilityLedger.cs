@@ -9,7 +9,8 @@ public enum RaidTraceabilityOwnerKind
     Container = 2,
     Pickup = 3,
     PendingParticipantBackpack = 4,
-    PendingParticipantEquipment = 5
+    PendingParticipantEquipment = 5,
+    GoblinLootBag = 6
 }
 
 /// <summary>Identifies a State Authority holder of Raid traceability without expanding any Fusion networked struct.</summary>
@@ -34,6 +35,7 @@ public readonly struct RaidTraceabilityOwnerKey : IEquatable<RaidTraceabilityOwn
     public static RaidTraceabilityOwnerKey PlayerEquipment(EntityId entityId) => new(RaidTraceabilityOwnerKind.PlayerEquipment, unchecked((uint)entityId.Value));
     public static RaidTraceabilityOwnerKey Container(EntityId entityId) => new(RaidTraceabilityOwnerKind.Container, unchecked((uint)entityId.Value));
     public static RaidTraceabilityOwnerKey Pickup(EntityId entityId) => new(RaidTraceabilityOwnerKind.Pickup, unchecked((uint)entityId.Value));
+    public static RaidTraceabilityOwnerKey GoblinLootBag(EntityId entityId) => new(RaidTraceabilityOwnerKind.GoblinLootBag, unchecked((uint)entityId.Value));
     internal static RaidTraceabilityOwnerKey PendingBackpack(RaidParticipantId participantId) => new(RaidTraceabilityOwnerKind.PendingParticipantBackpack, unchecked((uint)participantId.Value));
     internal static RaidTraceabilityOwnerKey PendingEquipment(RaidParticipantId participantId) => new(RaidTraceabilityOwnerKind.PendingParticipantEquipment, unchecked((uint)participantId.Value));
 
