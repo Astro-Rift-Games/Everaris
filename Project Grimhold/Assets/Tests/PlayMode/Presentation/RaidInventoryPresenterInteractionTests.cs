@@ -563,20 +563,26 @@ namespace Tests.PlayMode.Presentation
         }
 
         [Test]
-        public void ChestAndPersistentEnemy_ContainMatchingContainerAndAdapterComposition()
+        public void ChestAndEnemyCorpse_ContainMatchingContainerAndAdapterComposition()
         {
             NetworkLootContainer chestContainer = _chestInstance.GetComponent<NetworkLootContainer>();
             NetworkLootContainerInteractable chestInteractable = _chestInstance.GetComponent<NetworkLootContainerInteractable>();
-            NetworkLootContainer enemyContainer = _enemyInstance.GetComponent<NetworkLootContainer>();
-            NetworkLootContainerInteractable enemyInteractable = _enemyInstance.GetComponent<NetworkLootContainerInteractable>();
+            Assert.That(_enemyInstance.GetComponent<NetworkLootContainer>(), Is.Null);
+            Assert.That(_enemyInstance.GetComponent<NetworkLootContainerInteractable>(), Is.Null);
+
+            GameObject corpsePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab");
+            Assert.That(corpsePrefab, Is.Not.Null);
+            NetworkLootContainer corpseContainer = corpsePrefab.GetComponent<NetworkLootContainer>();
+            NetworkLootContainerInteractable corpseInteractable = corpsePrefab.GetComponent<NetworkLootContainerInteractable>();
 
             Assert.That(chestContainer, Is.Not.Null);
             Assert.That(chestInteractable, Is.Not.Null);
-            Assert.That(enemyContainer, Is.Not.Null);
-            Assert.That(enemyInteractable, Is.Not.Null);
-            Assert.That(chestInteractable.GetType(), Is.EqualTo(enemyInteractable.GetType()));
-            Assert.That(chestContainer.GetType(), Is.EqualTo(enemyContainer.GetType()));
-            Assert.That(enemyContainer.StartsAvailable, Is.False);
+            Assert.That(corpseContainer, Is.Not.Null);
+            Assert.That(corpseInteractable, Is.Not.Null);
+            Assert.That(chestInteractable.GetType(), Is.EqualTo(corpseInteractable.GetType()));
+            Assert.That(chestContainer.GetType(), Is.EqualTo(corpseContainer.GetType()));
+            Assert.That(corpseContainer.StartsAvailable, Is.True);
         }
 
         [Test]

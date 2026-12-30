@@ -29,6 +29,7 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
     public ElevationBand EffectiveBand => ElevationMath.ToEffectiveBand(LogicalHeight);
     public VerticalMovementState VerticalState => VerticalMovementState.Grounded;
     public SpatialIdentity SpatialIdentity => new SpatialIdentity(FloorIndex, transform.position, CurrentBand, LogicalHeight);
+    public bool IsAerialFlying => false;
 
     private bool HasValidNetworkState => Object != null && Object.IsValid;
 
@@ -83,14 +84,27 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
     /// <summary>
     /// Relocates a pickup or corpse onto a lower cota receptor after floor rupture (Doc 24 §11).
     /// </summary>
-    public void ApplyDropToReceptorAuthoritative(byte floorIndex, ElevationBand targetBand, Vector2 receptorPosition)
+    public void ApplyDropToReceptorAuthoritative(
+        byte floorIndex,
+        ElevationBand targetBand,
+        Vector2 receptorPosition,
+        string receptorContext = null)
     {
         if (HasValidNetworkState && !HasStateAuthority)
         {
             return;
         }
 
-        SetElevationAuthoritative(floorIndex, targetBand);
-        transform.position = new Vector3(receptorPosition.x, receptorPosition.y, transform.position.z);
+        ElevationBand clamped = ElevationMath.ClampBand((int)targetBand);
+        Vector2 settledPos = ReceptorLandingResolver.ResolveLandingPosition(
+            receptorPosition,
+            floorIndex,
+            clamped,
+            registry: null,
+            selfId: _registeredEntityId,
+            receptorContext: receptorContext ?? name,
+            logContext: this);
+        SetElevationAuthoritative(floorIndex, clamped);
+        transform.position = new Vector3(settledPos.x, settledPos.y, transform.position.z);
     }
 }

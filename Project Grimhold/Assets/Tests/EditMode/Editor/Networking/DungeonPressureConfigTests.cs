@@ -132,13 +132,13 @@ public class DungeonPressureConfigTests
     }
 
     [Test]
-    public void Validate_PopulationBudgetExceedsGlobal_ReturnsFalse()
+    public void Validate_NegativePopulationBudget_ReturnsFalse()
     {
         var config = CreateValidConfig();
-        SetPolicyValue(config, "_criticalPressurePolicy", new Spawning.ReinforcementPolicy { PopulationBudget = 50, EvaluationIntervalSeconds = 5f, MaxSpawnsPerAttempt = 5 });
-        
+        SetPolicyValue(config, "_criticalPressurePolicy", new Spawning.ReinforcementPolicy { PopulationBudget = -1, EvaluationIntervalSeconds = 5f, MaxSpawnsPerAttempt = 5 });
+
         Assert.IsFalse(config.Validate(out string error));
-        StringAssert.Contains("exceeding MaxGlobalEnemies", error);
+        StringAssert.Contains("negative PopulationBudget", error);
     }
 
     [Test]

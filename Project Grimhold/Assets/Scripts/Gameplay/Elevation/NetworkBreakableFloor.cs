@@ -22,6 +22,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
     private static void ResetStaticState()
     {
         ActiveFloors.Clear();
+        AnyFloorBrokenAuthoritative = null;
     }
 
     [SerializeField] private ElevationConfig _config;
@@ -56,6 +57,9 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
     /// <summary>Raised on State Authority when this floor irreversibly breaks.</summary>
     public event Action<NetworkBreakableFloor> FloorBrokenAuthoritative;
 
+    /// <summary>Raised on State Authority whenever any breakable floor irreversibly breaks.</summary>
+    public static event Action<NetworkBreakableFloor> AnyFloorBrokenAuthoritative;
+
     public static IReadOnlyList<NetworkBreakableFloor> Active => ActiveFloors;
 
     public int SiteIndex => _siteIndex;
@@ -65,6 +69,8 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
     public Vector2 ReceptorPosition => HasNetworkState
         ? ReplicatedReceptorPosition
         : (_receptor != null ? _receptor.WorldPosition : (Vector2)transform.position);
+    public string DescribeReceptor() =>
+        $"{name} (Site {_siteIndex}, Receptor '{(_receptor != null ? _receptor.name : "self")}')";
     public Vector2 FootprintHalfExtents => _footprintHalfExtents;
     public bool IsOpenAperture => FloorState == BreakableFloorState.Broken;
     public Bounds WorldBounds => new Bounds(transform.position, new Vector3(_footprintHalfExtents.x * 2f, _footprintHalfExtents.y * 2f, 1f));
@@ -248,7 +254,16 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
     /// </summary>
     public bool TryApplyWearAuthoritative(BreakableFloorWearSource source)
     {
-        if (!HasStateAuthority || !HasNetworkState || Runner == null)
+        return TryApplyIntegrityDamageAuthoritative(BreakableFloorRules.ResolveWearCost(source, _config));
+    }
+
+    /// <summary>
+    /// Applies explicit authoritative integrity damage (e.g. GD-28 Seismic Slam = 3 points once per surface).
+    /// Respects the standard 0.5s warning window before irreversible rupture.
+    /// </summary>
+    public bool TryApplyIntegrityDamageAuthoritative(int integrityDamage)
+    {
+        if (!HasStateAuthority || !HasNetworkState || Runner == null || integrityDamage <= 0)
         {
             return false;
         }
@@ -257,7 +272,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
         int integrity = CurrentIntegrity;
         int beforeIntegrity = integrity;
 
-        bool enteredWarning = BreakableFloorRules.TryApplyWear(ref state, ref integrity, source, _config);
+        bool enteredWarning = BreakableFloorRules.TryApplyIntegrityDamage(ref state, ref integrity, integrityDamage);
         CurrentIntegrity = integrity;
         FloorState = state;
 
@@ -268,6 +283,22 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
         }
 
         return integrity != beforeIntegrity;
+    }
+
+    public Vector2 ClosestPointOnFootprint(Vector2 worldPos)
+    {
+        Vector2 pos = transform.position;
+        Vector2 half = _footprintHalfExtents;
+        return new Vector2(
+            Mathf.Clamp(worldPos.x, pos.x - half.x, pos.x + half.x),
+            Mathf.Clamp(worldPos.y, pos.y - half.y, pos.y + half.y));
+    }
+
+    public bool IntersectsCircle(Vector2 center, float radius)
+    {
+        float clampedRadius = Mathf.Max(0f, radius);
+        Vector2 closest = ClosestPointOnFootprint(center);
+        return (center - closest).sqrMagnitude <= clampedRadius * clampedRadius;
     }
 
     /// <summary>
@@ -291,7 +322,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             return false;
         }
 
-        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorElevation.transform.position), default);
+        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorElevation.transform.position), default, DescribeReceptor());
     }
 
     /// <summary>
@@ -321,7 +352,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             return false;
         }
 
-        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorPos), default);
+        return actorElevation.TryBeginFallAuthoritative(LowerBand, ResolveFallTargetPosition(actorPos), default, DescribeReceptor());
     }
 
     /// <summary>
@@ -468,7 +499,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             foreach (KeyValuePair<EntityId, IElevationProvider> entry in _registry.ElevationProviders)
             {
                 IElevationProvider provider = entry.Value;
-                if (provider == null) continue;
+                if (provider == null || provider.IsAerialFlying) continue;
 
                 SpatialIdentity id = provider.SpatialIdentity;
                 if (id.FloorIndex != FloorIndex || id.EffectiveBand != UpperBand || !ContainsPoint(id.Position))
@@ -477,21 +508,22 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
                 }
 
                 Vector2 landingPos = ResolveFallTargetPosition(id.Position);
+                string receptorLabel = DescribeReceptor();
                 if (provider is EntityElevationNetworkController entityElevation)
                 {
                     // Defeated player corpses drop directly to the lower receptor without live fall states (Doc 24 §11).
                     if (entityElevation.TryGetComponent(out CharacterBase character) && !character.IsAlive)
                     {
-                        entityElevation.RelocateCorpseToReceptorAuthoritative(FloorIndex, LowerBand, landingPos);
+                        entityElevation.RelocateCorpseToReceptorAuthoritative(FloorIndex, LowerBand, landingPos, receptorLabel);
                     }
                     else
                     {
-                        entityElevation.TryBeginFallAuthoritative(LowerBand, landingPos, default);
+                        entityElevation.TryBeginFallAuthoritative(LowerBand, landingPos, default, receptorLabel);
                     }
                 }
                 else if (provider is WorldObjectElevation worldObject)
                 {
-                    worldObject.ApplyDropToReceptorAuthoritative(FloorIndex, LowerBand, landingPos);
+                    worldObject.ApplyDropToReceptorAuthoritative(FloorIndex, LowerBand, landingPos, receptorLabel);
                 }
             }
         }
@@ -519,6 +551,7 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             Runner != null ? (int)Runner.Tick : 0));
 
         FloorBrokenAuthoritative?.Invoke(this);
+        AnyFloorBrokenAuthoritative?.Invoke(this);
     }
 
     private void SyncEdgeBlocker()

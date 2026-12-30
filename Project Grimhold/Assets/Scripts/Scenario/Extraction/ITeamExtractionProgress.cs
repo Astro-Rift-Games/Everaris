@@ -23,6 +23,22 @@ public interface ITeamExtractionProgress : IEntity
     bool TryApplyContribution(RaidTeamId teamId, long amount, out int nextProgress, out bool completedQuota);
 
     /// <summary>
+    /// Applies a fixed-point (10,000 = 1.0) contribution preserving decimals until consolidation (GD-28 §§8–9).
+    /// </summary>
+    bool TryApplyFractionalContribution(RaidTeamId teamId, long amountTenThousandths, out int nextProgress, out bool completedQuota) =>
+        TryApplyContribution(teamId, amountTenThousandths / ExtractionProgressContribution.DecimalScale, out nextProgress, out completedQuota);
+
+    /// <summary>
+    /// Queries exact floating-point progress (whole + fractional remainder) and immutable quota.
+    /// </summary>
+    bool TryGetExactProgress(RaidTeamId teamId, out float exactProgress, out int quota)
+    {
+        bool ok = TryGetProgress(teamId, out int whole, out quota);
+        exactProgress = whole;
+        return ok;
+    }
+
+    /// <summary>
     /// Initializes team slots from the frozen launch roster.
     /// </summary>
     bool TryInitializeFromRoster(RaidTeamRoster roster);

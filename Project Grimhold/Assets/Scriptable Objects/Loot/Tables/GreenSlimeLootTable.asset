@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4a4c79346ce4d73a7f87a57452b74b6, type: 3}
+  m_Name: GreenSlimeLootTable
+  m_EditorClassIdentifier: Assembly-CSharp::LootContainerContentTable
+  _entries:
+  - _definition: {fileID: 11400000, guid: c997572b7088680b0fbe8f2fea67fd07, type: 2}
+    _weight: 80
+    _minimumAmount: 1
+    _maximumAmount: 2
+  - _definition: {fileID: 11400000, guid: 639a5b12f6e8a05564edeced7fa928e2, type: 2}
+    _weight: 20
+    _minimumAmount: 1
+    _maximumAmount: 1
+  _minimumDistinctStacks: 0
+  _maximumDistinctStacks: 2
+  _allowEmpty: 1
+  _chaosCoinChanceBasisPoints: 2000

@@ -10,8 +10,8 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
 {
     private const float AssistRetryIntervalSeconds = 1f;
 
-    [SerializeField, Min(0)]
-    private long _killExperience;
+    [SerializeField, Min(0f)]
+    private float _killExperience;
 
     [Networked]
     public NetworkBool IsGranted { get; private set; }
@@ -36,10 +36,19 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
     private bool _isRegistered;
 
     private NetworkSpawnManager _spawnManager;
+    private EnemyCharacter _enemyCharacter;
 
-    public long KillExperience => _killExperience;
+    public float BaseKillExperience => _killExperience;
 
-    public bool IsAvailable => _killExperience > 0 && !IsGranted;
+    public double ExactKillExperience => EnemyReinforcementRewardRules.ResolveExactKillExperience(
+        _killExperience,
+        ResolvePopulationOrigin());
+
+    public long KillExperience => EnemyReinforcementRewardRules.ResolveKillExperience(
+        _killExperience,
+        ResolvePopulationOrigin());
+
+    public bool IsAvailable => ExactKillExperience > 0d && !IsGranted;
     bool IKillExperienceSource.IsAssistResolutionCompleted => IsAssistResolutionCompleted;
 
     public new EntityId Id => Object != null && Object.IsValid
@@ -58,6 +67,7 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
         }
 
         _registry = Runner != null ? Runner.GetComponent<EntityRegistry>() : null;
+        _enemyCharacter = GetComponent<EnemyCharacter>();
         _spawnManager = Runner != null ? Runner.GetComponent<NetworkSpawnManager>() : null;
         if (_registry == null || _killExperience < 0)
         {
@@ -120,9 +130,15 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
             return false;
         }
 
-        if (!ledger.TryRegisterNormalReward(
+        double exactKillExperience = ExactKillExperience;
+        if (exactKillExperience <= 0d)
+        {
+            return false;
+        }
+
+        if (!ledger.TryRegisterFractionalNormalReward(
                 ExpeditionExperienceSource.PveKill,
-                _killExperience,
+                exactKillExperience,
                 out _))
         {
             return false;
@@ -174,8 +190,10 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
             return false;
         }
 
-        long assistExperience = _killExperience / 2;
-        if (assistExperience <= 0)
+        double exactAssistExperience = EnemyReinforcementRewardRules.ResolveExactAssistExperience(
+            _killExperience,
+            ResolvePopulationOrigin());
+        if (exactAssistExperience <= 0d)
         {
             // Nothing to grant, just mark it so we don't try again
             GrantedAssistMask |= bit;
@@ -183,9 +201,9 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
             return false;
         }
 
-        if (!ledger.TryRegisterNormalReward(
+        if (!ledger.TryRegisterFractionalNormalReward(
                 ExpeditionExperienceSource.PveAssist,
-                assistExperience,
+                exactAssistExperience,
                 out _))
         {
             return false;
@@ -202,6 +220,18 @@ public sealed class KillExperienceSource : NetworkBehaviour, IKillExperienceSour
         {
             IsAssistResolutionCompleted = true;
         }
+    }
+
+    private Spawning.EnemyPopulationOrigin ResolvePopulationOrigin()
+    {
+        if (_enemyCharacter == null)
+        {
+            _enemyCharacter = GetComponent<EnemyCharacter>();
+        }
+
+        return _enemyCharacter != null
+            ? _enemyCharacter.PopulationOrigin
+            : Spawning.EnemyPopulationOrigin.Bootstrap;
     }
 
     private void UnregisterSource()

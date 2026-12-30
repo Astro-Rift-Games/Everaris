@@ -4,4 +4,5 @@
 public interface IExtractionProgressDefeatSource : IEntity
 {
     int DefeatProgressReward { get; }
+    float ExactDefeatProgressReward => DefeatProgressReward;
 }

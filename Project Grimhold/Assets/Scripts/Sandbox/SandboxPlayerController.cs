@@ -30,7 +30,8 @@ public sealed class SandboxPlayerController : NetworkBehaviour
         SetInfiniteMana = 8,
         Teleport = 9,
         SetIgnoreSessionRules = 10,
-        CastSlot = 11
+        CastSlot = 11,
+        GrantItem = 12
     }
 
     private enum AttributeOpKind : byte
@@ -238,6 +239,17 @@ public sealed class SandboxPlayerController : NetworkBehaviour
     public bool RequestUnequip(EquipmentSlot slot) =>
         Submit(new Request(RequestKind.SetEquipment, -1, (int)slot));
 
+    /// <summary>Adds any catalog item (consumables, gems, utilities, resources, treasures, equipment) straight into inventory for testing.</summary>
+    public bool RequestGrantItem(LootId lootId, int quantity)
+    {
+        if (quantity <= 0 || _lootCatalog == null || !_lootCatalog.TryGetIndex(lootId, out int index))
+        {
+            return false;
+        }
+
+        return Submit(new Request(RequestKind.GrantItem, index, quantity));
+    }
+
     public bool RequestSetHealth(float health) => Submit(new Request(RequestKind.SetHealth, value: health));
     public bool RequestRefillHealth() => Submit(new Request(RequestKind.RefillHealth));
     public bool RequestRefillMana() => Submit(new Request(RequestKind.RefillMana));
@@ -347,6 +359,7 @@ public sealed class SandboxPlayerController : NetworkBehaviour
                 break;
             case RequestKind.CastSlot: ApplyCast(request.A, player); break;
             case RequestKind.SetEquipment: ApplyEquipment(request.A, request.B, player); break;
+            case RequestKind.GrantItem: ApplyGrantItem(request.A, request.B, player); break;
             case RequestKind.SetHealth: ApplyHealth(request.Value, player); break;
             case RequestKind.RefillHealth: RefillHealth(player); break;
             case RequestKind.RefillMana: RefillMana(player); break;
@@ -416,6 +429,46 @@ public sealed class SandboxPlayerController : NetworkBehaviour
         if (!equipment.SandboxSetEquipment(catalogIndex, (EquipmentSlot)slotValue, out string error))
         {
             Debug.LogWarning($"{nameof(SandboxPlayerController)}: equipment rejected. {error}", this);
+        }
+    }
+
+    private void ApplyGrantItem(int catalogIndex, int quantity, PlayerCharacter player)
+    {
+        if (_lootCatalog == null || quantity <= 0 ||
+            !_lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition definition) || definition == null ||
+            !player.TryGetComponent(out PlayerLootReceiver receiver))
+        {
+            Debug.LogError($"{nameof(SandboxPlayerController)} rejected a grant-item request.", this);
+            return;
+        }
+
+        var request = new LootTransferRequest(player.Id, player.Id, definition.LootId, quantity, Runner.Tick);
+        if (receiver.IsRaidLootOriginAware)
+        {
+            if (!RaidLootOriginTransfer.TryCreate(RaidLootOrigin.Dungeon, quantity, out RaidLootOriginTransfer transfer))
+            {
+                return;
+            }
+
+            LootTransferFailureReason fail = receiver.ValidateRaidLootOriginReceive(in request, transfer);
+            if (fail != LootTransferFailureReason.None)
+            {
+                Debug.LogWarning($"{nameof(SandboxPlayerController)}: grant '{definition.DisplayName}' rejected ({fail}).", this);
+                return;
+            }
+
+            receiver.CommitRaidLootReceive(in request, transfer);
+        }
+        else
+        {
+            LootTransferFailureReason fail = receiver.ValidateReceive(in request);
+            if (fail != LootTransferFailureReason.None)
+            {
+                Debug.LogWarning($"{nameof(SandboxPlayerController)}: grant '{definition.DisplayName}' rejected ({fail}).", this);
+                return;
+            }
+
+            receiver.CommitReceive(in request);
         }
     }
 

@@ -12,7 +12,8 @@ namespace Spawning
     {
         public static EnemySpawnCandidate<NetworkPrefabRef> ResolveCandidate(
             NetworkRunner runner,
-            NetworkPrefabRef prefabRef)
+            NetworkPrefabRef prefabRef,
+            PostMvpEnemyFlags postMvpFlags = PostMvpEnemyFlags.None)
         {
             if (!prefabRef.IsValid)
             {
@@ -35,7 +36,7 @@ namespace Spawning
 
             if (prefabObject != null)
             {
-                return ResolveCandidateFromGameObject(prefabRef, prefabObject.gameObject);
+                return ResolveCandidateFromGameObject(prefabRef, prefabObject.gameObject, postMvpFlags);
             }
 
             // The prefab could not be loaded: it stays selectable for room Encounters as before, but its configured
@@ -45,7 +46,8 @@ namespace Spawning
 
         public static EnemySpawnCandidate<T> ResolveCandidateFromGameObject<T>(
             T item,
-            GameObject gameObject)
+            GameObject gameObject,
+            PostMvpEnemyFlags postMvpFlags = PostMvpEnemyFlags.None)
         {
             if (gameObject == null)
             {
@@ -54,21 +56,41 @@ namespace Spawning
 
             if (gameObject.TryGetComponent<EnemySpawnMetadata>(out var metadata))
             {
+                if (MvpEnemyCatalog.IsExcludedEnemy(metadata.EnemyId, postMvpFlags))
+                {
+                    Debug.LogWarning($"[{nameof(EnemySpawnCandidateResolver)}] Enemy '{metadata.EnemyId}' is excluded from the active catalog.");
+                    return new EnemySpawnCandidate<T>(
+                        item,
+                        metadata.EnemyId,
+                        weight: 0,
+                        threatCost: metadata.ThreatCost,
+                        requiredEnvironment: metadata.RequiredEnvironment);
+                }
+
+                string normalizedId = MvpEnemyCatalog.NormalizeId(metadata.EnemyId);
+                bool isBat = string.Equals(normalizedId, MvpEnemyCatalog.CatacombsBatId, System.StringComparison.OrdinalIgnoreCase);
                 return new EnemySpawnCandidate<T>(
                     item,
-                    metadata.EnemyId,
+                    normalizedId,
                     metadata.SpawnWeight,
                     metadata.ThreatCost,
-                    metadata.RequiredEnvironment);
+                    metadata.RequiredEnvironment,
+                    hasDefinedThreatCost: true,
+                    minPackSize: isBat ? 4 : 1,
+                    maxPackSize: isBat ? 6 : 1,
+                    maxInstancesPerEncounter: isBat ? 8 : int.MaxValue);
             }
 
             if (gameObject.TryGetComponent<ProjectGrimhold.Gameplay.Enemies.Specter.SpecterAIController>(out _) ||
                 (!string.IsNullOrEmpty(gameObject.name) && gameObject.name.ToLowerInvariant().Contains("specter")))
             {
+                MvpEnemyProfile specter = MvpEnemyCatalog.TryGetProfile(MvpEnemyCatalog.SpecterId, out var found)
+                    ? found
+                    : default;
                 return new EnemySpawnCandidate<T>(
                     item,
-                    "specter",
-                    weight: 10,
+                    MvpEnemyCatalog.SpecterId,
+                    weight: specter.BaseSpawnWeight > 0 ? specter.BaseSpawnWeight : 15,
                     threatCost: EnemyThreatCost.SpecterCost,
                     requiredEnvironment: DungeonEnvironmentResolver.Catacombs);
             }
@@ -76,6 +98,27 @@ namespace Spawning
             if (gameObject.TryGetComponent<EnemyMissionProgressDefeatSource>(out var defeatSource) &&
                 !string.IsNullOrEmpty(defeatSource.TargetId))
             {
+                if (MvpEnemyCatalog.IsExcludedEnemy(defeatSource.TargetId, postMvpFlags))
+                {
+                    Debug.LogWarning($"[{nameof(EnemySpawnCandidateResolver)}] Enemy '{defeatSource.TargetId}' is excluded from the active catalog.");
+                    return new EnemySpawnCandidate<T>(item, defeatSource.TargetId, weight: 0, threatCost: EnemyThreatCost.DefaultCost, requiredEnvironment: defeatSource.ZoneId);
+                }
+
+                if (MvpEnemyCatalog.TryGetProfile(defeatSource.TargetId, postMvpFlags, out MvpEnemyProfile resolved))
+                {
+                    bool isBat = string.Equals(resolved.ProfileId, MvpEnemyCatalog.CatacombsBatId, System.StringComparison.OrdinalIgnoreCase);
+                    return new EnemySpawnCandidate<T>(
+                        item,
+                        resolved.ProfileId,
+                        weight: resolved.BaseSpawnWeight,
+                        threatCost: resolved.ThreatCost,
+                        requiredEnvironment: string.IsNullOrEmpty(resolved.RequiredEnvironment) ? defeatSource.ZoneId : resolved.RequiredEnvironment,
+                        hasDefinedThreatCost: true,
+                        minPackSize: isBat ? 4 : 1,
+                        maxPackSize: isBat ? 6 : 1,
+                        maxInstancesPerEncounter: isBat ? 8 : int.MaxValue);
+                }
+
                 return new EnemySpawnCandidate<T>(
                     item,
                     defeatSource.TargetId,

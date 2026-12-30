@@ -16,6 +16,7 @@ public struct EnemyVerticalCapabilities
     public bool CanVoluntarilyDescendOpening;
     public bool TakesFallDamage;
     public bool CanChangeElevationFreely;
+    public bool CanFlyOverOpenings;
 
     public static EnemyVerticalCapabilities TerrestrialStandard => new EnemyVerticalCapabilities
     {
@@ -25,11 +26,28 @@ public struct EnemyVerticalCapabilities
         CanWearAndBreakFloor = true,
         CanVoluntarilyDescendOpening = false,
         TakesFallDamage = true,
-        CanChangeElevationFreely = false
+        CanChangeElevationFreely = false,
+        CanFlyOverOpenings = false
     };
 
     /// <summary>Doc 24 §9: Specter receives no free vertical bypass exception.</summary>
     public static EnemyVerticalCapabilities SpecterStandard => TerrestrialStandard;
+
+    /// <summary>
+    /// GD-28 Catacombs Bat aerial profile over Doc 24: flies over openings/broken floors within its cota,
+    /// switches cota exclusively via structural stairs, never wears/breaks floors, and takes no fall damage while alive.
+    /// </summary>
+    public static EnemyVerticalCapabilities AerialStandard => new EnemyVerticalCapabilities
+    {
+        CanUseStructuralStairs = true,
+        CanUsePortableLadder = false,
+        CanUseRope = false,
+        CanWearAndBreakFloor = false,
+        CanVoluntarilyDescendOpening = false,
+        TakesFallDamage = false,
+        CanChangeElevationFreely = false,
+        CanFlyOverOpenings = true
+    };
 
     public bool CanTraverseConnection(ElevationConnectionType connectionType)
     {

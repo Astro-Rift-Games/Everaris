@@ -24,6 +24,20 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
     [SerializeField]
     private NetworkPrefabRef[] _enemyPrefabs;
 
+    [Header("Post-MVP Enemies (Option A — disabled by default)")]
+    [SerializeField]
+    private Spawning.PostMvpEnemyConfig _postMvpEnemyConfig;
+
+    private NetworkPrefabRef[] ResolveEffectiveEnemyPrefabs() =>
+        _postMvpEnemyConfig != null
+            ? _postMvpEnemyConfig.ResolveEffectiveEnemyPrefabs(_enemyPrefabs)
+            : _enemyPrefabs;
+
+    private Spawning.PostMvpEnemyFlags ResolvePostMvpEnemyFlags() =>
+        _postMvpEnemyConfig != null
+            ? _postMvpEnemyConfig.ActiveFlags
+            : Spawning.PostMvpEnemyFlags.None;
+
     [Header("Coordinator Configuration")]
     [SerializeField]
     private NetworkPrefabRef _matchControllerPrefab;
@@ -208,14 +222,15 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                 SessionStartupContext.FreshSession,
                 _raidPlayerPrefab,
                 _raidParticipantPrefab,
-                _enemyPrefabs,
+                ResolveEffectiveEnemyPrefabs(),
                 in joinData,
                 token,
                 launchContext: null,
                 loadoutReservation: null,
                 this,
                 appSettings,
-                out var composition))
+                out var composition,
+                postMvpEnemyFlags: ResolvePostMvpEnemyFlags()))
             {
                 LastStartShutdownReason = ShutdownReason.Error;
                 Debug.LogError("[FusionSessionLauncher] Failed to create runner composition via factory for reconnect.", this);
@@ -528,7 +543,7 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                 startupContext,
                 _raidPlayerPrefab,
                 _raidParticipantPrefab,
-                _enemyPrefabs,
+                ResolveEffectiveEnemyPrefabs(),
                 in joinData,
                 token,
                 launchContext,
@@ -537,7 +552,8 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                 appSettings,
                 out var composition,
                 in admissionData,
-                in authoritativeAdmissionTicket))
+                in authoritativeAdmissionTicket,
+                ResolvePostMvpEnemyFlags()))
             {
                 LastStartShutdownReason = ShutdownReason.Error;
                 Debug.LogError("[FusionSessionLauncher] Failed to create runner composition via factory.", this);

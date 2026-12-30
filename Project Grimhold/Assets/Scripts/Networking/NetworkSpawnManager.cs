@@ -83,6 +83,18 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     private string _dungeonEnvironment;
 
     private Spawning.EnemySpawnCandidate<NetworkPrefabRef>[] _enemyCandidates;
+    private Spawning.PostMvpEnemyFlags _postMvpEnemyFlags;
+
+    public Spawning.PostMvpEnemyFlags ActivePostMvpEnemyFlags => _postMvpEnemyFlags;
+
+    public void SetPostMvpEnemyFlags(Spawning.PostMvpEnemyFlags flags)
+    {
+        if (_postMvpEnemyFlags != flags)
+        {
+            _postMvpEnemyFlags = flags;
+            _enemyCandidates = null;
+        }
+    }
 
     public string DungeonEnvironment
     {
@@ -114,7 +126,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _enemyCandidates = new Spawning.EnemySpawnCandidate<NetworkPrefabRef>[_enemyPrefabs.Length];
         for (int i = 0; i < _enemyPrefabs.Length; i++)
         {
-            _enemyCandidates[i] = Spawning.EnemySpawnCandidateResolver.ResolveCandidate(_runner, _enemyPrefabs[i]);
+            _enemyCandidates[i] = Spawning.EnemySpawnCandidateResolver.ResolveCandidate(_runner, _enemyPrefabs[i], _postMvpEnemyFlags);
         }
     }
 
@@ -1193,7 +1205,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             _currentSceneLoadGeneration,
             id,
             _reactivationAssignments,
-            cycle);
+            cycle,
+            _postMvpEnemyFlags);
 
         if (plan == EncounterPlanResult.NoEncounter)
         {
@@ -4684,7 +4697,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 DungeonEnvironment,
                 remainingThreatBudget,
                 null,
-                out var selectedCandidate))
+                out var selectedCandidate,
+                requireDefinedThreatCost: false,
+                postMvpFlags: _postMvpEnemyFlags))
         {
             Debug.LogWarning($"[NetworkSpawnManager] No eligible enemy candidate for environment '{DungeonEnvironment}' with remaining threat budget {remainingThreatBudget}.");
             return false;
@@ -4743,7 +4758,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 _lootSessionSeed,
                 _currentSceneLoadGeneration,
                 room.Id,
-                assignments);
+                assignments,
+                postMvpFlags: _postMvpEnemyFlags);
 
             if (plan == EncounterPlanResult.Invalid)
             {
@@ -4841,8 +4857,29 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             }
         }
 
-        bool lootConfigured = false;
-        string lootError = null;
+        if (!disableLoot)
+        {
+            NetworkPrefabId enemyPrefabId = runner.Config.PrefabTable.GetId((NetworkObjectGuid)selectedCandidate.Prefab);
+            NetworkObject enemyTemplate = enemyPrefabId.IsValid
+                ? runner.Config.PrefabTable.Load(enemyPrefabId, true)
+                : null;
+            float dropProbabilityMultiplier =
+                EnemyReinforcementRewardRules.ResolveLootDropProbabilityMultiplier(origin);
+            if (!TryValidateEnemyLootConfiguration(
+                    runner,
+                    enemyTemplate,
+                    enemyLootSeed,
+                    additionalLootChanceBasisPoints,
+                    dropProbabilityMultiplier,
+                    out _,
+                    out string precheckError))
+            {
+                Debug.LogError(
+                    $"Cannot spawn enemy: pre-spawn loot validation failed. {precheckError}",
+                    this);
+                return false;
+            }
+        }
 
         NetworkObject enemyObject = runner.Spawn(
             selectedCandidate.Prefab,
@@ -4857,44 +4894,14 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                     {
                         character.PopulationOrigin = origin;
                         character.ThreatCost = selectedCandidate.ThreatCost;
+                        character.EnemyLootSeed = enemyLootSeed;
+                        character.EnemyAdditionalLootChanceBasisPoints = additionalLootChanceBasisPoints;
+                        character.EnemyLootDisabled = disableLoot;
                         if (encounterId > 0)
                         {
                             character.EncounterIdValue = encounterId;
                             character.EncounterMemberKey = encounterMemberKey;
                         }
-                    }
-
-                    if (instance.TryGetBehaviour(out NetworkLootContainer container))
-                    {
-                        if (disableLoot)
-                        {
-                            lootConfigured = container.TrySetInitialContentOverride(callbackRunner, instance, Array.Empty<LootEntry>());
-                            if (!lootConfigured)
-                            {
-                                lootError = "Failed to apply empty loot override for disableLoot.";
-                                Debug.LogError($"Cannot initialize spawned enemy Loot before Spawned(). {lootError}", instance);
-                            }
-                        }
-                        else
-                        {
-                            lootConfigured = TryConfigureEnemyLootBeforeSpawn(
-                                callbackRunner,
-                                instance,
-                                enemyLootSeed,
-                                additionalLootChanceBasisPoints,
-                                out lootError);
-                            if (!lootConfigured)
-                            {
-                                Debug.LogError(
-                                    $"Cannot initialize spawned enemy Loot before Spawned(). {lootError}",
-                                    instance);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        lootError = $"Spawned enemy has no {nameof(NetworkLootContainer)}.";
-                        Debug.LogError($"Cannot initialize spawned enemy Loot. {lootError}", instance);
                     }
 
                     if (instance.TryGetBehaviour(out EnemyMovementAIController controller))
@@ -4921,41 +4928,156 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return false;
         }
 
-        NetworkLootContainer spawnedContainer = enemyObject.GetComponent<NetworkLootContainer>();
-        if (!lootConfigured || spawnedContainer == null ||
-            !(bool)spawnedContainer.IsInitialized ||
-            (bool)spawnedContainer.IsAvailable ||
-            (!disableLoot && spawnedContainer.OccupiedSlotCount == 0))
-        {
-            Debug.LogError(
-                $"Cannot retain spawned enemy because its Loot container initialization failed or its content is invalid. Expected {(disableLoot ? "empty" : "populated")} unavailable content. {lootError}",
-                enemyObject);
-            runner.Despawn(enemyObject);
-            return false;
-        }
-
         _spawnedEnemies.Add(enemyObject);
         spawnedThreatCost = selectedCandidate.ThreatCost;
         return true;
     }
 
-    internal static bool TryRollEnemyLootContent(
-        NetworkLootContainer container,
+    internal static bool TryValidateEnemyLootConfiguration(
+        NetworkRunner runner,
+        NetworkObject enemyObject,
         ulong seed,
         int additionalLootChanceBasisPoints,
         out IReadOnlyList<LootEntry> content,
         out string error)
     {
+        return TryValidateEnemyLootConfiguration(
+            runner,
+            enemyObject,
+            seed,
+            additionalLootChanceBasisPoints,
+            dropProbabilityMultiplier: 1f,
+            out content,
+            out error);
+    }
+
+    internal static bool TryValidateEnemyLootConfiguration(
+        NetworkRunner runner,
+        NetworkObject enemyObject,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        float dropProbabilityMultiplier,
+        out IReadOnlyList<LootEntry> content,
+        out string error)
+    {
         content = Array.Empty<LootEntry>();
         error = null;
-        if (container == null)
+        if (runner == null || enemyObject == null)
         {
-            error = $"{nameof(NetworkLootContainer)} is missing.";
+            error = "The runner or enemy NetworkObject is missing.";
             return false;
         }
 
-        LootContainerRandomContentConfig randomConfig =
-            container.GetComponent<LootContainerRandomContentConfig>();
+        EnemyCharacter enemyCharacter = enemyObject.GetComponent<EnemyCharacter>();
+        LootContainerRandomContentConfig randomConfig = enemyObject.GetComponent<LootContainerRandomContentConfig>();
+        NetworkPrefabId corpsePrefabId = enemyCharacter != null && enemyCharacter.CorpseLootContainerPrefab.IsValid
+            ? runner.Config.PrefabTable.GetId((NetworkObjectGuid)enemyCharacter.CorpseLootContainerPrefab)
+            : default;
+        NetworkObject corpseTemplate = corpsePrefabId.IsValid
+            ? runner.Config.PrefabTable.Load(corpsePrefabId, true)
+            : null;
+        NetworkLootContainer corpseTemplateContainer = corpseTemplate != null
+            ? corpseTemplate.GetComponent<NetworkLootContainer>()
+            : null;
+
+        if (corpseTemplateContainer == null)
+        {
+            error = $"Enemy prefab '{enemyObject.name}' has no valid corpse {nameof(NetworkLootContainer)} prefab.";
+            return false;
+        }
+
+        return TryRollEnemyLootContent(
+            randomConfig,
+            corpseTemplateContainer.LootCatalog,
+            corpseTemplateContainer.SlotCapacity,
+            seed,
+            additionalLootChanceBasisPoints,
+            dropProbabilityMultiplier,
+            out content,
+            out error);
+    }
+
+    internal static bool TryConfigureEnemyLootBeforeSpawn(
+        NetworkRunner runner,
+        NetworkObject instance,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        out string error)
+    {
+        return TryConfigureEnemyLootBeforeSpawn(
+            runner,
+            instance,
+            seed,
+            additionalLootChanceBasisPoints,
+            dropProbabilityMultiplier: 1f,
+            out error);
+    }
+
+    internal static bool TryConfigureEnemyLootBeforeSpawn(
+        NetworkRunner runner,
+        NetworkObject instance,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        float dropProbabilityMultiplier,
+        out string error)
+    {
+        error = null;
+        if (instance == null || !instance.TryGetBehaviour(out EnemyCharacter character))
+        {
+            error = $"The enemy {nameof(EnemyCharacter)} is missing.";
+            return false;
+        }
+
+        if (!TryValidateEnemyLootConfiguration(
+                runner,
+                instance,
+                seed,
+                additionalLootChanceBasisPoints,
+                dropProbabilityMultiplier,
+                out _,
+                out error))
+        {
+            return false;
+        }
+
+        character.EnemyLootSeed = seed;
+        character.EnemyAdditionalLootChanceBasisPoints = additionalLootChanceBasisPoints;
+        character.EnemyLootDisabled = false;
+        return true;
+    }
+
+    internal static bool TryRollEnemyLootContent(
+        LootContainerRandomContentConfig randomConfig,
+        LootDefinitionCatalog catalog,
+        int slotCapacity,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        out IReadOnlyList<LootEntry> content,
+        out string error)
+    {
+        return TryRollEnemyLootContent(
+            randomConfig,
+            catalog,
+            slotCapacity,
+            seed,
+            additionalLootChanceBasisPoints,
+            dropProbabilityMultiplier: 1f,
+            out content,
+            out error);
+    }
+
+    internal static bool TryRollEnemyLootContent(
+        LootContainerRandomContentConfig randomConfig,
+        LootDefinitionCatalog catalog,
+        int slotCapacity,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        float dropProbabilityMultiplier,
+        out IReadOnlyList<LootEntry> content,
+        out string error)
+    {
+        content = Array.Empty<LootEntry>();
+        error = null;
         if (randomConfig == null || !randomConfig.enabled)
         {
             error = $"Enemy prefab requires an enabled {nameof(LootContainerRandomContentConfig)}.";
@@ -4964,8 +5086,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
 
         if (!LootContainerContentTableValidation.TryCreateSnapshot(
                 randomConfig.Table,
-                container.LootCatalog,
-                container.SlotCapacity,
+                catalog,
+                slotCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
                 randomConfig.GemProfile,
                 out ValidatedLootContainerContentSnapshot snapshot,
@@ -4978,12 +5100,13 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 seed,
                 additionalLootChanceBasisPoints,
                 hasChaosCoin: false,
+                dropProbabilityMultiplier: dropProbabilityMultiplier,
                 out content,
                 out error) ||
             !LootContainerInitializationRules.TryBuild(
                 content,
-                container.LootCatalog,
-                container.SlotCapacity,
+                catalog,
+                slotCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
                 out _,
                 out error))
@@ -4991,43 +5114,14 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return false;
         }
 
-        return content.Count > 0;
-    }
-
-    internal static bool TryConfigureEnemyLootBeforeSpawn(
-        NetworkRunner runner,
-        NetworkObject instance,
-        ulong seed,
-        int additionalLootChanceBasisPoints,
-        out string error)
-    {
-        error = null;
-        if (instance == null)
+        if (content.Count == 0 && !snapshot.AllowEmpty && dropProbabilityMultiplier >= 1f)
         {
-            error = "The enemy NetworkObject is missing.";
-            return false;
-        }
-
-        NetworkLootContainer container = instance.GetComponent<NetworkLootContainer>();
-        if (!TryRollEnemyLootContent(
-                container,
-                seed,
-                additionalLootChanceBasisPoints,
-                out IReadOnlyList<LootEntry> content,
-                out error))
-        {
-            return false;
-        }
-
-        if (!container.TrySetInitialContentOverride(runner, instance, content, seed))
-        {
-            error = "The enemy NetworkLootContainer rejected its authoritative pre-spawn content.";
+            error = "Non-empty enemy loot table produced zero entries.";
             return false;
         }
 
         return true;
     }
-
     private bool SpawnEnemy(NetworkRunner runner, SpawnGroupType groupType, Spawning.EnemyPopulationOrigin origin = Spawning.EnemyPopulationOrigin.Bootstrap)
     {
         return SpawnEnemy(runner, groupType, origin, int.MaxValue, out _);

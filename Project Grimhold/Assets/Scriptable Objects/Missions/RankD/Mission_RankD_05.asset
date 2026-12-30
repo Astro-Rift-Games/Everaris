@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95e78370bc118bf40baebe3b64c51dc2, type: 3}
+  m_Name: Mission_RankD_05
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
+  _id: CON_D_005
+  Title: Cazarrecompensas de la Guild
+  Description: "No pregunto qui\xE9n empez\xF3. Le pago al que vuelve. Provoc\xE1 1 derrota definitiva de un jugador enemigo y complet\xE1 1 extracci\xF3n."
+  Type: 0
+  RankRequired: 1
+  _appearanceWeight: 0.35
+  Phases:
+  - Objectives:
+    - Family: 7
+      Condition:
+        TargetId: 
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 1
+    - Family: 6
+      Condition:
+        TargetId: 
+        ZoneId: 
+        RequiredAmount: 1
+        ElevationFilter: 0
+        PressurePhaseFilter: 0
+        RequireUniqueKey: 0
+  Rewards:
+  - Type: 0
+    Amount: 150
+    ReferenceId: 
+  - Type: 2
+    Amount: 65
+    ReferenceId: 
+  - Type: 1
+    Amount: 18
+    ReferenceId: 

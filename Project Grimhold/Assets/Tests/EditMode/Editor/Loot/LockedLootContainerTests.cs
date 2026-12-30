@@ -11,7 +11,7 @@ namespace Tests.EditMode.Loot
     {
         [TestCase("Assets/Prefabs/LootContainer.prefab")]
         [TestCase("Assets/Prefabs/NetworkPlayer.prefab")]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab")]
+        [TestCase("Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab")]
         public void ExistingPrefabs_DefaultToUnlocked(string path)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);

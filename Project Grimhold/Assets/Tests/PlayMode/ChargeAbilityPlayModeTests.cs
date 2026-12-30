@@ -438,7 +438,7 @@ namespace Tests.PlayMode.Abilities
             yield return WaitUntil(() => combat.IsPreparingAttack);
             float health = _avatar.GetComponent<PlayerCharacter>().Health;
             Assert.That(attacks, Is.Zero, "The hit is still queued behind the wind-up.");
-            yield return InSimulation(() => Assert.That(stun.TryApply(1f), Is.True));
+            yield return InSimulation(() => Assert.That(stun.TryApply(2.5f), Is.True));
             yield return WaitTicks();
             Assert.That((bool)combat.IsPreparingAttack, Is.False, "Stun discards the wind-up of the queued hit.");
             // Stay stunned for longer than the whole wind-up: the cancelled hit must never be released.

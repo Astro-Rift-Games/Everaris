@@ -115,19 +115,48 @@ namespace Spawning
             float minDistanceToPlayer,
             List<Transform> validPointsBuffer)
         {
+            return EvaluateAndSelectPoint(
+                availablePoints,
+                playerPositions,
+                minDistanceToPlayer,
+                validPointsBuffer,
+                enemyId: null,
+                obstacleMask: default);
+        }
+
+        public static Transform EvaluateAndSelectPoint(
+            IReadOnlyList<Transform> availablePoints,
+            IEnumerable<Vector3> playerPositions,
+            float minDistanceToPlayer,
+            List<Transform> validPointsBuffer,
+            string enemyId,
+            LayerMask obstacleMask)
+        {
             if (availablePoints == null || availablePoints.Count == 0 || validPointsBuffer == null)
             {
                 return null;
             }
 
             validPointsBuffer.Clear();
-            
+            bool checkSpatialProfile = !string.IsNullOrEmpty(enemyId);
+
             foreach (var point in availablePoints)
             {
-                if (IsPointValid(point, playerPositions, minDistanceToPlayer))
+                if (!IsPointValid(point, playerPositions, minDistanceToPlayer))
                 {
-                    validPointsBuffer.Add(point);
+                    continue;
                 }
+
+                if (checkSpatialProfile &&
+                    !EnemySpawnSpatialRules.IsSpawnPointValidForProfile(
+                        enemyId,
+                        point.position,
+                        obstacleMask))
+                {
+                    continue;
+                }
+
+                validPointsBuffer.Add(point);
             }
 
             if (validPointsBuffer.Count == 0)

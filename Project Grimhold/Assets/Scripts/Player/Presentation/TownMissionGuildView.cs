@@ -555,7 +555,23 @@ public sealed class TownMissionGuildView : MonoBehaviour
 
     private static string FormatObjectiveText(int phaseIndex, ObjectiveDefinition obj, MissionInstanceState instance, int objIndex)
     {
-        string baseText = $"Fase {phaseIndex + 1}: {obj.Family} {obj.Condition.RequiredAmount}x {obj.Condition.TargetId}";
+        string targetPart = string.IsNullOrEmpty(obj.Condition.TargetId) ? string.Empty : $" {obj.Condition.TargetId}";
+        string zonePart = string.IsNullOrEmpty(obj.Condition.ZoneId) ? string.Empty : $" en {obj.Condition.ZoneId}";
+        string cotaPart = obj.Condition.ElevationFilter switch
+        {
+            ObjectiveElevationFilter.Lower => " [Cota -1]",
+            ObjectiveElevationFilter.Base => " [Cota 0]",
+            ObjectiveElevationFilter.Upper => " [Cota +1]",
+            _ => string.Empty
+        };
+        string pressurePart = obj.Condition.PressurePhaseFilter switch
+        {
+            ObjectivePressurePhaseFilter.CriticalOrCollapse => " [Deterioro crítico/Colapso]",
+            ObjectivePressurePhaseFilter.CollapseOnly => " [Colapso]",
+            _ => string.Empty
+        };
+
+        string baseText = $"Fase {phaseIndex + 1}: {obj.Family} {obj.Condition.RequiredAmount}x{targetPart}{zonePart}{cotaPart}{pressurePart}";
         if (instance != null && instance.CurrentPhaseIndex == phaseIndex && instance.ObjectiveProgress != null)
         {
             if (instance.ObjectiveProgress.TryGetValue(objIndex, out var prog))

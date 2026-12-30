@@ -1,0 +1,419 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1830628066927174286
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _targetId
+      value: skeleton
+      objectReference: {fileID: 0}
+    - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _additionalTargetIds.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: '_additionalTargetIds.Array.data[0]'
+      value: skeleton-warrior
+      objectReference: {fileID: 0}
+    - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: '_additionalTargetIds.Array.data[1]'
+      value: skeleton-warrior-defensive
+      objectReference: {fileID: 0}
+    - target: {fileID: 987654321012345678, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _table
+      value: 
+      objectReference: {fileID: 11400000, guid: 7d56cd90eb524154cbd2b4ee4b0b0fd8, type: 2}
+    - target: {fileID: 1066720069559603162, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_Color.b
+      value: 0.96
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066720069559603162, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_Color.g
+      value: 0.88
+      objectReference: {fileID: 0}
+    - target: {fileID: 1066720069559603162, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_Color.r
+      value: 0.82
+      objectReference: {fileID: 0}
+    - target: {fileID: 1796254217434303615, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _hideWeaponAtEnd
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2520259848855165086, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: SortKey
+      value: 3255852789
+      objectReference: {fileID: 0}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: NetworkedBehaviours.Array.size
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8829489450659308175}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[1]'
+      value: 
+      objectReference: {fileID: 6663221975687816611}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2399496614030159711}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[3]'
+      value: 
+      objectReference: {fileID: 3331796964349859364}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2164435789379035668}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[5]'
+      value: 
+      objectReference: {fileID: 3610966831207416728}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[14]'
+      value: 
+      objectReference: {fileID: 4399132957843122678}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[15]'
+      value: 
+      objectReference: {fileID: 8117141646861523954}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _activeAttackSource
+      value: 
+      objectReference: {fileID: 4399132957843122678}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _consumeCooldownOnCancel
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _recoveryDurationSeconds
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _anticipationDurationSeconds
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _cancelPreparationOnTargetOrSightLoss
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _attackRange
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _patrolSpeed
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _detectionRange
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _disengageRange
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _aggroAlertDuration
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _combatAIController
+      value: 
+      objectReference: {fileID: 3331796964349859364}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _enableSurroundSlots
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _attackExitRangeMargin
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _chaseDuringAttackCooldown
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _minAttackStateDurationSeconds
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _requireSameElevationForAttack
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _lostTargetSearchDurationSeconds
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _targetReevaluationIntervalSeconds
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: m_Name
+      value: SkeletonWarriorDefensive
+      objectReference: {fileID: 0}
+    - target: {fileID: 4716473767476056966, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _audioConfig
+      value: 
+      objectReference: {fileID: 11400000, guid: 659d52871a3f20041902ec5ff757e788, type: 2}
+    - target: {fileID: 4980760815071069997, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _maxHealth
+      value: 125
+      objectReference: {fileID: 0}
+    - target: {fileID: 7872507663536347850, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _defeatProgressReward
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 8300000000000000001, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _killExperience
+      value: 15
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4399132957843122678}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8117141646861523954}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2234369627754263833}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5207913638887035245}
+    - targetCorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3265460201556248654}
+  m_SourcePrefab: {fileID: 100100000, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+--- !u!114 &2164435789379035668 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 535414226061721754, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba6e9ecc0c8b7a941af085f53dd307e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DamageResolver
+--- !u!114 &2399496614030159711 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30d8d8baa21330d4ea0ef973bcc17d01, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMovementAIController
+--- !u!1 &2721736905835752762 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4369124737019072436, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4399132957843122678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 112ae947f929c7249b036cb221b64d02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectGrimhold.Gameplay.Enemies.SkeletonWarrior.SkeletonWarriorSlashAttack
+  _config: {fileID: 11400000, guid: 1265f2a1c5d1a7e40bb5ebb8377caf20, type: 2}
+  _wallObstacleMask:
+    serializedVersion: 2
+    m_Bits: 2112
+  _damageResolverSource: {fileID: 2164435789379035668}
+  _FixedAttackDirection: {x: 0, y: 0}
+  _IsInterCutDelayActive:
+    RawValue: 0
+  _SlashSequence: 0
+  _LastSlashHandIndex: 0
+  _LastSlashArcDegrees: 0
+  _LastSlashDirection: {x: 0, y: 0}
+--- !u!114 &8117141646861523954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3a0fd4da2bad644695702e6599aeda2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectGrimhold.Gameplay.Enemies.SkeletonWarrior.SkeletonWarriorShieldDefenseController
+  _config: {fileID: 11400000, guid: 1265f2a1c5d1a7e40bb5ebb8377caf20, type: 2}
+  _IsShieldRaised:
+    RawValue: 0
+  _ShieldBlockSequence: 0
+  _LastBlockImpactPoint: {x: 0, y: 0}
+--- !u!114 &2234369627754263833
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3738ca633925b8644b2922f52aa638db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectGrimhold.Gameplay.Enemies.SkeletonWarrior.SkeletonWarriorVisualPresenter
+  _config: {fileID: 11400000, guid: 1265f2a1c5d1a7e40bb5ebb8377caf20, type: 2}
+  _character: {fileID: 6663221975687816611}
+  _movement: {fileID: 2399496614030159711}
+  _shieldController: {fileID: 8117141646861523954}
+  _slashAttack: {fileID: 4399132957843122678}
+  _audioPresenter: {fileID: 6346686092893630728}
+  _swordColor: {r: 0.84, g: 0.87, b: 0.92, a: 1}
+  _shieldRaisedColor: {r: 0.55, g: 0.72, b: 0.96, a: 1}
+  _shieldLoweredColor: {r: 0.45, g: 0.48, b: 0.52, a: 0.65}
+  _slashVfxColor: {r: 0.95, g: 0.95, b: 1, a: 0.85}
+  _slashVfxDurationSeconds: 0.16
+--- !u!114 &5207913638887035245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c63986f3dc8d254fa5d8d9613ac0920, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Spawning.EnemySpawnMetadata
+  _enemyId: skeleton-warrior-defensive
+  _spawnWeight: 40
+  _threatCost: 6
+  _requiredEnvironment: 
+--- !u!114 &3265460201556248654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72cf40177abb4ad47be4a5a317284633, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyContactDamageController
+  _enabled: 0
+  _contactDamageRatio: 0.2
+  _perPlayerCooldownSeconds: 1
+  _contactRadius: 0.5
+  _playerLayer:
+    serializedVersion: 2
+    m_Bits: 0
+--- !u!114 &3331796964349859364 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3988879926097982634, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a1ea97d386d5a84e9130cbe263ddd6a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyCombatAIController
+--- !u!114 &3610966831207416728 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3133108637029622038, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44d6d4f5f32f6b849b26f9e9f50ec82c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Physics2DInteractionTargetQuery
+--- !u!114 &6346686092893630728 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4716473767476056966, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ce31036d6824bb4185fa7f73e4b1103, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAudioPresenter
+--- !u!114 &6663221975687816611 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4980760815071069997, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88b501246baa3da4ba0021fa26573d65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyCharacter
+--- !u!114 &8829489450659308175 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7201000000000000001, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_PrefabInstance: {fileID: 1830628066927174286}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2721736905835752762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform

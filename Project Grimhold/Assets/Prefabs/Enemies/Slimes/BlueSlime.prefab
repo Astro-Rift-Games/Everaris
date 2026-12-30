@@ -86,8 +86,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: NetworkedBehaviours.Array.size
-      value: 18
+      value: 15
       objectReference: {fileID: 0}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2153137676886042307}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: 'NetworkedBehaviours.Array.data[1]'
       value: 
@@ -109,41 +113,29 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 6157939817393948628}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: 'NetworkedBehaviours.Array.data[6]'
-      value: 
-      objectReference: {fileID: 2153137676886042312}
-    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: 'NetworkedBehaviours.Array.data[7]'
-      value: 
-      objectReference: {fileID: 2153137676886042313}
-    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: 'NetworkedBehaviours.Array.data[8]'
-      value: 
-      objectReference: {fileID: 3837576069328209389}
-    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: 'NetworkedBehaviours.Array.data[9]'
-      value: 
-      objectReference: {fileID: 1391234145807776776}
-    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: 'NetworkedBehaviours.Array.data[10]'
       value: 
       objectReference: {fileID: 946294757865678531}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: 'NetworkedBehaviours.Array.data[11]'
-      value: 
-      objectReference: {fileID: 4854276181518498371}
-    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: 'NetworkedBehaviours.Array.data[12]'
+      propertyPath: 'NetworkedBehaviours.Array.data[9]'
       value: 
       objectReference: {fileID: 891880241507861125}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: 'NetworkedBehaviours.Array.data[13]'
+      propertyPath: 'NetworkedBehaviours.Array.data[10]'
       value: 
       objectReference: {fileID: 2596388234404926839}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[12]'
+      value: 
+      objectReference: {fileID: 797900884149563479}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[13]'
+      value: 
+      objectReference: {fileID: 3633370198975199303}
+    - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: 'NetworkedBehaviours.Array.data[14]'
       value: 
-      objectReference: {fileID: 8632162097716812950}
+      objectReference: {fileID: 142597065861624644}
     - target: {fileID: 3593981370069743005, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: 'NetworkedBehaviours.Array.data[15]'
       value: 
@@ -395,39 +387,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8943053b70db424aace9870732ea79d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KillExperienceSource
---- !u!114 &1391234145807776776 stripped
+--- !u!114 &2153137676886042307 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7872507663536347850, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+  m_CorrespondingSourceObject: {fileID: 7201000000000000001, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
   m_PrefabInstance: {fileID: 9083316348198315714}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4804307104267446646}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9929b2493b8d49562370e8135fe23909, type: 3}
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ExtractionProgressDefeatSource
---- !u!114 &2153137676886042312 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7201000000000000010, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-  m_PrefabInstance: {fileID: 9083316348198315714}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4804307104267446646}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d440413878da7c24783936e9793afbb3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NetworkLootContainer
---- !u!114 &2153137676886042313 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7201000000000000011, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-  m_PrefabInstance: {fileID: 9083316348198315714}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4804307104267446646}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 47e8bd94cbbf4a7aa8df4b8730b1be63, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NetworkLootContainerInteractable
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
 --- !u!114 &2596388234404926839 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
@@ -455,17 +425,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8750d20557dd027459f78af0a26ccfb9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EntityElevationNetworkController
---- !u!114 &3837576069328209389 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: -3796636682103364817, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-  m_PrefabInstance: {fileID: 9083316348198315714}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4804307104267446646}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b24a4c14265807488be5847555a1e8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyFSM
 --- !u!114 &4256283752476762607 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4980760815071069997, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
@@ -504,6 +463,7 @@ MonoBehaviour:
     _releaseDelaySeconds: 0
     _hasProjectileSpawnDistance: 0
     _projectileSpawnDistance: 0
+    _wearsBreakableFloorAsHeavyAttack: 0
   _targetQuerySource: {fileID: 142597065861624644}
   _damageResolverSource: {fileID: 8746061331448358488}
 --- !u!114 &142597065861624644
@@ -534,17 +494,6 @@ MonoBehaviour:
   _attackOrigin: {fileID: 3622679648598810352}
   _attack: {fileID: 6249109546555964142}
   _movementControllerSource: {fileID: 5054560393642584851}
---- !u!114 &4854276181518498371 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4419076183045921921, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-  m_PrefabInstance: {fileID: 9083316348198315714}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4804307104267446646}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6a0ff7e307416724a816fbe2f20ca2f7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ContainerRaidLootOriginState
 --- !u!114 &5054560393642584851 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4047341824300862929, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
@@ -596,17 +545,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttackAnimationListener
   _combatController: {fileID: 5284188284536902248}
---- !u!114 &8632162097716812950 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 704239012396382804, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-  m_PrefabInstance: {fileID: 9083316348198315714}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4804307104267446646}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90f7460743e805f4281d562e79d43e76, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ImmobilizeEffect
 --- !u!114 &8746061331448358488 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 535414226061721754, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}

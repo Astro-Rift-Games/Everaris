@@ -513,7 +513,17 @@ public sealed class NetworkProjectile : NetworkBehaviour
                 return false;
             }
         }
-        if (!enemyOnly) return _registry.IsDamageCollider(targetId, collider);
+        if (!enemyOnly)
+        {
+            if (SourceWasPvEEnemy &&
+                _registry.TryGetDamageable(targetId, out IDamageable pvpTarget) &&
+                pvpTarget is IAbilityEnemyTarget)
+            {
+                return false;
+            }
+
+            return _registry.IsDamageCollider(targetId, collider);
+        }
         // Collision and effect eligibility are separate (Doc 18 §5.1): excluded allies are passed through.
         if (_registry.TryGetDamageable(targetId, out IDamageable candidate) &&
             (candidate is ICharacter || candidate is IAbilityEnemyTarget))
@@ -566,13 +576,15 @@ public sealed class NetworkProjectile : NetworkBehaviour
             : ElevationCombatRules.DefaultEntityVerticalBodyHeight;
         ElevationFloorIndex = shooterSpatial.FloorIndex;
         OriginLogicalHeight = shooterSpatial.LogicalHeight + bodyHeight * 0.35f;
-        VerticalSlopePerUnit = ResolveContextualVerticalSlope(
-            sourceRegistry,
-            request.OwnerId,
-            in shooterSpatial,
-            request.Direction,
-            request.IsUnbounded ? 24f : request.MaximumRange,
-            _elevationConfig);
+        VerticalSlopePerUnit = request.LockSameElevationTrajectory
+            ? 0f
+            : ResolveContextualVerticalSlope(
+                sourceRegistry,
+                request.OwnerId,
+                in shooterSpatial,
+                request.Direction,
+                request.IsUnbounded ? 24f : request.MaximumRange,
+                _elevationConfig);
 
         // Doc 24 §9.1: Weapon projectile launch emits ConventionalCombat gameplay noise (intensity 60).
         if (sourceRegistry != null && Runner != null)

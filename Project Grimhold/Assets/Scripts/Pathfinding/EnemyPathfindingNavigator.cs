@@ -64,6 +64,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     private bool _forceRepathOnNextQuery;
     private bool _hasReachedDestination;
     private bool _isStuck;
+    private bool _lastSearchHitIterationLimit;
     private AStarPathStatus _lastPathStatus;
 
     private int _lastRepathTick = int.MinValue;
@@ -92,6 +93,9 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
 
     /// <summary>True when no meaningful progress has been made for the configured stuck timeout.</summary>
     public bool IsStuck => _isStuck;
+
+    /// <summary>True when the most recent A* search hit the iteration limit.</summary>
+    public bool LastSearchHitIterationLimit => _lastSearchHitIterationLimit;
 
     /// <summary>Active scene pathfinding grid discovered during initialization.</summary>
     public PathfindingGrid Grid => _grid;
@@ -283,6 +287,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         _waypointIndex = 0;
         _hasReachedDestination = false;
         _isStuck = false;
+        _lastSearchHitIterationLimit = false;
         _lastPathStatus = AStarPathStatus.NoPath;
         _forceRepathOnNextQuery = true;
         _progressAnchorTick = int.MinValue;
@@ -399,13 +404,18 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         LayeredNavigationGraph layeredGraph = _grid.LayeredGraph;
         EnemyVerticalCapabilities caps = capabilitiesOverride ?? EnemyVerticalCapabilities.TerrestrialStandard;
 
-        // Cross-cota pursuit / navigation via LayeredNavigationGraph (Doc 24 §9, CA-09, TASK-359).
-        if (layeredGraph != null && agentBand != targetBand)
+        // Cross-cota pursuit / navigation via LayeredNavigationGraph (Doc 24 §9, CA-09, TASK-359),
+        // or same-cota aerial navigation over openings/broken floors (GD-28 §7, US-107).
+        if (layeredGraph != null && (agentBand != targetBand || caps.CanFlyOverOpenings))
         {
             _waypointBuffer.Clear();
             _layeredSolver ??= new LayeredAStarSolver();
-            bool hasStart = _grid.TryGetNearestWalkableNode(currentPos, agentBand, out int sx, out int sy);
-            bool hasGoal = _grid.TryGetNearestWalkableNode(targetPos, targetBand, out int gx, out int gy);
+            bool hasStart = caps.CanFlyOverOpenings
+                ? TryGetNearestTraversableLayeredNode(layeredGraph, currentPos, agentBand, in caps, out int sx, out int sy)
+                : _grid.TryGetNearestWalkableNode(currentPos, agentBand, out sx, out sy);
+            bool hasGoal = caps.CanFlyOverOpenings
+                ? TryGetNearestTraversableLayeredNode(layeredGraph, targetPos, targetBand, in caps, out int gx, out int gy)
+                : _grid.TryGetNearestWalkableNode(targetPos, targetBand, out gx, out gy);
             int maxIterations = _config != null ? Mathf.Max(64, _config.MaxPathIterations) : 2048;
             if (hasStart && hasGoal)
             {
@@ -420,15 +430,18 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                         _waypointBuffer.Add(layeredGraph.GetWorldPosition(node.X, node.Y));
                     }
                     status = AStarPathStatus.Complete;
+                    _lastSearchHitIterationLimit = false;
                 }
                 else
                 {
                     status = AStarPathStatus.NoPath;
+                    _lastSearchHitIterationLimit = false;
                 }
             }
             else
             {
                 status = AStarPathStatus.NoPath;
+                _lastSearchHitIterationLimit = false;
             }
 
             // When no cross-cota path exists, fall back to a same-cota partial approach so enemies advance
@@ -446,6 +459,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                     logIterationWarning: false,
                     elevationBand: agentBand,
                     floorIndex: agentFloor);
+                _lastSearchHitIterationLimit = _solver.LastSearchHitIterationLimit;
                 if (status == AStarPathStatus.Complete)
                 {
                     status = AStarPathStatus.Partial;
@@ -465,8 +479,9 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                 logIterationWarning: false,
                 elevationBand: agentBand,
                 floorIndex: agentFloor);
+            _lastSearchHitIterationLimit = _solver.LastSearchHitIterationLimit;
 
-            if (_solver.LastSearchHitIterationLimit &&
+            if (_lastSearchHitIterationLimit &&
                 (_lastWarningTick == int.MinValue || (currentTick - _lastWarningTick) >= WarningCooldownTicks))
             {
                 _lastWarningTick = currentTick;
@@ -536,6 +551,55 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         }
     }
 
+    private static bool TryGetNearestTraversableLayeredNode(
+        LayeredNavigationGraph graph,
+        Vector2 worldPos,
+        ElevationBand band,
+        in EnemyVerticalCapabilities caps,
+        out int x,
+        out int y)
+    {
+        x = 0;
+        y = 0;
+        if (graph == null)
+        {
+            return false;
+        }
+
+        graph.TryWorldToCell(worldPos, out int cx, out int cy);
+        cx = Mathf.Clamp(cx, 0, graph.Width - 1);
+        cy = Mathf.Clamp(cy, 0, graph.Height - 1);
+        if (graph.IsTraversable(band, cx, cy, in caps))
+        {
+            x = cx;
+            y = cy;
+            return true;
+        }
+
+        int maxRadius = Mathf.Max(graph.Width, graph.Height);
+        for (int r = 1; r <= maxRadius; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Mathf.Abs(dx) != r && Mathf.Abs(dy) != r) continue;
+                    int nx = cx + dx;
+                    int ny = cy + dy;
+                    if (!graph.IsInBounds(nx, ny)) continue;
+                    if (graph.IsTraversable(band, nx, ny, in caps))
+                    {
+                        x = nx;
+                        y = ny;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
     private void ResetState()
     {
         _waypointBuffer.Clear();
@@ -546,6 +610,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         _forceRepathOnNextQuery = false;
         _hasReachedDestination = false;
         _isStuck = false;
+        _lastSearchHitIterationLimit = false;
         _lastPathStatus = AStarPathStatus.NoPath;
         _lastRepathTick = int.MinValue;
         _lastWaypointAdvanceTick = int.MinValue;

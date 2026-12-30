@@ -28,6 +28,12 @@ public sealed class EnemyReturnHomeState : IEnemyState
             return;
         }
 
+        if (fsm.MovementController.IsActivating)
+        {
+            fsm.TransitionTo(EnemyStateType.Activating);
+            return;
+        }
+
         if (fsm.MovementController.IsAttacking)
         {
             fsm.TransitionTo(EnemyStateType.Attack);

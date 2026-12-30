@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ac5ac1a347bdc74495a3e413c5ee708, type: 3}
+  m_Name: CatacombsBatConfig
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectGrimhold.Gameplay.Enemies.CatacombsBat.CatacombsBatConfig
+  _biteDamage: 3
+  _biteTriggerRange: 0.75
+  _biteResolveReach: 1
+  _biteCooldownSeconds: 1.25
+  _initialStaggerMinSeconds: 0
+  _initialStaggerMaxSeconds: 0.5
+  _investigationDurationSeconds: 3
+  _homePatrolRadius: 3.2
+  _weaveFrequency: 2.6
+  _weaveAmplitude: 0.55
+  _minHarassRadius: 0.7
+  _maxHarassRadius: 1.45
+  _playerAvoidanceRadius: 0.55
+  _playerAvoidanceStrength: 0.9
+  _batSeparationRadius: 0.85
+  _batSeparationStrength: 1.05
+  _visualScale: 0.5

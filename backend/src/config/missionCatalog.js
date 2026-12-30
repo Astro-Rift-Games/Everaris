@@ -15,15 +15,35 @@ const MISSION_CATALOG = Object.freeze({
   CON_E_005: Object.freeze({ type: 'Normal', rank: 'E', goldReward: 20 }),
   CON_E_006: Object.freeze({ type: 'Normal', rank: 'E', goldReward: 35 }),
 
-  // Rank D test contracts (Assets/Scriptable Objects/Missions/Test/)
-  CON_D_TEST_001: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 40 }),
-  CON_D_TEST_002: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 45 }),
-  CON_D_TEST_003: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 55 }),
+  // Canonical Rank D daily contracts (GD-31 — Contratos Diarios Rango D y Rango C)
+  CON_D_001: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 45, xpReward: 110, guildReputationReward: 12 }),
+  CON_D_002: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 40, xpReward: 100, guildReputationReward: 12 }),
+  CON_D_003: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 50, xpReward: 120, guildReputationReward: 14 }),
+  CON_D_004: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 55, xpReward: 130, guildReputationReward: 15 }),
+  CON_D_005: Object.freeze({ type: 'Normal', rank: 'D', goldReward: 65, xpReward: 150, guildReputationReward: 18 }),
+  CON_D_006: Object.freeze({
+    type: 'Normal',
+    rank: 'D',
+    goldReward: 60,
+    xpReward: 150,
+    guildReputationReward: 16,
+    itemRewards: Object.freeze([Object.freeze({ lootId: 'RES_RUNE_FRAGMENT', amount: 2 })])
+  }),
 
-  // Rank C test contracts (Assets/Scriptable Objects/Missions/Test/)
-  CON_C_TEST_001: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 75 }),
-  CON_C_TEST_002: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 85 }),
-  CON_C_TEST_003: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 100 }),
+  // Canonical Rank C daily contracts (GD-31 — Contratos Diarios Rango D y Rango C)
+  CON_C_001: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 130, xpReward: 320, guildReputationReward: 35 }),
+  CON_C_002: Object.freeze({
+    type: 'Normal',
+    rank: 'C',
+    goldReward: 160,
+    xpReward: 380,
+    guildReputationReward: 40,
+    itemRewards: Object.freeze([Object.freeze({ lootId: 'RES_ATTUNEMENT_GEM', amount: 1 })])
+  }),
+  CON_C_003: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 170, xpReward: 400, guildReputationReward: 45 }),
+  CON_C_004: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 130, xpReward: 300, guildReputationReward: 35 }),
+  CON_C_005: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 150, xpReward: 360, guildReputationReward: 40 }),
+  CON_C_006: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 120, xpReward: 300, guildReputationReward: 35 }),
 
   // Provisional Weekly Missions pool (9 templates -> 7 active globally per cycle, US-99 / TASK-378)
   SEM_001: Object.freeze({

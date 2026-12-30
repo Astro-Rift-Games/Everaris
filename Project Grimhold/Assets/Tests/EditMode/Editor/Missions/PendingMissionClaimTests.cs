@@ -47,19 +47,20 @@ namespace Tests.EditMode.Missions
             public bool LoseNext;       // the backend applies it, the response is lost
             public string RejectNext;   // a definitive rejection
             public InventoryItemData[] Stash = Array.Empty<InventoryItemData>();
+            public InventoryItemData[] LoadoutOverride;
 
             public bool HoldsClaim => Held.Count > 0;
             public bool Reserved;       // the backend holds a raid reservation: the reserved units left its loadout
             public bool WithEquipment;  // the documents carry a prepared weapon (needed to create a reservation)
 
-            public InventoryItemData[] Loadout => Reserved ? Array.Empty<InventoryItemData>() : HoldsClaim
+            public InventoryItemData[] Loadout => LoadoutOverride ?? (Reserved ? Array.Empty<InventoryItemData>() : HoldsClaim
                 ? new[] { new InventoryItemData { slot = 2, lootId = IronLootId, amount = 1, origin = "town", expeditionId = "" } }
                 : new[]
                 {
                     new InventoryItemData { slot = 0, lootId = IronLootId, amount = 1, origin = "dungeon", expeditionId = "raid-000001" },
                     new InventoryItemData { slot = 1, lootId = IronLootId, amount = 1, origin = "dungeon", expeditionId = "raid-000002" },
                     new InventoryItemData { slot = 2, lootId = IronLootId, amount = 1, origin = "town", expeditionId = "" }
-                };
+                });
 
             private static PreparedEquipmentData SwordEquipment() => Newtonsoft.Json.JsonConvert.DeserializeObject<PreparedEquipmentData>(
                 "{\"weaponSlot1\":{\"lootId\":\"arming_sword\",\"instance\":{\"instanceId\":\"0123456789abcdef01234567\",\"modifiers\":{\"gemSocketCount\":0,\"gems\":[]}}}}");
@@ -360,7 +361,10 @@ namespace Tests.EditMode.Missions
             var backend = new FakeBackend { LoseNext = true };
             var h = Build(backend, catalog: catalog, missionId: "CON_ITEM_REWARD", stashCapacity: 1);
             h.Presenter.OnClaimRequested(h.Mission);
-            // Meanwhile the Stash fills up: the deferred item reward cannot be admitted any more.
+            // Meanwhile Loadout and Stash fill up: the deferred item reward cannot be admitted any more.
+            backend.LoadoutOverride = Enumerable.Range(0, LocalProfileSnapshot.MaxLoadoutSlots)
+                .Select(slot => new InventoryItemData { slot = slot, lootId = "CON_HEALTH_POTION", amount = 1, origin = "town", expeditionId = "" })
+                .ToArray();
             backend.Stash = new[] { new InventoryItemData { slot = 0, lootId = "CON_HEALTH_POTION", amount = 1, origin = "town", expeditionId = "" } };
             h.Store.ReconcileRemoteState(backend.Document(), null, LootCatalog, null);
 

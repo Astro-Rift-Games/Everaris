@@ -44,8 +44,17 @@ public readonly struct DamageRequest
     /// </summary>
     public ImbueElement ElementalElement { get; }
 
+    /// <summary>Optional hybrid secondary magical damage component resolved independently from physical corporeity.</summary>
+    public float SecondaryMagicalAmount { get; }
+
+    /// <summary>Optional element carried by <see cref="SecondaryMagicalAmount"/>.</summary>
+    public ImbueElement SecondaryElementalElement { get; }
+
     /// <summary>True when the hit carries an elemental component: a defined element.</summary>
     public bool HasElementalComponent => ElementalElement != ImbueElement.None;
+
+    /// <summary>True when the hit carries a hybrid secondary magical component.</summary>
+    public bool HasSecondaryMagicalComponent => SecondaryMagicalAmount > 0f;
 
     /// <summary>
     /// The same hit with another amount: every other field is copied as it is (no renormalization, no clamping), including the
@@ -69,6 +78,15 @@ public readonly struct DamageRequest
         EnvironmentalHazardId = source.EnvironmentalHazardId;
         BypassFriendlyFire = source.BypassFriendlyFire;
         ElementalElement = source.ElementalElement;
+        if (source.SecondaryMagicalAmount > 0f && source.Amount > 0f)
+        {
+            SecondaryMagicalAmount = source.SecondaryMagicalAmount * (amount / source.Amount);
+        }
+        else
+        {
+            SecondaryMagicalAmount = source.SecondaryMagicalAmount;
+        }
+        SecondaryElementalElement = source.SecondaryElementalElement;
     }
 
     public DamageRequest(
@@ -85,7 +103,9 @@ public readonly struct DamageRequest
         EntityId environmentalHazardId = default,
         WeaponAttackTag weaponTag = default,
         bool bypassFriendlyFire = false,
-        ImbueElement elementalElement = ImbueElement.None)
+        ImbueElement elementalElement = ImbueElement.None,
+        float secondaryMagicalAmount = 0f,
+        ImbueElement secondaryElementalElement = ImbueElement.None)
     {
         WeaponTag = weaponTag;
         AttackerId     = attackerId;
@@ -102,5 +122,11 @@ public readonly struct DamageRequest
         BypassFriendlyFire = bypassFriendlyFire;
         // An undefined element is no elemental component.
         ElementalElement = ElementalDamageRules.IsValidComponent(elementalElement) ? elementalElement : ImbueElement.None;
+        SecondaryMagicalAmount = !float.IsNaN(secondaryMagicalAmount) && !float.IsInfinity(secondaryMagicalAmount) && secondaryMagicalAmount > 0f
+            ? secondaryMagicalAmount
+            : 0f;
+        SecondaryElementalElement = ElementalDamageRules.IsValidComponent(secondaryElementalElement)
+            ? secondaryElementalElement
+            : ImbueElement.None;
     }
 }

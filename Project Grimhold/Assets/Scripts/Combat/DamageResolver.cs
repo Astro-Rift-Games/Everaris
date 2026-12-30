@@ -133,6 +133,18 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 isAlly = true;
             }
         }
+
+        // PvE enemies never damage other PvE enemies (neither melee contact, projectiles, nor AoE).
+        if (!request.BypassFriendlyFire &&
+            target is IAbilityEnemyTarget &&
+            request.AttackerId.Value != 0 &&
+            request.EnvironmentalHazardId.Value == 0 &&
+            _registry.TryGetDamageable(request.AttackerId, out IDamageable attackerDamageable) &&
+            attackerDamageable is IAbilityEnemyTarget)
+        {
+            return CompleteResolution(request, new DamageResult(request.TargetId, false, 0f, 0f,
+                false, DamageFailureReason.FriendlyFireBlocked));
+        }
         bool bypassFriendlyFire = request.BypassFriendlyFire && request.DamageType == DamageType.TrueDamage;
         if (!bypassFriendlyFire && FriendlyFireRules.IsBlocked(isAlly, ResolveFriendlyFireEnabled()))
         {
@@ -152,7 +164,8 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             resolvedAmount,
             request.DamageType, request.Direction, request.HitPoint, request.SimulationTick,
             request.KnockbackForce, !bypassFriendlyFire && isAlly, request.EmpowerSourceId, request.EnvironmentalHazardId,
-            request.WeaponTag, request.BypassFriendlyFire, request.ElementalElement);
+            request.WeaponTag, request.BypassFriendlyFire, request.ElementalElement,
+            request.SecondaryMagicalAmount, request.SecondaryElementalElement);
 
         // 3. Verify target can receive damage
         if (!target.CanReceiveDamage)
@@ -296,6 +309,11 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 killerParticipantId = p.RaidParticipantId;
             }
         }
+        else if (request.AttackerId.Value == 0 &&
+                 TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out RaidParticipantId primaryId, out _, out _))
+        {
+            killerParticipantId = primaryId;
+        }
 
         var contributors = new System.Collections.Generic.HashSet<RaidParticipantId>();
         tracker.GetValidContributors(request.SimulationTick, contributors);
@@ -335,51 +353,128 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
     {
         if (!HasStateAuthority || !result.IsApplied || !result.IsFatal || _registry == null ||
             !_registry.TryGetKillExperienceSource(request.TargetId, out IKillExperienceSource source) ||
-            !source.IsAvailable ||
-            !_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
-            attacker is not PlayerCharacter player)
+            !source.IsAvailable)
         {
             return;
         }
 
-        RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
-        if (participantLink == null ||
-            !participantLink.TryResolveParticipant(out NetworkRaidParticipant participant) ||
-            !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
-            currentAvatar != player.Object)
+        NetworkRaidParticipant participant = null;
+        if (request.AttackerId.Value != 0)
+        {
+            if (!_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
+                attacker is not PlayerCharacter player)
+            {
+                return;
+            }
+
+            RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
+            if (participantLink == null ||
+                !participantLink.TryResolveParticipant(out participant) ||
+                !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
+                currentAvatar != player.Object)
+            {
+                return;
+            }
+        }
+        else if (!TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out _, out participant, out _))
         {
             return;
         }
 
         PlayerExpeditionExperienceLedger ledger =
-            participant.GetComponent<PlayerExpeditionExperienceLedger>();
+            participant != null ? participant.GetComponent<PlayerExpeditionExperienceLedger>() : null;
         source.TryGrantTo(ledger);
     }
 
     private void TryAwardFatalProgress(in DamageRequest request, in DamageResult result)
     {
         if (!HasStateAuthority || !result.IsApplied || !result.IsFatal ||
-            request.AttackerId.Value == 0 || request.TargetId.Value == 0 || _registry == null)
+            request.TargetId.Value == 0 || _registry == null)
         {
             return;
+        }
+
+        EntityId receiverEntityId = request.AttackerId;
+        if (receiverEntityId.Value == 0)
+        {
+            if (!TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out _, out _, out NetworkObject primaryAvatar))
+            {
+                return;
+            }
+
+            receiverEntityId = new EntityId(unchecked((int)primaryAvatar.Id.Raw));
         }
 
         if (!_registry.TryGetExtractionProgressDefeatSource(
                 request.TargetId,
                 out IExtractionProgressDefeatSource defeatSource) ||
-            defeatSource.DefeatProgressReward <= 0 ||
+            defeatSource.ExactDefeatProgressReward <= 0f ||
             !_registry.TryGetExtractionProgressReceiver(
-                request.AttackerId,
+                receiverEntityId,
                 out IExtractionProgressReceiver receiver))
         {
             return;
         }
 
-        receiver.TryApplyContribution(new ExtractionProgressContribution(
+        receiver.TryApplyContribution(ExtractionProgressContribution.FromExact(
             ExtractionProgressSourceType.Defeat,
             request.TargetId,
-            defeatSource.DefeatProgressReward,
+            defeatSource.ExactDefeatProgressReward,
             request.SimulationTick));
+    }
+
+    private bool TryResolvePrimaryContributor(
+        EntityId targetId,
+        int simulationTick,
+        out RaidParticipantId primaryId,
+        out NetworkRaidParticipant primaryParticipant,
+        out NetworkObject primaryAvatar)
+    {
+        primaryId = default;
+        primaryParticipant = null;
+        primaryAvatar = null;
+
+        if (!HasStateAuthority || _registry == null || _spawnManager == null ||
+            targetId.Value == 0 || _registry.IsPlayerEntity(targetId) ||
+            !_registry.TryGetCombatContributionTracker(targetId, out ICombatContributionTracker tracker))
+        {
+            return false;
+        }
+
+        var contributors = new System.Collections.Generic.HashSet<RaidParticipantId>();
+        tracker.GetValidContributors(simulationTick, contributors);
+        if (contributors.Count == 0)
+        {
+            return false;
+        }
+
+        int bestTick = int.MinValue;
+        foreach (RaidParticipantId contributorId in contributors)
+        {
+            if (!_spawnManager.TryGetRaidParticipant(contributorId, out NetworkRaidParticipant candidateParticipant) ||
+                candidateParticipant == null ||
+                !candidateParticipant.RaidParticipantId.IsValid ||
+                !candidateParticipant.TryResolveCurrentAvatar(out NetworkObject candidateAvatar) ||
+                candidateAvatar == null || !candidateAvatar.Id.IsValid)
+            {
+                continue;
+            }
+
+            int contribTick = 0;
+            tracker.TryGetLatestContribution(contributorId, out contribTick, out _);
+            bool isBetter = primaryParticipant == null ||
+                            contribTick > bestTick ||
+                            (contribTick == bestTick && contributorId.Value < primaryId.Value);
+            if (isBetter)
+            {
+                bestTick = contribTick;
+                primaryId = contributorId;
+                primaryParticipant = candidateParticipant;
+                primaryAvatar = candidateAvatar;
+            }
+        }
+
+        return primaryParticipant != null && primaryAvatar != null;
     }
 
     private DamageResult CompleteResolution(in DamageRequest request, in DamageResult result)
@@ -399,47 +494,62 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             return;
         }
 
-        if (!_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
-            attacker is not PlayerCharacter player)
+        NetworkRaidParticipant participant = null;
+        PlayerCharacter player = null;
+        if (request.AttackerId.Value != 0)
         {
-            return;
-        }
+            if (!_registry.TryGetDamageable(request.AttackerId, out IDamageable attacker) ||
+                attacker is not PlayerCharacter attackerPlayer)
+            {
+                return;
+            }
 
-        RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
-        if (participantLink == null ||
-            !participantLink.TryResolveParticipant(out NetworkRaidParticipant participant) ||
-            !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
-            currentAvatar != player.Object)
+            player = attackerPlayer;
+            RaidAvatarParticipantLink participantLink = player.GetComponent<RaidAvatarParticipantLink>();
+            if (participantLink == null ||
+                !participantLink.TryResolveParticipant(out participant) ||
+                !participant.TryResolveCurrentAvatar(out NetworkObject currentAvatar) ||
+                currentAvatar != player.Object)
+            {
+                return;
+            }
+        }
+        else if (TryResolvePrimaryContributor(request.TargetId, request.SimulationTick, out _, out participant, out NetworkObject primaryAvatar) &&
+                 primaryAvatar != null)
+        {
+            player = primaryAvatar.GetComponent<PlayerCharacter>();
+        }
+        else
         {
             return;
         }
 
         if (_registry.TryGetMissionProgressDefeatSource(request.TargetId, out IMissionProgressDefeatSource source))
         {
+            // GD-31 §2.2: Collapse reinforcements never grant mission defeat progress.
+            if (IsCollapseReinforcementTarget(_registry, request.TargetId))
+            {
+                return;
+            }
+
             string effectiveZoneId = ResolveDefeatZoneId(source);
+            ElevationBand? enemyBand = ResolveTargetElevationBand(_registry, request.TargetId, source);
+            DungeonPressurePhase? pressurePhase = ResolveCurrentPressurePhase(_registry);
+
             PlayerMissionContributionLedger ledger =
                 participant.GetComponent<PlayerMissionContributionLedger>();
             if (ledger != null)
             {
-                ledger.RecordContribution(
-                    ObjectiveFamily.EliminacionPvE,
-                    source.DefeatProgressAmount,
-                    source.TargetId,
+                RecordEnemyDefeatContributions(
+                    ledger,
+                    source,
                     effectiveZoneId,
-                    isCompanionContribution: false);
-
-                if (!string.IsNullOrEmpty(source.TargetId))
-                {
-                    ledger.RecordContribution(
-                        ObjectiveFamily.EliminacionEspecifica,
-                        source.DefeatProgressAmount,
-                        source.TargetId,
-                        effectiveZoneId,
-                        isCompanionContribution: false);
-                }
+                    isCompanionContribution: false,
+                    enemyBand,
+                    pressurePhase);
             }
 
-            TryAwardCompanionDefeatProgress(participant, player, source, effectiveZoneId);
+            TryAwardCompanionDefeatProgress(participant, player, source, effectiveZoneId, enemyBand, pressurePhase);
         }
         else if (_registry.IsPlayerEntity(request.TargetId))
         {
@@ -447,9 +557,6 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 victimDamageable is PlayerCharacter victimPlayer &&
                 victimPlayer.GetComponent<PlayerPvpCombatCreditNetworkController>() == null)
             {
-                var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
-                ledger?.RecordContribution(ObjectiveFamily.PvP, 1, null, null, isCompanionContribution: false);
-
                 RaidParticipantId victimId = default;
                 var victimLink = victimPlayer.GetComponent<RaidAvatarParticipantLink>();
                 if (victimLink != null && victimLink.TryResolveParticipant(out NetworkRaidParticipant victimParticipant))
@@ -457,8 +564,109 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                     victimId = victimParticipant.RaidParticipantId;
                 }
 
+                string pvpKey = $"pvp:{participant.RaidGenerationId.Value}:{(victimId.IsValid ? victimId.Value : request.TargetId.Value)}";
+                var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
+                ledger?.RecordContribution(ObjectiveFamily.PvP, 1, null, null, isCompanionContribution: false, uniqueKey: pvpKey);
+
                 DuoPartnerCredit.RecordPvpPartnerCredit(
-                    Runner != null ? Runner.GetComponent<NetworkSpawnManager>() : null, participant, victimId);
+                    Runner != null ? Runner.GetComponent<NetworkSpawnManager>() : null, participant, victimId, pvpKey);
+            }
+        }
+    }
+
+    internal static bool ShouldSuppressMissionDefeatForOrigin(Spawning.EnemyPopulationOrigin origin) =>
+        origin == Spawning.EnemyPopulationOrigin.Reinforcement;
+
+    private static bool IsCollapseReinforcementTarget(EntityRegistry registry, EntityId targetId)
+    {
+        return registry != null &&
+               registry.TryGetDamageable(targetId, out IDamageable target) &&
+               target is EnemyCharacter enemy &&
+               ShouldSuppressMissionDefeatForOrigin(enemy.PopulationOrigin);
+    }
+
+    private static ElevationBand? ResolveTargetElevationBand(
+        EntityRegistry registry,
+        EntityId targetId,
+        IMissionProgressDefeatSource source)
+    {
+        if (registry != null &&
+            registry.TryGetDamageable(targetId, out IDamageable target) &&
+            target is Component targetComp &&
+            targetComp.TryGetComponent(out IElevationProvider targetElevation))
+        {
+            return targetElevation.EffectiveBand;
+        }
+
+        if (source is Component sourceComp &&
+            sourceComp.TryGetComponent(out IElevationProvider sourceElevation))
+        {
+            return sourceElevation.EffectiveBand;
+        }
+
+        return null;
+    }
+
+    private static DungeonPressurePhase? ResolveCurrentPressurePhase(EntityRegistry registry)
+    {
+        if (registry != null &&
+            registry.TryGetDungeonInstabilitySink(out IDungeonInstabilitySink sink) &&
+            sink is DungeonPressureController pressureController &&
+            pressureController.TryGetPhase(out DungeonPressurePhase phase))
+        {
+            return phase;
+        }
+
+        return null;
+    }
+
+    private static void RecordEnemyDefeatContributions(
+        PlayerMissionContributionLedger ledger,
+        IMissionProgressDefeatSource source,
+        string effectiveZoneId,
+        bool isCompanionContribution,
+        ElevationBand? enemyBand,
+        DungeonPressurePhase? pressurePhase)
+    {
+        ledger.RecordContribution(
+            ObjectiveFamily.EliminacionPvE,
+            source.DefeatProgressAmount,
+            source.TargetId,
+            effectiveZoneId,
+            isCompanionContribution: isCompanionContribution,
+            elevationBand: enemyBand,
+            pressurePhase: pressurePhase);
+
+        var emittedTargets = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(source.TargetId) && emittedTargets.Add(source.TargetId))
+        {
+            ledger.RecordContribution(
+                ObjectiveFamily.EliminacionEspecifica,
+                source.DefeatProgressAmount,
+                source.TargetId,
+                effectiveZoneId,
+                isCompanionContribution: isCompanionContribution,
+                elevationBand: enemyBand,
+                pressurePhase: pressurePhase);
+        }
+
+        var extraTargets = source.AdditionalTargetIds;
+        if (extraTargets != null)
+        {
+            for (int i = 0; i < extraTargets.Count; i++)
+            {
+                string extraId = extraTargets[i];
+                if (!string.IsNullOrEmpty(extraId) && emittedTargets.Add(extraId))
+                {
+                    ledger.RecordContribution(
+                        ObjectiveFamily.EliminacionEspecifica,
+                        source.DefeatProgressAmount,
+                        extraId,
+                        effectiveZoneId,
+                        isCompanionContribution: isCompanionContribution,
+                        elevationBand: enemyBand,
+                        pressurePhase: pressurePhase);
+                }
             }
         }
     }
@@ -488,7 +696,9 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
         NetworkRaidParticipant killer,
         PlayerCharacter killerAvatar,
         IMissionProgressDefeatSource source,
-        string effectiveZoneId)
+        string effectiveZoneId,
+        ElevationBand? enemyBand,
+        DungeonPressurePhase? pressurePhase)
     {
         if (Runner == null) return;
         var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
@@ -515,22 +725,13 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                     var teammateLedger = teammate.GetComponent<PlayerMissionContributionLedger>();
                     if (teammateLedger != null)
                     {
-                        teammateLedger.RecordContribution(
-                            ObjectiveFamily.EliminacionPvE,
-                            source.DefeatProgressAmount,
-                            source.TargetId,
+                        RecordEnemyDefeatContributions(
+                            teammateLedger,
+                            source,
                             effectiveZoneId,
-                            isCompanionContribution: true);
-
-                        if (!string.IsNullOrEmpty(source.TargetId))
-                        {
-                            teammateLedger.RecordContribution(
-                                ObjectiveFamily.EliminacionEspecifica,
-                                source.DefeatProgressAmount,
-                                source.TargetId,
-                                effectiveZoneId,
-                                isCompanionContribution: true);
-                        }
+                            isCompanionContribution: true,
+                            enemyBand,
+                            pressurePhase);
                     }
                 }
             }

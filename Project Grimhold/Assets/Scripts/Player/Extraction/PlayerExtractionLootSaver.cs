@@ -985,13 +985,15 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             out int resultingLevel,
             out long resultingExperience);
 
+        DungeonPressurePhase? pressurePhase = ResolveExtractionPressurePhase();
         StashOperationResult result = context.Store.TryCommitExtraction(
             receipt,
             items,
             preparedEquipment,
             consolidatedExperience,
             resultingLevel,
-            resultingExperience);
+            resultingExperience,
+            pressurePhase);
             
         if (result != StashOperationResult.Success && result != StashOperationResult.AlreadySecured)
         {
@@ -1374,4 +1376,24 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _participant.TryGetBehaviour(out PlayerExpeditionProgressionResolver resolver) &&
         resolver.TryPrepareExtractionProgression(candidate.ResultSequence,
             out _pendingConsolidatedExperience, out _pendingResultingLevel, out _pendingResultingExperience);
+
+    private DungeonPressurePhase? ResolveExtractionPressurePhase()
+    {
+        if (Runner != null &&
+            Runner.TryGetComponent(out EntityRegistry registry) &&
+            registry.TryGetDungeonInstabilitySink(out IDungeonInstabilitySink sink) &&
+            sink is DungeonPressureController pressureController &&
+            pressureController.TryGetPhase(out DungeonPressurePhase phase))
+        {
+            return phase;
+        }
+
+        DungeonPressureController fallbackController = FindAnyObjectByType<DungeonPressureController>();
+        if (fallbackController != null && fallbackController.TryGetPhase(out DungeonPressurePhase fallbackPhase))
+        {
+            return fallbackPhase;
+        }
+
+        return null;
+    }
 }

@@ -472,7 +472,7 @@ public sealed class PathfindingGrid : MonoBehaviour
                 isOccupied: false);
         }
 
-        // Mark already-broken breakable floor apertures unwalkable on UpperBand.
+        // Mark already-broken breakable floor apertures unwalkable on UpperBand (aerial creatures may still fly over them).
         var floors = NetworkBreakableFloor.Active;
         for (int i = 0; i < floors.Count; i++)
         {
@@ -480,6 +480,21 @@ public sealed class PathfindingGrid : MonoBehaviour
             if (bf != null && bf.IsOpenAperture && bf.FloorIndex == 0)
             {
                 _layeredGraph.NotifyFloorRuptured(bf.FloorIndex, bf.UpperBand, bf.WorldBounds);
+            }
+        }
+
+        // Mark non-breakable drop edge zones as aerial-traversable openings (pits/balcony edges).
+        var dropEdges = ElevationDropEdgeZone.Active;
+        for (int i = 0; i < dropEdges.Count; i++)
+        {
+            ElevationDropEdgeZone edge = dropEdges[i];
+            if (edge != null && edge.HasValidDropSpan && edge.FloorIndex == 0)
+            {
+                Collider2D edgeCol = edge.GetComponent<Collider2D>();
+                if (edgeCol != null)
+                {
+                    _layeredGraph.MarkOpeningRegion(edge.SourceBand, edgeCol.bounds);
+                }
             }
         }
 
@@ -512,6 +527,7 @@ public sealed class PathfindingGrid : MonoBehaviour
     {
         return StructuralStairZone.Active.Count > 0 ||
                NetworkBreakableFloor.Active.Count > 0 ||
+               ElevationDropEdgeZone.Active.Count > 0 ||
                NetworkDeployableConnection.Active.Count > 0 ||
                ElevationColliderRegistry.Active.HasNonBaseSurfaces;
     }

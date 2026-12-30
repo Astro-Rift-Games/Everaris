@@ -1932,7 +1932,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             ReportPlayerValueFailureOnce();
         }
 
-        bool transferInteractive = !MutationsBlocked && _mode == ScreenMode.ContainerLoot && _container != null &&
+        bool transferInteractive = !MutationsBlocked && _mode == ScreenMode.ContainerLoot &&
+            IsContainerObjectValid() &&
             _container.IsInitialized && _container.IsAvailable &&
             _transferController != null && !_transferController.HasRequestInFlight &&
             !_takeAllState.IsActive;
@@ -2284,7 +2285,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             return;
         }
 
-        bool interactive = !MutationsBlocked && _mode == ScreenMode.ContainerLoot && _container != null &&
+        bool interactive = !MutationsBlocked && _mode == ScreenMode.ContainerLoot &&
+            IsContainerObjectValid() &&
             _container.IsInitialized && _container.IsAvailable &&
             _transferController != null && !_transferController.HasRequestInFlight &&
             !_takeAllState.IsActive;
@@ -2331,12 +2333,16 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         return false;
     }
 
+    private bool IsContainerObjectValid() =>
+        _container != null && _container.Object != null && _container.Object.IsValid;
+
     private bool IsContainerBindingValidAndInRange()
     {
-        if (_runner == null || _containerNetworkObject == null || _container == null ||
-            _containerInteractable == null || !_container.IsInitialized || !_container.IsAvailable ||
+        if (_runner == null || _containerNetworkObject == null || !IsContainerObjectValid() ||
+            _containerInteractable == null ||
             !_runner.TryFindObject(_containerNetworkId, out NetworkObject resolved) ||
-            !ReferenceEquals(resolved, _containerNetworkObject))
+            !ReferenceEquals(resolved, _containerNetworkObject) ||
+            !_container.IsInitialized || !_container.IsAvailable)
         {
             return false;
         }

@@ -20,7 +20,8 @@ public static class EncounterBootstrapPlanner
         int sceneLoadGeneration,
         EncounterId encounterId,
         List<EncounterSpawnAssignment<T>> assignments,
-        int cycle = 0)
+        int cycle = 0,
+        PostMvpEnemyFlags postMvpFlags = PostMvpEnemyFlags.None)
     {
         if (spec == null) throw new ArgumentNullException(nameof(spec));
         if (assignments == null) throw new ArgumentNullException(nameof(assignments));
@@ -28,7 +29,7 @@ public static class EncounterBootstrapPlanner
         assignments.Clear();
         Random random = EncounterSeedRules.CreateRandom(sessionSeed, sceneLoadGeneration, encounterId, cycle);
         var composition = new List<EnemySpawnCandidate<T>>();
-        EncounterPlanResult result = EncounterCompositionPlanner.Plan(candidates, environment, spec, spawnPointCount, random, composition);
+        EncounterPlanResult result = EncounterCompositionPlanner.Plan(candidates, environment, spec, spawnPointCount, random, composition, postMvpFlags);
         if (result != EncounterPlanResult.Planned)
         {
             return result;

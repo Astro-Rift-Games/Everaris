@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: SlimeAttackConfig
   m_EditorClassIdentifier: Assembly-CSharp::MeleeAttackConfig
   _inputMode: 0
-  _radius: 5
-  _maximumTargets: 5
+  _radius: 1.5
+  _maximumTargets: 8
   _targetLayerMask:
     serializedVersion: 2
     m_Bits: 128

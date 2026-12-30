@@ -149,12 +149,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bfaf0db7d43c7f4bb25263fb20ddba7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkSpawnManager
+  _dungeonEnvironment: 
   _lootContainerPrefab:
-    RawGuidValue: 2c19a78647c64b84a765ff0280706b7d
+    RawGuidValue: 2c19a78647c64b84a765ff0280706b7dl
+  _lockedChestPrefab:
+    RawGuidValue: 00000000000000000000000000000000l
+  _lockedChestChancePercent: 0
+  _guaranteeFirstLockedChestForTesting: 0
+  _coffinContainerPrefab:
+    RawGuidValue: 00000000000000000000000000000000l
+  _coffinContainerChancePercent: 0
   _breakablePrefab:
-    RawGuidValue: 8b5a2dd483fd42b48fd1863cf21fc690
+    RawGuidValue: 8b5a2dd483fd42b48fd1863cf21fc690l
+  _jarBreakablePrefab:
+    RawGuidValue: 00000000000000000000000000000000l
+  _jarBreakableChancePercent: 0
+  _socketAltarPrefab:
+    RawGuidValue: 00000000000000000000000000000000l
   _lootCatalog: {fileID: 11400000, guid: f11f98d3ce1283d47adcf8bc420f88a2, type: 2}
   _abilityCatalog: {fileID: 11400000, guid: a863453103d57114dae7769d351cda59, type: 2}
+  _reconnectBudgetConfig: {fileID: 0}
 --- !u!4 &43931934
 Transform:
   m_ObjectHideFlags: 0
@@ -190,15 +204,20 @@ MonoBehaviour:
   - Group: 2
     SpawnPoints: []
     Amount: 0
+    ThreatBudget: 0
   - Group: 6
     SpawnPoints: []
     Amount: 0
+    ThreatBudget: 0
   - Group: 1
     SpawnPoints: []
     Amount: 0
+    ThreatBudget: 0
   - Group: 7
     SpawnPoints: []
     Amount: 0
+    ThreatBudget: 0
+  _encounterRooms: []
 --- !u!1 &268508902
 GameObject:
   m_ObjectHideFlags: 0
@@ -2169,7 +2188,7 @@ MonoBehaviour:
   m_Intensity: 1
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 0000000019eeebdb692b1ddf
+  m_ApplyToSortingLayers: 0000000019eeebdb692b1ddfi
   m_LightCookieSprite: {fileID: 0}
   m_DeprecatedPointLightCookieSprite: {fileID: 0}
   m_LightOrder: 0
@@ -2184,6 +2203,9 @@ MonoBehaviour:
   m_ShadowSoftnessFalloffIntensity: 0.5
   m_ShadowVolumeIntensityEnabled: 0
   m_ShadowVolumeIntensity: 0.75
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
   m_LocalBounds:
     m_Center: {x: 0, y: -0.00000011920929, z: 0}
     m_Extent: {x: 0.9985302, y: 0.99853027, z: 0}
@@ -2348,11 +2370,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SandboxEnemySpawner
   _meleePrefab:
-    RawGuidValue: be065b8028b5c3446a4e981ab29a28a1
+    RawGuidValue: be065b8028b5c3446a4e981ab29a28a1l
   _rangedPrefab:
-    RawGuidValue: 6f7ab2fe6d6193a4ea17a843ff58f94b
+    RawGuidValue: 6f7ab2fe6d6193a4ea17a843ff58f94bl
   _dummyPrefab:
-    RawGuidValue: a7f484656208cd946a474a80f7b4d60e
+    RawGuidValue: a7f484656208cd946a474a80f7b4d60el
+  _greenSlimePrefab:
+    RawGuidValue: 5deca87613df0fa409d98702aec643d4l
+  _redSlimePrefab:
+    RawGuidValue: e67f9247cfa1c6948b390f8306c1a8afl
+  _skeletonWarriorDefensivePrefab:
+    RawGuidValue: 13bedc95a5db3ae488f961ad72483485l
+  _skeletonWarriorOffensivePrefab:
+    RawGuidValue: 99b4b8b557bae2d4b8dcc64ee8320412l
+  _specterPrefab:
+    RawGuidValue: 35da693761f9d7244bac33c1559a3918l
+  _boneGolemPrefab:
+    RawGuidValue: 7b1e4a92c3f84d1ea05c8b2149d3e111l
+  _catacombsBatPrefab:
+    RawGuidValue: 1c49e44473616964db9f1596759f1550l
   _maxCountPerRequest: 50
   _maxAlive: 200
 --- !u!114 &962304094
@@ -2481,6 +2517,63 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29afbf05d75d5a4498dbabfb4e6f65cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectGrimhold.Gameplay.Visibility.EntityVisibilitySystem
+--- !u!1 &1650875423
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1650875425}
+  - component: {fileID: 1650875424}
+  m_Layer: 0
+  m_Name: WwiseGlobal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1650875424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1650875423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63c2dfe6ddc5c4436b98a4579174c542, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AK.Wwise.Unity.MonoBehaviour::AkInitializer
+  InitializationSettings: {fileID: 11400000, guid: ea7553e86710b403a946ca9afa20ceaa, type: 2}
+  basePath: 
+  language: 
+  defaultPoolSize: 0
+  lowerPoolSize: 0
+  streamingPoolSize: 0
+  memoryCutoffThreshold: 0
+  monitorPoolSize: 0
+  monitorQueuePoolSize: 0
+  callbackManagerBufferSize: 0
+  spatialAudioPoolSize: 0
+  maxSoundPropagationDepth: 0
+  engineLogging: 0
+--- !u!4 &1650875425
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1650875423}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &4804811879568543811
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2493,6 +2586,18 @@ PrefabInstance:
       propertyPath: _cursorInput
       value: 
       objectReference: {fileID: 1092232368}
+    - target: {fileID: 2964559298860200622, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
+      propertyPath: m_NormalizedViewPortRect.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2964559298860200622, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
+      propertyPath: m_NormalizedViewPortRect.width
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2964559298860200622, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
+      propertyPath: m_NormalizedViewPortRect.height
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4811493984849234019, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
       propertyPath: m_Name
       value: Gameplay Camera
@@ -2540,8 +2645,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4811493984849234019, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4804811879568543814}
+    - targetCorrespondingSourceObject: {fileID: 4811493984849234019, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4804811879568543813}
   m_SourcePrefab: {fileID: 100100000, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
+--- !u!1 &4804811879568543812 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4811493984849234019, guid: c550b29e2e95a244583c5428df44c9c5, type: 3}
+  m_PrefabInstance: {fileID: 4804811879568543811}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4804811879568543813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4804811879568543812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98de8ee317ce44aebbed34cc3c3cab29, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AK.Wwise.Unity.MonoBehaviour::AkAudioListener
+  isDefaultListener: 1
+  bOverrideScalingFactor: 0
+  scalingFactor: -1
+  listenerId: 0
+--- !u!114 &4804811879568543814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4804811879568543812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ced1d4d7824d4de4b800a4e1f4c3792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AK.Wwise.Unity.MonoBehaviour::AkGameObj
+  m_listeners:
+    initialListenerList: []
+    useDefaultListeners: 1
+  isEnvironmentAware: 0
+  isStaticObject: 0
+  usePositionOffsetData: 0
+  m_positionOffsetData:
+    KeepMe: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+  scalingFactor: 1
+  m_posOffsetData: {fileID: 0}
+  listenerMask: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2557,3 +2713,4 @@ SceneRoots:
   - {fileID: 591302598}
   - {fileID: 289351506}
   - {fileID: 268508904}
+  - {fileID: 1650875425}

@@ -30,7 +30,8 @@ public static class DuoPartnerCredit
     public static void RecordPvpPartnerCredit(
         NetworkSpawnManager spawnManager,
         NetworkRaidParticipant killer,
-        RaidParticipantId victim)
+        RaidParticipantId victim,
+        string uniqueKey = null)
     {
         if (spawnManager == null || killer == null ||
             !spawnManager.TryGetRaidInitialAffiliations(out RaidInitialAffiliationSnapshot affiliations))
@@ -39,6 +40,10 @@ public static class DuoPartnerCredit
         }
 
         string killerGeneration = killer.RaidGenerationId.ToString();
+        string effectiveKey = !string.IsNullOrEmpty(uniqueKey)
+            ? uniqueKey
+            : $"pvp:{killerGeneration}:{victim.Value}";
+
         for (int i = 0; i < RaidSessionRules.MaxParticipants; i++)
         {
             if (!RaidParticipantId.TryCreate(i + 1, out RaidParticipantId partnerId) ||
@@ -57,7 +62,7 @@ public static class DuoPartnerCredit
             }
 
             partner.GetComponent<PlayerMissionContributionLedger>()?.RecordContribution(
-                ObjectiveFamily.PvP, 1, null, null, isCompanionContribution: true);
+                ObjectiveFamily.PvP, 1, null, null, isCompanionContribution: true, uniqueKey: effectiveKey);
         }
     }
 }

@@ -46,6 +46,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     [Networked] public float StepDistanceAccumulator { get; private set; }
 
     private CharacterBase _character;
+    private EnemyMovementAIController _enemyMovement;
     private Kinematic2DMovementMotor _motor;
     private Rigidbody2D _rigidbody;
     private EntityRegistry _registry;
@@ -55,6 +56,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     private Vector2 _lastRecordedPosition;
     private int _recentKnockbackAttackerIdValue;
     private int _recentKnockbackTick;
+    private string _activeFallReceptorContext;
     private const int KnockbackEdgeCreditWindowTicks = 180; // ~3s window to attribute edge fall to pusher
 
     /// <summary>Raised on State Authority when a fall completes on the target cota (victim, distance, damage).</summary>
@@ -76,6 +78,10 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     public ElevationBand EffectiveBand => ElevationMath.ToEffectiveBand(LogicalHeight);
     public VerticalMovementState VerticalState => HasNetworkState ? ReplicatedVerticalState : VerticalMovementState.Grounded;
     public SpatialIdentity SpatialIdentity => new SpatialIdentity(FloorIndex, transform.position, CurrentBand, LogicalHeight);
+    public bool IsAerialFlying =>
+        _enemyMovement != null &&
+        _enemyMovement.VerticalCapabilities.CanFlyOverOpenings &&
+        (_character == null || _character.IsAlive);
 
     public bool IsPostLandingSlowActive
     {
@@ -105,7 +111,10 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     {
         CacheDependencies();
         _registry = Runner != null ? Runner.GetComponent<EntityRegistry>() : null;
-        _damageResolver = Runner != null ? Runner.GetComponent<DamageResolver>() : null;
+        _damageResolver = GetComponent<IDamageResolver>()
+            ?? GetComponentInChildren<IDamageResolver>()
+            ?? GetComponentInParent<IDamageResolver>()
+            ?? (Runner != null ? Runner.GetComponent<DamageResolver>() : null);
 
         if (HasStateAuthority && !HostMigrationRestoreUtility.IsRestoreSpawn(this))
         {
@@ -138,6 +147,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         }
 
         _lastRecordedPosition = transform.position;
+        _activeFallReceptorContext = null;
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)
@@ -246,7 +256,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     public bool EvaluateKnockbackEdgeFallAuthoritative(bool isKnockbackActive)
     {
         if (!HasStateAuthority || !HasNetworkState || Runner == null || !Runner.IsForward ||
-            !isKnockbackActive || ReplicatedVerticalState != VerticalMovementState.Grounded)
+            !isKnockbackActive || ReplicatedVerticalState != VerticalMovementState.Grounded || IsAerialFlying)
         {
             return false;
         }
@@ -272,7 +282,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
 
             if (KnockbackFallRules.ShouldTriggerEdgeFall(true, band, true, bf.LowerBand))
             {
-                return TryBeginFallAuthoritative(bf.LowerBand, bf.ResolveFallTargetPosition(pos), causalPusher);
+                return TryBeginFallAuthoritative(bf.LowerBand, bf.ResolveFallTargetPosition(pos), causalPusher, bf.DescribeReceptor());
             }
         }
 
@@ -293,7 +303,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
 
             if (KnockbackFallRules.ShouldTriggerEdgeFall(true, band, true, edge.TargetBand))
             {
-                return TryBeginFallAuthoritative(edge.TargetBand, edge.ResolveFallTargetPosition(pos), causalPusher);
+                return TryBeginFallAuthoritative(edge.TargetBand, edge.ResolveFallTargetPosition(pos), causalPusher, edge.DescribeReceptor());
             }
         }
 
@@ -316,7 +326,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     public void EvaluateOpenBreakableFloorFall()
     {
         if (!HasStateAuthority || !HasNetworkState || Runner == null || !Runner.IsForward ||
-            ReplicatedVerticalState != VerticalMovementState.Grounded)
+            ReplicatedVerticalState != VerticalMovementState.Grounded || IsAerialFlying)
         {
             return;
         }
@@ -332,7 +342,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
             NetworkBreakableFloor bf = floors[i];
             if (bf != null && bf.IsOpenAperture && bf.FloorIndex == floorIdx && bf.UpperBand == band && bf.ContainsPoint(pos))
             {
-                TryBeginFallAuthoritative(bf.LowerBand, bf.ResolveFallTargetPosition(pos), causalPusher);
+                TryBeginFallAuthoritative(bf.LowerBand, bf.ResolveFallTargetPosition(pos), causalPusher, bf.DescribeReceptor());
                 return;
             }
         }
@@ -448,7 +458,8 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     public bool TryBeginFallAuthoritative(
         ElevationBand targetBand,
         Vector2 receptorWorldPosition,
-        EntityId causalAttackerId = default)
+        EntityId causalAttackerId = default,
+        string receptorContext = null)
     {
         if (!HasStateAuthority || !HasNetworkState || Runner == null)
         {
@@ -477,6 +488,11 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
             combatController.InterruptActiveAttacksAuthoritative();
         }
 
+        if (TryGetComponent(out EnemyCombatAIController enemyCombatController))
+        {
+            enemyCombatController.CancelAttackForFall();
+        }
+
         if (TryGetComponent(out PlayerAbilityRuntimeNetworkController abilityRuntime))
         {
             abilityRuntime.InterruptActiveExecutions(AbilityExecutionStopReason.Fall);
@@ -489,6 +505,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         FallOriginPosition = transform.position;
         FallTargetPosition = receptorWorldPosition;
         FallCauseAttackerIdValue = causalAttackerId.Value;
+        _activeFallReceptorContext = receptorContext;
 
         ReplicatedVerticalState = VerticalMovementState.Falling;
         ActiveConnectionType = ElevationConnectionType.None;
@@ -505,7 +522,8 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     public void RelocateCorpseToReceptorAuthoritative(
         byte floorIndex,
         ElevationBand targetBand,
-        Vector2 receptorWorldPosition)
+        Vector2 receptorWorldPosition,
+        string receptorContext = null)
     {
         if (!HasStateAuthority || !HasNetworkState)
         {
@@ -513,17 +531,102 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         }
 
         ElevationBand clamped = ElevationMath.ClampBand((int)targetBand);
+        Vector2 settledPos = ReceptorLandingResolver.ResolveLandingPosition(
+            receptorWorldPosition,
+            floorIndex,
+            clamped,
+            _registry,
+            _registeredId,
+            receptorContext: receptorContext ?? name,
+            logContext: this);
         ReplicatedFloorIndex = floorIndex;
         ReplicatedBandValue = (sbyte)clamped;
         ReplicatedLogicalHeight = (float)clamped;
         ReplicatedVerticalState = VerticalMovementState.Grounded;
         ActiveConnectionType = ElevationConnectionType.None;
         ActiveConnectionNetworkIdValue = 0;
-        transform.position = new Vector3(receptorWorldPosition.x, receptorWorldPosition.y, transform.position.z);
+        transform.position = new Vector3(settledPos.x, settledPos.y, transform.position.z);
         if (_rigidbody != null)
         {
-            _rigidbody.position = receptorWorldPosition;
+            _rigidbody.position = settledPos;
         }
+        if (TryGetComponent(out NetworkTransform netTransform))
+        {
+            netTransform.Teleport(transform.position);
+        }
+    }
+
+    /// <summary>
+    /// Called on authoritative enemy death: if an aerial enemy dies while suspended over an open
+    /// broken floor or drop edge on its current floor/band, drops its corpse onto the validated lower receptor.
+    /// </summary>
+    public bool TryDropCorpseIfOverOpeningAuthoritative(
+        out byte landedFloor,
+        out ElevationBand landedBand,
+        out Vector2 landedPos,
+        out string receptorContext)
+    {
+        landedFloor = FloorIndex;
+        landedBand = EffectiveBand;
+        landedPos = transform.position;
+        receptorContext = null;
+
+        if (!HasStateAuthority || !HasNetworkState)
+        {
+            return false;
+        }
+
+        Vector2 pos = transform.position;
+        byte floorIdx = ReplicatedFloorIndex;
+        ElevationBand band = EffectiveBand;
+
+        var floors = NetworkBreakableFloor.Active;
+        for (int i = 0; i < floors.Count; i++)
+        {
+            NetworkBreakableFloor bf = floors[i];
+            if (bf == null || !bf.IsOpenAperture || bf.FloorIndex != floorIdx || bf.UpperBand != band)
+            {
+                continue;
+            }
+
+            if (!bf.ContainsPoint(pos))
+            {
+                continue;
+            }
+
+            Vector2 targetPos = bf.ResolveFallTargetPosition(pos);
+            receptorContext = bf.DescribeReceptor();
+            RelocateCorpseToReceptorAuthoritative(floorIdx, bf.LowerBand, targetPos, receptorContext);
+            landedFloor = FloorIndex;
+            landedBand = EffectiveBand;
+            landedPos = transform.position;
+            return true;
+        }
+
+        var edges = ElevationDropEdgeZone.Active;
+        for (int i = 0; i < edges.Count; i++)
+        {
+            ElevationDropEdgeZone edge = edges[i];
+            if (edge == null || !edge.HasValidDropSpan || edge.FloorIndex != floorIdx || edge.SourceBand != band)
+            {
+                continue;
+            }
+
+            if (!edge.ContainsPoint(pos))
+            {
+                continue;
+            }
+
+            Vector2 targetPos = edge.ResolveFallTargetPosition(pos);
+            receptorContext = edge.DescribeReceptor();
+            RelocateCorpseToReceptorAuthoritative(floorIdx, edge.TargetBand, targetPos, receptorContext);
+            landedFloor = FloorIndex;
+            landedBand = EffectiveBand;
+            landedPos = transform.position;
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -681,12 +784,16 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         }
 
         // Resolve final occupied-receptor offset on landing (Doc 24 §11).
+        string receptorLabel = _activeFallReceptorContext ?? name;
+        _activeFallReceptorContext = null;
         Vector2 settledPos = ReceptorLandingResolver.ResolveLandingPosition(
             FallTargetPosition,
             ReplicatedFloorIndex,
             landedBand,
             _registry,
-            _registeredId);
+            _registeredId,
+            receptorContext: receptorLabel,
+            logContext: this);
         transform.position = new Vector3(settledPos.x, settledPos.y, transform.position.z);
         if (_rigidbody != null)
         {
@@ -781,6 +888,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     private void CacheDependencies()
     {
         if (_character == null) _character = GetComponent<CharacterBase>();
+        if (_enemyMovement == null) _enemyMovement = GetComponent<EnemyMovementAIController>();
         if (_motor == null) _motor = GetComponent<Kinematic2DMovementMotor>();
         if (_rigidbody == null) _rigidbody = GetComponent<Rigidbody2D>();
     }

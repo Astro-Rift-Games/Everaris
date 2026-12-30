@@ -107,11 +107,11 @@ namespace Tests.PlayMode.Encounters
             EnemySpawnCandidate<NetworkPrefabRef> specter = CandidateFor(candidates, SpecterPrefabGuid);
 
             Assert.That(slime.HasDefinedThreatCost, Is.True);
-            Assert.That(slime.ThreatCost, Is.EqualTo(EnemyThreatCost.DefaultCost));
+            Assert.That(slime.ThreatCost, Is.EqualTo(EnemyThreatCost.GreenSlimeCost));
             Assert.That(specter.HasDefinedThreatCost, Is.True);
             Assert.That(specter.EnemyId, Is.EqualTo("specter"));
             Assert.That(specter.ThreatCost, Is.EqualTo(EnemyThreatCost.SpecterCost));
-            Assert.That(specter.Weight, Is.EqualTo(10));
+            Assert.That(specter.Weight, Is.EqualTo(15));
             Assert.That(specter.RequiredEnvironment, Is.EqualTo(DungeonEnvironmentResolver.Catacombs));
         }
 
@@ -121,14 +121,15 @@ namespace Tests.PlayMode.Encounters
             yield return Begin(injectedThreatCost: null);
             ReinforcementPolicy policy = _pressureConfig.GetPolicy(DungeonPressurePhase.Collapse);
             const uint existingReinforcementId = 9_000_001u;
-            _manager.PopulationTracker.Register(existingReinforcementId, EnemyPopulationOrigin.Reinforcement, policy.PopulationBudget - 1);
+            int remainingForOneSlime = policy.PopulationBudget - EnemyThreatCost.GreenSlimeCost;
+            _manager.PopulationTracker.Register(existingReinforcementId, EnemyPopulationOrigin.Reinforcement, remainingForOneSlime);
 
             _director.ForceAttempt();
             yield return WaitUntil(() => _director.TotalSpawnsGenerated == 1);
             yield return WaitTicks(2);
 
-            Assert.That(_director.LastPlan.Count, Is.EqualTo(1), "Only one cost-1 enemy fits the last point of budget.");
-            Assert.That(_director.LastPlan.PlannedThreatCost, Is.EqualTo(1));
+            Assert.That(_director.LastPlan.Count, Is.EqualTo(1), "Only one cost-4 Slime fits the remaining 4 points of budget.");
+            Assert.That(_director.LastPlan.PlannedThreatCost, Is.EqualTo(EnemyThreatCost.GreenSlimeCost));
             Assert.That(ReinforcementThreat(), Is.EqualTo(policy.PopulationBudget), "The tracker discounts exactly the planned threat.");
             Assert.That(_manager.PopulationTracker.GetAvailableCapacity(policy.PopulationBudget, EnemyPopulationOrigin.Reinforcement), Is.EqualTo(0));
 

@@ -19,6 +19,7 @@ namespace Tests.EditMode.Loot
         private const string LootContainerPath = "Assets/Prefabs/LootContainer.prefab";
         private const string LockedChestPath = "Assets/Prefabs/LockedChest.prefab";
         private const string EnemyPrefabPath = "Assets/Prefabs/Enemies/NetworkEnemy.prefab";
+        private const string EnemyCorpsePrefabPath = "Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab";
         private const string BreakablePrefabPath = "Assets/Prefabs/BreakableObject.prefab";
         private const string PickupPrefabPath = "Assets/Prefabs/LootPickup.prefab";
 
@@ -45,14 +46,20 @@ namespace Tests.EditMode.Loot
         public void EnemyLootRoll_UsesConfiguredTableAndDeterministicLuckRules()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefabPath);
+            GameObject corpsePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyCorpsePrefabPath);
             Assert.That(prefab, Is.Not.Null);
-            NetworkLootContainer container = prefab.GetComponent<NetworkLootContainer>();
-            Assert.That(container, Is.Not.Null);
+            Assert.That(corpsePrefab, Is.Not.Null);
+            LootContainerRandomContentConfig randomConfig = prefab.GetComponent<LootContainerRandomContentConfig>();
+            NetworkLootContainer corpseContainer = corpsePrefab.GetComponent<NetworkLootContainer>();
+            Assert.That(randomConfig, Is.Not.Null);
+            Assert.That(corpseContainer, Is.Not.Null);
 
             const ulong seed = 145_976UL;
             const int guaranteedLuckChance = 10_000;
             Assert.That(NetworkSpawnManager.TryRollEnemyLootContent(
-                container,
+                randomConfig,
+                corpseContainer.LootCatalog,
+                corpseContainer.SlotCapacity,
                 seed,
                 guaranteedLuckChance,
                 out IReadOnlyList<LootEntry> firstRoll,
@@ -60,10 +67,12 @@ namespace Tests.EditMode.Loot
             Assert.That(firstRoll.Count, Is.InRange(2, 3));
             Assert.That(firstRoll.Select(entry => entry.LootId).Distinct().Count(),
                 Is.EqualTo(firstRoll.Count));
-            Assert.That(firstRoll.Count, Is.LessThanOrEqualTo(container.SlotCapacity));
+            Assert.That(firstRoll.Count, Is.LessThanOrEqualTo(corpseContainer.SlotCapacity));
 
             Assert.That(NetworkSpawnManager.TryRollEnemyLootContent(
-                container,
+                randomConfig,
+                corpseContainer.LootCatalog,
+                corpseContainer.SlotCapacity,
                 seed,
                 guaranteedLuckChance,
                 out IReadOnlyList<LootEntry> repeatedRoll,
@@ -232,7 +241,8 @@ namespace Tests.EditMode.Loot
                 Assert.That(containerRandomConfig, Is.Not.Null);
                 Assert.That(containerRandomConfig.enabled, Is.True);
                 Assert.That(containerRandomConfig.Table, Is.Not.Null);
-                Assert.That(enemy.GetComponent<NetworkLootContainer>().StartsAvailable, Is.False);
+                Assert.That(enemy.GetComponent<NetworkLootContainer>(), Is.Null);
+                Assert.That(enemy.GetComponent<EnemyCharacter>().CorpseLootContainerPrefab.IsValid, Is.True);
 
                 SpawnGroupDefinition lootGroup = FindGroup(configuration, SpawnGroupType.Loot);
                 Assert.That(lootGroup, Is.Not.Null);

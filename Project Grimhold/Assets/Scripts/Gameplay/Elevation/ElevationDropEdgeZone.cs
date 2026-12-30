@@ -85,4 +85,7 @@ public sealed class ElevationDropEdgeZone : MonoBehaviour
     {
         return _receptor != null ? _receptor.WorldPosition : fallOrigin;
     }
+
+    public string DescribeReceptor() =>
+        $"{name} (Receptor '{(_receptor != null ? _receptor.name : "self")}')";
 }

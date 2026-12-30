@@ -9,4 +9,5 @@ public interface IElevationProvider
     ElevationBand EffectiveBand { get; }
     VerticalMovementState VerticalState { get; }
     SpatialIdentity SpatialIdentity { get; }
+    bool IsAerialFlying { get; }
 }

@@ -65,12 +65,35 @@ namespace Tests.EditMode.Sandbox
         {
             var state = new SandboxPanelState();
             SandboxEnemyKind first = state.Kind;
+            int totalKinds = System.Enum.GetValues(typeof(SandboxEnemyKind)).Length;
+            var visited = new System.Collections.Generic.HashSet<SandboxEnemyKind>();
 
-            state.CycleKind(1);
-            state.CycleKind(1);
-            state.CycleKind(1);
+            for (int i = 0; i < totalKinds; i++)
+            {
+                visited.Add(state.Kind);
+                state.CycleKind(1);
+            }
 
+            Assert.That(visited.Count, Is.EqualTo(totalKinds));
             Assert.That(state.Kind, Is.EqualTo(first));
+        }
+
+        [Test]
+        public void ItemsTabAndFilters_DefaultAndSelectCleanly()
+        {
+            var state = new SandboxPanelState();
+            state.SetTab(SandboxPanelTab.Items);
+            Assert.That(state.Tab, Is.EqualTo(SandboxPanelTab.Items));
+            Assert.That(state.ItemFilter, Is.EqualTo(SandboxItemFilter.All));
+            Assert.That(state.EquipmentFilter, Is.EqualTo(SandboxEquipmentFilter.All));
+            Assert.That(state.ItemQuantity, Is.EqualTo(1));
+            Assert.That(state.EnableEnemyLoot, Is.True);
+            Assert.That(state.GuaranteeNonEmptyLoot, Is.True);
+
+            state.SetEnemyKind(SandboxEnemyKind.CatacombsBat);
+            Assert.That(state.Kind, Is.EqualTo(SandboxEnemyKind.CatacombsBat));
+            state.SetCount(8, 50);
+            Assert.That(state.Count, Is.EqualTo(8));
         }
 
         [Test]

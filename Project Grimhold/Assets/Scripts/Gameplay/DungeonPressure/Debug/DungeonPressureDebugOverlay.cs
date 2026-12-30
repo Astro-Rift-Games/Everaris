@@ -10,8 +10,14 @@ public class DungeonPressureDebugOverlay : MonoBehaviour
     private NetworkMatchController _matchController;
 
     private float _searchTimer;
-    private bool _showOverlay = true;
+    private bool _showOverlay = false;
     private bool _syncTimeScale = false;
+
+    /// <summary>True when the F9 collapse pressure debug overlay is visible.</summary>
+    public bool IsOverlayVisible => _showOverlay;
+
+    /// <summary>Toggles visibility of the F9 collapse pressure debug overlay.</summary>
+    public void ToggleOverlay() => _showOverlay = !_showOverlay;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
@@ -25,7 +31,7 @@ public class DungeonPressureDebugOverlay : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.F9))
         {
-            _showOverlay = !_showOverlay;
+            ToggleOverlay();
         }
 
         if (_controller == null)

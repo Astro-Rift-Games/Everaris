@@ -85,6 +85,12 @@ public static class LootContainerContentRoller
     public const ulong GemLootSalt = 0x6E3D5A91B2C47F08UL;
 
     /// <summary>
+    /// Salt for per-stack reinforcement drop probability scaling (Doc 10 §9.2, US-105).
+    /// Filtering runs after base selection so stack quantities never shrink.
+    /// </summary>
+    public const ulong DropProbabilityFilterSalt = 0x5EED91A7C2F4103BUL;
+
+    /// <summary>
     /// Produces the base roll plus at most one distinct bonus stack. The bonus uses
     /// an independent deterministic stream so changing Luck never changes base content.
     /// </summary>
@@ -143,12 +149,45 @@ public static class LootContainerContentRoller
         out IReadOnlyList<LootEntry> result,
         out string error)
     {
+        return TryRoll(
+            snapshot,
+            gemSnapshot,
+            seed,
+            additionalLootChanceBasisPoints,
+            hasChaosCoin,
+            dropProbabilityMultiplier: 1f,
+            out result,
+            out error);
+    }
+
+    /// <summary>
+    /// Overload of <see cref="TryRoll(ValidatedLootContainerContentSnapshot, GemLootSnapshot, ulong, int, bool, out IReadOnlyList{LootEntry}, out string)"/>
+    /// that filters each rolled stack independently by <paramref name="dropProbabilityMultiplier"/> without reducing stack quantities
+    /// (allowing empty corpses when all rolled stacks fail the probability roll, Doc 10 §9.2).
+    /// </summary>
+    public static bool TryRoll(
+        ValidatedLootContainerContentSnapshot snapshot,
+        GemLootSnapshot gemSnapshot,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        bool hasChaosCoin,
+        float dropProbabilityMultiplier,
+        out IReadOnlyList<LootEntry> result,
+        out string error)
+    {
         result = Array.Empty<LootEntry>();
         error = null;
 
         if (snapshot == null)
         {
             error = "Validated loot snapshot is missing.";
+            return false;
+        }
+
+        if (float.IsNaN(dropProbabilityMultiplier) || float.IsInfinity(dropProbabilityMultiplier) ||
+            dropProbabilityMultiplier < 0f || dropProbabilityMultiplier > 1f)
+        {
+            error = "Drop probability multiplier must be finite and between 0 and 1.";
             return false;
         }
 
@@ -268,6 +307,35 @@ public static class LootContainerContentRoller
         if (hasChaosCoin && !TryApplyChaosCoin(snapshot, seed, rolled, out error))
         {
             return false;
+        }
+
+        if (dropProbabilityMultiplier < 1f && rolled.Count > 0)
+        {
+            if (dropProbabilityMultiplier <= 0f)
+            {
+                rolled.Clear();
+            }
+            else
+            {
+                int thresholdBasisPoints = Math.Clamp(
+                    (int)Math.Round(
+                        dropProbabilityMultiplier * CharacterDerivedStatisticsCalculator.BasisPointsDenominator,
+                        MidpointRounding.AwayFromZero),
+                    0,
+                    CharacterDerivedStatisticsCalculator.BasisPointsDenominator);
+                var filterRandom = new DeterministicRandom(seed ^ DropProbabilityFilterSalt);
+                var kept = new List<RolledEntry>(rolled.Count);
+                for (int i = 0; i < rolled.Count; i++)
+                {
+                    ulong roll = filterRandom.NextBelow(CharacterDerivedStatisticsCalculator.BasisPointsDenominator);
+                    if ((long)roll < thresholdBasisPoints)
+                    {
+                        kept.Add(rolled[i]);
+                    }
+                }
+                rolled.Clear();
+                rolled.AddRange(kept);
+            }
         }
 
         rolled.Sort((left, right) => left.CatalogIndex.CompareTo(right.CatalogIndex));

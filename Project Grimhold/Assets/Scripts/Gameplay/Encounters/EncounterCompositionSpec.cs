@@ -41,16 +41,33 @@ public sealed class EncounterCompositionSpec
     public string[] AllowedEnemyIds => _allowedEnemyIds;
     public EncounterProfile Profile => _profile;
 
-    public bool IsAllowed(string enemyId)
+    public bool IsAllowed(string enemyId, Spawning.PostMvpEnemyFlags postMvpFlags = Spawning.PostMvpEnemyFlags.None)
     {
+        if (Spawning.MvpEnemyCatalog.IsExcludedEnemy(enemyId, postMvpFlags))
+        {
+            return false;
+        }
+
         if (_allowedEnemyIds == null || _allowedEnemyIds.Length == 0)
         {
             return true;
         }
 
+        string normalizedCandidate = Spawning.MvpEnemyCatalog.NormalizeId(enemyId);
+        string candidateArchetype = Spawning.MvpEnemyCatalog.ResolveArchetypeKey(enemyId);
         for (int i = 0; i < _allowedEnemyIds.Length; i++)
         {
-            if (string.Equals(_allowedEnemyIds[i], enemyId, StringComparison.OrdinalIgnoreCase))
+            string allowed = _allowedEnemyIds[i];
+            if (Spawning.MvpEnemyCatalog.IsExcludedEnemy(allowed, postMvpFlags))
+            {
+                continue;
+            }
+
+            string normalizedAllowed = Spawning.MvpEnemyCatalog.NormalizeId(allowed);
+            if (string.Equals(allowed, enemyId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalizedAllowed, normalizedCandidate, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(candidateArchetype) &&
+                 string.Equals(normalizedAllowed, candidateArchetype, StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }

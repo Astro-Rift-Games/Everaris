@@ -70,4 +70,53 @@ public static class EnemyVerticalPursuitRules
             (float)currentIdentity.EffectiveBand);
         return true;
     }
+
+    /// <summary>
+    /// Resolves a safe alternative rest anchor on the enemy's current cota when the original Home Area is no longer
+    /// reachable (e.g. a breakable floor ruptured during combat). Ensures the anchor is walkable and not on a fragile
+    /// floor without teleporting (GD-28 §7, §10 RI-06, CA-18).
+    /// </summary>
+    public static bool TryResolveSafeAlternativeHomeAnchor(
+        in SpatialIdentity currentIdentity,
+        System.Func<Vector2, bool> isSafeNonFragileWalkable,
+        out SpatialIdentity resolvedHomeAnchor)
+    {
+        if (isSafeNonFragileWalkable == null || isSafeNonFragileWalkable(currentIdentity.Position))
+        {
+            resolvedHomeAnchor = new SpatialIdentity(
+                currentIdentity.FloorIndex,
+                currentIdentity.Position,
+                currentIdentity.EffectiveBand,
+                (float)currentIdentity.EffectiveBand);
+            return true;
+        }
+
+        // Local neighborhood search on the current cota (spiral offsets) to avoid resting directly on fragile surfaces.
+        float[] radii = { 0.75f, 1.5f, 2.25f, 3.0f };
+        for (int r = 0; r < radii.Length; r++)
+        {
+            float dist = radii[r];
+            for (int a = 0; a < 8; a++)
+            {
+                float angle = a * (Mathf.PI * 0.25f);
+                Vector2 candidate = currentIdentity.Position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * dist;
+                if (isSafeNonFragileWalkable(candidate))
+                {
+                    resolvedHomeAnchor = new SpatialIdentity(
+                        currentIdentity.FloorIndex,
+                        candidate,
+                        currentIdentity.EffectiveBand,
+                        (float)currentIdentity.EffectiveBand);
+                    return true;
+                }
+            }
+        }
+
+        resolvedHomeAnchor = new SpatialIdentity(
+            currentIdentity.FloorIndex,
+            currentIdentity.Position,
+            currentIdentity.EffectiveBand,
+            (float)currentIdentity.EffectiveBand);
+        return false;
+    }
 }

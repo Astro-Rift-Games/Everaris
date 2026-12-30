@@ -8,5 +8,6 @@ public enum EnemyAudioType
     None = 0,
     Skeleton = 1,
     Slime = 2,
-    Specter = 3
+    Specter = 3,
+    BoneGolem = 4
 }
