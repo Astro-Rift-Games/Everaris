@@ -238,7 +238,7 @@ public sealed class PlayerExtractionController : NetworkBehaviour, IExtractionPa
     /// </summary>
     internal void CancelExtraction()
     {
-        bool hasAuth = HasStateAuthority;
+        bool hasAuth = Object != null && Object.IsValid && HasStateAuthority;
 #if UNITY_EDITOR
         if (Object == null || !Object.IsValid)
         {

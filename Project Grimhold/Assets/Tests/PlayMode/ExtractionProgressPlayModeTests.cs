@@ -1033,6 +1033,117 @@ namespace Tests.PlayMode.Extraction
         }
 
         [UnityTest]
+        public IEnumerator DuoCountdown_DefeatedMemberKeepsNoResidualCountdownWhenItRestarts()
+        {
+            yield return ComposeTeamProgress(CreateDuoLaunch());
+            NetworkObject sanctuaryObject = SpawnRitualSanctuary(Vector3.zero, 0.05f);
+            NetworkObject survivorObject = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero);
+            NetworkObject defeatedObject = SpawnAffiliatedPlayer(SecondTeamProfile, new Vector3(0.2f, 0f, 0f));
+            ExtractionSanctuary sanctuary = sanctuaryObject.GetComponent<ExtractionSanctuary>();
+            PlayerExtractionController survivor = survivorObject.GetComponent<PlayerExtractionController>();
+            PlayerExtractionController defeated = defeatedObject.GetComponent<PlayerExtractionController>();
+            PlayerCharacter survivorCharacter = survivorObject.GetComponent<PlayerCharacter>();
+            PlayerCharacter defeatedCharacter = defeatedObject.GetComponent<PlayerCharacter>();
+
+            yield return Execute(runner => survivorObject.GetComponent<PlayerExtractionProgressController>()
+                .TryApplyContribution(new ExtractionProgressContribution(
+                    ExtractionProgressSourceType.Defeat, new EntityId(8301), long.MaxValue, runner.Tick)));
+            InteractionResult started = default;
+            yield return Execute(runner => started = sanctuary.Interact(
+                new InteractionRequest(survivorCharacter.Id, sanctuary.Id, runner.Tick)));
+            Assert.That(started.Success, Is.True);
+
+            float deadline = Time.realtimeSinceStartup + 2f;
+            while (defeated.State != ExtractionState.InProgress && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(survivor.State, Is.EqualTo(ExtractionState.InProgress));
+            Assert.That(defeated.State, Is.EqualTo(ExtractionState.InProgress));
+
+            yield return DefeatDefinitively(defeatedObject, runner => defeatedCharacter.ApplyDamage(new DamageRequest(
+                new EntityId(8302),
+                defeatedCharacter.Id,
+                1000f,
+                DamageType.TrueDamage,
+                Vector2.zero,
+                defeatedCharacter.transform.position,
+                runner.Tick)));
+
+            Assert.That(defeatedObject.GetComponent<RaidAvatarParticipantLink>()
+                .TryResolveParticipant(out NetworkRaidParticipant participant), Is.True);
+            deadline = Time.realtimeSinceStartup + 1f;
+            while (participant.State == RaidParticipantState.Raiding && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(participant.State, Is.EqualTo(RaidParticipantState.Defeated));
+            yield return Execute(_ => { });
+            yield return Execute(_ => { });
+            Assert.That(survivor.State, Is.EqualTo(ExtractionState.InProgress), "The survivor's countdown restarts.");
+            Assert.That(defeated.State, Is.EqualTo(ExtractionState.None));
+        }
+
+        [UnityTest]
+        public IEnumerator ExtractionPreparation_PersistentFailureLogsAtMostOncePerRetryInterval()
+        {
+            const float ObservedSeconds = 2.5f;
+            LogAssert.ignoreFailingMessages = true;
+            yield return ComposeTeamProgress(CreateTwoTeamLaunch());
+            NetworkObject playerObject = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero);
+            PlayerExtractionLootSaver saver = playerObject.GetComponent<PlayerExtractionLootSaver>();
+            FieldInfo producerField = typeof(PlayerExtractionLootSaver).GetField(
+                "_experienceProducer", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(producerField, Is.Not.Null);
+            object producer = producerField.GetValue(saver);
+            Assert.That(producer, Is.Not.Null);
+            producerField.SetValue(saver, null);
+
+            var errorTicks = new List<int>();
+            void Capture(string condition, string stackTrace, UnityEngine.LogType type)
+            {
+                if (type == UnityEngine.LogType.Error && condition.Contains(nameof(PlayerExtractionLootSaver)))
+                {
+                    errorTicks.Add(_runner.Tick);
+                }
+            }
+
+            Application.logMessageReceived += Capture;
+            try
+            {
+                yield return Execute(_ => playerObject.GetComponent<PlayerExtractionController>().CompleteExtraction());
+                float deadline = Time.realtimeSinceStartup + ObservedSeconds;
+                while (Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= Capture;
+            }
+
+            Assert.That(errorTicks.Count, Is.GreaterThanOrEqualTo(2), "The failure is reported and preparation is retried.");
+            for (int i = 1; i < errorTicks.Count; i++)
+            {
+                Assert.That(errorTicks[i] - errorTicks[i - 1], Is.GreaterThanOrEqualTo(_runner.TickRate - 1),
+                    $"One error per retry interval at most. Ticks: {string.Join(", ", errorTicks)}");
+            }
+
+            // Once the cause is gone, the pending extraction still advances through the same retry.
+            producerField.SetValue(saver, producer);
+            float recovery = Time.realtimeSinceStartup + 2f;
+            while (saver.LocalSaveStatus == ExtractionLootSaveStatus.None && Time.realtimeSinceStartup < recovery)
+            {
+                yield return null;
+            }
+
+            Assert.That(saver.LocalSaveStatus, Is.Not.EqualTo(ExtractionLootSaveStatus.None));
+        }
+
+        [UnityTest]
         public IEnumerator Ritual_ExecutionOutsideARunnerReturnsTypedRejection()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SanctuaryPrefabPath);

@@ -121,7 +121,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             if (_participant.ExtractionExperiencePhase <=
                 ExtractionExperienceTransactionPhase.AwaitingPersistenceAck)
             {
-                PreparePendingTransaction();
+                PrepareOrScheduleRetry();
             }
         }
     }
@@ -135,15 +135,16 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             return;
         }
 
-        ExtractionExperienceTransactionPhase phase =
-            _participant.ExtractionExperiencePhase;
-        if (phase <= ExtractionExperienceTransactionPhase.AwaitingPersistenceAck &&
-            !HasPendingTransaction() && !PreparePendingTransaction())
+        // The interval also paces preparation, so a persistent failure is reported once per retry instead of once per tick.
+        if (!RetryTimer.ExpiredOrNotRunning(Runner))
         {
             return;
         }
 
-        if (!RetryTimer.ExpiredOrNotRunning(Runner))
+        ExtractionExperienceTransactionPhase phase =
+            _participant.ExtractionExperiencePhase;
+        if (phase <= ExtractionExperienceTransactionPhase.AwaitingPersistenceAck &&
+            !HasPendingTransaction() && !PrepareOrScheduleRetry())
         {
             return;
         }
@@ -213,8 +214,21 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             return;
         }
 
-        PreparePendingTransaction();
-        RetryTimer = TickTimer.None;
+        if (PrepareOrScheduleRetry())
+        {
+            RetryTimer = TickTimer.None;
+        }
+    }
+
+    private bool PrepareOrScheduleRetry()
+    {
+        if (PreparePendingTransaction())
+        {
+            return true;
+        }
+
+        RetryTimer = TickTimer.CreateFromSeconds(Runner, RetryIntervalSeconds);
+        return false;
     }
 
     private bool PreparePendingTransaction()

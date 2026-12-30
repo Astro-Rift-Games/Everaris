@@ -408,6 +408,125 @@ namespace Tests.EditMode.Scenario
             TeamCompositionSignature newSignature = _coordinator.GetSlotForTest(0).ActiveSignature;
             Assert.That(newSignature, Is.Not.EqualTo(originalSignature));
             Assert.That(_player1Controller.State, Is.EqualTo(ExtractionState.InProgress));
+            Assert.That(_player2Controller.State, Is.EqualTo(ExtractionState.None),
+                "The defeated member must not keep a residual countdown.");
+            Assert.That(_player2Controller.ActiveZoneId.Value, Is.Zero);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Duo_MembersDefeated_CountdownCannotRestart_LeavesNoControllerInProgress(bool survivorRemains)
+        {
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId team1), Is.True);
+            _coordinator.TryInitializeTeam(team1);
+            _assignmentService.Assignments[team1] = _sanctuary.SanctuaryId;
+            _sanctuary.CompletedTeams.Add(team1);
+            _coordinator.TimerExpiredOverrideForTest = _ => false;
+
+            var part1 = MakeParticipantId(1);
+            var part2 = MakeParticipantId(2);
+            bool defeated = false;
+
+            // Like the real roster build, a member that is no longer Raiding provides no controller.
+            _coordinator.MemberSnapshotsProviderForTest = (tid, zone, snaps, ctrls) =>
+            {
+                bool firstRaiding = !defeated || survivorRemains;
+                bool firstInside = !defeated;
+                snaps.Add(new TeamMemberExtractionSnapshot(part1,
+                    firstRaiding ? RaidParticipantState.Raiding : RaidParticipantState.Defeated,
+                    isConnected: true, isInsideExact: firstInside, isInsideTolerant: firstInside));
+                snaps.Add(new TeamMemberExtractionSnapshot(part2,
+                    defeated ? RaidParticipantState.Defeated : RaidParticipantState.Raiding,
+                    isConnected: true, isInsideExact: true, isInsideTolerant: true));
+                if (firstRaiding) ctrls.Add(_player1Controller);
+                if (!defeated) ctrls.Add(_player2Controller);
+                return true;
+            };
+
+            _coordinator.FixedUpdateNetwork();
+            Assert.That(_player1Controller.State, Is.EqualTo(ExtractionState.InProgress));
+            Assert.That(_player2Controller.State, Is.EqualTo(ExtractionState.InProgress));
+
+            defeated = true;
+            _coordinator.FixedUpdateNetwork();
+
+            Assert.That(_coordinator.IsTeamExtracting(team1), Is.False);
+            Assert.That(_player1Controller.State, Is.EqualTo(ExtractionState.None));
+            Assert.That(_player2Controller.State, Is.EqualTo(ExtractionState.None));
+        }
+
+        [Test]
+        public void ZoneUnavailableDuringCountdown_LeavesNoControllerInProgress()
+        {
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId team1), Is.True);
+            _coordinator.TryInitializeTeam(team1);
+            _assignmentService.Assignments[team1] = _sanctuary.SanctuaryId;
+            _sanctuary.CompletedTeams.Add(team1);
+            var part1 = MakeParticipantId(1);
+            _coordinator.MemberSnapshotsProviderForTest = (tid, zone, snaps, ctrls) =>
+            {
+                snaps.Add(new TeamMemberExtractionSnapshot(part1, RaidParticipantState.Raiding, isConnected: true, isInsideExact: true, isInsideTolerant: true));
+                ctrls.Add(_player1Controller);
+                return true;
+            };
+
+            _coordinator.FixedUpdateNetwork();
+            Assert.That(_player1Controller.State, Is.EqualTo(ExtractionState.InProgress));
+
+            _assignmentService.Assignments.Remove(team1);
+            _coordinator.FixedUpdateNetwork();
+
+            Assert.That(_coordinator.IsTeamExtracting(team1), Is.False);
+            Assert.That(_player1Controller.State, Is.EqualTo(ExtractionState.None));
+        }
+
+        [Test]
+        public void RestoredCountdown_TeammateDefeatedAfterRestore_LeavesNoControllerInProgress()
+        {
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId team1), Is.True);
+            _assignmentService.Assignments[team1] = _sanctuary.SanctuaryId;
+            _sanctuary.CompletedTeams.Add(team1);
+            _coordinator.TryInitializeTeam(team1);
+            _coordinator.TimerExpiredOverrideForTest = _ => false;
+
+            var part1 = MakeParticipantId(1);
+            var part2 = MakeParticipantId(2);
+            bool defeated = false;
+            _coordinator.MemberSnapshotsProviderForTest = (tid, zone, snaps, ctrls) =>
+            {
+                snaps.Add(new TeamMemberExtractionSnapshot(part1, RaidParticipantState.Raiding, isConnected: true, isInsideExact: true, isInsideTolerant: true));
+                snaps.Add(new TeamMemberExtractionSnapshot(part2,
+                    defeated ? RaidParticipantState.Defeated : RaidParticipantState.Raiding,
+                    isConnected: true, isInsideExact: true, isInsideTolerant: true));
+                ctrls.Add(_player1Controller);
+                if (!defeated) ctrls.Add(_player2Controller);
+                return true;
+            };
+            _coordinator.FixedUpdateNetwork();
+            TeamExtractionSlot restoredSlot = _coordinator.GetSlotForTest(0);
+
+            // The replacement Host has a new coordinator: only the replicated slot and controller states survive.
+            var replacementObj = new GameObject("ReplacementCoordinator");
+            try
+            {
+                TeamExtractionCoordinator replacement = replacementObj.AddComponent<TeamExtractionCoordinator>();
+                replacement.SetDependenciesForTest(_registry, null, _assignmentService, null, _config);
+                replacement.SetSlotForTest(0, restoredSlot);
+                replacement.TimerExpiredOverrideForTest = _ => false;
+                replacement.MemberSnapshotsProviderForTest = _coordinator.MemberSnapshotsProviderForTest;
+
+                replacement.FixedUpdateNetwork();
+                defeated = true;
+                replacement.FixedUpdateNetwork();
+
+                Assert.That(replacement.IsTeamExtracting(team1), Is.True);
+                Assert.That(_player1Controller.State, Is.EqualTo(ExtractionState.InProgress));
+                Assert.That(_player2Controller.State, Is.EqualTo(ExtractionState.None));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(replacementObj);
+            }
         }
 
         [Test]

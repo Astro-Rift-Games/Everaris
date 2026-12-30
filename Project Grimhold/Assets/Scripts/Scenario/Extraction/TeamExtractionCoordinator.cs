@@ -36,6 +36,20 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
     // Presentation queries keep their own buffers so they never disturb a simulation evaluation.
     private readonly List<TeamMemberExtractionSnapshot> _presenceSnapshotsBuffer = new(4);
     private readonly List<PlayerExtractionController> _presenceControllersBuffer = new(4);
+    // Controllers holding each slot's countdown. A member that is defeated or leaves loses its avatar link, so the roster can no
+    // longer reach its controller. Runner-local: a restored Host refills it on its first tick of an active countdown.
+    private readonly List<PlayerExtractionController>[] _countdownControllers = CreateCountdownControllers();
+
+    private static List<PlayerExtractionController>[] CreateCountdownControllers()
+    {
+        var controllers = new List<PlayerExtractionController>[RaidSessionRules.MaxTeams];
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            controllers[i] = new List<PlayerExtractionController>(4);
+        }
+
+        return controllers;
+    }
 
     public new EntityId Id => Object != null && Object.IsValid
         ? new EntityId(unchecked((int)Object.Id.Raw))
@@ -491,6 +505,8 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         }
         else
         {
+            TrackCountdownControllers(slotIndex, _memberControllersBuffer);
+
             TeamExtractionEvaluationResult contResult = TeamExtractionRequirementRules.EvaluateContinuation(
                 isRitualCompleted,
                 slot.ActiveSignature,
@@ -683,10 +699,45 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         slot.LastBlockingParticipantIdRaw = 0;
         SetSlot(slotIndex, slot);
 
+        // A restart keeps the remaining members running and releases everyone who left the required composition.
+        ReleaseCountdownControllers(slotIndex, controllers);
         for (int i = 0; i < controllers.Count; i++)
         {
             controllers[i]?.StartExtractionCountdown(zoneId, timer);
         }
+
+        TrackCountdownControllers(slotIndex, controllers);
+    }
+
+    private void TrackCountdownControllers(int slotIndex, List<PlayerExtractionController> controllers)
+    {
+        List<PlayerExtractionController> tracked = _countdownControllers[slotIndex];
+        for (int i = 0; i < controllers.Count; i++)
+        {
+            PlayerExtractionController controller = controllers[i];
+            if (controller != null && controller.State == ExtractionState.InProgress && !tracked.Contains(controller))
+            {
+                tracked.Add(controller);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Stops tracking the slot's countdown and cancels every tracked controller still in progress, except those in <paramref name="keep"/>.
+    /// </summary>
+    private void ReleaseCountdownControllers(int slotIndex, List<PlayerExtractionController> keep = null)
+    {
+        List<PlayerExtractionController> tracked = _countdownControllers[slotIndex];
+        for (int i = 0; i < tracked.Count; i++)
+        {
+            PlayerExtractionController controller = tracked[i];
+            if (controller != null && (keep == null || !keep.Contains(controller)))
+            {
+                controller.CancelExtraction();
+            }
+        }
+
+        tracked.Clear();
     }
 
     private void CancelTeamCountdown(
@@ -703,6 +754,8 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         slot.LastCancelReasonRaw = (byte)cancelReason;
         slot.LastBlockingParticipantIdRaw = blockingParticipantId.IsValid ? blockingParticipantId.Value : 0;
         SetSlot(slotIndex, slot);
+
+        ReleaseCountdownControllers(slotIndex);
 
         if (controllers != null && controllers.Count > 0)
         {
@@ -751,6 +804,8 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
                 controller.CompleteExtraction();
             }
         }
+
+        ReleaseCountdownControllers(slotIndex);
     }
 
     private static RaidParticipantId FindBlockingParticipantId(

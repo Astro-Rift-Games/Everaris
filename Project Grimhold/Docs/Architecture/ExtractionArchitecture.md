@@ -190,6 +190,9 @@ completes the authoritative Raid calculation; Input Authority must then durably 
 the matching progression receipt before Return is permitted. Fusion restoration resumes the
 stored phase, candidate, resolver result and ACK without recalculation.
 
+State Authority paces preparation with the same one-second retry interval as the dispatch (FIX-30): a
+preparation that keeps failing is attempted, and logged, once per interval instead of once per tick.
+
 Before publication/persistence, State Authority calls
 `PlayerExpeditionProgressionResolver.TryPrepareExtractionProgression` for the matching participant
 result sequence. Once per participation it combines the authoritative ledger with the stored
@@ -543,7 +546,7 @@ Each `ExtractionSanctuary` composes one `ExtractionZone` on the same root `Netwo
 
 ### Team Ritual Rules (`TeamRitualRules`)
 1. **Initiation**: Any living, active (not Downed), connected member of the assigned team can initiate the ritual via interaction with the assigned sanctuary (`CanInitiateRitual`). Each team starts, continues, cancels and completes its own ritual in its own slot; another team's ritual on the same Sanctuary neither starts, blocks, cancels nor completes it.
-2. **Continuation & Cancellation**: Once started, the ritual continues counting down. It cancels only if no living, connected members of that team remain in the raid (`ShouldCancelRitual`, rule A-4 / D-5).
+2. **Continuation & Cancellation**: Once started, the ritual continues counting down. It cancels only when no member of that team is still `Raiding` (Active or Downed, connected or not; `ShouldCancelRitual`, rule A-4 / D-5), or when the running ritual loses its timer or valid composition. `Cancelled` stays visible to presentation and is not a lock (FIX-30): the initiation rule above applies again, so a living member can restart the ritual, while a team whose members are all definitively defeated has nobody who can.
 3. **Completion**: Upon ritual timer expiry, the ritual transitions to `Completed`, activating the extraction zone countdown for that team.
 
 ### Team Extraction Coordination (`TeamExtractionCoordinator` & `TeamExtractionRequirementRules`)
@@ -553,6 +556,7 @@ Countdown and extraction completion are coordinated per team by `TeamExtractionC
 - **Zone Occupancy**: All required members must be inside the sanctuary's zone (`ContainsExact` to start, `ContainsWithTolerance` to continue).
 - **Downed Extraction (Rule D-6)**: A Downed teammate inside the zone extracts together with their active teammate(s) upon countdown completion.
 - **Team Composition Signature**: Evaluated dynamically over all `Raiding` members (connected or retained-disconnected). When required membership changes (e.g., death or confirmed absence via *"Continuar sin compañero"*), the composition signature updates and extraction can proceed with the remaining required roster.
+- **Countdown cleanup (FIX-30)**: A member that is defeated or aborted loses `CurrentAvatarId`, so its controller can no longer be reached through the roster. The coordinator therefore tracks, per slot, the controllers it put `InProgress`. A restart cancels the tracked controllers outside the new composition; a cancellation or completion releases all of them. The tracking is runner-local and a restored Host rebuilds it from the first tick of the active countdown.
 - **Completion**: When the team countdown completes, `TeamExtractionCoordinator` authoritatively transitions all present eligible team members to `ExtractionState.Extracted` via their `PlayerExtractionController`.
 - **Concurrent teams on one Sanctuary**: Countdown slots are keyed by `RaidTeamId` and resolve the team's sanctuary through `TryGetAssignment(teamId)`, so teams sharing a Sanctuary run independent countdowns. A team may start only when its own ritual is `Completed` (`CanUseExtraction(teamId)`); another team completing its ritual or extraction does not extract, cancel or block it. Zone availability is Sanctuary-wide and becomes permanently available once any assigned team completes its ritual; the per-team ritual check still gates each team.
 - **Host Migration**: The slots are keyed by the immutable `RaidTeamId`, so `CopyStateFrom` restores every assigned team's slot and ritual state identically. The assignment service's session seed is runner-local and not restored; a migrated Host initializes a fresh seed (`Initialize(runner, GameMode.Host)` on the replacement runner), which only affects teams assigned after the migration.

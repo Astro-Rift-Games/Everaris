@@ -408,7 +408,8 @@ public sealed class ExtractionSanctuary : NetworkBehaviour, IExtractionSanctuary
         }
 
         TeamSanctuarySlot slot = GetSlot(slotIndex);
-        if (slot.RitualState != ExtractionRitualState.NotStarted)
+        // A cancelled ritual can be started again; the member gate below keeps a definitively defeated team out (GD 06 section 11).
+        if (slot.RitualState != ExtractionRitualState.NotStarted && slot.RitualState != ExtractionRitualState.Cancelled)
         {
             return false;
         }

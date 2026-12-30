@@ -297,6 +297,45 @@ namespace Tests.EditMode.Scenario
         }
 
         [Test]
+        public void CancelledRitual_LivingMemberCanStartItAgain_WithoutAffectingTheOtherTeam()
+        {
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId team1), Is.True);
+            Assert.That(RaidTeamId.TryCreate(2, out RaidTeamId team2), Is.True);
+            Assert.That(_sanctuary.TryAssignTeam(team1), Is.True);
+            Assert.That(_sanctuary.TryAssignTeam(team2), Is.True);
+            SetRitualState(_sanctuary, team1, ExtractionRitualState.Cancelled);
+
+            var characterObj = new GameObject("Player");
+            MockPlayerCharacter mockChar = characterObj.AddComponent<MockPlayerCharacter>();
+            var charId = new EntityId(21);
+            mockChar.AssignedId = charId;
+            mockChar.IsAliveState = true;
+            Assert.That(_registry.TryRegisterEntity(charId, mockChar, null), Is.True);
+
+            try
+            {
+                _sanctuary.OverrideTeamIdForTest = team1;
+                var request = new InteractionRequest(charId, _sanctuary.Id, 0);
+
+                mockChar.IsAliveState = false;
+                Assert.That(_sanctuary.CanInteract(request), Is.False, "A defeated member never restarts the ritual.");
+
+                mockChar.IsAliveState = true;
+                Assert.That(_sanctuary.CanInteract(request), Is.True);
+                Assert.That(_sanctuary.Interact(request).Success, Is.True);
+
+                Assert.That(_sanctuary.TryGetRitualProgress(team1, out ExtractionRitualSnapshot restarted), Is.True);
+                Assert.That(restarted.State, Is.EqualTo(ExtractionRitualState.InProgress));
+                Assert.That(_sanctuary.TryGetRitualProgress(team2, out ExtractionRitualSnapshot other), Is.True);
+                Assert.That(other.State, Is.EqualTo(ExtractionRitualState.NotStarted));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(characterObj);
+            }
+        }
+
+        [Test]
         public void DuoMembers_ResolveToTheSameTeamKeyedSanctuaryAssignment()
         {
             Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId duoTeam), Is.True);
