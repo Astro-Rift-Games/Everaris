@@ -274,6 +274,9 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Equipment held by a cancelled expedition is returned, so you can start another one without logging in again.
 - Your Party is restored reliably when both players return to Town together.
 - Losing the connection now takes you to the main menu with a message and a retry button instead of an empty screen.
+- Traps can no longer be placed over gaps, openings or outside the map.
+- Arrows and bolts in flight still deal damage after the match changes host.
+- Trap darts in flight still deal damage after the match changes host.
 
 ### Balanced
 

@@ -4,32 +4,334 @@
 
 Release: Unreleased
 
-771 original commits; 771 canonical entries.
+774 original commits; 774 canonical entries.
 
 ## Canonical classification
 
-331 features; 211 bug fixes; 8 performance; 4 refactoring; 2 architecture & infrastructure; 94 documentation; 59 tests; 24 maintenance; 38 other changes
+332 features; 213 bug fixes; 8 performance; 4 refactoring; 2 architecture & infrastructure; 94 documentation; 59 tests; 24 maintenance; 38 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 44 | 22 | 2 | 0 | 15 | 2 |
+| Abilities | 45 | 24 | 2 | 0 | 15 | 2 |
 | Art & Animation | 66 | 20 | 5 | 0 | 12 | 10 |
 | Audio | 33 | 7 | 1 | 0 | 8 | 10 |
-| Build & Tooling | 212 | 136 | 9 | 2 | 70 | 8 |
-| Combat | 142 | 58 | 7 | 0 | 40 | 4 |
-| Documentation | 96 | 75 | 6 | 0 | 39 | 2 |
+| Build & Tooling | 213 | 136 | 9 | 2 | 70 | 8 |
+| Combat | 143 | 60 | 7 | 0 | 40 | 4 |
+| Documentation | 97 | 77 | 6 | 0 | 39 | 2 |
 | Extraction | 53 | 50 | 3 | 0 | 15 | 6 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 178 | 112 | 8 | 2 | 49 | 7 |
+| Inventory & Loot | 179 | 112 | 8 | 2 | 49 | 7 |
 | Movement | 28 | 13 | 2 | 0 | 8 | 1 |
-| Networking & Sessions | 109 | 73 | 3 | 0 | 30 | 3 |
+| Networking & Sessions | 110 | 75 | 3 | 0 | 30 | 3 |
 | Persistence & Backend | 104 | 91 | 5 | 1 | 31 | 4 |
-| Tests | 256 | 181 | 11 | 2 | 81 | 6 |
-| UI | 80 | 46 | 4 | 0 | 24 | 9 |
+| Tests | 257 | 183 | 11 | 2 | 81 | 6 |
+| UI | 81 | 46 | 4 | 0 | 24 | 9 |
 | Unassigned | 6 | 6 | 1 | 0 | 36 | 2 |
-| World & Visibility | 95 | 44 | 5 | 0 | 19 | 17 |
+| World & Visibility | 96 | 44 | 5 | 0 | 19 | 17 |
 
 ## Original commit records
+
+### 886ede73a59530c7edc8ea6f3b6f03bf49755c28
+
+[886ede73a59530c7edc8ea6f3b6f03bf49755c28](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/886ede73a59530c7edc8ea6f3b6f03bf49755c28)
+
+Date: 2026-12-31T03:52:51-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Networking & Sessions, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): keep trap dart damage after Host Migration
+```
+
+#### Original body
+
+```text
+A DartTrap dart has no owner entity: it only carries its trap's id as the
+environmental hazard. After a Host Migration nothing gave it a damage
+resolver, so it hit without doing damage, and its hazard id still named
+the trap of the previous runner.
+
+The restore fixup now remaps the hazard id to the restored trap and gives
+the dart that trap's DamageResolver. A dart whose trap is not in the
+snapshot expires with a warning instead of flying without damage.
+
+Tests: a restored dart damages a creature through its restored trap and
+follows its new id; a dart without its trap expires. A Host Migration
+between real processes is still a manual check.
+
+Docs: Host Migration recovery and environmental hazards contracts.
+
+Player-Fixed: Trap darts in flight still deal damage after the match changes host.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- message-term → Combat: damage
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+- path → Documentation: Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ce8df52c2e783b8fcceb8f52e59d7a28d44df64a
+
+[ce8df52c2e783b8fcceb8f52e59d7a28d44df64a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce8df52c2e783b8fcceb8f52e59d7a28d44df64a)
+
+Date: 2026-12-31T03:32:38-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Networking & Sessions, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): keep arrow damage after Host Migration
+```
+
+#### Original body
+
+```text
+An arrow or bolt in flight resolves damage through its shooter's
+DamageResolver, a local reference that the snapshot does not carry. After
+a Host Migration it hit its target without doing damage, even when the
+shooter's avatar was restored.
+
+The fixup that remaps the owner EntityId now also gives the projectile
+the restored shooter's DamageResolver. Unbounded flight keeps its own,
+as when it is fired. Projectiles with an absent shooter do not change.
+
+Darts of a scene DartTrap have no owner EntityId and stay uncovered.
+
+Tests: a restored weapon projectile damages a creature through its
+restored shooter. A Host Migration between real processes is still a
+manual check.
+
+Docs: Host Migration recovery contract.
+
+Player-Fixed: Arrows and bolts in flight still deal damage after the match changes host.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- message-term → Combat: damage
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b5469c9b355519ec4c2faa8045e13bf0ea83e842
+
+[b5469c9b355519ec4c2faa8045e13bf0ea83e842](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b5469c9b355519ec4c2faa8045e13bf0ea83e842)
+
+Date: 2026-12-31T03:08:38-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Inventory & Loot, Networking & Sessions, UI, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(abilities): add toggles, Trap floor check, safe restore (TASK-400)
+```
+
+#### Original body
+
+```text
+Closes the three open capabilities of the ability runtime.
+
+- Continuous abilities charge an initial cost, then one payment per
+  full second. They stop without overcharging when the next payment
+  cannot be made. The same button turns them off for free, and the
+  cooldown separates every switch. Each definition declares whether it
+  tolerates Stun or Knockback; Downed and falls always stop it. No MVP
+  ability uses this yet.
+- Trap placement requires declared walkable floor at the caster's
+  elevation. Void, openings and other elevations are rejected without
+  spending cooldown or resource. Floors declare themselves with
+  WalkableFloorSurface; a scene without it rejects every Trap and logs
+  an error. The raid scenes, sandbox and CatacombsDoor declare theirs.
+- A projectile in flight survives a Host Migration whose shooter is
+  gone. It keeps an owner id no entity can own and credits its committed
+  participant. One without its own DamageResolver expires with a
+  warning instead of aborting the restore.
+
+NetworkPlayer replicates two more words (2134 -> 2136), one periodic
+cost timer per ability slot. The minimap layouts are regenerated because
+their hash covers the scene files; their cells do not change.
+
+Tests: continuous ability cycle, crowd control tolerance, floor query,
+Trap rejection and restored projectiles. A Host Migration between real
+processes is still a manual check.
+
+Docs: ability system, elevation, Downed and Host Migration contracts,
+plus the ODD tracker.
+
+Player-Fixed: Traps can no longer be placed over gaps, openings or outside the map.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+Project Grimhold/Assets/Prefabs/Doors/CatacombsDoor.prefab
+Project Grimhold/Assets/Prefabs/Dungeon_Graybox.prefab
+Project Grimhold/Assets/Scenes/AbilitySandbox.unity
+Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity
+Project Grimhold/Assets/Scenes/CatacombsMap.unity
+Project Grimhold/Assets/Scenes/Graybox.unity
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinition.cs
+Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs
+Project Grimhold/Assets/Scripts/Abilities/Presentation/AbilityFeedbackPolicy.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionSnapshot.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionStopReason.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs
+Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs.meta
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorQuery.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorQuery.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorSurface.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorSurface.cs.meta
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidAbilityHudModel.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/PlayerAbilityRuntimeNetworkControllerPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs
+Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/TrapAbilityPlayModeTests.cs
+Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+Project Grimhold/Docs/Architecture/DownedAndReviveArchitecture.md
+Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+odd/tasks/task-400-ability-runtime-toggle-trap-migration.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs
+- message-term → Combat: projectile
+- path → Abilities: Project Grimhold/Assets/Scenes/AbilitySandbox.unity
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinition.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Presentation/AbilityFeedbackPolicy.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionSnapshot.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionStopReason.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Player/Presentation/RaidAbilityHudModel.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs.meta
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/PlayerAbilityRuntimeNetworkControllerPlayModeTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/TrapAbilityPlayModeTests.cs
+- path → Abilities: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Abilities: odd/tasks/task-400-ability-runtime-toggle-trap-migration.md
+- scope → Abilities: abilities
+- message-term → Abilities: abilities
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- message-term → Networking &amp; Sessions: Host Migration
+- path → UI: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidAbilityHudModel.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs
+- message-term → UI: minimap
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Prefabs/Doors/CatacombsDoor.prefab
+- path → World &amp; Visibility: Project Grimhold/Assets/Prefabs/Dungeon\_Graybox.prefab
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsMap.unity
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/DownedAndReviveArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Tests: Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerAbilityRuntimeNetworkControllerPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/TrapAbilityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 3aae10fffb0d1b5f5131b787f660a4882c7003e6
 

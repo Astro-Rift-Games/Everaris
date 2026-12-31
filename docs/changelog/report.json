@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1648,
-  "canonicalEntries": 1645,
+  "rawCommits": 1651,
+  "canonicalEntries": 1648,
   "before": {
+    "Bug Fixes": 289,
+    "Features": 636,
     "Documentation": 166,
-    "Bug Fixes": 287,
     "Tests": 80,
     "Performance": 8,
     "Other Changes": 418,
-    "Features": 635,
     "Architecture & Infrastructure": 37,
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 307,
+    "Features": 792,
     "Documentation": 184,
-    "Bug Fixes": 305,
     "Tests": 88,
     "Performance": 8,
-    "Features": 791,
     "Other Changes": 200,
     "Maintenance": 35,
     "Architecture & Infrastructure": 7,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Networking & Sessions": 474,
-    "UI": 432,
-    "Documentation": 561,
-    "Tests": 1058,
+    "Combat": 570,
+    "Abilities": 192,
+    "Networking & Sessions": 477,
+    "Documentation": 564,
+    "Tests": 1061,
+    "Inventory & Loot": 673,
+    "UI": 433,
+    "World & Visibility": 291,
+    "Build & Tooling": 879,
     "Extraction": 246,
     "Persistence & Backend": 421,
-    "Build & Tooling": 878,
-    "Inventory & Loot": 672,
-    "Combat": 567,
-    "Abilities": 189,
-    "World & Visibility": 290,
     "Movement": 141,
     "Art & Animation": 323,
     "Audio": 89,
@@ -44,28 +44,28 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 306,
+      "Features": 791,
       "Documentation": 184,
-      "Bug Fixes": 304,
       "Tests": 88,
       "Performance": 8,
-      "Features": 790,
       "Other Changes": 199,
       "Maintenance": 35,
       "Architecture & Infrastructure": 7,
       "Refactoring": 30
     },
     "systems": {
-      "Networking & Sessions": 474,
-      "UI": 431,
-      "Documentation": 559,
-      "Tests": 1056,
+      "Combat": 568,
+      "Abilities": 190,
+      "Networking & Sessions": 477,
+      "Documentation": 562,
+      "Tests": 1059,
+      "Inventory & Loot": 673,
+      "UI": 432,
+      "World & Visibility": 289,
+      "Build & Tooling": 877,
       "Extraction": 246,
       "Persistence & Backend": 421,
-      "Build & Tooling": 876,
-      "Inventory & Loot": 672,
-      "Combat": 565,
-      "Abilities": 187,
-      "World & Visibility": 288,
       "Movement": 141,
       "Art & Animation": 320,
       "Audio": 89,
@@ -79124,8 +79124,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 771,
-      "canonicalEntries": 771
+      "originalCommits": 774,
+      "canonicalEntries": 774
     },
     {
       "key": "v0.5.0",
@@ -79169,6 +79169,607 @@
     }
   ],
   "commits": [
+    {
+      "sha": "886ede73a59530c7edc8ea6f3b6f03bf49755c28",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/886ede73a59530c7edc8ea6f3b6f03bf49755c28",
+      "subject": "fix(networking): keep trap dart damage after Host Migration",
+      "body": "A DartTrap dart has no owner entity: it only carries its trap's id as the\nenvironmental hazard. After a Host Migration nothing gave it a damage\nresolver, so it hit without doing damage, and its hazard id still named\nthe trap of the previous runner.\n\nThe restore fixup now remaps the hazard id to the restored trap and gives\nthe dart that trap's DamageResolver. A dart whose trap is not in the\nsnapshot expires with a warning instead of flying without damage.\n\nTests: a restored dart damages a creature through its restored trap and\nfollows its new id; a dart without its trap expires. A Host Migration\nbetween real processes is still a manual check.\n\nDocs: Host Migration recovery and environmental hazards contracts.\n\nPlayer-Fixed: Trap darts in flight still deal damage after the match changes host.\n",
+      "date": "2026-12-31T03:52:51-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "networking",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Networking & Sessions",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "scope",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "ce8df52c2e783b8fcceb8f52e59d7a28d44df64a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ce8df52c2e783b8fcceb8f52e59d7a28d44df64a",
+      "subject": "fix(networking): keep arrow damage after Host Migration",
+      "body": "An arrow or bolt in flight resolves damage through its shooter's\nDamageResolver, a local reference that the snapshot does not carry. After\na Host Migration it hit its target without doing damage, even when the\nshooter's avatar was restored.\n\nThe fixup that remaps the owner EntityId now also gives the projectile\nthe restored shooter's DamageResolver. Unbounded flight keeps its own,\nas when it is fired. Projectiles with an absent shooter do not change.\n\nDarts of a scene DartTrap have no owner EntityId and stay uncovered.\n\nTests: a restored weapon projectile damages a creature through its\nrestored shooter. A Host Migration between real processes is still a\nmanual check.\n\nDocs: Host Migration recovery contract.\n\nPlayer-Fixed: Arrows and bolts in flight still deal damage after the match changes host.\n",
+      "date": "2026-12-31T03:32:38-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "networking",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Networking & Sessions",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "scope",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "b5469c9b355519ec4c2faa8045e13bf0ea83e842",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b5469c9b355519ec4c2faa8045e13bf0ea83e842",
+      "subject": "feat(abilities): add toggles, Trap floor check, safe restore (TASK-400)",
+      "body": "Closes the three open capabilities of the ability runtime.\n\n- Continuous abilities charge an initial cost, then one payment per\n  full second. They stop without overcharging when the next payment\n  cannot be made. The same button turns them off for free, and the\n  cooldown separates every switch. Each definition declares whether it\n  tolerates Stun or Knockback; Downed and falls always stop it. No MVP\n  ability uses this yet.\n- Trap placement requires declared walkable floor at the caster's\n  elevation. Void, openings and other elevations are rejected without\n  spending cooldown or resource. Floors declare themselves with\n  WalkableFloorSurface; a scene without it rejects every Trap and logs\n  an error. The raid scenes, sandbox and CatacombsDoor declare theirs.\n- A projectile in flight survives a Host Migration whose shooter is\n  gone. It keeps an owner id no entity can own and credits its committed\n  participant. One without its own DamageResolver expires with a\n  warning instead of aborting the restore.\n\nNetworkPlayer replicates two more words (2134 -> 2136), one periodic\ncost timer per ability slot. The minimap layouts are regenerated because\ntheir hash covers the scene files; their cells do not change.\n\nTests: continuous ability cycle, crowd control tolerance, floor query,\nTrap rejection and restored projectiles. A Host Migration between real\nprocesses is still a manual check.\n\nDocs: ability system, elevation, Downed and Host Migration contracts,\nplus the ODD tracker.\n\nPlayer-Fixed: Traps can no longer be placed over gaps, openings or outside the map.\n",
+      "date": "2026-12-31T03:08:38-03:00",
+      "files": [
+        "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+        "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+        "Project Grimhold/Assets/Prefabs/Doors/CatacombsDoor.prefab",
+        "Project Grimhold/Assets/Prefabs/Dungeon_Graybox.prefab",
+        "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+        "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity",
+        "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+        "Project Grimhold/Assets/Scenes/Graybox.unity",
+        "Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Presentation/AbilityFeedbackPolicy.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionStopReason.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs",
+        "Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs.meta",
+        "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+        "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorQuery.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorQuery.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorSurface.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WalkableFloorSurface.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidAbilityHudModel.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerAbilityRuntimeNetworkControllerPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/TrapAbilityPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+        "Project Grimhold/Docs/Architecture/DownedAndReviveArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ElevationArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "odd/tasks/task-400-ability-runtime-toggle-trap-migration.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "abilities",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/GoneSourceContribution.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "projectile",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/AbilitySandbox.unity",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinition.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Presentation/AbilityFeedbackPolicy.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionSnapshot.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionStopReason.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidAbilityHudModel.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs.meta",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerAbilityRuntimeNetworkControllerPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/TrapAbilityPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/task-400-ability-runtime-toggle-trap-migration.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "scope",
+          "value": "abilities",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "abilities",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidAbilityHudModel.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "minimap",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Doors/CatacombsDoor.prefab",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Dungeon_Graybox.prefab",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DownedAndReviveArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ElevationArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityDefinitionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityFeedbackPolicyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/WalkableFloorSurfaceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidAbilityHudModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CombatActionExclusivityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ContinuousAbilityPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerAbilityRuntimeNetworkControllerPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/TestWalkableFloor.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/TrapAbilityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "3aae10fffb0d1b5f5131b787f660a4882c7003e6",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3aae10fffb0d1b5f5131b787f660a4882c7003e6",
