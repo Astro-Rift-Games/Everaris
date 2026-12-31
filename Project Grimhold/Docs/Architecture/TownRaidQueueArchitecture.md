@@ -85,10 +85,19 @@ Every stage re-arms the release deadline with `_coordinatedReleaseTimeoutSeconds
 release (Host stage, members stage) is bounded by two stage budgets (30 s worst case); the Town
 authority's own release disarms it.
 
+Cancelling a launch reaches every member through `TownRaidPreparationDirectory.NotifyMemberLaunchCancelled`,
+which releases the acknowledged ticket (returning the reserved loadout) and reports the reason. The
+preparation cannot carry that RPC: it is despawned in the same tick, so remote members never received it and
+kept their loadout reserved until the next launch (FIX-17).
+
 At local launch materialization, each application separately captures its current Party as a
 `TownPartyContinuationContext` containing only Party Host and ordered Solo/Duo roster. Party members
 do not need to belong to the Raid. The context is runner-independent and has no RaidCode,
 preparation or launch revision.
+
+The captured context is not restorable while that launch is still in progress from Town
+(`Town`, `PreparingRaid` or `ConnectingRaid` with a live ticket): the Party it describes is still the live
+one. It becomes visible from `ReturningTown`, before the new Town assigns Solo Parties (FIX-17).
 
 ## Return continuity
 
@@ -98,7 +107,9 @@ context is discarded. Otherwise matching claims from every Solo/Duo member may r
 Party. Restoration never creates a preparation or a RaidCode. A player consequently returns without
 a preparation and the next NPC interaction presents Create/Join again.
 
-Continuation claims are emitted only at lifecycle/replicated-state observation boundaries. Explicit
+Continuation claims are emitted only at lifecycle/replicated-state observation boundaries. A continuation counts as restored only when the live Party has the same roster **and** every member is
+present in this Town (`TownPartyRules.IsContinuationRestored`): a Town that stayed alive keeps the Duo entry
+of a launched expedition, so a matching roster alone does not prove that the partner came back (FIX-17). Explicit
 abandonment tombstones the local claim. This is application-session continuity; backend Party
 persistence and global presence remain out of scope.
 
@@ -114,9 +125,17 @@ Start from such a player, and the panel locks Ready, Start, Create and Join with
 when the restored Party clears the continuation. A claim whose other member already belongs to a Town
 Party (`TownPartyRules.IsContinuationSuperseded`, for example a partner who went through the main menu)
 is withdrawn and invalidated so the claimant abandons it and is unlocked. A partner who never reaches
-Town again (application quit or Host loss) keeps the continuation pending; it has no expiry today and is
-released only by returning to the main menu. In the Editor, `SessionConnectionCoordinator` "Simulate Party Member In Dungeon" forces
+Town again (application quit or Host loss) keeps the continuation pending until its 45 s reconciliation
+expires or the player returns to the main menu. In the Editor, `SessionConnectionCoordinator` "Simulate Party Member In Dungeon" forces
 the lock for single-client validation.
+
+**Unverified sender.** The Town authority answers a Party request with an identity error when it cannot verify the
+sender. Returning players can race their own ticket registration or the replication of their player object, so the
+client treats the error as transient (FIX-17): `TownPartyIdentityRetryPolicy` retries with backoff for 30 s, longer
+than all the ticket delivery attempts together, and starts over on a new ticket, a new authority, an accepted
+continuation claim or a Party. Only then is the failure terminal: the Town message is shown once, the raid board keeps
+showing the reason (`TownPartyDirectory.LocalIdentityErrorMessage`), and a pending continuation still reaches its own
+expiration. The authority keeps failing closed.
 
 ## Presentation
 

@@ -18,7 +18,7 @@ We rejected importing a third-party solution (like NavMeshPlus or generic A* ass
 
 ## Responsibilities
 
-* **`PathfindingGrid` (MonoBehaviour)**: Scans active Tilemaps once during raid bootstrap and constructs a flat, 1D array of `PathNode` structs representing walkable space.
+* **`PathfindingGrid` (MonoBehaviour)**: Scans active Tilemaps once, before the Raid Host opens its session (`NetworkSpawnManager.BuildPathfindingGrid`; the raid bootstrap builds it only if that did not happen), and constructs a flat, 1D array of `PathNode` structs representing walkable space.
   * **Alignment & Clearance (US-87 / TASK-312):** Node origins are snapped to multiples of `NodeSize` (`0.5 u`) so 1-tile corridors (`1.0 u`) always contain centered nodes (`k + 0.5`). Walkability is evaluated with `Physics2D.OverlapCircle(worldPos, AgentRadius, ObstacleLayer)` matching the real enemy `CircleCollider2D` (`0.40 u`) plus safety margin (`0.02 u` -> `0.42 u`), avoiding over-erosion while blocking gaps narrower than the enemy body.
   * **Shared Solver Ownership (US-87 / TASK-320):** `PathfindingGrid` instantiates and owns a **single shared `AStarPathSolver`** on `Build()`. Pathfinding memory is therefore $O(1)$ with respect to active enemy count, with zero allocation spikes on the first simulation tick.
   * **Dynamic Topology Versioning (US-87 / TASK-313):** Runtime obstacles (such as `NetworkDoor`) call `RefreshRegion(Bounds)`. Whenever at least one node flips walkability, `TopologyVersion` increments and the modified bounds are recorded in a fixed-size ring buffer so affected navigators drop their cached paths on the very next tick and ask for a new one.

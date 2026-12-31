@@ -50,6 +50,7 @@ Under team extraction (US-53, `TeamExtractionCoordinator` / `TeamExtractionRequi
 * Because all required members must be connected and within the Sanctuary zone, having a disconnected teammate blocks the start of the team extraction countdown (`TeamExtractionCancelReason.RequiredMemberDisconnected`).
 * If a team countdown is running and a member disconnects, the countdown cancels immediately (fail-closed).
 * When a teammate confirms absence ("Continuar sin compañero"), the absent member is forced into definitive defeat (`DefeatedWhileDisconnectedConfirmed`, 0% XP) and permanently removed from the required composition. The connected survivor can then initiate and complete team extraction alone.
+* A resolved Host with only disconnected participants still `Raiding` may close the Raid once their budget runs out; closing defeats them the same way (FIX-17, see [Lobby and Session Transition](LobbyAndSessionTransitionArchitecture.md#retained-results-and-explicit-return)).
 * The team quota is **never** reduced when a member is defeated or absent; the team progress requirements remain constant.
 * If the composition of required members changes while a countdown is in progress, the countdown cancels and restarts cleanly.
 

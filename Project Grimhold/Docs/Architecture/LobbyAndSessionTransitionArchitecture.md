@@ -116,6 +116,7 @@ To prevent peer identity spoofing in Town and client-declared attribute/inventor
    - RPC senders in Town (`TownPartyDirectory`, `TownMerchantNetworkController`, `TownRaidPreparationDirectory`) do not blindly trust declared `SocialPlayerIdentity.ProfileId`.
    - `TownSenderIdentityValidator` validates the sender's authenticated `TownSessionTicket` (`SessionTicketCodec`), checking cryptographic claims, profile ownership, expiration, and session scope (`Lobby-Town`).
    - Forged, mismatched, or absent tickets result in immediate rejection before any mutation occurs.
+   - Accepting a registration starts the Town authority term of `TownSenderIdentityContext`. A sender can register before `StateAuthorityChanged` runs on the new authority; its delivery is already confirmed and never retried, so that callback must not discard it (FIX-17).
 
 2. **Authoritative Raid Admission (SEC-59.3):**
    - Participants entering a Raid submit an `AuthoritativeRaidAdmissionTicket` issued by the backend (`POST /character/me/raid/admission-ticket`), binding the active `pendingReservation`.
@@ -263,12 +264,16 @@ the frozen cohort's profiles. The session then enters technical
 No initial enemies, loot containers or breakables are generated in this phase.
 
 Because the Host runner is created closed and hidden while loading CatacombsMap and executing
-its local bootstrap, incoming Client peers from a frozen cohort encounter `ShutdownReason.GameNotFound`
+its local bootstrap (including `NetworkSpawnManager.BuildPathfindingGrid`), incoming Client peers from a frozen cohort encounter `ShutdownReason.GameNotFound`
 (prior to room creation) or `ShutdownReason.GameClosed` (during scene loading and host bootstrap).
 Clients in a coordinated launch treat both reasons as pending session availability subject to a bounded
 timeout (`_clientSessionAvailabilityTimeoutSeconds`). Definitive connection failures or timeout expiration
 trigger terminal recovery to Town with loadout reservation rollback. Manual code joins and Host instances
 never poll.
+
+The Host builds the pathfinding grid before opening the session because it blocks the main thread for
+seconds: with a Client already connected, that plus the initial spawn could exceed Fusion's connection
+timeout (FIX-17). `TryExecuteInitialRaidBootstrap` builds it only as a fallback.
 
 After the complete frozen cohort is prepared, State Authority changes the phase to
 `Starting`, closes the session, invokes the existing spawn manager's one-time
@@ -281,6 +286,10 @@ to Return from. The Host therefore returns to Town automatically
 `SessionConnectionCoordinator.ObserveTechnicalClosure` while the phase is `Closing` or `Finished`),
 through the ordinary Host Return that still waits for remote peers, and Town shows the loss notice
 captured before the reservation clear (FIX-53; see [Local Player Persistence](LocalPlayerPersistenceArchitecture.md)).
+When nothing was lost (refunded or training-only loadout) there is no loss notice, so the coordinator reports
+the closure as a `ConnectionFailed` transition failure instead. `TownRaidLossNoticePresenter` shows any
+pending transition failure that no open preparation panel consumed, so the player never lands in Town
+without a reason. While the cohort is incomplete the teammate HUD reads "Compañero: conectando…" (FIX-17).
 
 **Admission abort (FIX-03).** The Host aborts a `WaitingForPlayers` admission in one routine (`NetworkMatchController.AbortAdmission`:
 `Starting`, session closed and hidden, participants aborted, `BootstrapFailure` closure) for two causes,
@@ -311,6 +320,7 @@ reads the replicated `Phase`/`ClosureReason` through `NetworkSpawnManager.MatchC
 
 - local admission wins first (`Starting` -> `InProgress` can occur within one tick);
 - a `BootstrapFailure` closure aborts immediately;
+- a lost connection to the Host, outside a Host Migration, aborts immediately (FIX-17);
 - a `Phase` other than `WaitingForPlayers` without a replicated local participant aborts only after that
   condition held continuously for `RaidAdmissionWindows.ClientAdmissionClosedGraceSeconds` (0.5 s), because Fusion
   does not order the phase against the Client's own participant; the clock resets whenever a participant appears
@@ -345,7 +355,7 @@ authorized only for an accepted terminal participant with a captured progression
 confirmed persistence and a compatible raid phase. The resulting
 `ReturnParticipantToTownAsync()` removes only that Client through the existing lifecycle.
 
-The operational Host has two Results return routes, chosen by whether the Raid can continue
+The operational Host has three Results return routes, chosen by whether the Raid can continue
 without it (`HostHandoffPolicy.ShouldRouteHostReturnThroughParticipant`):
 
 - **Handoff route (Raid `InProgress` and at least one connected `Raiding` remote participant,
@@ -367,6 +377,12 @@ without it (`HostHandoffPolicy.ShouldRouteHostReturnThroughParticipant`):
   until `OnPlayerLeft`, and the query is additionally guarded by `NetworkRunner.ActivePlayers`.
   Therefore `Finished` alone can remain in Results indefinitely, and a pending Host return
   cannot shut down the runner while a remote Client still belongs to it.
+
+- **Absent-raider route (Raid `InProgress`, only disconnected participants still `Raiding`).** Nobody can
+  receive the role and the Raid cannot finish by itself. The Host waits while any absent participant still
+  has reconnection time, and the raid menu shows the countdown. Once it runs out, returning defeats them
+  (`NetworkSpawnManager.DefeatAbsentRaidersForHostClosure`), natural completion follows and the closure
+  route runs (`RaidResultsReturnPolicy.CanRequestHostReturnClosingAbsentRaiders`, FIX-17).
 
 `IsHostResultsReturnPending` exposes the request latch read-only for presentation; reading it
 never starts or consumes a return. While that request waits on
@@ -611,6 +627,13 @@ dropped while that reservation could still be pending (FIX-02).
 - **Backend rollback.** The local rollback also requests the backend rollback with the id of the
   reservation it rolled back (`expectedReservationId`), so a delayed retry cannot undo the
   reservation of a newer revision. The reservation contract itself is unchanged.
+- **Unconfirmed backend rollback (FIX-17).** If the backend was unreachable it still holds that
+  reservation, and the next profile sync brings it back. The coordinator therefore remembers the exact id it
+  released in this session. `TrySettleReleasedReservation` repeats the local and backend rollback of that id
+  when it reappears: once per second at most while in `Town` (a pending reservation locks the inventory) and
+  before every new reservation, where the launch reports `NotReady(ReservationRollbackPending)` until the
+  backend answers. Only transient failures are retried; a definitive answer never blocks. No other pending
+  reservation is ever touched, because it may be admitted to a raid.
 - **Failed rollback.** When the bounded rollback still fails, the ticket is retained but disarmed
   (`_ticketReleasePending`): it never ACKs, `BeginAcknowledgedRaidLaunch` ignores it, and a
   same-revision launch cannot report `Success` for it. The reservation and its items stay intact in
@@ -635,6 +658,11 @@ dropped while that reservation could still be pending (FIX-02).
   `RecoveryFailed`) are resolved by the existing exits: `ReturnToTownAsync` and Town connection
   re-run the rollback on arrival, and `ReturnToMainMenuAsync` rolls the non-admitted reservation
   back before dropping the ticket (and leaves with the reservation pending when it cannot, as above).
+- **Player exit from `Failed` (FIX-17).** `Failed` without a runner in either launcher would leave the player in
+  a gameplay scene without UI. Outside an active operation the coordinator loads `MainMenu` once and stays in
+  `Failed`, keeping the ticket and the Party continuation: this is not `ReturnToMainMenuAsync` and does not log
+  out. `MainMenuController` consumes the pending transition failure (`RecoveryFailed` when none is left), shows
+  its text and offers "Reintentar", which is the existing Town connection.
 
 An unexpected shutdown of the current Town or raid runner uses the same recovery boundary.
 Shutdown notifications produced during an intentional transition are ignored because the
