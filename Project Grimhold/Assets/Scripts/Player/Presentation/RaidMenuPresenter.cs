@@ -21,6 +21,8 @@ public sealed class RaidMenuPresenter : MonoBehaviour
     private NetworkRunner _runner;
     private NetworkSpawnManager _hostReturnWaitSpawnManager;
     private float _nextHostReturnWaitRefreshAt;
+    private float _nextAbsentRaiderRefreshAt;
+    private string _absentRaiderMessage;
     private NetworkRaidParticipant _participant;
     private PlayerExpeditionProgressionResolver _progressionResolver;
     private PlayerExtractionLootSaver _extractionLootSaver;
@@ -144,6 +146,8 @@ public sealed class RaidMenuPresenter : MonoBehaviour
         _runner = null;
         _hostReturnWaitSpawnManager = null;
         _nextHostReturnWaitRefreshAt = 0f;
+        _nextAbsentRaiderRefreshAt = 0f;
+        _absentRaiderMessage = null;
         _participant = null;
         _progressionResolver = null;
         _extractionLootSaver = null;
@@ -272,6 +276,7 @@ public sealed class RaidMenuPresenter : MonoBehaviour
         UpdateSpectator();
         ObserveTransitionFailure(SessionConnectionCoordinator.Instance);
         RefreshHostReturnWait();
+        RefreshAbsentRaiderWait();
     }
 
     private void ApplyInitialPresentation()
@@ -504,6 +509,36 @@ public sealed class RaidMenuPresenter : MonoBehaviour
         ObserveHostReturnWait(pending, hasRemote, remaining);
     }
 
+    /// <summary>
+    /// Tells a Host with an accepted result why it cannot leave while only disconnected participants remain.
+    /// The message changes when their reconnection time runs out, which also refreshes the Return button.
+    /// </summary>
+    private void RefreshAbsentRaiderWait()
+    {
+        float now = Time.unscaledTime;
+        if (now < _nextAbsentRaiderRefreshAt)
+        {
+            return;
+        }
+
+        _nextAbsentRaiderRefreshAt = now + HostReturnWaitRefreshSeconds;
+        string message = null;
+        if (!_returnRequested && _runner != null && _runner.IsServer && IsOpen && HasPersistentResultScreen())
+        {
+            bool hasAbsentRaiders = TryGetAbsentRaidersBlockingReturn(
+                GetMatchPhase(), _hostReturnWaitSpawnManager, out float reconnectSeconds);
+            RaidHostReturnWaitText.TryGetAbsentRaiderMessage(hasAbsentRaiders, reconnectSeconds, out message);
+        }
+
+        if (message == _absentRaiderMessage)
+        {
+            return;
+        }
+
+        _absentRaiderMessage = message;
+        RefreshViewContent();
+    }
+
     // The coordinator's pending latch is observed every frame; only the presentation count
     // is sampled. Never delay the start/end of a wait behind the count refresh interval.
     private bool ShouldRefreshHostReturnWait(bool pending, float now) =>
@@ -587,6 +622,10 @@ public sealed class RaidMenuPresenter : MonoBehaviour
             }
         }
 
+        if (_absentRaiderMessage != null && !_returnRequested)
+        {
+            _view.ShowStatusMessage(_absentRaiderMessage);
+        }
         if (_hostReturnWaitMessage != null)
         {
             _view.ShowStatusMessage(_hostReturnWaitMessage);
@@ -996,6 +1035,21 @@ public sealed class RaidMenuPresenter : MonoBehaviour
             return true;
         }
 
+        bool hasAbsentRaiders = TryGetAbsentRaidersBlockingReturn(phase, spawnManager, out float reconnectSeconds);
+        if (RaidResultsReturnPolicy.CanRequestHostReturnClosingAbsentRaiders(
+                _participant.State,
+                _participant.FinalizationCause,
+                _participant.IsExtractionProgressionComplete,
+                _hasProgressionResultSnapshot,
+                isServer: true,
+                isMatchInProgress: phase == NetworkMatchController.MatchPhase.InProgress,
+                connectedRaidingRemoteParticipants: 0,
+                hasAbsentRaiders: hasAbsentRaiders,
+                longestAbsentReconnectSeconds: reconnectSeconds))
+        {
+            return true;
+        }
+
         return RaidResultsReturnPolicy.CanRequestHostReturn(
             _participant.State,
             _participant.FinalizationCause,
@@ -1004,6 +1058,18 @@ public sealed class RaidMenuPresenter : MonoBehaviour
             isServer: true,
             hasRaidingParticipants: spawnManager == null || spawnManager.HasRaidingParticipants,
             isMatchFinished: phase == NetworkMatchController.MatchPhase.Finished);
+    }
+
+    private static bool TryGetAbsentRaidersBlockingReturn(
+        NetworkMatchController.MatchPhase phase,
+        NetworkSpawnManager spawnManager,
+        out float reconnectSeconds)
+    {
+        reconnectSeconds = 0f;
+        return phase == NetworkMatchController.MatchPhase.InProgress &&
+               spawnManager != null &&
+               spawnManager.CountConnectedRaidingRemoteParticipants() == 0 &&
+               spawnManager.TryGetAbsentRaiders(out reconnectSeconds);
     }
 
     private string _lastHostReturnGate;

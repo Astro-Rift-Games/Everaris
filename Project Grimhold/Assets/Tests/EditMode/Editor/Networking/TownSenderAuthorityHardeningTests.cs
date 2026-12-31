@@ -73,6 +73,20 @@ public sealed class TownSenderAuthorityHardeningTests
     }
 
     [Test]
+    public void RegistrationAcceptedBeforeTheAuthorityCallback_SurvivesIt()
+    {
+        // FIX-17: a peer can register while this one already holds authority but its StateAuthorityChanged
+        // has not run yet. The sender sees it confirmed and never retries, so it must not be discarded.
+        Assert.AreEqual(TownSenderRegistrationResult.Accepted,
+            _context.AcceptRegistration(Client, _clientTicket, EveryoneActive));
+
+        _context.UpdateAuthorityOwnership(true);
+
+        Assert.IsTrue(_context.Registry.TryResolve(Client, _verifier, out ProfileId resolved));
+        Assert.AreEqual(ClientProfile, resolved);
+    }
+
+    [Test]
     public void ClientRejectedRegistration_RetriesWithBoundedBackoff_AndRecoversWithoutChangingTicket()
     {
         var tracker = new TownTicketDeliveryTracker(maxAttempts: 4, baseRetryDelaySeconds: 0.5f, unconfirmedTimeoutSeconds: 1.5f);

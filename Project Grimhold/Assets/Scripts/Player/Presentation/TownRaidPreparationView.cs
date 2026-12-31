@@ -195,8 +195,11 @@ public sealed class TownRaidPreparationView : MonoBehaviour
     /// True while a Duo partner is still in the active Dungeon: no new expedition may be created or joined.
     /// </param>
     /// <param name="partySummary">The local Town party shown in the "Tu Party" block; none hides the block.</param>
+    /// <param name="identityError">Why the local player cannot get a Party, which outranks every other status; or null.</param>
     public void PresentNoPreparation(
-        bool awaitingPartyCompletion = false, TownRaidPreparationPartySummary partySummary = default)
+        bool awaitingPartyCompletion = false,
+        TownRaidPreparationPartySummary partySummary = default,
+        string identityError = null)
     {
         _lastPresentation = default;
         _startNotice = null;
@@ -214,7 +217,11 @@ public sealed class TownRaidPreparationView : MonoBehaviour
             _codeInput.interactable = true;
         }
 
-        if (awaitingPartyCompletion)
+        if (!string.IsNullOrEmpty(identityError))
+        {
+            ShowStatus(identityError, tone: TownRaidPreparationTone.Failed);
+        }
+        else if (awaitingPartyCompletion)
         {
             ShowStatus(AwaitingPartyCompletionMessage, tone: TownRaidPreparationTone.Pending);
         }

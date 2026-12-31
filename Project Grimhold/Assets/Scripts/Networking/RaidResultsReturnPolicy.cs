@@ -76,6 +76,34 @@ public static class RaidResultsReturnPolicy
                    isExtractionProgressionComplete);
     }
 
+    /// <summary>
+    /// Host Return while only disconnected participants are still Raiding: nobody can receive the Host role
+    /// and the Raid cannot finish by itself, so the Host closes it once every absent participant ran out of
+    /// reconnection time. Until then the Host waits, because leaving would end their expedition.
+    /// </summary>
+    public static bool CanRequestHostReturnClosingAbsentRaiders(
+        RaidParticipantState state,
+        ExpeditionProgressionFinalizationCause finalizationCause,
+        bool isExtractionProgressionComplete,
+        bool hasProgressionResultSnapshot,
+        bool isServer,
+        bool isMatchInProgress,
+        int connectedRaidingRemoteParticipants,
+        bool hasAbsentRaiders,
+        float longestAbsentReconnectSeconds)
+    {
+        return isServer &&
+               isMatchInProgress &&
+               connectedRaidingRemoteParticipants == 0 &&
+               hasAbsentRaiders &&
+               longestAbsentReconnectSeconds <= 0f &&
+               hasProgressionResultSnapshot &&
+               IsAcceptedTerminalResult(
+                   state,
+                   finalizationCause,
+                   isExtractionProgressionComplete);
+    }
+
     public static bool ShouldStartHostReturn(
         bool hostReturnRequested,
         bool hostReturnStarted,

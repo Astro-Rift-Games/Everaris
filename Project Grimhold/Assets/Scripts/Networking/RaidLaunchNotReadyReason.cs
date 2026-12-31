@@ -26,5 +26,8 @@ public enum RaidLaunchNotReadyReason
     TicketMismatch,
 
     /// <summary>The loadout reservation save for this launch has not completed yet.</summary>
-    ReservationSavePending
+    ReservationSavePending,
+
+    /// <summary>The backend has not confirmed the rollback of the previous launch reservation yet.</summary>
+    ReservationRollbackPending
 }

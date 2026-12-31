@@ -100,6 +100,10 @@ public sealed class TownSenderIdentityContext : NetworkRunnerCallbacksAdapter
             return TownSenderRegistrationResult.RejectedNotAuthority;
         }
 
+        // A sender can register while StateAuthorityChanged is still pending here. Its delivery is confirmed
+        // and never retried, so the new term starts now instead of discarding it in that callback (FIX-17).
+        UpdateAuthorityOwnership(true);
+
         ITownSessionTicketVerifier verifier = TicketVerifier ?? ApplicationAuthContext.Instance?.TownTicketVerifier;
         TownSenderRegistrationResult result = Registry.Register(sender, rawTicket, verifier, isSenderActive);
         if (result == TownSenderRegistrationResult.Accepted)

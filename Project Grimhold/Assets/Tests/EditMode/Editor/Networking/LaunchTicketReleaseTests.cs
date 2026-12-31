@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Tests.EditMode.Stash;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -379,6 +380,126 @@ public sealed class LaunchTicketReleaseTests
         Assert.That(_coordinator.HasActiveLaunchTicket(next.RaidCode.Value, 2, Profile), Is.True);
         Assert.That(_store.PendingReservation.ReservationId, Is.Not.EqualTo(failedReservation));
         AssertReservedExactlyOnce();
+    }
+
+    // FIX-17: the backend was down when the launch was cancelled, so the next profile sync brings the old
+    // reservation back. It used to reject every later launch until a new login.
+    [Test]
+    public async Task ReleasedReservationReturnedByTheBackend_IsRolledBackAgainBeforeTheNextLaunch()
+    {
+        bool backendDown = false;
+        using var backend = new ReservationBackendHarness(_store, (_, request) =>
+            backendDown && request.IsDelete ? BackendReply.TransportFailure() : BackendReply.Ok());
+        UseRemoteInventory(backend);
+        var (first, party) = Launch(revision: 1);
+        Assert.That(await StoreLaunchAsync(first, party), Is.EqualTo(RaidLaunchPreparationResult.Success));
+        string released = _store.PendingReservation.ReservationId;
+        LocalProfileSnapshot stillReserved = _repository.Snapshot.Clone();
+
+        backendDown = true;
+        LogAssert.Expect(LogType.Error, new Regex("Max retries reached"));
+        _coordinator.CancelPendingRaidLaunch(first.RaidCode.Value, 1);
+        await WaitForAsync(() => backend.Requests.Count(request => request.IsDelete) == RemoteIdempotentRetryPolicy.MaxRetries);
+        Assert.That(_repository.TrySave(stillReserved, out string error), Is.True, error);
+        backendDown = false;
+
+        var (second, _) = Launch(revision: 2);
+        Assert.That(await StoreLaunchAsync(second, party), Is.EqualTo(RaidLaunchPreparationResult.Success));
+
+        Assert.That(_store.PendingReservation.ReservationId, Is.Not.EqualTo(released));
+        AssertReservedExactlyOnce();
+        RecordedRequest[] rollbacks = backend.Requests.Where(request => request.IsDelete).ToArray();
+        Assert.That(rollbacks.Length, Is.GreaterThan(RemoteIdempotentRetryPolicy.MaxRetries));
+        Assert.That(rollbacks.Select(request => request.ExpectedReservationId), Is.All.EqualTo(released));
+        Assert.That(rollbacks.Select(request => request.Rollback), Is.All.EqualTo("true"));
+    }
+
+    // The inventory stays locked while a reservation is pending, so it cannot wait for the next launch.
+    [Test]
+    public async Task ReleasedReservationReturnedByTheBackend_IsRolledBackInTownWithoutALaunch()
+    {
+        using var backend = new ReservationBackendHarness(_store, (_, _) => BackendReply.Ok());
+        UseRemoteInventory(backend);
+        var (first, party) = Launch(revision: 1);
+        Assert.That(await StoreLaunchAsync(first, party), Is.EqualTo(RaidLaunchPreparationResult.Success));
+        LocalProfileSnapshot stillReserved = _repository.Snapshot.Clone();
+        _coordinator.CancelPendingRaidLaunch(first.RaidCode.Value, 1);
+        await WaitForAsync(() => backend.Requests.Count(request => request.IsDelete) == 1);
+        Assert.That(_repository.TrySave(stillReserved, out string error), Is.True, error);
+
+        await WaitForAsync(() =>
+        {
+            typeof(SessionConnectionCoordinator).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(_coordinator, null);
+            return _store.PendingReservation == null && backend.Requests.Count(request => request.IsDelete) == 2;
+        });
+
+        Assert.That(Totals(), Is.EqualTo(_baselineTotals));
+        Assert.That(_store.GetPreparedEquipment(), Is.EqualTo(_selected));
+    }
+
+    // A definitive backend answer must never become a new permanent block.
+    [Test]
+    public async Task DefinitiveRollbackAnswer_DoesNotBlockTheNextLaunch()
+    {
+        using var backend = new ReservationBackendHarness(_store, (_, request) =>
+            request.IsDelete ? BackendReply.Error(409, "RESERVATION_MISMATCH") : BackendReply.Ok());
+        UseRemoteInventory(backend);
+        var (first, party) = Launch(revision: 1);
+        Assert.That(await StoreLaunchAsync(first, party), Is.EqualTo(RaidLaunchPreparationResult.Success));
+        _coordinator.CancelPendingRaidLaunch(first.RaidCode.Value, 1);
+
+        var (second, _) = Launch(revision: 2);
+        Assert.That(await StoreLaunchAsync(second, party), Is.EqualTo(RaidLaunchPreparationResult.Success));
+        AssertReservedExactlyOnce();
+    }
+
+    // Only a reservation this session already released may be rolled back; any other one could be in a raid.
+    [Test]
+    public async Task UnknownPendingReservation_IsNeverRolledBack()
+    {
+        using var backend = new ReservationBackendHarness(_store, (_, _) => BackendReply.Ok());
+        UseRemoteInventory(backend);
+        Assert.That(_store.TryCreateLoadoutReservation("someone-elses-reservation", out _), Is.EqualTo(StashOperationResult.Success));
+        LogAssert.Expect(LogType.Error, new Regex("Pending reservation ID mismatch"));
+
+        var (launch, party) = Launch(revision: 1);
+        Assert.That(await StoreLaunchAsync(launch, party), Is.EqualTo(RaidLaunchPreparationResult.Rejected));
+
+        Assert.That(_store.PendingReservation.ReservationId, Is.EqualTo("someone-elses-reservation"));
+        Assert.That(backend.Requests.Any(request => request.IsDelete), Is.False);
+    }
+
+    /// <summary>The coordinator resolves the remote service next to the stash context, so the harness configures one there.</summary>
+    private void UseRemoteInventory(ReservationBackendHarness backend)
+    {
+        var service = _root.AddComponent<RemoteInventoryService>();
+        foreach (string name in new[] { "_backendConfig", "_store" })
+        {
+            FieldInfo field = typeof(RemoteInventoryService).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            field.SetValue(service, field.GetValue(backend.Service));
+        }
+    }
+
+    private async Task<RaidLaunchPreparationResult> StoreLaunchAsync(RaidLaunchContext launch, TownPartyContinuationContext party)
+    {
+        RaidLaunchPreparationResult result = RaidLaunchPreparationResult.NotReady;
+        await WaitForAsync(() =>
+        {
+            result = _coordinator.TryStoreRaidLaunchContext(launch, party);
+            return result != RaidLaunchPreparationResult.NotReady;
+        });
+        return result;
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!condition())
+        {
+            Assert.That(DateTime.UtcNow, Is.LessThan(deadline), "Timed out.");
+            await Task.Delay(10);
+        }
     }
 
     private T ReadField<T>(string name) =>

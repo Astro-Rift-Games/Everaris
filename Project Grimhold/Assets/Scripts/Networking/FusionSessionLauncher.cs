@@ -680,7 +680,10 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                         return false;
                     }
 
-                    // 4. Open the session after successful coordinator and Host initialization.
+                    // 4. Freeze for the pathfinding grid while no Client is connected (FIX-17).
+                    _spawnManager.BuildPathfindingGrid();
+
+                    // 5. Open the session after successful coordinator and Host initialization.
                     _runner.SessionInfo.IsOpen = true;
                     _runner.SessionInfo.IsVisible = false;
                     _matchController.ConfigurePreloadedRaidAdmission(
@@ -760,17 +763,20 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
             bool matchObserved = TryReadAdmissionMatchState(
                 out NetworkMatchController.MatchPhase phase, out RaidClosureReason closureReason);
 
+            // FIX-17: a Host frozen for longer than Fusion's connection timeout loses its Clients, whose runners keep running.
+            bool connectionLost = _runner.IsClient && !_runner.IsConnectedToServer && _hostMigrationSourceRunner == null;
+
             // FIX-03: leave within one poll once the Host closed or aborted the admission.
             switch (RaidAdmissionWaitPolicy.Evaluate(
                         ref waitState, Time.realtimeSinceStartup,
-                        localAdmitted, participantObject != null, matchObserved, phase, closureReason))
+                        localAdmitted, participantObject != null, matchObserved, phase, closureReason, connectionLost))
             {
                 case RaidAdmissionWaitDecision.Admitted:
                     return true;
                 case RaidAdmissionWaitDecision.Abort:
                     Debug.LogWarning(
                         $"[FusionSessionLauncher] Raid admission closed without admitting the local participant " +
-                        $"(Phase={phase}, ClosureReason={closureReason}); leaving the admission wait.",
+                        $"(Phase={phase}, ClosureReason={closureReason}, ConnectionLost={connectionLost}); leaving the admission wait.",
                         this);
                     return false;
             }

@@ -29,6 +29,9 @@ public static class RaidAdmissionWaitPolicy
     /// <param name="matchObserved">The match controller is bound and readable on this peer.</param>
     /// <param name="phase">Replicated match phase.</param>
     /// <param name="closureReason">Replicated closure reason.</param>
+    /// <param name="connectionLost">
+    /// Fusion dropped this Client's connection to the Host. The runner keeps running, but no state can arrive anymore.
+    /// </param>
     public static RaidAdmissionWaitDecision Evaluate(
         ref RaidAdmissionWaitState state,
         float now,
@@ -36,12 +39,18 @@ public static class RaidAdmissionWaitPolicy
         bool localParticipantPresent,
         bool matchObserved,
         NetworkMatchController.MatchPhase phase,
-        RaidClosureReason closureReason)
+        RaidClosureReason closureReason,
+        bool connectionLost)
     {
         // Admission is checked first: Starting -> InProgress can happen within one tick of the last admission.
         if (localAdmitted)
         {
             return RaidAdmissionWaitDecision.Admitted;
+        }
+
+        if (connectionLost)
+        {
+            return RaidAdmissionWaitDecision.Abort;
         }
 
         if (!matchObserved)

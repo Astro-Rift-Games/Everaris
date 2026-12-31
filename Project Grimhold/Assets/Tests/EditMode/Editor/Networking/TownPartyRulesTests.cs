@@ -68,6 +68,22 @@ public sealed class TownPartyRulesTests
         Assert.That(TownPartyRules.IsContinuationSuperseded(duo, host, profile => profile == host), Is.False);
     }
 
+    /// <summary>FIX-17: a Town that stayed alive keeps the Duo entry while the partner is still in the Dungeon.</summary>
+    [Test]
+    public void Continuation_IsRestoredOnlyWhenEveryMemberIsBackInTown()
+    {
+        var host = new ProfileId("host");
+        var client = new ProfileId("client");
+        var other = new ProfileId("other");
+        Assert.That(TownPartyContinuationContext.TryCreate(host, new[] { host, client }, out var duo), Is.True);
+        var party = new TownPartySnapshot(4, host, new[] { host, client }, 1);
+
+        Assert.That(TownPartyRules.IsContinuationRestored(duo, party, profile => profile == client), Is.False);
+        Assert.That(TownPartyRules.IsContinuationRestored(duo, party, _ => true), Is.True);
+        Assert.That(TownPartyRules.IsContinuationRestored(
+            duo, new TownPartySnapshot(5, client, new[] { client, other }, 1), _ => true), Is.False);
+    }
+
     [Test]
     public void AwaitingPartyCompletion_NeverHoldsForSoloContinuation()
     {

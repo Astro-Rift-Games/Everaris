@@ -70,6 +70,23 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public void TeammateNotYetInTheRaid_IsShownAsConnecting()
+        {
+            MethodInfo present = typeof(RaidTeammateHudPresenter).GetMethod(
+                "PresentUnresolvedTeammate", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(present, Is.Not.Null);
+
+            present.Invoke(_presenter, null);
+            Assert.That(_view.HealthText.text, Is.EqualTo("Compañero: conectando…"));
+
+            // Once seen, an unresolved teammate is no longer arriving.
+            typeof(RaidTeammateHudPresenter).GetField("_hasSeenTeammate", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_presenter, true);
+            present.Invoke(_presenter, null);
+            Assert.That(_view.HealthText.text, Is.EqualTo("Compañero: — / —"));
+        }
+
+        [Test]
         public void PresenterDirtyCheckingAvoidsDuplicateHealthWrites()
         {
             MethodInfo method = typeof(RaidTeammateHudPresenter).GetMethod(

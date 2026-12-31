@@ -130,6 +130,70 @@ public sealed class SessionConnectionStateMachineTests
         }
     }
 
+    /// <summary>
+    /// FIX-17: the continuation is captured while the player is still in the Town it launches from, where the
+    /// Party is still live. It must not be restorable there, or it is consumed before the Raid even starts.
+    /// </summary>
+    [TestCase(SessionConnectionState.Town)]
+    [TestCase(SessionConnectionState.PreparingRaid)]
+    [TestCase(SessionConnectionState.ConnectingRaid)]
+    public void PartyContinuation_IsNotRestorableUntilThePlayerReturnsFromTheLaunch(SessionConnectionState launchState)
+    {
+        ProfileId previousProfile = LocalProfileProvider.GetOrCreateLocalProfile();
+        var owner = new GameObject("Party continuation launch test");
+        owner.AddComponent<HubSessionLauncher>();
+        owner.AddComponent<FusionSessionLauncher>();
+        SessionConnectionCoordinator coordinator = owner.AddComponent<SessionConnectionCoordinator>();
+        var host = new ProfileId("11111111111111111111111111111111");
+        var client = new ProfileId("22222222222222222222222222222222");
+        TownPartyContinuationContext.TryCreate(host, new[] { host, client }, out TownPartyContinuationContext duo);
+
+        try
+        {
+            LocalProfileProvider.SetRemoteCharacterId(host);
+            SetPrivateField(coordinator, "_stateMachine", new SessionConnectionStateMachine(launchState));
+            SetPrivateField(coordinator, "_activeTicket", (RaidTransitionTicket?)default(RaidTransitionTicket));
+            Assert.That(coordinator.TryPreservePartyContinuation(duo), Is.True);
+
+            Assert.That(coordinator.TryGetPendingPartyContinuation(out _), Is.False);
+            Assert.That(coordinator.HasPendingPartyContinuation, Is.False);
+            Assert.That(coordinator.IsAwaitingPartyCompletion, Is.False, "The launching player is not waiting in Town.");
+            Assert.That(coordinator.PendingPartyContinuation, Is.EqualTo(duo));
+
+            // The new Town already runs while the return finishes and still owns the ticket: hiding the
+            // continuation there lets the directory give the player a Solo Party first.
+            SetPrivateField(coordinator, "_stateMachine",
+                new SessionConnectionStateMachine(SessionConnectionState.ReturningTown));
+            Assert.That(coordinator.TryGetPendingPartyContinuation(out _), Is.True);
+
+            SetPrivateField(coordinator, "_stateMachine", new SessionConnectionStateMachine(SessionConnectionState.Town));
+            InvokePrivateMethod(coordinator, "CompleteTownEntry", new object[] { null });
+
+            Assert.That(coordinator.TryGetPendingPartyContinuation(out TownPartyContinuationContext pending), Is.True);
+            Assert.That(pending, Is.EqualTo(duo));
+            Assert.That(coordinator.HasPendingPartyContinuation, Is.True);
+            Assert.That(coordinator.IsAwaitingPartyCompletion, Is.True);
+
+            // A stale ticket kept only to retry its rollback belongs to no launch in progress.
+            SetPrivateField(coordinator, "_activeTicket", (RaidTransitionTicket?)default(RaidTransitionTicket));
+            SetPrivateField(coordinator, "_ticketReleasePending", true);
+            Assert.That(coordinator.TryGetPendingPartyContinuation(out _), Is.True);
+        }
+        finally
+        {
+            if (previousProfile.IsValid)
+            {
+                LocalProfileProvider.SetRemoteCharacterId(previousProfile);
+            }
+            else
+            {
+                LocalProfileProvider.ClearRemoteCharacterId();
+            }
+
+            Object.DestroyImmediate(owner);
+        }
+    }
+
     [Test]
     public void AwaitingPartyCompletion_HoldsForPendingDuoAndLiftsOnRestoreOrAbandonment()
     {

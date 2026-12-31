@@ -32,9 +32,7 @@ public static class RemoteIdempotentRetryPolicy
             if (!string.IsNullOrEmpty(stopOnError) && error.error == stopOnError)
                 return (false, default, error);
 
-            if (BackendErrorClassifier.Classify(error.error) == BackendErrorClass.Retryable ||
-                BackendErrorUtility.IsTransportFailure(error.error) ||
-                (retryRevisionConflict && error.error == "REVISION_CONFLICT"))
+            if (IsRetryable(error, retryRevisionConflict))
             {
                 retries++;
                 if (retries >= MaxRetries)
@@ -60,6 +58,12 @@ public static class RemoteIdempotentRetryPolicy
 
         return (false, default, new BackendError { error = "MAX_RETRIES_EXCEEDED", message = "Exceeded maximum retries for operation." });
     }
+
+    /// <summary>True when the failure is transient, so the same request may still succeed later.</summary>
+    public static bool IsRetryable(BackendError error, bool retryRevisionConflict = false) =>
+        BackendErrorClassifier.Classify(error.error) == BackendErrorClass.Retryable ||
+        BackendErrorUtility.IsTransportFailure(error.error) ||
+        (retryRevisionConflict && error.error == "REVISION_CONFLICT");
 
     public static async Task<(bool success, BackendError error)> ExecuteWithRetryAsync(
         Func<Task<(bool success, BackendError error)>> operation,

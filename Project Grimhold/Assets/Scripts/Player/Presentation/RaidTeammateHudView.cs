@@ -113,6 +113,13 @@ public sealed class RaidTeammateHudView : MonoBehaviour
         SetContinueButtonVisible(false);
     }
 
+    public void PresentConnecting()
+    {
+        SetText("Compañero: conectando…");
+        SetFill(0f);
+        SetContinueButtonVisible(false);
+    }
+
     public void PresentUnavailable()
     {
         SetText($"Compañero: {UnavailableValue} / {UnavailableValue}");

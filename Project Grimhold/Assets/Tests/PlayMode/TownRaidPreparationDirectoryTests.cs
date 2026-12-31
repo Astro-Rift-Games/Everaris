@@ -71,6 +71,46 @@ public sealed class TownRaidPreparationDirectoryTests
         Assert.That(fixture.Directory.PreparationCount, Is.EqualTo(0));
     }
 
+    [UnityTest]
+    public IEnumerator LaunchCancellation_ReachesTheMemberThroughTheDirectory()
+    {
+        // The preparation is despawned in the tick that cancels the launch, so its own RPCs never arrive.
+        var fixture = new Fixture();
+        yield return Compose(fixture, awaitingPartyCompletion: false);
+        ProfileId previousProfile = LocalProfileProvider.GetOrCreateLocalProfile();
+        LocalProfileProvider.SetRemoteCharacterId(fixture.LocalProfile);
+        try
+        {
+            Assert.That(RaidCode.TryParse("123456", out RaidCode code), Is.True);
+            Assert.That(RaidTeamId.TryCreate(1, out RaidTeamId teamId), Is.True);
+            Assert.That(RaidLaunchContext.TryCreate(code, fixture.LocalProfile,
+                new[] { new RaidLaunchParticipant(fixture.LocalProfile, teamId) },
+                fixture.LocalProfile, 3, out RaidLaunchContext launch), Is.True);
+            SetCoordinatorField("_activeTicket", (RaidTransitionTicket?)new RaidTransitionTicket(
+                new RaidConnectionRequest(code, RaidConnectionRole.Host),
+                new PendingLoadoutReservation("cancelled-reservation", Array.Empty<StashItem>()),
+                SessionConnectionState.Town, launch));
+            var reasons = new System.Collections.Generic.List<TownRaidPreparationCancelReason>();
+            fixture.Directory.CancellationReceived += reasons.Add;
+
+            fixture.Directory.NotifyMemberLaunchCancelled(
+                _runner.LocalPlayer, code.Value, 3, TownRaidPreparationCancelReason.AcknowledgeTimeout);
+            for (int frame = 0; frame < SettleFrames; frame++) yield return null;
+
+            Assert.That(reasons, Is.EqualTo(new[] { TownRaidPreparationCancelReason.AcknowledgeTimeout }));
+            Assert.That(CoordinatorField("_activeTicket").GetValue(_coordinator), Is.Null, "The acknowledged ticket must be released.");
+        }
+        finally
+        {
+            LocalProfileProvider.SetRemoteCharacterId(previousProfile);
+        }
+    }
+
+    private static FieldInfo CoordinatorField(string name) =>
+        typeof(SessionConnectionCoordinator).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private void SetCoordinatorField(string name, object value) => CoordinatorField(name).SetValue(_coordinator, value);
+
     private IEnumerator Compose(Fixture fixture, bool awaitingPartyCompletion)
     {
         LogAssert.ignoreFailingMessages = true;

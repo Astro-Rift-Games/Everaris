@@ -524,12 +524,6 @@ public sealed class TownRaidPreparationNetworkController : NetworkBehaviour, ISt
         SessionConnectionCoordinator.Instance?.BeginAcknowledgedRaidLaunch(raidCode.ToString(), sequence);
     }
 
-    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RPC_CancelLaunch([RpcTarget] PlayerRef target, NetworkString<_8> raidCode, int sequence)
-    {
-        SessionConnectionCoordinator.Instance?.CancelPendingRaidLaunch(raidCode.ToString(), sequence);
-    }
-
     private void TryMaterializeLocalLaunchContext()
     {
         float now = Time.time;
@@ -930,8 +924,7 @@ public sealed class TownRaidPreparationNetworkController : NetworkBehaviour, ISt
         {
             if (_directory != null && _directory.TryResolveVerifiedPlayer(snapshot.Members[index].ProfileId, out PlayerRef player))
             {
-                RPC_CancelLaunch(player, snapshot.RaidCode.Value, sequence);
-                _directory.NotifyMemberCancelled(player, reason);
+                _directory.NotifyMemberLaunchCancelled(player, snapshot.RaidCode.Value, sequence, reason);
             }
         }
 

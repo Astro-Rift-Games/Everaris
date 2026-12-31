@@ -316,6 +316,42 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         }
     }
 
+    /// <summary>
+    /// Returns whether disconnected participants are still Raiding, and the longest reconnection time any of
+    /// them has left (0 when all of them exhausted it). Host only: the registry is authoritative state.
+    /// </summary>
+    public bool TryGetAbsentRaiders(out float longestReconnectSeconds)
+    {
+        longestReconnectSeconds = 0f;
+        if (_runner == null || !_runner.IsServer)
+        {
+            return false;
+        }
+
+        bool found = false;
+        IReadOnlyList<NetworkObject> retained = _disconnectedRegistry.RetainedParticipants;
+        for (int index = 0; index < retained.Count; index++)
+        {
+            NetworkObject participantObject = retained[index];
+            if (participantObject == null || !participantObject.IsValid ||
+                !participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) ||
+                participant.State != RaidParticipantState.Raiding)
+            {
+                continue;
+            }
+
+            found = true;
+            if (participantObject.TryGetBehaviour(out RaidParticipantConnectivity connectivity))
+            {
+                longestReconnectSeconds = Mathf.Max(
+                    longestReconnectSeconds,
+                    connectivity.RemainingBudgetTicks * _runner.DeltaTime);
+            }
+        }
+
+        return found;
+    }
+
     /// <summary>Returns whether any participant still awaits durable local finalization.</summary>
     public bool HasPendingExtractionCommits
     {
@@ -1669,6 +1705,31 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     }
 
     /// <summary>
+    /// Builds the pathfinding grid once, before any enemy spawns, so that EnemyPathfindingNavigator can request
+    /// paths from the first tick. It blocks the Host for seconds: with a Client connected, that plus the initial
+    /// spawn can exceed Fusion's connection timeout, so a fresh Host builds it before opening the session (FIX-17).
+    /// Only the server builds the grid.
+    /// </summary>
+    public void BuildPathfindingGrid()
+    {
+        if (_runner == null || !_runner.IsServer)
+        {
+            return;
+        }
+
+        PathfindingGrid pathfindingGrid = UnityEngine.Object.FindFirstObjectByType<PathfindingGrid>();
+        if (pathfindingGrid == null || pathfindingGrid.IsBuilt)
+        {
+            return;
+        }
+
+        // SyncTransforms ensures CompositeCollider2D and TilemapCollider2D
+        // are fully generated before the OverlapBox walkability queries run.
+        Physics2D.SyncTransforms();
+        pathfindingGrid.Build();
+    }
+
+    /// <summary>
     /// Executes the one-time initial PvPvE content bootstrap after the authoritative
     /// match has entered Starting. Scene preparation and participant spawning are
     /// intentionally completed before this method is called.
@@ -1709,17 +1770,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _initialRaidBootstrapState = InitialRaidBootstrapState.Running;
         try
         {
-            // Build the pathfinding grid before spawning any enemies so that
-            // EnemyPathfindingNavigator can request paths from the first tick.
-            // Only the server executes this method; clients never build the grid.
-            PathfindingGrid pathfindingGrid = UnityEngine.Object.FindFirstObjectByType<PathfindingGrid>();
-            if (pathfindingGrid != null && !pathfindingGrid.IsBuilt)
-            {
-                // SyncTransforms ensures CompositeCollider2D and TilemapCollider2D
-                // are fully generated before the OverlapBox walkability queries run.
-                Physics2D.SyncTransforms();
-                pathfindingGrid.Build();
-            }
+            // The launcher already built it before opening the session, unless the scene was not ready yet.
+            BuildPathfindingGrid();
 
             // Doc 24 §3.1 / TASK-355: Select active breakable floor sites (e.g. 6 of 12) once on fresh Raid start.
             int breakableSeed = _runner != null ? unchecked((int)_runner.Tick.Raw ^ UnityEngine.Random.Range(1, int.MaxValue)) : 1;
@@ -4363,6 +4415,58 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 participant.TryAbortForClosure();
             }
         }
+    }
+
+    /// <summary>
+    /// Forces definitive defeat on the disconnected participants still Raiding when the resolved Host closes a
+    /// Raid nobody else is playing (FIX-17). The Raid ends with it, so they become terminal instead of staying
+    /// readmittable, and natural completion follows because no participant remains Raiding.
+    /// </summary>
+    public void DefeatAbsentRaidersForHostClosure()
+    {
+        if (_runner == null || !_runner.IsServer)
+        {
+            return;
+        }
+
+        IReadOnlyList<NetworkObject> retained = _disconnectedRegistry.RetainedParticipants;
+        for (int i = retained.Count - 1; i >= 0; i--)
+        {
+            NetworkObject participantObject = retained[i];
+            if (participantObject == null || !participantObject.IsValid ||
+                !participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) ||
+                participant.State != RaidParticipantState.Raiding)
+            {
+                continue;
+            }
+
+            if (participant.TryResolveCurrentAvatar(out NetworkObject avatar) && avatar != null &&
+                avatar.TryGetBehaviour(out PlayerCharacter character))
+            {
+                character.ForceDefinitiveDefeatFromAbsence();
+            }
+
+            if (participant.State == RaidParticipantState.Raiding && !participant.TryMarkDefeatedWithoutAvatar())
+            {
+                Debug.LogError(
+                    $"[RAID-ABSENCE] Host closure could not defeat absent participant '{participant.ProfileId}'; it remains retained.",
+                    participant);
+                continue;
+            }
+
+            if (participant.TryGetBehaviour(out RaidParticipantConnectivity connectivity))
+            {
+                connectivity.IsAbsenceConfirmed = true;
+            }
+
+            string profileId = participant.ProfileId.ToString();
+            _controlledReturns.MarkTerminal(new ControlledReturnKey(profileId, participant.RaidGenerationId.ToString()));
+            _disconnectedRegistry.Remove(new ProfileId(profileId));
+            Debug.Log($"[RAID-ABSENCE] Absent participant '{profileId}' defeated because the resolved Host closed the Raid.", this);
+        }
+
+        UpdateMatchSessionGate();
+        SignalRosterChanged();
     }
 
     /// <summary>

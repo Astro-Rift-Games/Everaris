@@ -21,6 +21,7 @@ public sealed class RaidTeammateHudPresenter : MonoBehaviour
     {
         None,
         Unavailable,
+        Connecting,
         Health,
         Defeated
     }
@@ -39,6 +40,7 @@ public sealed class RaidTeammateHudPresenter : MonoBehaviour
     private NetworkId _observedAvatarId;
     private bool _isBound;
     private bool _hasTeammate;
+    private bool _hasSeenTeammate;
 
     private bool _hasLastHealth;
     private float _lastHealth;
@@ -84,7 +86,7 @@ public sealed class RaidTeammateHudPresenter : MonoBehaviour
             return;
         }
 
-        PresentUnavailable();
+        PresentUnresolvedTeammate();
         Refresh();
     }
 
@@ -104,6 +106,7 @@ public sealed class RaidTeammateHudPresenter : MonoBehaviour
         _observedAvatarId = default;
         _isBound = false;
         _hasTeammate = false;
+        _hasSeenTeammate = false;
         _hasLastHealth = false;
         _lastHealth = 0f;
         _lastMaximumHealth = 0f;
@@ -164,10 +167,11 @@ public sealed class RaidTeammateHudPresenter : MonoBehaviour
         if (!IsValidTeammate(_teammateParticipant) && !TryResolveTeammateParticipant())
         {
             InvalidateAvatar();
-            PresentUnavailable();
+            PresentUnresolvedTeammate();
             return;
         }
 
+        _hasSeenTeammate = true;
         NetworkId currentAvatarId = _teammateParticipant.CurrentAvatarId;
         if (currentAvatarId != _observedAvatarId || !IsValidCharacter(_teammateCharacter))
         {
@@ -308,6 +312,27 @@ public sealed class RaidTeammateHudPresenter : MonoBehaviour
         _teammateCharacter = null;
     }
 
+    /// <summary>
+    /// The Raid waits for the whole Party before it starts, so a teammate never seen here is still
+    /// connecting; one that was seen and disappeared has no data to show.
+    /// </summary>
+    private void PresentUnresolvedTeammate()
+    {
+        if (_hasSeenTeammate)
+        {
+            PresentUnavailable();
+            return;
+        }
+
+        if (_hasPresented && _presentedMode == PresentationMode.Connecting)
+        {
+            return;
+        }
+
+        RecordPresentation(PresentationMode.Connecting, 0f, 0f, false);
+        _view?.PresentConnecting();
+    }
+
     private void PresentUnavailable()
     {
         if (_hasPresented && _presentedMode == PresentationMode.Unavailable)
@@ -332,7 +357,8 @@ public sealed class RaidTeammateHudPresenter : MonoBehaviour
             {
                 int tickRate = _runner != null && _runner.TickRate > 0 ? _runner.TickRate : 60;
                 remainingBudgetSeconds = Mathf.CeilToInt((float)connectivity.RemainingBudgetTicks / tickRate);
-                isDecisionAvailable = connectivity.IsDecisionAvailable;
+                isDecisionAvailable = connectivity.IsDecisionAvailable && _localParticipant != null &&
+                    RaidTeammateAbsenceDecisionRules.IsEligibleDecider(isConnected: true, _localParticipant.State);
             }
         }
 

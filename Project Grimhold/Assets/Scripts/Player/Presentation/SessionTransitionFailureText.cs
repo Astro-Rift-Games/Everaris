@@ -29,7 +29,7 @@ public static class SessionTransitionFailureText
         SessionTransitionResult.ServiceUnavailable =>
             "El servicio multijugador no está disponible en este momento. Probá de nuevo más tarde.",
         SessionTransitionResult.RecoveryFailed =>
-            "No se pudo volver al Pueblo. Volvé al menú principal e ingresá de nuevo.",
+            "No se pudo volver al Pueblo. Revisá tu conexión y volvé a intentar.",
         SessionTransitionResult.LoadoutReservationFailed =>
             "No se pudo reservar el equipamiento de la expedición. Volvé a intentar.",
         SessionTransitionResult.LoadoutRollbackFailed =>

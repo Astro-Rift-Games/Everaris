@@ -612,6 +612,24 @@ public sealed class TownRaidPreparationDirectory : NetworkBehaviour, IPlayerLeft
         RPC_ReceiveCancellation(target, reason);
     }
 
+    /// <summary>
+    /// Cancels a launch the member may already have acknowledged, returning its reserved loadout. It travels on
+    /// the directory because the preparation is despawned in the same tick, which drops its own RPCs (FIX-17).
+    /// </summary>
+    public void NotifyMemberLaunchCancelled(
+        PlayerRef target, string raidCode, int launchSequence, TownRaidPreparationCancelReason reason)
+    {
+        if (!HasStateAuthority || target.IsNone) return;
+        RPC_ReceiveLaunchCancellation(target, raidCode, launchSequence);
+        NotifyMemberCancelled(target, reason);
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_ReceiveLaunchCancellation([RpcTarget] PlayerRef target, NetworkString<_8> raidCode, int launchSequence)
+    {
+        SessionConnectionCoordinator.Instance?.CancelPendingRaidLaunch(raidCode.ToString(), launchSequence);
+    }
+
     public void NotifyMembersCancelled(
         TownRaidPreparationNetworkController preparation,
         TownRaidPreparationCancelReason reason,

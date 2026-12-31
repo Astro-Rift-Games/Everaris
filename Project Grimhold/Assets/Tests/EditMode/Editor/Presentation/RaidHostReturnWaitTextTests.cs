@@ -32,6 +32,29 @@ public sealed class RaidHostReturnWaitTextTests
     }
 
     [Test]
+    public void AbsentRaiderWithReconnectTime_ExplainsTheWait()
+    {
+        Assert.That(RaidHostReturnWaitText.TryGetAbsentRaiderMessage(true, 12.2f, out string message), Is.True);
+        Assert.That(message, Is.EqualTo(
+            "Hay un participante desconectado. Si no vuelve, vas a poder regresar al pueblo en 13 s."));
+    }
+
+    [Test]
+    public void AbsentRaiderWithoutReconnectTime_WarnsWhatReturningDoes()
+    {
+        Assert.That(RaidHostReturnWaitText.TryGetAbsentRaiderMessage(true, 0f, out string message), Is.True);
+        Assert.That(message, Is.EqualTo(
+            "Si volvés ahora, la expedición termina y el participante desconectado queda derrotado."));
+    }
+
+    [Test]
+    public void NoAbsentRaider_ShowsNoNotice()
+    {
+        Assert.That(RaidHostReturnWaitText.TryGetAbsentRaiderMessage(false, 5f, out string message), Is.False);
+        Assert.That(message, Is.Null);
+    }
+
+    [Test]
     public void Coordinator_PendingGetterIsReadOnlyAndDoesNotConsumeTheRequest()
     {
         var root = new GameObject(nameof(RaidHostReturnWaitTextTests));

@@ -9,15 +9,17 @@ public sealed class TownRaidLossNoticePresentation
         "La incursión no pudo iniciarse. Perdiste el equipamiento que llevabas:";
     private const string ConnectionLostBody =
         "Se perdió la conexión con la incursión. Perdiste el equipamiento que llevabas:";
+    private const string TransitionFailureTitle = "Volviste al pueblo";
     private const string ContinueText = "Continuar";
 
-    private TownRaidLossNoticePresentation(string body, IReadOnlyList<string> lines)
+    private TownRaidLossNoticePresentation(string title, string body, IReadOnlyList<string> lines)
     {
+        Title = title;
         Body = body;
         Lines = lines;
     }
 
-    public string Title => TitleText;
+    public string Title { get; }
     public string Body { get; }
     public string ContinueLabel => ContinueText;
     public IReadOnlyList<string> Lines { get; }
@@ -43,6 +45,13 @@ public sealed class TownRaidLossNoticePresentation
             lines.Add(entry.Amount > 1 ? $"{name} x{entry.Amount}" : name);
         }
 
-        return new TownRaidLossNoticePresentation(body, lines);
+        return new TownRaidLossNoticePresentation(TitleText, body, lines);
     }
+
+    /// <summary>The reason a transition failed and left the player in Town; nothing was lost.</summary>
+    public static TownRaidLossNoticePresentation Build(SessionTransitionResult failure) =>
+        new TownRaidLossNoticePresentation(
+            TransitionFailureTitle,
+            SessionTransitionFailureText.TryGetMessage(failure, out string message) ? message : string.Empty,
+            Array.Empty<string>());
 }

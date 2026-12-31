@@ -16,4 +16,23 @@ public static class RaidHostReturnWaitText
             : $"{reason}.";
         return true;
     }
+
+    /// <summary>
+    /// Explains why a resolved Host cannot leave yet while only disconnected participants remain, and what
+    /// leaving does to them once their reconnection time ran out.
+    /// </summary>
+    public static bool TryGetAbsentRaiderMessage(bool hasAbsentRaiders, float longestReconnectSeconds, out string message)
+    {
+        message = null;
+        if (!hasAbsentRaiders)
+        {
+            return false;
+        }
+
+        message = longestReconnectSeconds > 0f
+            ? "Hay un participante desconectado. Si no vuelve, vas a poder regresar al pueblo en " +
+              $"{UnityEngine.Mathf.CeilToInt(longestReconnectSeconds)} s."
+            : "Si volvés ahora, la expedición termina y el participante desconectado queda derrotado.";
+        return true;
+    }
 }

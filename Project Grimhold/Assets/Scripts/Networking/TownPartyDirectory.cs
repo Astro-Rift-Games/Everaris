@@ -33,13 +33,19 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
     private bool _localRequestPending;
     private float _nextLocalEnsureRetryTime;
     private bool _localMissingTicketReported;
-    private bool _localEnsureStoppedByTerminalError;
+    private readonly TownPartyIdentityRetryPolicy _identityRetry = new();
     private string _observedLocalTicket;
 
     public event Action<TownPartyInvitationResultEvent> InvitationResultReceived;
     public event Action<TownPartyLeaveResult> LeaveResultReceived;
     /// <summary>Raised on the local client once per episode when Town identity verification fails or no ticket exists (FIX-59).</summary>
     public event Action<string> IdentityErrorReceived;
+    /// <summary>Why the local player has no Party and nothing is being retried any more, or null (FIX-17).</summary>
+    public string LocalIdentityErrorMessage =>
+        (_localMissingTicketReported || _identityRetry.IsExhausted) &&
+        !TryGetParty(LocalProfileProvider.GetOrCreateLocalProfile(), out _)
+            ? MissingTownTicketMessage
+            : null;
     public int PartyCount { get { int count = 0; for (int i = 0; i < RaidSessionRules.MaxParticipants; i++) if (Parties[i].IsOccupied) count++; return count; } }
 
     public override void Spawned()
@@ -112,7 +118,7 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
         _localRequestPending = false;
         _nextLocalEnsureRetryTime = 0f;
         _localMissingTicketReported = false;
-        _localEnsureStoppedByTerminalError = false;
+        _identityRetry.Reset();
         _observedLocalTicket = null;
     }
 
@@ -122,7 +128,7 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
         _profileByPlayer.Clear();
         _disconnectResolver.ClearVerified();
         _pendingRpcs.Clear();
-        _localEnsureStoppedByTerminalError = false;
+        _identityRetry.Reset();
         if (!HasStateAuthority) return;
         ObserveActivePlayers();
         _continuationClaims.Clear();
@@ -596,10 +602,13 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_AcknowledgeContinuation([RpcTarget] PlayerRef target, NetworkString<_32> host, int count, NetworkString<_32> first, NetworkString<_32> second)
     {
+        // The authority verified this player, so an earlier rejection was only a race.
+        _identityRetry.Reset();
         SessionConnectionCoordinator coordinator = SessionConnectionCoordinator.Instance;
         if (coordinator != null && coordinator.TryGetPendingPartyContinuation(out TownPartyContinuationContext pending) &&
             TryDecodeContext(host, count, first, second, out TownPartyContinuationContext received) && pending.Equals(received) &&
-            TryGetParty(LocalProfileProvider.GetOrCreateLocalProfile(), out TownPartySnapshot party) && pending.Matches(party))
+            TryGetParty(LocalProfileProvider.GetOrCreateLocalProfile(), out TownPartySnapshot party) &&
+            TownPartyRules.IsContinuationRestored(pending, party, IsInTown))
         {
             coordinator.ConfirmPartyContinuationRestored(party);
             _continuationRetryPolicy.Reset();
@@ -631,7 +640,7 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
         if (TryGetParty(local, out _))
         {
             _localRequestPending = false;
-            _localEnsureStoppedByTerminalError = false;
+            _identityRetry.Reset();
             _localMissingTicketReported = false;
         }
 
@@ -645,7 +654,7 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
             if (!string.IsNullOrEmpty(activeRawTicket))
             {
                 _localMissingTicketReported = false;
-                _localEnsureStoppedByTerminalError = false;
+                _identityRetry.Reset();
                 _localRequestPending = true;
                 _nextLocalEnsureRetryTime = 0f;
             }
@@ -662,12 +671,11 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
             return;
         }
 
-        if (_localEnsureStoppedByTerminalError) return;
-
         SessionConnectionCoordinator coordinator = SessionConnectionCoordinator.Instance;
         if (coordinator != null && coordinator.TryGetPendingPartyContinuation(out TownPartyContinuationContext context))
         {
-            if (TryGetParty(local, out TownPartySnapshot existing))
+            if (TryGetParty(local, out TownPartySnapshot existing) &&
+                (!context.Matches(existing) || TownPartyRules.IsContinuationRestored(context, existing, IsInTown)))
             {
                 if (context.Matches(existing)) coordinator.ConfirmPartyContinuationRestored(existing);
                 else coordinator.AbandonPartyContinuation(context);
@@ -688,6 +696,11 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
                 _localRequestPending = true;
                 _nextLocalEnsureRetryTime = 0f;
             }
+            else if (_identityRetry.IsExhausted)
+            {
+                // Nothing left to ask for, but the continuation must still reach its own expiration.
+                return;
+            }
             else
             {
                 RPC_RequestRestoreContinuation(context.HostProfileId.Value, context.Members.Count, context.Members[0].Value,
@@ -700,11 +713,14 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
             _continuationRetryPolicy.Reset();
         }
         if (TryGetParty(local, out _)) { _localRequestPending = false; return; }
+        if (!_identityRetry.CanSend(Time.unscaledTime)) return;
         if (!_localRequestPending && Time.unscaledTime < _nextLocalEnsureRetryTime) return;
         _localRequestPending = false;
         _nextLocalEnsureRetryTime = Time.unscaledTime + LocalEnsurePartyRetryIntervalSeconds;
         RPC_RequestEnsureParty();
     }
+
+    private bool IsInTown(ProfileId profileId) => TryResolvePlayer(profileId, out _);
 
     private bool TryRestoreParty(TownPartyContinuationContext context)
     {
@@ -888,9 +904,7 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_ReceiveIdentityError([RpcTarget] PlayerRef target)
     {
-        if (_localEnsureStoppedByTerminalError) return;
-        _localEnsureStoppedByTerminalError = true;
-        _identityErrors.Enqueue(MissingTownTicketMessage);
+        if (_identityRetry.OnRejected(Time.unscaledTime)) _identityErrors.Enqueue(MissingTownTicketMessage);
     }
 
     private static bool TryDecodeContext(NetworkString<_32> host, int count, NetworkString<_32> first, NetworkString<_32> second, out TownPartyContinuationContext context)

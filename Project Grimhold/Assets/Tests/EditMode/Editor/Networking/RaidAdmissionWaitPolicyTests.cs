@@ -19,9 +19,25 @@ public sealed class RaidAdmissionWaitPolicyTests
         bool localParticipantPresent = false,
         bool matchObserved = true,
         MatchPhase phase = MatchPhase.WaitingForPlayers,
-        RaidClosureReason closureReason = RaidClosureReason.NaturalCompletion) =>
+        RaidClosureReason closureReason = RaidClosureReason.NaturalCompletion,
+        bool connectionLost = false) =>
         RaidAdmissionWaitPolicy.Evaluate(
-            ref _state, now, localAdmitted, localParticipantPresent, matchObserved, phase, closureReason);
+            ref _state, now, localAdmitted, localParticipantPresent, matchObserved, phase, closureReason, connectionLost);
+
+    /// <summary>FIX-17: Fusion keeps the runner running after its connection times out; nothing else can arrive.</summary>
+    [Test]
+    public void ConnectionLost_AbortsAtOnce([Values] bool matchObserved, [Values] bool localParticipantPresent)
+    {
+        Assert.That(
+            Evaluate(matchObserved: matchObserved, localParticipantPresent: localParticipantPresent, connectionLost: true),
+            Is.EqualTo(RaidAdmissionWaitDecision.Abort));
+    }
+
+    [Test]
+    public void ConnectionLost_AfterAdmission_IsStillAdmitted()
+    {
+        Assert.That(Evaluate(localAdmitted: true, connectionLost: true), Is.EqualTo(RaidAdmissionWaitDecision.Admitted));
+    }
 
     [Test]
     public void WaitingForPlayers_Continues()

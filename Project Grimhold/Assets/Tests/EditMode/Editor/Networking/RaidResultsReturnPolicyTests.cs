@@ -223,6 +223,66 @@ public sealed class RaidResultsReturnPolicyTests
             Is.EqualTo(expected));
     }
 
+    /// <summary>
+    /// FIX-17: with only disconnected raiders left nobody can receive the Host role and the Raid cannot
+    /// finish by itself, so the resolved Host may close it once their reconnection time ran out.
+    /// </summary>
+    [TestCase(true, true, 0, true, true, 0f, true, TestName = "HostReturn_AbsentRaiders_BudgetExhausted_IsAllowed")]
+    [TestCase(true, true, 0, true, true, 0.1f, false, TestName = "HostReturn_AbsentRaiders_BudgetLeft_IsRejected")]
+    [TestCase(true, true, 1, true, true, 0f, false, TestName = "HostReturn_AbsentRaiders_ConnectedRaiderLeft_HandsOffInstead")]
+    [TestCase(true, true, 0, true, false, 0f, false, TestName = "HostReturn_NoAbsentRaiders_ClosesNaturally")]
+    [TestCase(true, false, 0, true, true, 0f, false, TestName = "HostReturn_AbsentRaiders_NotInProgress_IsRejected")]
+    [TestCase(false, true, 0, true, true, 0f, false, TestName = "HostReturn_AbsentRaiders_Client_IsRejected")]
+    [TestCase(true, true, 0, false, true, 0f, false, TestName = "HostReturn_AbsentRaiders_NoSnapshot_IsRejected")]
+    public void HostReturn_WithOnlyAbsentRaiders(
+        bool isServer,
+        bool isMatchInProgress,
+        int connectedRaiding,
+        bool hasSnapshot,
+        bool hasAbsentRaiders,
+        float remainingSeconds,
+        bool expected)
+    {
+        foreach ((RaidParticipantState state, ExpeditionProgressionFinalizationCause cause) in new[]
+        {
+            (RaidParticipantState.Defeated, ExpeditionProgressionFinalizationCause.DefeatConfirmed),
+            (RaidParticipantState.Extracted, ExpeditionProgressionFinalizationCause.ExtractionConfirmed),
+            (RaidParticipantState.Aborted, ExpeditionProgressionFinalizationCause.VoluntaryAbandonConfirmed)
+        })
+        {
+            Assert.That(
+                RaidResultsReturnPolicy.CanRequestHostReturnClosingAbsentRaiders(
+                    state,
+                    cause,
+                    isExtractionProgressionComplete: true,
+                    hasProgressionResultSnapshot: hasSnapshot,
+                    isServer: isServer,
+                    isMatchInProgress: isMatchInProgress,
+                    connectedRaidingRemoteParticipants: connectedRaiding,
+                    hasAbsentRaiders: hasAbsentRaiders,
+                    longestAbsentReconnectSeconds: remainingSeconds),
+                Is.EqualTo(expected),
+                state.ToString());
+        }
+    }
+
+    [Test]
+    public void HostReturn_WithOnlyAbsentRaiders_RejectsUnresolvedHost()
+    {
+        Assert.That(
+            RaidResultsReturnPolicy.CanRequestHostReturnClosingAbsentRaiders(
+                RaidParticipantState.Raiding,
+                ExpeditionProgressionFinalizationCause.None,
+                isExtractionProgressionComplete: false,
+                hasProgressionResultSnapshot: true,
+                isServer: true,
+                isMatchInProgress: true,
+                connectedRaidingRemoteParticipants: 0,
+                hasAbsentRaiders: true,
+                longestAbsentReconnectSeconds: 0f),
+            Is.False);
+    }
+
     [Test]
     public void HostReturn_DuringActiveRaid_RejectsRaidingHost()
     {

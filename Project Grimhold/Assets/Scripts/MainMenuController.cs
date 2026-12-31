@@ -137,6 +137,8 @@ public sealed class MainMenuController : MonoBehaviour
 
         SetStatus(string.Empty);
         RefreshSessionActions();
+        // Not the serialized reference: when the scene reloads it is the duplicate that destroys itself.
+        ShowSessionFailure(SessionConnectionCoordinator.Instance);
 
         if (_characterCreationPanel != null)
         {
@@ -506,6 +508,15 @@ public sealed class MainMenuController : MonoBehaviour
             _flow.TownFailed(message);
             SetStatus(message);
         }
+    }
+
+    /// <summary>Explains why the player is back in the menu after a session that could not be recovered (FIX-17).</summary>
+    private void ShowSessionFailure(SessionConnectionCoordinator coordinator)
+    {
+        if (coordinator == null || coordinator.State != SessionConnectionState.Failed) return;
+        if (!coordinator.TryConsumeLastTransitionFailure(out SessionTransitionResult failure))
+            failure = SessionTransitionResult.RecoveryFailed;
+        ShowTownConnectionFailure(failure);
     }
 
     private void ShowLoginPanel()

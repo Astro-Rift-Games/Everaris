@@ -95,16 +95,26 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
     private bool _hostResultsReturnRequested;
     private bool _hostResultsReturnStarted;
     private SessionTransitionResult? _pendingTransitionFailure;
+    // Survives the Raid-scoped cleanup of the Town entry: the Raid closed before it started.
+    private bool _raidStartFailed;
     private ExpeditionPreparationResult? _pendingLaunchRejection;
     private CancellationTokenSource _activeTransitionCancellation;
     private ApplicationStashContext _recoveryStashContext;
     private Task<(bool success, Grimhold.Backend.BackendError error)> _launchReservationSave;
+    // The reservation this session already returned to the player, until the backend agrees (FIX-17).
+    private string _releasedReservationId;
+    private ApplicationStashContext _releasedReservationContext;
+    private Task<(bool success, Grimhold.Backend.BackendError error)> _releasedReservationRollback;
+    private float _nextReleasedReservationCheckAt;
+    private bool _failedSessionExitRequested;
     // The retained ticket is the only handle to a pending reservation whose rollback failed.
     // It is disarmed (never ACKs, never launches) until a later release rolls the reservation back.
     private bool _ticketReleasePending;
 
     /// <summary>Local attempts to roll a reservation back when the profile save fails (FIX-02).</summary>
     private const int ReservationRollbackAttempts = 3;
+    private const string MainMenuSceneName = "MainMenu";
+    private const float ReleasedReservationCheckIntervalSeconds = 1f;
 
     public SessionConnectionState State => _stateMachine.State;
     public RaidTransitionTicket? ActiveTicket => _activeTicket;
@@ -127,11 +137,25 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
     }
     public TownPartyContinuationContext PendingPartyContinuation => _pendingPartyContinuation;
     public TownPartyContinuationContext LastExpiredPartyContinuation { get; private set; }
-    public bool HasPendingPartyContinuation => _pendingPartyContinuation != null;
+    public bool HasPendingPartyContinuation => RestorablePartyContinuation != null;
+
+    /// <summary>
+    /// The continuation once the player is back from the launch that captured it. During that launch the
+    /// player is still in the Town where the Party is live, so there is nothing to restore yet.
+    /// </summary>
+    private TownPartyContinuationContext RestorablePartyContinuation =>
+        IsLaunchingFromTown ? null : _pendingPartyContinuation;
+
+    // The launch owns the ticket until the return completes, but the new Town already runs in ReturningTown:
+    // the continuation must be visible there or the directory gives the player a Solo Party first. A ticket
+    // kept only to retry its rollback belongs to no launch in progress.
+    private bool IsLaunchingFromTown =>
+        _activeTicket.HasValue && !_ticketReleasePending &&
+        State is SessionConnectionState.Town or SessionConnectionState.PreparingRaid or SessionConnectionState.ConnectingRaid;
 
     /// <summary>Whether a Duo partner is still in the active expedition, which blocks a new one from Town.</summary>
     public bool IsAwaitingPartyCompletion =>
-        TownPartyRules.IsAwaitingPartyCompletion(_pendingPartyContinuation) || SimulatePartyMemberInDungeon;
+        TownPartyRules.IsAwaitingPartyCompletion(RestorablePartyContinuation) || SimulatePartyMemberInDungeon;
 
 #if UNITY_EDITOR
     public bool SimulatePartyMemberInDungeon
@@ -170,7 +194,7 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
 
     public bool TryGetPendingPartyContinuation(out TownPartyContinuationContext context)
     {
-        context = _pendingPartyContinuation;
+        context = RestorablePartyContinuation;
         return context != null && context.Contains(LocalProfileProvider.GetOrCreateLocalProfile());
     }
 
@@ -319,6 +343,11 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
             return RejectLaunchPreparation(
                 ExpeditionPreparationResult.ProfileUnavailable,
                 RaidLaunchPreparationResult.ConfigurationError);
+        }
+
+        if (!TrySettleReleasedReservation(stashContext, localProfile))
+        {
+            return LaunchNotReady(RaidLaunchNotReadyReason.ReservationRollbackPending);
         }
 
         ExpeditionPreparationResult preparation = stashContext.LoadoutService.TryPrepareExpeditionLoadout(localProfile);
@@ -523,17 +552,21 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
     }
 
     /// <summary>
+    /// <summary>True while a player-facing transition failure waits to be shown.</summary>
+    public bool HasPendingTransitionFailure => _pendingTransitionFailure.HasValue || _raidStartFailed;
+
     /// <summary>Consumes the latest player-facing transition failure once.</summary>
     public bool TryConsumeLastTransitionFailure(out SessionTransitionResult result)
     {
-        if (!_pendingTransitionFailure.HasValue)
+        if (!HasPendingTransitionFailure)
         {
             result = default;
             return false;
         }
 
-        result = _pendingTransitionFailure.Value;
+        result = _pendingTransitionFailure ?? SessionTransitionResult.ConnectionFailed;
         _pendingTransitionFailure = null;
+        _raidStartFailed = false;
         return true;
     }
 
@@ -659,6 +692,10 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
         ObserveRaidStart();
         ObservePendingHostResultsReturn();
         ObserveHostHandoff();
+        ObserveReleasedReservation();
+        ObserveFailedSession(State == SessionConnectionState.Failed
+            ? UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+            : null);
         if (_loadoutConfirmationPending)
         {
             TryConfirmActiveReservation();
@@ -693,6 +730,25 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
                 out bool hasProgressionResultSnapshot))
         {
             return false;
+        }
+
+        bool isMatchInProgress = matchController.Phase == NetworkMatchController.MatchPhase.InProgress;
+        bool hasAbsentRaiders = spawnManager.TryGetAbsentRaiders(out float absentReconnectSeconds);
+        if (RaidResultsReturnPolicy.CanRequestHostReturnClosingAbsentRaiders(
+                participant.State,
+                participant.FinalizationCause,
+                participant.IsExtractionProgressionComplete,
+                hasProgressionResultSnapshot,
+                runner.IsServer,
+                isMatchInProgress,
+                spawnManager.CountConnectedRaidingRemoteParticipants(),
+                hasAbsentRaiders,
+                absentReconnectSeconds))
+        {
+            // Natural completion closes the Raid next; the latched return starts once it is Finished.
+            spawnManager.DefeatAbsentRaidersForHostClosure();
+            _hostResultsReturnRequested = true;
+            return true;
         }
 
         if (!RaidResultsReturnPolicy.CanRequestHostReturn(
@@ -1803,6 +1859,7 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
 
             DiscardActiveReconnectTicket();
             CompleteTownEntry();
+            _raidStartFailed = false;
             _pendingPartyContinuation = null;
             return SessionTransitionResult.Succeeded;
         }
@@ -2281,16 +2338,133 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
 
         if (result == StashOperationResult.Success)
         {
-            var remoteInventoryService = stashContext.GetComponent<RemoteInventoryService>();
-            if (remoteInventoryService != null)
-            {
-                // The id keeps a late retry from rolling back a newer revision's reservation.
-                _ = remoteInventoryService.RollbackPendingReservationAsync(
-                    _activeTicket.Value.LoadoutReservation.ReservationId);
-            }
+            _releasedReservationContext = stashContext;
+            _releasedReservationId = _activeTicket.Value.LoadoutReservation.ReservationId;
+            _releasedReservationRollback = StartReleasedReservationRollback();
         }
 
         return result == StashOperationResult.Success;
+    }
+
+    // The id keeps a late retry from rolling back a newer revision's reservation.
+    private Task<(bool success, Grimhold.Backend.BackendError error)> StartReleasedReservationRollback()
+    {
+        var remoteInventoryService = _releasedReservationContext.GetComponent<RemoteInventoryService>();
+        return remoteInventoryService != null
+            ? remoteInventoryService.RollbackPendingReservationAsync(_releasedReservationId)
+            : null;
+    }
+
+    /// <summary>
+    /// Completes the rollback of the reservation this session already released before admission. While the
+    /// backend was unreachable it kept that reservation, so a later profile sync brings it back and it would
+    /// reject every launch and lock the inventory. Only that exact id is ever rolled back: any other pending
+    /// reservation may be admitted to a raid. Returns false while the outcome is unknown; a definitive
+    /// backend answer never blocks.
+    /// </summary>
+    private bool TrySettleReleasedReservation(ApplicationStashContext stashContext, ProfileId localProfile)
+    {
+        if (_releasedReservationId == null)
+        {
+            return true;
+        }
+
+        if (_releasedReservationRollback != null && !_releasedReservationRollback.IsCompleted)
+        {
+            return false;
+        }
+
+        if (HasReleasedReservationReturned(stashContext))
+        {
+            StashOperationResult result = stashContext.LoadoutService.TryRollbackLoadoutReservation(
+                localProfile, _releasedReservationId);
+            if (result == StashOperationResult.PersistenceFailed)
+            {
+                return false;
+            }
+
+            if (result != StashOperationResult.Success)
+            {
+                _releasedReservationId = null;
+                _releasedReservationRollback = null;
+                return true;
+            }
+
+            _releasedReservationContext = stashContext;
+            _releasedReservationRollback = StartReleasedReservationRollback();
+        }
+
+        if (_releasedReservationRollback == null)
+        {
+            return true;
+        }
+
+        if (!_releasedReservationRollback.IsCompleted)
+        {
+            return false;
+        }
+
+        if (_releasedReservationRollback.Status == TaskStatus.RanToCompletion)
+        {
+            (bool success, Grimhold.Backend.BackendError error) = _releasedReservationRollback.Result;
+            if (success || !RemoteIdempotentRetryPolicy.IsRetryable(error, retryRevisionConflict: true))
+            {
+                // The id stays: a save that lands late can still bring the reservation back.
+                _releasedReservationRollback = null;
+                return true;
+            }
+        }
+
+        _releasedReservationRollback = StartReleasedReservationRollback();
+        return false;
+    }
+
+    private bool HasReleasedReservationReturned(ApplicationStashContext stashContext) =>
+        stashContext != null && stashContext.Store != null && stashContext.LoadoutService != null &&
+        stashContext.Store.PendingReservation?.ReservationId == _releasedReservationId;
+
+    /// <summary>Scene load used to leave a failed session; replaceable by tests.</summary>
+    public Action<string> LoadSceneAction { get; set; } = UnityEngine.SceneManagement.SceneManager.LoadScene;
+
+    /// <summary>
+    /// <see cref="SessionConnectionState.Failed"/> without a runner leaves an empty gameplay scene with no UI.
+    /// The main menu explains the failure and offers the existing Town entry, which accepts this state and
+    /// resolves the retained ticket, so nothing is discarded here.
+    /// </summary>
+    internal void ObserveFailedSession(string activeSceneName)
+    {
+        if (State != SessionConnectionState.Failed || activeSceneName == MainMenuSceneName)
+        {
+            _failedSessionExitRequested = false;
+            return;
+        }
+
+        if (_failedSessionExitRequested || _operationActive || _isQuitting ||
+            _hubLauncher == null || _hubLauncher.Runner != null ||
+            _raidLauncher == null || _raidLauncher.Runner != null)
+        {
+            return;
+        }
+
+        _failedSessionExitRequested = true;
+        LoadSceneAction(MainMenuSceneName);
+    }
+
+    // In Town the inventory is locked while a reservation is pending, so a returned one cannot wait for a launch.
+    private void ObserveReleasedReservation()
+    {
+        if (_releasedReservationId == null || State != SessionConnectionState.Town || _operationActive ||
+            _activeTicket.HasValue || Time.unscaledTime < _nextReleasedReservationCheckAt ||
+            _releasedReservationRollback is { IsCompleted: false })
+        {
+            return;
+        }
+
+        _nextReleasedReservationCheckAt = Time.unscaledTime + ReleasedReservationCheckIntervalSeconds;
+        if (HasReleasedReservationReturned(_releasedReservationContext))
+        {
+            TrySettleReleasedReservation(_releasedReservationContext, LocalProfileProvider.GetOrCreateLocalProfile());
+        }
     }
 
     private bool TryBuildDevelopmentLaunchContext(
@@ -2602,7 +2776,17 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
     }
 
     /// <summary>Consumes the pending Town loss notice once; the caller owns presenting it.</summary>
-    public bool TryConsumePendingLossNotice(out RaidLossNotice notice) => _lossNotice.TryConsume(out notice);
+    public bool TryConsumePendingLossNotice(out RaidLossNotice notice)
+    {
+        if (!_lossNotice.TryConsume(out notice))
+        {
+            return false;
+        }
+
+        // The loss notice already explains a Raid that never started.
+        _raidStartFailed = false;
+        return true;
+    }
 
     private void CaptureTechnicalClosureLossNotice()
     {
@@ -2615,6 +2799,8 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
         RaidLossNoticeReason? reason = RaidLossNoticePolicy.ReasonForClosure(match.ClosureReason);
         if (reason.HasValue)
         {
+            // Independent of the loss: a refunded or training-only loadout leaves no notice (FIX-17).
+            _raidStartFailed = reason.Value == RaidLossNoticeReason.RaidStartFailed;
             CaptureLossNotice(reason.Value);
         }
     }

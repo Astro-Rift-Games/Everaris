@@ -6,7 +6,8 @@ using UnityEngine;
 /// It reads the one-shot notice from the application-owned coordinator, so it works after the
 /// Raid runner is gone, and shows it until the player continues. While the notice is open it
 /// holds one gameplay-input suppression, so movement, attacks and the camera cursor offset stay
-/// still behind the modal.
+/// still behind the modal. It also shows the reason of a failed transition when no open panel took it,
+/// because a player who comes back from a failed launch finds every panel closed (FIX-17).
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class TownRaidLossNoticePresenter : MonoBehaviour
@@ -15,6 +16,7 @@ public sealed class TownRaidLossNoticePresenter : MonoBehaviour
 
     private PlayerInputReader _inputReader;
     private IDisposable _inputSuppression;
+    private bool _sawPendingTransitionFailure;
 
     /// <summary>
     /// Explicit reader binding for initialization and tests. Without it the scene's local reader is
@@ -59,17 +61,30 @@ public sealed class TownRaidLossNoticePresenter : MonoBehaviour
         ReleaseInputSuppression();
     }
 
-    private void Update()
+    private void Update() => Observe(SessionConnectionCoordinator.Instance);
+
+    internal void Observe(SessionConnectionCoordinator coordinator)
     {
-        SessionConnectionCoordinator coordinator = SessionConnectionCoordinator.Instance;
         if (_view == null || _view.IsOpen || coordinator == null ||
-            coordinator.State != SessionConnectionState.Town ||
-            !coordinator.TryConsumePendingLossNotice(out RaidLossNotice notice))
+            coordinator.State != SessionConnectionState.Town)
         {
             return;
         }
 
-        Show(notice);
+        if (coordinator.TryConsumePendingLossNotice(out RaidLossNotice notice))
+        {
+            Show(notice);
+            return;
+        }
+
+        // An open preparation panel shows the failure in its own status: it has one frame to take it.
+        bool wasPending = _sawPendingTransitionFailure;
+        _sawPendingTransitionFailure = coordinator.HasPendingTransitionFailure;
+        if (wasPending && coordinator.TryConsumeLastTransitionFailure(out SessionTransitionResult failure))
+        {
+            _sawPendingTransitionFailure = false;
+            Present(TownRaidLossNoticePresentation.Build(failure));
+        }
     }
 
     /// <summary>Presents the notice and holds gameplay-input suppression until the player continues.</summary>
@@ -82,15 +97,20 @@ public sealed class TownRaidLossNoticePresenter : MonoBehaviour
 
         ApplicationStashContext stash = FindAnyObjectByType<ApplicationStashContext>();
         LootDefinitionCatalog catalog = stash != null && stash.Store != null ? stash.Store.LootCatalog : null;
-        _view.Present(TownRaidLossNoticePresentation.Build(notice, lootId => ResolveName(catalog, lootId)));
-        if (_view.IsOpen)
-        {
-            AcquireInputSuppression();
-        }
+        Present(TownRaidLossNoticePresentation.Build(notice, lootId => ResolveName(catalog, lootId)));
 
         Debug.Log(
             $"[FIX-53] Loss notice shown. Reason={notice.Reason}, Items={notice.Lost.Entries.Count}.",
             this);
+    }
+
+    private void Present(TownRaidLossNoticePresentation presentation)
+    {
+        _view.Present(presentation);
+        if (_view.IsOpen)
+        {
+            AcquireInputSuppression();
+        }
     }
 
     private void OnContinueRequested()

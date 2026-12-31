@@ -115,6 +115,17 @@ public sealed class TownRaidCancellationFeedbackTests
         StringAssert.DoesNotContain(generic, StatusText());
     }
 
+    // FIX-17: a player without a Party because the Town session could not be verified must read why on the board.
+    [Test]
+    public void IdentityError_IsShownOnTheBoardEvenWhileAwaitingTheParty()
+    {
+        _view.PresentNoPreparation(true, default, TownPartyDirectory.MissingTownTicketMessage);
+        StringAssert.Contains(TownPartyDirectory.MissingTownTicketMessage, StatusText());
+
+        _view.PresentNoPreparation();
+        StringAssert.DoesNotContain(TownPartyDirectory.MissingTownTicketMessage, StatusText());
+    }
+
     private void PresentPreparation()
     {
         RaidCode.TryParse("100001", out RaidCode code);

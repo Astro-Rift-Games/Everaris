@@ -69,4 +69,22 @@ public static class TownPartyRules
         }
         return false;
     }
+
+    /// <summary>
+    /// Returns whether <paramref name="party"/> really restores the continuation: it is the same Party and
+    /// every member is back in Town. A Town that stayed alive keeps the Duo entry of a launched expedition,
+    /// so a matching roster alone does not mean the partner returned from the Dungeon.
+    /// </summary>
+    public static bool IsContinuationRestored(
+        TownPartyContinuationContext context,
+        in TownPartySnapshot party,
+        System.Predicate<ProfileId> isInTown)
+    {
+        if (context == null || isInTown == null || !context.Matches(party)) return false;
+        for (int index = 0; index < context.Members.Count; index++)
+        {
+            if (!isInTown(context.Members[index])) return false;
+        }
+        return true;
+    }
 }

@@ -30,6 +30,7 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
     private int _presentedRevision = -1;
     private bool _showingNoPreparation;
     private bool _presentedAwaitingPartyCompletion;
+    private string _presentedIdentityError;
     private NetworkObject _openNpc;
     private bool _reportedMissingViewPrefab;
     private ApplicationStashContext _stashContext;
@@ -73,7 +74,11 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
         }
 
         RefreshPreparationPresentation(false);
-        ConsumeTransitionFailure();
+        if (_view.IsPanelOpen)
+        {
+            // With the panel closed the message would be lost: the Town notice shows it instead (FIX-17).
+            ConsumeTransitionFailure();
+        }
 
         // Consumed once, so a rejected launch revision reports to the player exactly one time.
         SessionConnectionCoordinator coordinator = SessionConnectionCoordinator.Instance;
@@ -129,8 +134,6 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
         {
             _dialoguePresenter.DialogueCompletedNormally += OnDialogueCompletedNormally;
         }
-
-        ConsumeTransitionFailure();
     }
 
     private void ConsumeTransitionFailure()
@@ -266,6 +269,13 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
             _presentedAwaitingPartyCompletion = awaitingPartyCompletion;
         }
 
+        string identityError = _partyDirectory != null ? _partyDirectory.LocalIdentityErrorMessage : null;
+        if (identityError != _presentedIdentityError)
+        {
+            force = true;
+            _presentedIdentityError = identityError;
+        }
+
         ProfileId localProfile = GetLocalProfile();
         TownRaidPreparationNetworkController preparation = null;
         bool hasPreparation = _directory != null && _directory.TryGetPreparation(localProfile, out preparation);
@@ -275,7 +285,7 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
             if (force || !_showingNoPreparation)
             {
                 UpdateLocalPartySummary(localProfile);
-                _view.PresentNoPreparation(awaitingPartyCompletion, LocalPartySummary);
+                _view.PresentNoPreparation(awaitingPartyCompletion, LocalPartySummary, identityError);
                 _showingNoPreparation = true;
                 _presentedPreparation = null;
                 _presentedPresentation = default;
@@ -318,7 +328,7 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
             if (force || !_showingNoPreparation)
             {
                 UpdateLocalPartySummary(localProfile);
-                _view.PresentNoPreparation(awaitingPartyCompletion, LocalPartySummary);
+                _view.PresentNoPreparation(awaitingPartyCompletion, LocalPartySummary, identityError);
                 _showingNoPreparation = true;
                 _presentedPreparation = null;
                 _presentedPresentation = default;

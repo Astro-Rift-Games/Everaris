@@ -502,8 +502,8 @@ namespace Tests.PlayMode.Presentation
             teammatePresenter.Bind(_runner, _localParticipant, affiliations);
             yield return WaitUntil(
                 () => teammateView.Root.activeSelf &&
-                    teammateView.HealthText.text == "Compañero: — / —",
-                "The absent frozen teammate did not keep the visible placeholder.");
+                    teammateView.HealthText.text == "Compañero: conectando…",
+                "The absent frozen teammate was not shown as connecting.");
 
             NetworkObject proxyParticipantObject = _runner.Spawn(
                 participantPrefab,
