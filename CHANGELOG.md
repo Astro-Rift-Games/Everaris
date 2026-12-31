@@ -269,6 +269,11 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The Rapier's thrust glint now follows the blade when attacking down-right.
 - Your Duo partner can now extract safely after the player hosting the raid is defeated.
 - Restarting the game right after an extraction no longer discards the gear you had prepared for another raid.
+- Party members no longer get separated when an expedition starts slowly.
+- You can return to Town after your raid even if your teammate has disconnected.
+- Equipment held by a cancelled expedition is returned, so you can start another one without logging in again.
+- Your Party is restored reliably when both players return to Town together.
+- Losing the connection now takes you to the main menu with a message and a retry button instead of an empty screen.
 
 ### Balanced
 

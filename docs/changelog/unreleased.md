@@ -4,32 +4,369 @@
 
 Release: Unreleased
 
-768 original commits; 768 canonical entries.
+771 original commits; 771 canonical entries.
 
 ## Canonical classification
 
-331 features; 209 bug fixes; 8 performance; 4 refactoring; 2 architecture & infrastructure; 93 documentation; 59 tests; 24 maintenance; 38 other changes
+331 features; 211 bug fixes; 8 performance; 4 refactoring; 2 architecture & infrastructure; 94 documentation; 59 tests; 24 maintenance; 38 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 44 | 22 | 2 | 0 | 15 | 2 |
 | Art & Animation | 66 | 20 | 5 | 0 | 12 | 10 |
 | Audio | 33 | 7 | 1 | 0 | 8 | 10 |
-| Build & Tooling | 212 | 134 | 9 | 2 | 70 | 8 |
+| Build & Tooling | 212 | 136 | 9 | 2 | 70 | 8 |
 | Combat | 142 | 58 | 7 | 0 | 40 | 4 |
-| Documentation | 96 | 74 | 6 | 0 | 38 | 2 |
-| Extraction | 53 | 48 | 3 | 0 | 15 | 6 |
+| Documentation | 96 | 75 | 6 | 0 | 39 | 2 |
+| Extraction | 53 | 50 | 3 | 0 | 15 | 6 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 178 | 111 | 8 | 2 | 49 | 7 |
+| Inventory & Loot | 178 | 112 | 8 | 2 | 49 | 7 |
 | Movement | 28 | 13 | 2 | 0 | 8 | 1 |
-| Networking & Sessions | 109 | 72 | 3 | 0 | 29 | 3 |
-| Persistence & Backend | 104 | 90 | 5 | 1 | 31 | 4 |
-| Tests | 256 | 179 | 11 | 2 | 80 | 6 |
-| UI | 80 | 45 | 4 | 0 | 23 | 9 |
+| Networking & Sessions | 109 | 73 | 3 | 0 | 30 | 3 |
+| Persistence & Backend | 104 | 91 | 5 | 1 | 31 | 4 |
+| Tests | 256 | 181 | 11 | 2 | 81 | 6 |
+| UI | 80 | 46 | 4 | 0 | 24 | 9 |
 | Unassigned | 6 | 6 | 1 | 0 | 36 | 2 |
 | World & Visibility | 95 | 44 | 5 | 0 | 19 | 17 |
 
 ## Original commit records
+
+### 3aae10fffb0d1b5f5131b787f660a4882c7003e6
+
+[3aae10fffb0d1b5f5131b787f660a4882c7003e6](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3aae10fffb0d1b5f5131b787f660a4882c7003e6)
+
+Date: 2026-12-31T00:28:49-03:00 · Classification: Documentation (explicit) · Systems: Networking & Sessions, UI, Documentation, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(networking): record the Party raid validation (FIX-17)
+```
+
+#### Original body
+
+```text
+Add the 32-case validation matrix, the feasibility report for automated
+multi-application tests and the defects found. 31 cases pass. C5 is
+blocked: it needs a third process and the test machine lacks the memory.
+
+Architecture: document the Failed exit to the main menu, the exact-id
+reservation rollback retry, the Party identity retry, the continuation
+rule, the Host closure with absent teammates and when the pathfinding
+grid is built.
+
+Log files and screenshots stay local.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/LobbyAndSessionTransitionArchitecture.md
+Project Grimhold/Docs/Architecture/PathfindingArchitecture.md
+Project Grimhold/Docs/Architecture/RaidConnectivityContinuityArchitecture.md
+Project Grimhold/Docs/Architecture/TownRaidQueueArchitecture.md
+docs/fix-17_validacion_multi_aplicacion.md
+odd/evidence/fix-17/offsets.txt
+odd/tasks/fix-17-multi-app-raid-validation.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Networking &amp; Sessions: Project Grimhold/Docs/Architecture/LobbyAndSessionTransitionArchitecture.md
+- path → Networking &amp; Sessions: Project Grimhold/Docs/Architecture/TownRaidQueueArchitecture.md
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+- message-term → UI: menu
+- path → Documentation: Project Grimhold/Docs/Architecture/LobbyAndSessionTransitionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PathfindingArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidConnectivityContinuityArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/TownRaidQueueArchitecture.md
+- path → Documentation: docs/fix-17\_validacion\_multi\_aplicacion.md
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 818c9fde03f515e1d4b8ba6d35d80f5ea6bc0735
+
+[818c9fde03f515e1d4b8ba6d35d80f5ea6bc0735](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/818c9fde03f515e1d4b8ba6d35d80f5ea6bc0735)
+
+Date: 2026-12-31T00:28:48-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Networking & Sessions, UI, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): close Party raid cycle defects (FIX-17)
+```
+
+#### Original body
+
+```text
+The FIX-17 validation with a real Host and Client found ten defects that
+separated the Party, held equipment or left a player without controls.
+
+- The raid Host builds the pathfinding grid before opening the session.
+  Building it with a Client connected could exceed Fusion's timeout. A
+  Client that loses the connection stops waiting and returns with a
+  notice.
+- A resolved Host with only absent teammates sees a countdown and can
+  close the raid once their reconnection time runs out.
+- A Party continuation counts as restored only when every member is
+  back.
+- A Town sender that registers during an authority change is kept.
+- Launch cancellation travels on the directory, so it survives the
+  preparation despawn and returns the member's reservation at once.
+- An unconfirmed backend rollback is repeated for that exact id. A
+  launch meanwhile reports the new ReservationRollbackPending reason.
+- Rejected Party identity requests retry with backoff for 30 seconds,
+  then the raid board shows the reason.
+- Failed without a runner leaves to the main menu, with the reason and
+  the existing retry.
+- The teammate HUD shows a connecting teammate, and the raid menu button
+  fits every label. The Charcoal manifest follows its new width.
+
+Tests: EditMode and PlayMode coverage for each fix.
+
+Player-Fixed: Party members no longer get separated when an expedition starts slowly.
+Player-Fixed: You can return to Town after your raid even if your teammate has disconnected.
+Player-Fixed: Equipment held by a cancelled expedition is returned, so you can start another one without logging in again.
+Player-Fixed: Your Party is restored reliably when both players return to Town together.
+Player-Fixed: Losing the connection now takes you to the main menu with a message and a retry button instead of an empty screen.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidMenuPanel.prefab
+Project Grimhold/Assets/Scripts/MainMenuController.cs
+Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionWaitPolicy.cs
+Project Grimhold/Assets/Scripts/Networking/RaidLaunchNotReadyReason.cs
+Project Grimhold/Assets/Scripts/Networking/RaidResultsReturnPolicy.cs
+Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyIdentityRetryPolicy.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyIdentityRetryPolicy.cs.meta
+Project Grimhold/Assets/Scripts/Networking/TownPartyRules.cs
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationDirectory.cs
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationNetworkController.cs
+Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityContext.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHostReturnWaitText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidMenuPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidTeammateHudPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidTeammateHudView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SessionTransitionFailureText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidLossNoticePresentation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidLossNoticePresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationView.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteIdempotentRetryPolicy.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionWaitPolicyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidResultsReturnPolicyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionConnectionStateMachineTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHostReturnWaitTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidTeammateHudTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownTransitionFailureNoticeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownTransitionFailureNoticeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/TownPartyLocalAuthorityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/TownRaidPreparationDirectoryTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Scripts/Networking/RaidResultsReturnPolicy.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHostReturnWaitText.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidResultsReturnPolicyTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHostReturnWaitTextTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionWaitPolicy.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidLaunchNotReadyReason.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidResultsReturnPolicy.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyIdentityRetryPolicy.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyIdentityRetryPolicy.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyRules.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationDirectory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationNetworkController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityContext.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/SessionTransitionFailureText.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionWaitPolicyTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidResultsReturnPolicyTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionConnectionStateMachineTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyRulesTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+- path → UI: Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidMenuPanel.prefab
+- path → UI: Project Grimhold/Assets/Scripts/MainMenuController.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidMenuPresenter.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidTeammateHudPresenter.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidTeammateHudView.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs.meta
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs.meta
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidTeammateHudTests.cs
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs
+- message-term → UI: HUD
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionWaitPolicyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidResultsReturnPolicyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionConnectionStateMachineTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHostReturnWaitTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidTeammateHudTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownTransitionFailureNoticeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownTransitionFailureNoticeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/FailedSessionMenuExitTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionWaitPolicyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidHostBootstrapOrderSourceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidResultsReturnPolicyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionConnectionStateMachineTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyIdentityRetryPolicyTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHostReturnWaitTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidMenuPrefabConfigurationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidTeammateHudTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownTransitionFailureNoticeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownTransitionFailureNoticeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/TownPartyLocalAuthorityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/TownRaidPreparationDirectoryTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 01dfbb8664b364fe40b4a7e37284b7fd87bd1263
+
+[01dfbb8664b364fe40b4a7e37284b7fd87bd1263](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/01dfbb8664b364fe40b4a7e37284b7fd87bd1263)
+
+Date: 2026-12-30T17:53:32-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(extraction): clear residual countdown and ritual states (FIX-30)
+```
+
+#### Original body
+
+```text
+Extraction no longer leaves stale state behind, and a persistent
+preparation failure no longer logs an error on every tick.
+
+- TeamExtractionCoordinator tracks the controllers of each team
+  countdown and releases them on restart, cancel and completion. A
+  defeated member loses its avatar link, so the roster could not reach
+  its controller and it stayed InProgress.
+- ExtractionSanctuary lets a living member restart a Cancelled ritual.
+  A fully defeated team still cannot restart it.
+- PlayerExtractionLootSaver paces preparation with the one-second retry
+  interval, so it logs at most one error per attempt.
+- CancelExtraction ignores a controller whose network object is gone.
+
+Tests: countdown restart, cancellation and Host restore cleanup;
+cancelled ritual restart; PlayMode coverage for a defeated duo member
+and for the preparation retry pacing.
+
+Docs: ExtractionArchitecture.md and the FIX-30 tracker. Host + Client
+validation is still pending.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionController.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionSanctuary.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionCoordinatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamSanctuaryTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+odd/tasks/fix-30-residual-extraction-states.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionController.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionSanctuary.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionCoordinatorTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Extraction: odd/tasks/fix-30-residual-extraction-states.md
+- scope → Extraction: extraction
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionCoordinatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamSanctuaryTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionCoordinatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamSanctuaryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### c95e2bd54f180f3e3af693793b4214455ab550ce
 
