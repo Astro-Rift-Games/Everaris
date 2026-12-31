@@ -243,9 +243,20 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                     {
                         p.SetRestoredOwnerEntityId(new EntityId((int)resolvedDynamic.Id.Raw));
                     }
+                    else if (p.CanOutliveRestoredOwner)
+                    {
+                        // An ability projectile keeps flying after its shooter left: it committed the participant and
+                        // resolves its own damage, so only the stale entity id is dropped.
+                        p.DetachRestoredOwner();
+                    }
                     else
                     {
-                        throw new InvalidOperationException($"Cannot resolve old EntityId {oldOwner.Value} for NetworkProjectile owner in dynamic objects.");
+                        // The flight cannot resolve damage or attribution without its shooter. Losing one projectile is
+                        // better than failing the whole restore.
+                        Debug.LogWarning(
+                            $"[HostMigrationSnapshotRestorer] Expiring a restored NetworkProjectile: its shooter {oldOwner.Value} is not part of the snapshot.",
+                            this);
+                        p.ExpireRestoredProjectile();
                     }
                 }
             }

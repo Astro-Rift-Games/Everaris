@@ -228,6 +228,7 @@ GameObject:
   m_Component:
   - component: {fileID: 268508904}
   - component: {fileID: 268508903}
+  - component: {fileID: 1059204882}
   m_Layer: 0
   m_Name: Floor
   m_TagString: Untagged
@@ -235,6 +236,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1059204882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 268508902}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c57255e8814c74380c958a2cb30b5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkableFloorSurface
+  _tilemap: {fileID: 0}
+  _rectangleSize: {x: 40, y: 30}
+  _rectangleOffset: {x: 0, y: 0}
+  _floorIndex: 0
+  _lowestBand: 0
+  _highestBand: 0
 --- !u!212 &268508903
 SpriteRenderer:
   serializedVersion: 3

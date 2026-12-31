@@ -905,6 +905,12 @@ public static class ElevationAssetsAndSandboxBuilder
 
         CreateStructuralStairZone(arenaRoot.transform, "StructuralStair_Z0_to_Z+1", ElevationBand.Base, ElevationBand.Upper, new Vector2(6.0f, -2.0f), new Vector2(6.0f, 2.5f), 2.0f);
 
+        DeclareWalkableFloor(floorLower, ElevationBand.Lower, ElevationBand.Lower);
+        DeclareWalkableFloor(floorBaseOpen, ElevationBand.Base, ElevationBand.Base);
+        DeclareWalkableFloor(floorBaseOverLower, ElevationBand.Base, ElevationBand.Base);
+        DeclareWalkableFloor(floorUpper, ElevationBand.Upper, ElevationBand.Upper);
+        DeclareWalkableFloor(accessStairs, ElevationBand.Lower, ElevationBand.Upper);
+
         FinalizeTilemap(outerWalls);
         FinalizeTilemap(floorLower);
         FinalizeTilemap(wallsLower);
@@ -1087,6 +1093,9 @@ public static class ElevationAssetsAndSandboxBuilder
         if (addCollider) go.AddComponent<TilemapCollider2D>();
         return tm;
     }
+
+    private static void DeclareWalkableFloor(Tilemap tilemap, ElevationBand lowestBand, ElevationBand highestBand) =>
+        tilemap.gameObject.AddComponent<WalkableFloorSurface>().Configure(tilemap, 0, lowestBand, highestBand);
 
     private static void PaintCatacombsFloorRect(Tilemap tm, int xMin, int xMax, int yMin, int yMax, TileBase baseTile, TileBase[] variants, int seed)
     {

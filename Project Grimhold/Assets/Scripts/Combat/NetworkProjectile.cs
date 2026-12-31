@@ -213,6 +213,7 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
     private ProjectileImpactSettings _impactSettings = ProjectileImpactSettings.SingleImpact;
     private bool _hasValidImpactSettings;
     private IDamageResolver _damageResolver;
+    private DamageResolver _ownDamageResolver;
     private EntityRegistry _registry;
     private NetworkSpawnManager _spawnManager;
     private ElevationConfig _elevationConfig;
@@ -242,13 +243,13 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
             Debug.LogError($"{nameof(NetworkProjectile)}: EntityRegistry was not found on the NetworkRunner GameObject.", this);
         }
 
-        // Independent flight uses the projectile's own authoritative resolver, including after restore.
-        // Its Spawned() reconstructs runner-local registry/manager references; no caster reference survives.
+        // Independent flight never uses the shooter's resolver. A bounded one does, and falls back to the prefab's own
+        // when it has none: after a restore no spawner supplies it, and the shooter's avatar may leave mid-flight.
+        TryGetComponent(out _ownDamageResolver);
         if (IsUnbounded)
         {
-            _damageResolver = GetComponent<DamageResolver>();
-            if (_damageResolver == null)
-                Debug.LogError($"{nameof(NetworkProjectile)} requires a projectile-local {nameof(DamageResolver)} for unbounded flight.", this);
+            _damageResolver = null;
+            if (_ownDamageResolver == null) Debug.LogError($"{nameof(NetworkProjectile)} requires a projectile-local {nameof(DamageResolver)} for unbounded flight.", this);
         }
 
         // Align physical starting state and force Unity physics synchronization
@@ -508,7 +509,7 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
         if (Object != null && Object.IsValid)
         {
             SpatialIdentity targetIdentity = _registry.ResolveSpatialIdentityOrDefault(targetId, collider.transform.position);
-            if (!ElevationCombatRules.DoesProjectileHeightIntersectTarget(ElevationFloorIndex, CurrentLogicalHeight, in targetIdentity, _elevationConfig))
+            if (!ElevationCombatRules.DoesProjectileHeightIntersectTarget(ElevationFloorIndex, CurrentLogicalHeight, in targetIdentity, ResolveElevationConfig(targetId)))
             {
                 return false;
             }
@@ -533,6 +534,17 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
         // Registered non-character world objects are geometry in the PvE ability mode, not damage targets.
         targetId = default;
         return true;
+    }
+
+    /// <summary>
+    /// The shooter's elevation configuration is a local asset reference, not flight state, so a restored projectile
+    /// has none: it uses the one of the entity being tested.
+    /// </summary>
+    private ElevationConfig ResolveElevationConfig(EntityId targetId)
+    {
+        if (_elevationConfig != null) return _elevationConfig;
+        return _registry.TryGetElevationProvider(targetId, out IElevationProvider provider) &&
+            provider is EntityElevationNetworkController controller ? controller.Config : null;
     }
 
     /// <summary>
@@ -850,7 +862,8 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
 
     private void ApplyContactImpact(in ProjectileContact contact)
     {
-        if (_damageResolver == null) return;
+        IDamageResolver damageResolver = ResolveDamageResolver();
+        if (damageResolver == null) return;
 
         RaidParticipantId.TryCreate(EmpowerSourceParticipantValue, out RaidParticipantId empowerSourceId);
         DamageRequest damageRequest = new DamageRequest(
@@ -868,7 +881,23 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
             elementalElement: (ImbueElement)ElementalElementValue
         );
 
-        _damageResolver.Resolve(in damageRequest);
+        PlayerCharacter targetPlayer = _registry != null &&
+            _registry.TryGetDamageable(damageRequest.TargetId, out IDamageable target) ? target as PlayerCharacter : null;
+        bool wasDowned = targetPlayer != null && targetPlayer.IsDowned;
+        DamageResult result = damageResolver.Resolve(in damageRequest);
+        if (result.IsApplied && result.AppliedDamage > 0f && !wasDowned)
+        {
+            GoneSourceContribution.TryRecord(_registry, damageRequest.AttackerId, Shooter.Participant, targetPlayer,
+                Runner.Tick.Raw);
+        }
+    }
+
+    // The supplied resolver lives on the shooter's avatar, so it can be destroyed before the impact.
+    private IDamageResolver ResolveDamageResolver()
+    {
+        bool isSuppliedAlive = _damageResolver is Object component ? component != null : _damageResolver != null;
+        if (isSuppliedAlive) return _damageResolver;
+        return _ownDamageResolver != null ? _ownDamageResolver : null;
     }
 
     private readonly struct ContactSink : IProjectileContactSink
@@ -886,6 +915,37 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
     internal void SetRestoredOwnerEntityId(EntityId newOwnerId)
     {
         OwnerEntityIdValue = newOwnerId.Value;
+    }
+
+    /// <summary>
+    /// True when a restored flight can go on without its shooter's avatar: it committed the shooter's participant,
+    /// which decides rivalry and credit, and its prefab resolves its own damage.
+    /// </summary>
+    internal bool CanOutliveRestoredOwner => Object != null && Object.IsValid && SourceWasPlayer &&
+        Shooter.Participant.IsValid && TryGetComponent(out DamageResolver _);
+
+    /// <summary>
+    /// Keeps a restored flight whose shooter is not in the snapshot. The stale entity id is replaced by
+    /// <see cref="NetworkTrap.GoneEntityIdValue"/> so a reused id is never excluded or credited.
+    /// </summary>
+    internal void DetachRestoredOwner()
+    {
+        if (!HasStateAuthority) return;
+
+        OwnerEntityIdValue = NetworkTrap.GoneEntityIdValue;
+    }
+
+    /// <summary>
+    /// Ends a restored flight that depends on a missing shooter. It despawns on its next simulation tick, before
+    /// any contact, instead of failing the whole Host Migration restore.
+    /// </summary>
+    internal void ExpireRestoredProjectile()
+    {
+        if (!HasStateAuthority) return;
+
+        OwnerEntityIdValue = NetworkTrap.GoneEntityIdValue;
+        IsUnbounded = false;
+        LifetimeTimer = TickTimer.None;
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)

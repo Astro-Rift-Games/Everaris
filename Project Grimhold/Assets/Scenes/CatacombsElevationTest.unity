@@ -758,6 +758,7 @@ GameObject:
   - component: {fileID: 260427038}
   - component: {fileID: 260427039}
   - component: {fileID: 260427040}
+  - component: {fileID: 2115392562}
   m_Layer: 0
   m_Name: Floor_Z0_Over_Z-1
   m_TagString: Untagged
@@ -765,6 +766,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &2115392562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 260427037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c57255e8814c74380c958a2cb30b5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkableFloorSurface
+  _tilemap: {fileID: 260427039}
+  _rectangleSize: {x: 0, y: 0}
+  _rectangleOffset: {x: 0, y: 0}
+  _floorIndex: 0
+  _lowestBand: 0
+  _highestBand: 0
 --- !u!4 &260427038
 Transform:
   m_ObjectHideFlags: 0
@@ -6719,6 +6738,7 @@ GameObject:
   - component: {fileID: 923495685}
   - component: {fileID: 923495687}
   - component: {fileID: 923495686}
+  - component: {fileID: 3282749647}
   m_Layer: 0
   m_Name: Floor_Z-1_Lower
   m_TagString: Untagged
@@ -6726,6 +6746,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3282749647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 923495684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c57255e8814c74380c958a2cb30b5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkableFloorSurface
+  _tilemap: {fileID: 923495687}
+  _rectangleSize: {x: 0, y: 0}
+  _rectangleOffset: {x: 0, y: 0}
+  _floorIndex: 0
+  _lowestBand: -1
+  _highestBand: -1
 --- !u!4 &923495685
 Transform:
   m_ObjectHideFlags: 0
@@ -8850,6 +8888,7 @@ GameObject:
   - component: {fileID: 1337809434}
   - component: {fileID: 1337809436}
   - component: {fileID: 1337809435}
+  - component: {fileID: 1698721271}
   m_Layer: 0
   m_Name: Floor_Z+1_Upper
   m_TagString: Untagged
@@ -8857,6 +8896,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1698721271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1337809433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c57255e8814c74380c958a2cb30b5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkableFloorSurface
+  _tilemap: {fileID: 1337809436}
+  _rectangleSize: {x: 0, y: 0}
+  _rectangleOffset: {x: 0, y: 0}
+  _floorIndex: 0
+  _lowestBand: 1
+  _highestBand: 1
 --- !u!4 &1337809434
 Transform:
   m_ObjectHideFlags: 0
@@ -10920,6 +10977,7 @@ GameObject:
   - component: {fileID: 1539715333}
   - component: {fileID: 1539715335}
   - component: {fileID: 1539715334}
+  - component: {fileID: 824765711}
   m_Layer: 0
   m_Name: Access_Stairs
   m_TagString: Untagged
@@ -10927,6 +10985,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &824765711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1539715332}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c57255e8814c74380c958a2cb30b5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkableFloorSurface
+  _tilemap: {fileID: 1539715335}
+  _rectangleSize: {x: 0, y: 0}
+  _rectangleOffset: {x: 0, y: 0}
+  _floorIndex: 0
+  _lowestBand: -1
+  _highestBand: 1
 --- !u!4 &1539715333
 Transform:
   m_ObjectHideFlags: 0
@@ -12268,6 +12344,7 @@ GameObject:
   - component: {fileID: 1705087993}
   - component: {fileID: 1705087995}
   - component: {fileID: 1705087994}
+  - component: {fileID: 3317823625}
   m_Layer: 0
   m_Name: Floor_Z0_Open
   m_TagString: Untagged
@@ -12275,6 +12352,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3317823625
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1705087992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c57255e8814c74380c958a2cb30b5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkableFloorSurface
+  _tilemap: {fileID: 1705087995}
+  _rectangleSize: {x: 0, y: 0}
+  _rectangleOffset: {x: 0, y: 0}
+  _floorIndex: 0
+  _lowestBand: 0
+  _highestBand: 0
 --- !u!4 &1705087993
 Transform:
   m_ObjectHideFlags: 0

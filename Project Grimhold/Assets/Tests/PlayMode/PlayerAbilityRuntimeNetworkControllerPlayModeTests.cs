@@ -17,7 +17,7 @@ namespace Tests.PlayMode.Abilities
         private NetworkRunner _runner;
         private PlayerAbilityRuntimeSimulationDriver _driver;
         private AbilityInputDriver _inputDriver;
-        private readonly System.Collections.Generic.List<ScriptableObject> _manaTestAssets = new();
+        private readonly System.Collections.Generic.List<UnityEngine.Object> _manaTestAssets = new();
 
         [UnityTest]
         public IEnumerator BasicAttack_DuringAbilityIsRejectedWithoutCancellingOrQueuing()
@@ -1031,6 +1031,7 @@ namespace Tests.PlayMode.Abilities
         public IEnumerator AbilityIntent_IndependentPressEdgesAreTickScopedAndDoNotRepeatWhileHeld()
         {
             yield return StartRunner();
+            _manaTestAssets.Add(TestWalkableFloor.Create(Vector2.zero, Vector2.one * 60f)); // Slot 2 places a real trap.
             var runtime = SpawnAvatar(SpawnParticipant("ability-input",
                 new PreparedAbilityLoadout(new AbilityId("charge"), new AbilityId("trap"))), true);
             yield return WaitUntil(() => runtime.IsInitialized);

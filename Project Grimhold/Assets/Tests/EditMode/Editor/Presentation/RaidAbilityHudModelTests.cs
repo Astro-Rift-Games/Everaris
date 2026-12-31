@@ -151,6 +151,9 @@ namespace Tests.EditMode.Presentation
             Assert.That(
                 RaidAbilityHudMessages.ForInterruption(AbilityExecutionStopReason.Knockback),
                 Is.EqualTo("Interrumpida"));
+            Assert.That(
+                RaidAbilityHudMessages.ForInterruption(AbilityExecutionStopReason.ResourceDepleted),
+                Is.EqualTo("Recurso agotado"));
         }
     }
 }

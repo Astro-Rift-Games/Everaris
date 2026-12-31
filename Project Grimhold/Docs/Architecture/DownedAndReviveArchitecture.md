@@ -336,7 +336,7 @@ ritual (see section 13).
 | No new CC/status | `PlayerCharacter.CanReceiveStatusEffects` is `IsAlive && !IsDowned`; predicate only, no CC system exists | Implemented (predicate) |
 | Healing does not restore or revive | `PlayerCharacter.CanReceiveHealing` is `!IsDowned && base` | Implemented |
 | Weapon visuals hidden | `PlayerWeaponPresenter` | Implemented |
-| Mana-drain skills deactivate, Mana preserved | `PlayerManaNetworkController` does not reset Mana on Downed/recovery. The existing ability runtime stops active execution on Downed; periodic drain schedules and concrete abilities remain deferred. | Resource preservation implemented (TASK 199); periodic consumers deferred |
+| Mana-drain skills deactivate, Mana preserved | `PlayerManaNetworkController` does not reset Mana on Downed/recovery. The existing ability runtime stops active execution on Downed; that includes the periodic drain of a continuous ability (TASK-400), whatever crowd control it tolerates. No MVP ability uses it yet. | Implemented (TASK 199, TASK-400) |
 | Downed HUD (reserve, revive progress, interruption/completion notices, ally Downed) | `RaidDownedHudPresenter` reads replicated state only (see `RaidMainHudArchitecture.md`) | Implemented (TASK-215); not yet validated Host/Client |
 | Downed black-and-white post-process (local camera only) | `LocalPlayerDownedPostProcessPresenter`, bound by `LocalPlayerHudBinder` to the Input Authority avatar; reads `IsDowned`, the reserve and `TryGetProgress` only (section 9.1) | Implemented (TASK-254); visual and Host/Client validation pending |
 | Downed pose | `PlayerAnimatorView` presents Enter, Idle, Move and Recover from `IsDowned`, `IsAlive` and `IsMoving` (section 9.2) | Implemented; Host/Client validation pending |

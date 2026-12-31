@@ -473,6 +473,7 @@ namespace Tests.PlayMode.Combat
         public IEnumerator IndependentEffectAndOtherSlotCooldown_DoNotBlockUnrelatedActions()
         {
             yield return StartRunner();
+            _ownedAssets.Add(TestWalkableFloor.Create(Vector2.zero, Vector2.one * 60f));
             var setup = SpawnPlayer(
                 new PreparedAbilityLoadout(new AbilityId("trap"), new AbilityId("protective_orbs")),
                 null);

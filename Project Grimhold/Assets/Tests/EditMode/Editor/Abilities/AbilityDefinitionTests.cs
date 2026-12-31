@@ -78,6 +78,62 @@ public sealed class AbilityDefinitionTests
     }
 
     [Test]
+    public void ContinuousConfiguration_IsValidAndExposesItsPeriodicCostAndTolerance()
+    {
+        _definition = CreateContinuous(costPerSecond: 5, toleratesStun: true, toleratesKnockback: false);
+
+        Assert.That(_definition.TryValidate(out string error), Is.True, error);
+        Assert.That(_definition.IsContinuous, Is.True);
+        Assert.That(_definition.CostPerSecond, Is.EqualTo(5));
+        Assert.That(_definition.ToleratesInterruption(AbilityExecutionStopReason.Stun), Is.True);
+        Assert.That(_definition.ToleratesInterruption(AbilityExecutionStopReason.Knockback), Is.False);
+    }
+
+    [TestCase(AbilityExecutionStopReason.Downed)]
+    [TestCase(AbilityExecutionStopReason.Fall)]
+    [TestCase(AbilityExecutionStopReason.ParticipationEnded)]
+    [TestCase(AbilityExecutionStopReason.ConfigurationUnavailable)]
+    [TestCase(AbilityExecutionStopReason.ResourceDepleted)]
+    public void ContinuousTolerance_NeverCoversMandatoryStops(AbilityExecutionStopReason reason)
+    {
+        _definition = CreateContinuous(costPerSecond: 5, toleratesStun: true, toleratesKnockback: true);
+
+        Assert.That(_definition.ToleratesInterruption(reason), Is.False);
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void ContinuousWithoutAPeriodicCost_FailsValidation(int costPerSecond)
+    {
+        _definition = CreateContinuous(costPerSecond, false, false);
+
+        Assert.That(_definition.TryValidate(out string error), Is.False);
+        Assert.That(error, Does.Contain("cost per second"));
+    }
+
+    [TestCase("_costPerSecond", 5)]
+    [TestCase("_toleratesStun", true)]
+    [TestCase("_toleratesKnockback", true)]
+    public void ContinuousDataOnAnOrdinaryAbility_FailsValidation(string field, object value)
+    {
+        _definition = AbilityTestFactory.CreateDefinition("charge");
+        AbilityTestFactory.SetPrivateField(_definition, field, value);
+
+        Assert.That(_definition.TryValidate(out string error), Is.False);
+        Assert.That(error, Does.Contain("continuous"));
+    }
+
+    private static AbilityDefinition CreateContinuous(int costPerSecond, bool toleratesStun, bool toleratesKnockback)
+    {
+        AbilityDefinition definition = AbilityTestFactory.CreateDefinition("charge");
+        AbilityTestFactory.SetPrivateField(definition, "_isContinuous", true);
+        AbilityTestFactory.SetPrivateField(definition, "_costPerSecond", costPerSecond);
+        AbilityTestFactory.SetPrivateField(definition, "_toleratesStun", toleratesStun);
+        AbilityTestFactory.SetPrivateField(definition, "_toleratesKnockback", toleratesKnockback);
+        return definition;
+    }
+
+    [Test]
     public void AttributeRequirements_UseConfirmedCharacterState()
     {
         _definition = AbilityTestFactory.CreateDefinition(

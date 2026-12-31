@@ -19,6 +19,23 @@ public sealed class AbilityDefinition : ScriptableObject
     [SerializeField]
     private float _cooldownSeconds;
 
+    [Header("Continuous / Toggle (Doc 11 §8.1)")]
+    [Tooltip("Keeps running after activation while it pays Cost Per Second. Pressing its slot again ends it, and Cooldown Seconds separates manual activations and deactivations.")]
+    [SerializeField]
+    private bool _isContinuous;
+
+    [Tooltip("Resource charged for every full second of execution, after the activation cost.")]
+    [SerializeField]
+    private int _costPerSecond;
+
+    [Tooltip("The active ability keeps running under Stun.")]
+    [SerializeField]
+    private bool _toleratesStun;
+
+    [Tooltip("The active ability keeps running when the character is knocked back.")]
+    [SerializeField]
+    private bool _toleratesKnockback;
+
     [Header("Collapse (Doc 20 §5-§6)")]
     [Tooltip("Explicit rift compatibility: when the ability's impact resolves, the dormant active collapse rifts within its reach start their cycle. It never depends on the ability's VFX.")]
     [SerializeField]
@@ -43,10 +60,23 @@ public sealed class AbilityDefinition : ScriptableObject
     public AbilityResourceType Resource => _resource;
     public int Cost => _cost;
     public float CooldownSeconds => _cooldownSeconds;
+    public bool IsContinuous => _isContinuous;
+    public int CostPerSecond => _costPerSecond;
     public bool ActivatesCollapseRifts => _activatesCollapseRifts;
 
     public bool AreAttributeRequirementsSatisfiedBy(in CharacterAttributeState attributes) =>
         _attributeRequirements != null && _attributeRequirements.IsSatisfiedBy(attributes);
+
+    /// <summary>
+    /// True when this ability declares that an active execution keeps running under <paramref name="reason"/>. Only a
+    /// continuous ability can declare it, and only for Stun and Knockback.
+    /// </summary>
+    public bool ToleratesInterruption(AbilityExecutionStopReason reason) => _isContinuous && reason switch
+    {
+        AbilityExecutionStopReason.Stun => _toleratesStun,
+        AbilityExecutionStopReason.Knockback => _toleratesKnockback,
+        _ => false
+    };
 
     public bool TryValidate(out string error)
     {
@@ -83,6 +113,18 @@ public sealed class AbilityDefinition : ScriptableObject
         if (float.IsNaN(_cooldownSeconds) || float.IsInfinity(_cooldownSeconds) || _cooldownSeconds <= 0f)
         {
             error = $"Ability definition '{_id}' has invalid cooldown '{_cooldownSeconds}'.";
+            return false;
+        }
+
+        if (_isContinuous && _costPerSecond <= 0)
+        {
+            error = $"Ability definition '{_id}' is continuous and has invalid cost per second '{_costPerSecond}'.";
+            return false;
+        }
+
+        if (!_isContinuous && (_costPerSecond != 0 || _toleratesStun || _toleratesKnockback))
+        {
+            error = $"Ability definition '{_id}' is not continuous but declares a cost per second or a crowd control tolerance.";
             return false;
         }
 

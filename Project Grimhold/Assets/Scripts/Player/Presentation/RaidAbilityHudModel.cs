@@ -123,5 +123,6 @@ public static class RaidAbilityHudMessages
         _ => "Habilidad no disponible"
     };
 
-    public static string ForInterruption(AbilityExecutionStopReason reason) => "Interrumpida";
+    public static string ForInterruption(AbilityExecutionStopReason reason) =>
+        reason == AbilityExecutionStopReason.ResourceDepleted ? "Recurso agotado" : "Interrumpida";
 }

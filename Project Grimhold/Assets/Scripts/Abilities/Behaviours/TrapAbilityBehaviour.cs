@@ -4,8 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// Trap (Trampa): an instant cast that places a caster-owned <see cref="NetworkTrap"/> ahead of the caster along the
-/// aim captured when the ability was accepted. The placement must be free of ground-blocking colliders; otherwise
-/// the start is a normal rejection (no trap, no payment, no sequence, no cooldown). Once spawned, the trap is an
+/// aim captured when the ability was accepted. The placement must be on walkable floor and free of ground-blocking
+/// colliders; otherwise the start is a normal rejection (no trap, no payment, no sequence, no cooldown). Once spawned, the trap is an
 /// independent entity: completing, interrupting or rebinding the cast never deletes it. The trap owns its trigger
 /// and its effect parameters as networked state; this behaviour only validates, places and spawns it.
 ///
@@ -48,6 +48,7 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
     private readonly RaycastHit2D[] _lineHits = new RaycastHit2D[BlockerBufferSize];
     private readonly List<NetworkTrap> _evictionScratch = new(EvictionScratchCapacity);
     private uint _lastResolvedSequence;
+    private bool _missingFloorReported;
 
     public override bool TryPlanStart(in AbilityExecutionContext context, out AbilityExecutionPlan plan)
     {
@@ -60,6 +61,7 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
         Vector2 origin = context.Character.transform.position;
         SpatialIdentity casterSpatial = ResolveCasterSpatial(context.Character, origin);
         if (!TrapRules.TryResolvePlacement(origin, context.AimDirection, _placementDistance, out Vector2 position) ||
+            !IsOnWalkableFloor(position, casterSpatial.FloorIndex, casterSpatial.EffectiveBand) ||
             !IsPlacementFree(origin, position, casterSpatial.FloorIndex, casterSpatial.EffectiveBand)) return false;
 
         // Instant cast: no preparation or lasting execution; Simulate completes it on the next tick.
@@ -145,12 +147,6 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
         return true;
     }
 
-    /// <summary>
-    /// A position is valid when its footprint overlaps no ground-blocking collider and nothing blocking lies on the
-    /// straight line from the caster, so a trap is never placed behind a wall or outside the map boundary.
-    /// Walkable floor has no collider of its own (the Floor tilemap is render-only), so "free of blockers" is the
-    /// check the project's colliders can express.
-    /// </summary>
     private static SpatialIdentity ResolveCasterSpatial(PlayerCharacter character, Vector2 origin)
     {
         if (character != null && character.TryGetComponent(out EntityElevationNetworkController elev))
@@ -160,6 +156,25 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
         return SpatialIdentity.DefaultBase(origin);
     }
 
+    /// <summary>
+    /// The whole footprint must have declared floor of the caster's band under it: a trap is never placed over the void
+    /// or an opening. A scene that declares no floor is a configuration error, reported once, and accepts no trap.
+    /// </summary>
+    private bool IsOnWalkableFloor(Vector2 position, byte floorIndex, ElevationBand band)
+    {
+        if (WalkableFloorQuery.IsFootprintWalkable(floorIndex, band, position, _placementClearanceRadius)) return true;
+        if (!WalkableFloorQuery.HasDeclaredFloor && !_missingFloorReported)
+        {
+            _missingFloorReported = true;
+            Debug.LogError($"{nameof(TrapAbilityBehaviour)} rejects every trap: the scene has no declared walkable floor ({nameof(WalkableFloorSurface)}).", this);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// A position is free when its footprint overlaps no ground-blocking collider and nothing blocking lies on the
+    /// straight line from the caster, so a trap is never placed behind a wall or outside the map boundary.
+    /// </summary>
     private bool IsPlacementFree(Vector2 origin, Vector2 position, byte floorIndex, ElevationBand band)
     {
         Physics2D.SyncTransforms();

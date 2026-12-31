@@ -73,7 +73,9 @@ namespace Tests.EditMode.Loot
         // ManaFountainDisplayTimer and ManaFountainDisplayDuration, one word each: 2130 -> 2134 (+4 words, +16 B). Measured.
         // US-104 (445791395, 924847153): the enemy replicates EnemyCombatAIController.RecoveryTimer plus IsDormant, IsActivating,
         // ActivationTimer, SlowTimer and SlowSpeedMultiplier on EnemyMovementAIController: 111 -> 117 (+6 words, +24 B). Measured.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2134, 2134)]
+        // TASK-400: AbilityExecutionSnapshot.NextPeriodicCost, one TickTimer in each of the two ability slots of the player:
+        // 2134 -> 2136 (+2 words, +8 B). Measured.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2136, 2136)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1508, 1508)]
         [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 117, 117)]
         [TestCase("Assets/Prefabs/Enemies/EnemyCorpseLootContainer.prefab", 820, 1508, 1508)]

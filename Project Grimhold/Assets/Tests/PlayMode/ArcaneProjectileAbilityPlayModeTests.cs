@@ -1,7 +1,9 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Fusion;
 using NUnit.Framework;
 using UnityEngine;
@@ -18,6 +20,7 @@ namespace Tests.PlayMode.Abilities
         private const string ParticipantGuid = "c39d451563bae6e43934008a0dadc6d6";
         private const string EnemyGuid = "5deca87613df0fa409d98702aec643d4";
         private const string ProjectileGuid = "5cf65ecb3f382c147875a551556fad82";
+        private const string WeaponProjectileGuid = "b68349702bdcbb84f9aed456ed6b035c";
         private NetworkRunner _runner;
         private PlayerAbilityRuntimeSimulationDriver _driver;
         private ArcaneInputDriver _input;
@@ -240,6 +243,78 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
+        public IEnumerator Task400_RestoredProjectile_WithAnAbsentShooter_KeepsItsFlightAndCreditsTheCommittedParticipant()
+        {
+            yield return Begin(realSpawner: true, pvp: true);
+            RaidParticipantId shooter = _roster.ParticipantId(PvpTestRoster.Caster);
+            PlayerCharacter teammate = SpawnRosterPlayer(PvpTestRoster.Teammate, new Vector3(3f, 0f, 0f));
+            PlayerCharacter rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(5f, 0f, 0f));
+            float teammateHealth = teammate.Health;
+            float rivalHealth = rival.Health;
+            yield return Press();
+            yield return WaitUntil(() => _spawner.CallCount == 1);
+
+            NetworkProjectile restored = null;
+            Vector2 restoredAt = default;
+            yield return RestoreFlightWithoutShooter(result => { restored = result; restoredAt = result.transform.position; });
+            Assert.That(restored.GetRestoredOwnerEntityIdValue(), Is.EqualTo(NetworkTrap.GoneEntityIdValue),
+                "A stale NetworkId could be reused by another entity after the migration.");
+
+            yield return WaitUntil(() => restored.transform.position.x > restoredAt.x + 0.5f);
+            Assert.That(restored.transform.position.y, Is.EqualTo(restoredAt.y).Within(0.01f), "The trajectory is unchanged.");
+            yield return WaitUntil(() => rival.Health < rivalHealth);
+            Assert.That(teammate.Health, Is.EqualTo(teammateHealth), "The shooter's teammate is still passed through.");
+            Assert.That(rival.GetComponent<CombatContributionTracker>().TryGetLatestContribution(shooter, out _, out var kind), Is.True,
+                "The damage is credited to the participant committed with the shot.");
+            Assert.That(kind, Is.EqualTo(CombatContributionKind.Damage));
+            yield return WaitTicks();
+            AssertNoFlightsLeft();
+        }
+
+        [UnityTest]
+        public IEnumerator Task400_RestoredProjectile_WithAnAbsentShooter_StillDamagesACreature()
+        {
+            yield return Begin(realSpawner: true);
+            EnemyCharacter creature = SpawnEnemy(new Vector3(4f, 0f, 0f));
+            float health = creature.Health;
+            yield return Press();
+            yield return WaitUntil(() => _spawner.CallCount == 1);
+            yield return RestoreFlightWithoutShooter(_ => { });
+            yield return WaitUntil(() => creature.Health < health);
+        }
+
+        [UnityTest]
+        public IEnumerator Task400_Projectile_AfterTheShooterLeavesWithoutMigration_CreditsTheCommittedParticipant()
+        {
+            yield return Begin(realSpawner: true, pvp: true);
+            RaidParticipantId shooter = _roster.ParticipantId(PvpTestRoster.Caster);
+            PlayerCharacter rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(4f, 0f, 0f));
+            float rivalHealth = rival.Health;
+            yield return Press();
+            yield return WaitUntil(() => _spawner.CallCount == 1);
+            yield return InSimulation(() => _runner.Despawn(_runtime.Object));
+            yield return WaitUntil(() => rival.Health < rivalHealth);
+            Assert.That(rival.GetComponent<CombatContributionTracker>().TryGetLatestContribution(shooter, out _, out _), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Task400_WeaponProjectile_WithAnAbsentShooter_ExpiresInsteadOfAbortingTheRestore()
+        {
+            yield return Begin();
+            NetworkObject shot = null;
+            yield return InSimulation(() => shot = _runner.Spawn(LoadPrefab(WeaponProjectileGuid), new Vector3(0f, 30f, 0f),
+                Quaternion.identity, onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkProjectile>()
+                    .InitializeNetworkState(new ProjectileSpawnRequest(new EntityId(900001), new Vector2(0f, 30f), Vector2.right, 5f,
+                        DamageType.Physical, 1f, 20f, 20f, _runner.Tick.Raw), LayerMask.GetMask("Character"))));
+            NetworkId shotId = shot.Id;
+            LogAssert.Expect(LogType.Warning, new Regex("Expiring a restored NetworkProjectile"));
+            Exception failure = null;
+            yield return InSimulation(() => failure = ApplyRestorerFixups((shotId, shot)));
+            Assert.That(failure, Is.Null, failure?.ToString());
+            yield return WaitUntil(() => !_runner.TryFindObject(shotId, out _));
+        }
+
+        [UnityTest]
         public IEnumerator Projectile_OpenSpaceFlightIsBoundedAndDissipatesAfterItsLifetime()
         {
             // FIX-81 (HacknPlan #753): "Un Proyectil Arcano lanzado a espacio abierto se despawnea dentro del límite acordado".
@@ -376,6 +451,57 @@ namespace Tests.PlayMode.Abilities
             ExtractionProgressTestAssertions.AssertRegistered(_runner, avatar);
             Assert.That(participant.TrySetCurrentAvatar(avatar), Is.True);
             yield return WaitUntil(() => _runtime.IsInitialized && _runtime.GetComponent<PlayerManaNetworkController>().IsInitialized);
+        }
+
+        /// <summary>
+        /// Replaces the flight in the air by a copy built the way the restorer builds it (CopyStateFrom before Spawned, never
+        /// through the ability spawner), removes the shooter and runs the production fixup pass over the copy alone.
+        /// </summary>
+        private IEnumerator RestoreFlightWithoutShooter(Action<NetworkProjectile> onRestored)
+        {
+            Exception failure = null;
+            yield return InSimulation(() =>
+            {
+                NetworkProjectile original = null;
+                foreach (NetworkProjectile candidate in Object.FindObjectsByType<NetworkProjectile>(FindObjectsSortMode.None))
+                    if (candidate.Runner == _runner) original = candidate;
+                Assert.That(original, Is.Not.Null, "Fixture: the projectile must be in flight.");
+                NetworkId oldId = original.Object.Id;
+                NetworkObject copy = _runner.Spawn(LoadPrefab(ProjectileGuid), original.transform.position,
+                    original.transform.rotation, onBeforeSpawned: (_, instance) =>
+                    {
+                        // The object-level copy of the restorer needs a snapshot object with the same id; the state copied is the same.
+                        instance.GetComponent<NetworkTransform>().CopyStateFrom(original.GetComponent<NetworkTransform>());
+                        instance.GetComponent<NetworkProjectile>().CopyStateFrom(original);
+                    });
+                _runner.Despawn(original.Object);
+                // The new runner never has the absent shooter's body, which here would stay in the scene until the end of the frame.
+                GameObject shooterBody = _runtime.gameObject;
+                _runner.Despawn(_runtime.Object);
+                shooterBody.SetActive(false);
+                Physics2D.SyncTransforms();
+                failure = ApplyRestorerFixups((oldId, copy));
+                onRestored(copy.GetComponent<NetworkProjectile>());
+            });
+            Assert.That(failure, Is.Null, failure?.ToString());
+        }
+
+        private Exception ApplyRestorerFixups(params (NetworkId OldId, NetworkObject Restored)[] objects)
+        {
+            const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
+            var restorer = _runner.gameObject.AddComponent<HostMigrationSnapshotRestorer>();
+            var restored = (Dictionary<NetworkId, NetworkObject>)typeof(HostMigrationSnapshotRestorer)
+                .GetField("_restoredDynamicObjects", members).GetValue(restorer);
+            foreach (var (oldId, instance) in objects) restored.Add(oldId, instance);
+            try
+            {
+                typeof(HostMigrationSnapshotRestorer).GetMethod("ApplyEntityIdFixups", members).Invoke(restorer, null);
+                return null;
+            }
+            catch (TargetInvocationException exception)
+            {
+                return exception.InnerException;
+            }
         }
 
         private EnemyCharacter SpawnEnemy(Vector3 position)

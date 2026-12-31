@@ -31,7 +31,6 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
     private bool _hasSpawned;
     private IDamageResolver _damageResolver;
     private EntityRegistry _registry;
-    private CombatContributionTracker _tracker;
 
     public bool IsOwnerConfigured => _character != null && _character.gameObject == gameObject &&
         _purificationEffect != null && _purificationEffect.gameObject == gameObject &&
@@ -70,7 +69,6 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
             Debug.LogError($"{nameof(PlayerImmobilizationNetworkEffect)} requires same-root PlayerCharacter and PurificationNetworkEffect references.", this);
         ResolveDamageResolver();
         _registry = Runner.GetComponent<EntityRegistry>();
-        _tracker = GetComponent<CombatContributionTracker>();
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState) => _hasSpawned = false;
@@ -186,13 +184,10 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
     /// </summary>
     private void RecordGoneSourceContribution()
     {
-        if (!RaidParticipantId.TryCreate(SourceParticipantValue, out RaidParticipantId participant) ||
-            _tracker == null || _character.IsDowned) return;
-        if (_registry != null && _registry.TryGetDamageable(new EntityId(SourceEntityIdValue), out IDamageable source) &&
-            source is PlayerCharacter) return;
-        if (!AbilityTargetPredicate.IsConfirmedRival(participant, _character)) return;
+        if (!RaidParticipantId.TryCreate(SourceParticipantValue, out RaidParticipantId participant)) return;
 
-        _tracker.TryRecordContribution(participant, Runner.Tick.Raw);
+        GoneSourceContribution.TryRecord(_registry, new EntityId(SourceEntityIdValue), participant, _character,
+            Runner.Tick.Raw);
     }
 
     private void EndEffect()

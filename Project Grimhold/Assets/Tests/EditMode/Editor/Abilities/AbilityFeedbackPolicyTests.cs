@@ -24,6 +24,7 @@ public sealed class AbilityFeedbackPolicyTests
     [TestCase(AbilityExecutionStopReason.Stun)]
     [TestCase(AbilityExecutionStopReason.Knockback)]
     [TestCase(AbilityExecutionStopReason.ConfigurationUnavailable)]
+    [TestCase(AbilityExecutionStopReason.ResourceDepleted)]
     public void ShouldNotifyInterruption_PlayerVisibleStops_IsTrue(AbilityExecutionStopReason reason)
     {
         Assert.That(AbilityFeedbackPolicy.ShouldNotifyInterruption(reason), Is.True);
@@ -31,6 +32,8 @@ public sealed class AbilityFeedbackPolicyTests
 
     [TestCase(AbilityExecutionStopReason.Completed)]
     [TestCase(AbilityExecutionStopReason.ParticipationEnded)]
+    [TestCase(AbilityExecutionStopReason.Deactivated)]
+    [TestCase(AbilityExecutionStopReason.Disconnected)]
     public void ShouldNotifyInterruption_NormalOrTeardown_IsFalse(AbilityExecutionStopReason reason)
     {
         Assert.That(AbilityFeedbackPolicy.ShouldNotifyInterruption(reason), Is.False);

@@ -191,7 +191,12 @@ Runs immediately before `PlayerMovementNetworkController` (`-10`) and `PlayerCom
 5. Tag `EnemyPatrolRoute` objects with their `FloorIndex` and `Band` (defaults to `0 / Base`) so fallen
    enemies select fallback routes only on their current cota.
 6. Group upper-level roof/gallery renderers under `DynamicOcclusionSector` bounds for local player fade.
-7. Run `Grimhold/Elevation/Validate Scene Elevation Setup` (Editor validator) to verify `CA-10` invariants.
+7. Add a `WalkableFloorSurface` to every Tilemap the player can stand on, stairs and other accesses included, with
+   its `FloorIndex` and the lowest and highest cota it belongs to (stairs span the two they join). A scene without
+   Tilemaps declares a rectangle instead, and so does `CatacombsDoor.prefab`, because doorway cells may have no tile. Floors have no collider, so this is the only way gameplay can tell ground
+   from void: Trap placement rejects any position that is not declared (TASK-400). `NetworkBreakableFloor` openings and
+   `ElevationDropEdgeZone` volumes are subtracted at runtime and need no extra tag.
+8. Run `Grimhold/Elevation/Validate Scene Elevation Setup` (Editor validator) to verify `CA-10` invariants.
 
 ---
 

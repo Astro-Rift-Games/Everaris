@@ -23,6 +23,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
 
     private AbilityRuntimeSlots _slots;
     private NetworkRaidParticipant _boundParticipant;
+    private RaidParticipantConnectivity _boundConnectivity;
     private NetworkString<_32> _boundGeneration;
     private NetworkSpawnManager _spawnManager;
     private PlayerCombatNetworkController _combat;
@@ -220,23 +221,36 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         _ => AbilityActivationFailure.PlayerUnavailable
     };
 
-    /// <summary>Explicit simulation operation scoped to one accepted execution identity.</summary>
+    /// <summary>
+    /// Explicit simulation operation scoped to one accepted execution identity. Reasons after
+    /// <see cref="AbilityExecutionStopReason.Fall"/> belong to the runtime and cannot be requested.
+    /// </summary>
     public bool TryInterrupt(UniversalAbilitySlot slot, uint sequence, AbilityExecutionStopReason reason)
     {
         if (!HasStateAuthority || Runner == null || !Runner.IsSimulationUpdating || !Runner.IsForward ||
             reason == AbilityExecutionStopReason.Completed || reason > AbilityExecutionStopReason.Fall ||
             !TryGetExecutionSnapshot(slot, out var snapshot) ||
             !snapshot.IsActive || snapshot.Sequence != sequence) return false;
-        var behaviour = ReadBehaviour(slot);
+        if (!MustStopFor(ReadBehaviour(slot), reason)) return false;
+        StopExecution(slot, reason);
+        return true;
+    }
+
+    // A continuous ability declares in its definition which crowd control it tolerates (Doc 11 §8.1, §9). For the others
+    // Stun is always mandatory and Knockback is the behaviour's decision.
+    private static bool MustStopFor(AbilityExecutionBehaviour behaviour, AbilityExecutionStopReason reason)
+    {
+        if (IsContinuous(behaviour)) return !behaviour.Definition.ToleratesInterruption(reason);
         bool mandatory = reason == AbilityExecutionStopReason.ParticipationEnded ||
                          reason == AbilityExecutionStopReason.ConfigurationUnavailable ||
                          reason == AbilityExecutionStopReason.Downed ||
                          reason == AbilityExecutionStopReason.Stun ||
                          reason == AbilityExecutionStopReason.Fall;
-        if (!mandatory && (behaviour == null || !behaviour.CanInterrupt(reason))) return false;
-        StopExecution(slot, reason);
-        return true;
+        return mandatory || (behaviour != null && behaviour.CanInterrupt(reason));
     }
+
+    private static bool IsContinuous(AbilityExecutionBehaviour behaviour) =>
+        behaviour != null && behaviour.Definition != null && behaviour.Definition.IsContinuous;
 
     /// <summary>
     /// Asks every active execution, Slot1 then Slot2, to stop for <paramref name="reason"/> through
@@ -357,6 +371,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         var state = ReadExecution(slot);
         state.Phase = AbilityExecutionPhase.Idle;
         state.PhaseDeadline = TickTimer.None;
+        state.NextPeriodicCost = TickTimer.None;
         state.Cooldown = TickTimer.None;
         state.AimDirection = default;
         WriteExecution(slot, state);
@@ -480,10 +495,29 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
 
     private AbilityActivationFailure TryStartExecution(UniversalAbilitySlot slot)
     {
-        var failure = TryStartExecutionCore(slot);
+        // The slot of an active continuous ability ends it instead of starting another one.
+        var failure = ReadExecution(slot).IsActive && IsContinuous(ReadBehaviour(slot))
+            ? TryDeactivate(slot)
+            : TryStartExecutionCore(slot);
         if (HasStateAuthority && Runner != null && Runner.IsForward && AbilityFeedbackPolicy.ShouldNotifyRejection(failure))
             RPC_NotifyActivationRejected((byte)slot, (byte)failure);
         return failure;
+    }
+
+    /// <summary>
+    /// Voluntary end of an active continuous ability: free, and separated from the previous and the next use of the
+    /// slot by the toggle cooldown. A player who cannot act cannot use the slot for this either.
+    /// </summary>
+    private AbilityActivationFailure TryDeactivate(UniversalAbilitySlot slot)
+    {
+        if (!_playerCharacter.IsAlive || PlayerDownedGate.IsDowned(_playerCharacter) ||
+            PlayerStunGate.IsStunned(_playerCharacter)) return AbilityActivationFailure.PlayerUnavailable;
+        var state = ReadExecution(slot);
+        if (!state.Cooldown.ExpiredOrNotRunning(Runner)) return AbilityActivationFailure.Cooldown;
+        state.Cooldown = TickTimer.CreateFromSeconds(Runner, ReadBehaviour(slot).Definition.CooldownSeconds);
+        WriteExecution(slot, state);
+        StopExecution(slot, AbilityExecutionStopReason.Deactivated);
+        return AbilityActivationFailure.None;
     }
 
     private AbilityActivationFailure TryStartExecutionCore(UniversalAbilitySlot slot)
@@ -519,26 +553,13 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
             return AbilityActivationFailure.AimUnavailable;
         if (!behaviour.TryPlanStart(context.WithAim(aimDirection), out var plan)) return AbilityActivationFailure.BehaviourRejected;
         if (!plan.IsValidStart) return AbilityActivationFailure.InvalidPlan;
-        switch (context.Definition.Resource)
-        {
-            case AbilityResourceType.Stamina:
-                if (!_staminaController.CanSpend(context.Definition.Cost) || !_staminaController.TrySpend(context.Definition.Cost))
-                    return AbilityActivationFailure.InsufficientResource;
-                break;
-            case AbilityResourceType.Mana:
-                if (!_manaController.IsInitialized) return AbilityActivationFailure.ResourceUnavailable;
-                // Concentración reduces the cost once; the same value decides affordability and is the one paid.
-                if (!TryResolveManaCost(context.Definition, out float manaCost)) return AbilityActivationFailure.ResourceUnavailable;
-                if (!_manaController.CanSpend(manaCost) || !_manaController.TrySpend(manaCost))
-                    return AbilityActivationFailure.InsufficientResource;
-                break;
-            default:
-                return AbilityActivationFailure.ResourceUnavailable;
-        }
+        var payment = TryPay(context.Definition.Resource, context.Definition.Cost);
+        if (payment != AbilityActivationFailure.None) return payment;
 
         state.Sequence++;
         state.Phase = plan.Phase;
         state.PhaseDeadline = CreateDeadline(plan.DurationSeconds);
+        state.NextPeriodicCost = CreatePeriodicCostTimer(context.Definition, plan.Phase);
         state.Cooldown = TickTimer.CreateFromSeconds(Runner, context.Definition.CooldownSeconds);
         state.AimDirection = aimDirection; // Captured once with the sequence; never re-read for this execution.
         WriteExecution(slot, state);
@@ -549,9 +570,32 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         return AbilityActivationFailure.None;
     }
 
-    // The gem totals derive from the replicated equipment (cached by revision), so this is cheap and allocation-free per start.
-    // An unresolvable gem configuration was already reported once: the cost is unknown, so the start is refused, not defaulted.
-    private bool TryResolveManaCost(AbilityDefinition definition, out float cost)
+    /// <summary>
+    /// Pays one whole ability cost, on activation or for a period, or nothing at all. It never takes part of a cost.
+    /// </summary>
+    private AbilityActivationFailure TryPay(AbilityResourceType resource, int baseCost)
+    {
+        switch (resource)
+        {
+            case AbilityResourceType.Stamina:
+                return _staminaController.CanSpend(baseCost) && _staminaController.TrySpend(baseCost)
+                    ? AbilityActivationFailure.None
+                    : AbilityActivationFailure.InsufficientResource;
+            case AbilityResourceType.Mana:
+                if (!_manaController.IsInitialized) return AbilityActivationFailure.ResourceUnavailable;
+                // Concentración reduces the cost once; the same value decides affordability and is the one paid.
+                if (!TryResolveManaCost(resource, baseCost, out float manaCost)) return AbilityActivationFailure.ResourceUnavailable;
+                return _manaController.CanSpend(manaCost) && _manaController.TrySpend(manaCost)
+                    ? AbilityActivationFailure.None
+                    : AbilityActivationFailure.InsufficientResource;
+            default:
+                return AbilityActivationFailure.ResourceUnavailable;
+        }
+    }
+
+    // The gem totals derive from the replicated equipment (cached by revision), so this is cheap and allocation-free per payment.
+    // An unresolvable gem configuration was already reported once: the cost is unknown, so the payment is refused, not defaulted.
+    private bool TryResolveManaCost(AbilityResourceType resource, int baseCost, out float cost)
     {
         GemEffectTotals gemEffects = GemEffectTotals.None;
         if (_equipment != null && !_equipment.TryGetGemEffects(out gemEffects))
@@ -560,7 +604,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
             return false;
         }
 
-        cost = AbilityCostRules.ResolveCost(definition.Resource, definition.Cost, gemEffects.FocusReduction);
+        cost = AbilityCostRules.ResolveCost(resource, baseCost, gemEffects.FocusReduction);
         return true;
     }
 
@@ -580,6 +624,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
             return;
         }
         if (!TryBuildContext(slot, out var context, state.AimDirection)) return; // Temporary restore dependencies remain pending.
+        if (context.Definition.IsContinuous && !TryKeepContinuousExecution(slot, context.Definition, ref state)) return;
         var step = behaviour.Simulate(context, state);
         if (step.Phase == AbilityExecutionPhase.Idle)
         {
@@ -595,8 +640,45 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         }
         state.Phase = step.Phase;
         state.PhaseDeadline = CreateDeadline(step.DurationSeconds);
+        state.NextPeriodicCost = CreatePeriodicCostTimer(context.Definition, step.Phase);
         WriteExecution(slot, state);
     }
+
+    /// <summary>
+    /// Charges an active continuous ability when a full second has passed, and ends it when it cannot go on. Returns
+    /// false when it ended. While Mana is still waiting for its restored state, the payment stays due and is
+    /// charged once afterwards.
+    /// </summary>
+    private bool TryKeepContinuousExecution(UniversalAbilitySlot slot, AbilityDefinition definition,
+        ref AbilityExecutionSnapshot state)
+    {
+        bool usesMana = definition.Resource == AbilityResourceType.Mana;
+        // Doc 21 §8.2: only the periodic Mana abilities end with the connection.
+        if (usesMana && _boundConnectivity != null && _boundConnectivity.IsDisconnected)
+        {
+            StopExecution(slot, AbilityExecutionStopReason.Disconnected);
+            return false;
+        }
+
+        if (!state.NextPeriodicCost.Expired(Runner) || (usesMana && !_manaController.IsInitialized)) return true;
+        var payment = TryPay(definition.Resource, definition.CostPerSecond);
+        if (payment != AbilityActivationFailure.None)
+        {
+            StopExecution(slot, payment == AbilityActivationFailure.InsufficientResource
+                ? AbilityExecutionStopReason.ResourceDepleted
+                : AbilityExecutionStopReason.ConfigurationUnavailable);
+            return false;
+        }
+
+        state.NextPeriodicCost = CreatePeriodicCostTimer(definition, state.Phase);
+        WriteExecution(slot, state);
+        return true;
+    }
+
+    private TickTimer CreatePeriodicCostTimer(AbilityDefinition definition, AbilityExecutionPhase phase) =>
+        definition.IsContinuous && phase == AbilityExecutionPhase.Executing
+            ? TickTimer.CreateFromSeconds(Runner, 1f)
+            : TickTimer.None;
 
     private void StopExecution(UniversalAbilitySlot slot, AbilityExecutionStopReason reason)
     {
@@ -605,6 +687,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         var stopped = state;
         state.Phase = AbilityExecutionPhase.Idle;
         state.PhaseDeadline = TickTimer.None;
+        state.NextPeriodicCost = TickTimer.None;
         state.AimDirection = default; // The callback still receives the captured direction through `stopped`.
         WriteExecution(slot, state); // Commit before callback: no repeated completion/reentrant stop.
         if (Runner != null && Runner.IsForward && AbilityFeedbackPolicy.ShouldNotifyInterruption(reason))
@@ -786,6 +869,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
 
         _slots = resolved;
         _boundParticipant = participant;
+        _boundConnectivity = participant.GetComponent<RaidParticipantConnectivity>();
         _boundGeneration = generation;
         _slot1Behaviour = ResolveBehaviour(UniversalAbilitySlot.Slot1);
         _slot2Behaviour = ResolveBehaviour(UniversalAbilitySlot.Slot2);
@@ -845,6 +929,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
     {
         _slots = null;
         _boundParticipant = null;
+        _boundConnectivity = null;
         _boundGeneration = default;
     }
 }

@@ -31,6 +31,8 @@ namespace Tests.PlayMode.Abilities
         private PlayerMovementNetworkController _movement;
         private TrapAbilityBehaviour _behaviour;
         private CharacterAttributeState _attributes;
+        private const string BreakableFloorPrefabGuid = "8f2707ed9a0d01f499c7d5d9acf52bee";
+
         private readonly List<GameObject> _scenery = new();
         private readonly List<(UniversalAbilitySlot Slot, AbilityActivationFailure Failure)> _rejections = new();
 
@@ -126,6 +128,112 @@ namespace Tests.PlayMode.Abilities
                 "A position behind a wall is out of reach and never valid.");
             Assert.That(Traps(), Is.Empty);
             Assert.That(Stamina(), Is.EqualTo(stamina));
+        }
+
+        [UnityTest]
+        public IEnumerator PositionOverTheVoid_IsRejectedWithoutTrapPaymentSequenceOrCooldown()
+        {
+            yield return Begin(declareFloor: false);
+            // Ground under the caster only: the position ahead is past its edge.
+            AddFloor(Vector2.zero, new Vector2(2f, 2f), ElevationBand.Base);
+            yield return AssertRejectedForFree();
+
+            AddFloor(new Vector2(2f, 0f), new Vector2(2f, 2f), ElevationBand.Base);
+            yield return AssertAccepted();
+        }
+
+        [UnityTest]
+        public IEnumerator FootprintPartlyOutsideTheFloor_IsRejected()
+        {
+            yield return Begin(declareFloor: false);
+            AddFloor(Vector2.zero, new Vector2(2f * (PlacementDistance + 0.1f), 4f), ElevationBand.Base);
+            yield return AssertRejectedForFree();
+        }
+
+        [UnityTest]
+        public IEnumerator SceneWithoutDeclaredFloor_IsRejectedAndReportedOnce()
+        {
+            yield return Begin(declareFloor: false);
+            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("no declared walkable floor"));
+            yield return AssertRejectedForFree();
+            yield return AssertRejectedForFree();
+        }
+
+        [UnityTest]
+        public IEnumerator FloorOfAnotherBand_DoesNotCount_AndAnAccessSpanningBothBandsDoes()
+        {
+            yield return Begin(declareFloor: false);
+            AddFloor(Vector2.zero, new Vector2(20f, 20f), ElevationBand.Upper);
+            yield return AssertRejectedForFree();
+
+            AddFloor(new Vector2(PlacementDistance, 0f), Vector2.one * 2f, ElevationBand.Base, ElevationBand.Upper);
+            yield return AssertAccepted();
+        }
+
+        [UnityTest]
+        public IEnumerator OpenDropEdge_IsRejectedOnItsSourceBand()
+        {
+            yield return Begin();
+            var edge = new GameObject("TrapTestDropEdge");
+            edge.transform.position = new Vector3(PlacementDistance, 0f, 0f);
+            var area = edge.AddComponent<BoxCollider2D>();
+            area.isTrigger = true;
+            area.size = Vector2.one * 2f;
+            edge.AddComponent<ElevationDropEdgeZone>().Configure(0, ElevationBand.Base, ElevationBand.Lower, null);
+            _scenery.Add(edge);
+            Physics2D.SyncTransforms();
+            yield return AssertRejectedForFree();
+
+            edge.SetActive(false);
+            yield return AssertAccepted();
+        }
+
+        [UnityTest]
+        public IEnumerator BreakableFloor_AcceptsTheTrapWhileIntact_AndRejectsItOnceOpen()
+        {
+            yield return Begin();
+            AddFloor(Vector2.zero, new Vector2(60f, 60f), ElevationBand.Upper);
+            yield return InSimulation(() => _avatar.GetComponent<EntityElevationNetworkController>()
+                .SetElevationAuthoritative(0, ElevationBand.Upper));
+            var floor = _runner.Spawn(LoadPrefab(BreakableFloorPrefabGuid), new Vector3(PlacementDistance, 0f, 0f),
+                Quaternion.identity).GetComponent<NetworkBreakableFloor>();
+            Physics2D.SyncTransforms();
+            Assert.That(floor.UpperBand, Is.EqualTo(ElevationBand.Upper), "Fixture: the opening belongs to the caster's band.");
+            yield return InSimulation(() => floor.SetExpeditionActiveAuthoritative(true));
+            yield return AssertAccepted();
+
+            yield return InSimulation(() => floor.TryApplyWearAuthoritative(BreakableFloorWearSource.GroundImpactAbility));
+            yield return WaitUntil(() => floor.IsOpenAperture);
+            yield return WaitUntil(() => !_avatar.IsOnCooldown(UniversalAbilitySlot.Slot1), 20f);
+            yield return AssertRejectedForFree();
+        }
+
+        private IEnumerator AssertRejectedForFree()
+        {
+            yield return SetAim(Vector2.right);
+            float stamina = Stamina();
+            int traps = Traps().Count;
+            _avatar.TryGetExecutionSnapshot(UniversalAbilitySlot.Slot1, out var before);
+
+            yield return Press();
+            yield return WaitTicks();
+
+            Assert.That(_avatar.GetLastActivationFailure(UniversalAbilitySlot.Slot1), Is.EqualTo(AbilityActivationFailure.BehaviourRejected));
+            Assert.That(Traps(), Has.Count.EqualTo(traps), "No trap is created.");
+            Assert.That(Stamina(), Is.EqualTo(stamina), "No Stamina is consumed.");
+            _avatar.TryGetExecutionSnapshot(UniversalAbilitySlot.Slot1, out var after);
+            Assert.That(after.Sequence, Is.EqualTo(before.Sequence), "No execution was accepted.");
+            Assert.That(_avatar.IsOnCooldown(UniversalAbilitySlot.Slot1), Is.False, "No cooldown starts.");
+        }
+
+        private IEnumerator AssertAccepted()
+        {
+            yield return SetAim(Vector2.right);
+            int traps = Traps().Count;
+            yield return Press();
+            yield return WaitForCompletion();
+            Assert.That(_avatar.GetLastActivationFailure(UniversalAbilitySlot.Slot1), Is.EqualTo(AbilityActivationFailure.None));
+            Assert.That(Traps(), Has.Count.EqualTo(traps + 1));
         }
 
         [UnityTest]
@@ -275,9 +383,10 @@ namespace Tests.PlayMode.Abilities
 
         // ---- Fixture ---------------------------------------------------------------------
 
-        private IEnumerator Begin()
+        private IEnumerator Begin(bool declareFloor = true)
         {
             _rejections.Clear();
+            if (declareFloor) AddFloor(Vector2.zero, new Vector2(60f, 60f), ElevationBand.Base);
             var runnerObject = new GameObject("TrapAbilityTestRunner");
             _runner = runnerObject.AddComponent<NetworkRunner>();
             PlayModeRunnerComposition.AddLocalInputContext(_runner);
@@ -342,6 +451,11 @@ namespace Tests.PlayMode.Abilities
             Physics2D.SyncTransforms();
             return enemy.GetComponent<EnemyCharacter>();
         }
+
+        private void AddFloor(Vector2 position, Vector2 size, ElevationBand band) => AddFloor(position, size, band, band);
+
+        private void AddFloor(Vector2 position, Vector2 size, ElevationBand lowest, ElevationBand highest) =>
+            _scenery.Add(TestWalkableFloor.Create(position, size, lowest, highest));
 
         private void AddWall(Vector2 position, Vector2 size)
         {
