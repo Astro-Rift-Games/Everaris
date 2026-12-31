@@ -918,6 +918,15 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
     }
 
     /// <summary>
+    /// Supplies the restored shooter's resolver, which no spawner does after a Host Migration. As when the shot is
+    /// fired, independent (unbounded) flight keeps its own resolver.
+    /// </summary>
+    internal void SetRestoredOwnerDamageResolver(IDamageResolver ownerResolver)
+    {
+        if (!IsUnbounded) SetRuntimeDependencies(ownerResolver);
+    }
+
+    /// <summary>
     /// True when a restored flight can go on without its shooter's avatar: it committed the shooter's participant,
     /// which decides rivalry and credit, and its prefab resolves its own damage.
     /// </summary>

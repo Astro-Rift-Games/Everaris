@@ -390,7 +390,11 @@ committed participant cancels the restored immobilization and damage together (w
 shooter affiliation needs no such remap: `NetworkProjectile` commits `SourceWasPlayer` and the shooter's
 `RaidParticipantId` value as [Networked] state, and participant ids are stable for the whole Raid, so rival and
 orb-interception decisions survive restore and the shooter's removal (only the owner EntityId is remapped, as
-above). A projectile whose shooter is not in the snapshot never aborts the restore: one whose
+above). The damage resolver is a local reference, not copied state: when the shooter is in the snapshot, the same
+fixup that remaps the owner EntityId gives the restored avatar's `DamageResolver` to the projectile (except unbounded
+flight, which always uses its own), so arrows and bolts in flight keep doing damage. Darts of a scene `DartTrap` have
+no owner EntityId (zero), so this fixup does not cover them. A projectile whose shooter is not in the snapshot never
+aborts the restore: one whose
 prefab composes a `DamageResolver` (Proyectil Arcano, magic weapons) resolves damage by itself, so it keeps flying
 with an owner id no entity can own and credits its committed participant; one without it (arrows) resolves damage
 through its shooter's avatar, so it expires on its next tick with a warning. The casting execution itself restores through the ability runtime snapshot and never spawns a

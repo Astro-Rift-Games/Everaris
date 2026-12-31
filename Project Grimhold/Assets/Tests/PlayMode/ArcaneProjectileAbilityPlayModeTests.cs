@@ -315,6 +315,44 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
+        public IEnumerator RestoredWeaponProjectile_WithItsShooterRestored_DamagesThroughTheShootersResolver()
+        {
+            const int oldShooterId = 900001;
+            yield return Begin();
+            PlayerCharacter shooter = SpawnOtherPlayer(new Vector3(0f, 34f, 0f));
+            EnemyCharacter creature = SpawnEnemy(new Vector3(4f, 30f, 0f));
+            float health = creature.Health;
+            NetworkId restoredId = default;
+            int restoredOwner = 0;
+            bool? hitGeometryOnly = null;
+            Exception failure = null;
+            yield return InSimulation(() =>
+            {
+                NetworkObject original = _runner.Spawn(LoadPrefab(WeaponProjectileGuid), new Vector3(0f, 30f, 0f),
+                    Quaternion.identity, onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkProjectile>()
+                        .InitializeNetworkState(new ProjectileSpawnRequest(shooter.Id, new Vector2(0f, 30f), Vector2.right, 5f,
+                            DamageType.Physical, 5f, 20f, 20f, _runner.Tick.Raw),
+                            LayerMask.GetMask("Character", "WorldCollision", "Obstacles")));
+                NetworkId oldId = original.Id;
+                NetworkObject restored = SpawnRestoredCopy(original.GetComponent<NetworkProjectile>(), WeaponProjectileGuid);
+                var flight = restored.GetComponent<NetworkProjectile>();
+                flight.ImpactResolved += (_, geometryOnly) => hitGeometryOnly = geometryOnly;
+                restoredId = restored.Id;
+                _runner.Despawn(original);
+                // A single runner keeps the shooter's id, so the flight carries the id of the previous runner explicitly.
+                flight.SetRestoredOwnerEntityId(new EntityId(oldShooterId));
+                failure = ApplyRestorerFixups((oldId, restored), (new NetworkId { Raw = oldShooterId }, shooter.Object));
+                restoredOwner = flight.GetRestoredOwnerEntityIdValue();
+            });
+            Assert.That(failure, Is.Null, failure?.ToString());
+            Assert.That(restoredOwner, Is.EqualTo(shooter.Id.Value));
+
+            yield return WaitUntil(() => !_runner.TryFindObject(restoredId, out _));
+            Assert.That(hitGeometryOnly, Is.False, "Fixture: the flight must end on the creature, not on geometry or by expiry.");
+            Assert.That(creature.Health, Is.LessThan(health), "The restored shot must resolve damage through its restored shooter.");
+        }
+
+        [UnityTest]
         public IEnumerator Projectile_OpenSpaceFlightIsBoundedAndDissipatesAfterItsLifetime()
         {
             // FIX-81 (HacknPlan #753): "Un Proyectil Arcano lanzado a espacio abierto se despawnea dentro del límite acordado".
@@ -467,13 +505,7 @@ namespace Tests.PlayMode.Abilities
                     if (candidate.Runner == _runner) original = candidate;
                 Assert.That(original, Is.Not.Null, "Fixture: the projectile must be in flight.");
                 NetworkId oldId = original.Object.Id;
-                NetworkObject copy = _runner.Spawn(LoadPrefab(ProjectileGuid), original.transform.position,
-                    original.transform.rotation, onBeforeSpawned: (_, instance) =>
-                    {
-                        // The object-level copy of the restorer needs a snapshot object with the same id; the state copied is the same.
-                        instance.GetComponent<NetworkTransform>().CopyStateFrom(original.GetComponent<NetworkTransform>());
-                        instance.GetComponent<NetworkProjectile>().CopyStateFrom(original);
-                    });
+                NetworkObject copy = SpawnRestoredCopy(original, ProjectileGuid);
                 _runner.Despawn(original.Object);
                 // The new runner never has the absent shooter's body, which here would stay in the scene until the end of the frame.
                 GameObject shooterBody = _runtime.gameObject;
@@ -485,6 +517,15 @@ namespace Tests.PlayMode.Abilities
             });
             Assert.That(failure, Is.Null, failure?.ToString());
         }
+
+        private NetworkObject SpawnRestoredCopy(NetworkProjectile original, string prefabGuid) =>
+            _runner.Spawn(LoadPrefab(prefabGuid), original.transform.position, original.transform.rotation,
+                onBeforeSpawned: (_, instance) =>
+                {
+                    // The object-level copy of the restorer needs a snapshot object with the same id; the state copied is the same.
+                    instance.GetComponent<NetworkTransform>().CopyStateFrom(original.GetComponent<NetworkTransform>());
+                    instance.GetComponent<NetworkProjectile>().CopyStateFrom(original);
+                });
 
         private Exception ApplyRestorerFixups(params (NetworkId OldId, NetworkObject Restored)[] objects)
         {

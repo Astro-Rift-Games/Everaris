@@ -242,6 +242,10 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                     if (_restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedDynamic))
                     {
                         p.SetRestoredOwnerEntityId(new EntityId((int)resolvedDynamic.Id.Raw));
+                        if (resolvedDynamic.TryGetBehaviour<DamageResolver>(out var ownerResolver))
+                        {
+                            p.SetRestoredOwnerDamageResolver(ownerResolver);
+                        }
                     }
                     else if (p.CanOutliveRestoredOwner)
                     {
