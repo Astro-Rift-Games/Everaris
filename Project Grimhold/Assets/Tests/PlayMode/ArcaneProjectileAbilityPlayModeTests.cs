@@ -21,6 +21,8 @@ namespace Tests.PlayMode.Abilities
         private const string EnemyGuid = "5deca87613df0fa409d98702aec643d4";
         private const string ProjectileGuid = "5cf65ecb3f382c147875a551556fad82";
         private const string WeaponProjectileGuid = "b68349702bdcbb84f9aed456ed6b035c";
+        private const string DartProjectileGuid = "3ab712d5d6994c64aa4e888228750fc5";
+        private const string DartTrapGuid = "dc7542084a06d1e408981716b3615d54";
         private NetworkRunner _runner;
         private PlayerAbilityRuntimeSimulationDriver _driver;
         private ArcaneInputDriver _input;
@@ -353,6 +355,58 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
+        public IEnumerator RestoredDart_WithItsSceneTrapRestored_DamagesThroughTheTrapAndKeepsItsHazard()
+        {
+            const int oldTrapId = 900002;
+            yield return Begin();
+            NetworkObject trap = _runner.Spawn(LoadPrefab(DartTrapGuid), new Vector3(0f, 40f, 0f), Quaternion.identity);
+            EnemyCharacter creature = SpawnEnemy(new Vector3(4f, 30f, 0f));
+            float health = creature.Health;
+            NetworkId restoredId = default;
+            int restoredOwner = -1;
+            int restoredHazard = 0;
+            bool? hitGeometryOnly = null;
+            Exception failure = null;
+            yield return InSimulation(() =>
+            {
+                NetworkObject restored = SpawnRestoredDart(oldTrapId, out NetworkId oldId);
+                var flight = restored.GetComponent<NetworkProjectile>();
+                flight.ImpactResolved += (_, geometryOnly) => hitGeometryOnly = geometryOnly;
+                restoredId = restored.Id;
+                failure = ApplyRestorerFixups(new[] { (oldId, restored) }, (new NetworkId { Raw = oldTrapId }, trap));
+                restoredOwner = flight.GetRestoredOwnerEntityIdValue();
+                restoredHazard = flight.GetRestoredHazardIdValue();
+            });
+            Assert.That(failure, Is.Null, failure?.ToString());
+
+            yield return WaitUntil(() => !_runner.TryFindObject(restoredId, out _));
+            Assert.That(hitGeometryOnly, Is.False, "Fixture: the dart must end on the creature, not on geometry or by expiry.");
+            Assert.That(creature.Health, Is.LessThan(health), "The restored dart must resolve damage through its restored trap.");
+            Assert.That(restoredOwner, Is.Zero, "A dart keeps the environment as its attacker.");
+            Assert.That(restoredHazard, Is.EqualTo(unchecked((int)trap.Id.Raw)), "The hazard id follows the trap to the new runner.");
+        }
+
+        [UnityTest]
+        public IEnumerator RestoredDart_WithItsTrapAbsent_ExpiresInsteadOfFlyingWithoutDamage()
+        {
+            yield return Begin();
+            LogAssert.Expect(LogType.Warning, new Regex("Expiring a restored NetworkProjectile: its trap"));
+            NetworkId restoredId = default;
+            bool expired = false;
+            Exception failure = null;
+            yield return InSimulation(() =>
+            {
+                NetworkObject restored = SpawnRestoredDart(900002, out NetworkId oldId);
+                restored.GetComponent<NetworkProjectile>().Expired += (position, _) => expired = position.x < 1f;
+                restoredId = restored.Id;
+                failure = ApplyRestorerFixups((oldId, restored));
+            });
+            Assert.That(failure, Is.Null, failure?.ToString());
+            yield return WaitUntil(() => !_runner.TryFindObject(restoredId, out _));
+            Assert.That(expired, Is.True, "The dart must expire where it was restored.");
+        }
+
+        [UnityTest]
         public IEnumerator Projectile_OpenSpaceFlightIsBoundedAndDissipatesAfterItsLifetime()
         {
             // FIX-81 (HacknPlan #753): "Un Proyectil Arcano lanzado a espacio abierto se despawnea dentro del límite acordado".
@@ -527,13 +581,34 @@ namespace Tests.PlayMode.Abilities
                     instance.GetComponent<NetworkProjectile>().CopyStateFrom(original);
                 });
 
-        private Exception ApplyRestorerFixups(params (NetworkId OldId, NetworkObject Restored)[] objects)
+        /// <summary>A restored copy of a dart fired as <see cref="DartTrap"/> fires it: no owner, only its trap as hazard.</summary>
+        private NetworkObject SpawnRestoredDart(int oldTrapId, out NetworkId oldId)
+        {
+            NetworkObject original = _runner.Spawn(LoadPrefab(DartProjectileGuid), new Vector3(0f, 30f, 0f),
+                Quaternion.identity, onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkProjectile>()
+                    .InitializeNetworkState(new ProjectileSpawnRequest(new EntityId(0), new Vector2(0f, 30f), Vector2.right, 5f,
+                        DamageType.Physical, 5f, 20f, 20f, _runner.Tick.Raw, environmentalHazardId: new EntityId(oldTrapId)),
+                        LayerMask.GetMask("Character", "WorldCollision", "Obstacles")));
+            oldId = original.Id;
+            NetworkObject restored = SpawnRestoredCopy(original.GetComponent<NetworkProjectile>(), DartProjectileGuid);
+            _runner.Despawn(original);
+            return restored;
+        }
+
+        private Exception ApplyRestorerFixups(params (NetworkId OldId, NetworkObject Restored)[] objects) =>
+            ApplyRestorerFixups(objects, Array.Empty<(NetworkId, NetworkObject)>());
+
+        private Exception ApplyRestorerFixups((NetworkId OldId, NetworkObject Restored)[] objects,
+            params (NetworkId OldId, NetworkObject Restored)[] sceneObjects)
         {
             const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
             var restorer = _runner.gameObject.AddComponent<HostMigrationSnapshotRestorer>();
             var restored = (Dictionary<NetworkId, NetworkObject>)typeof(HostMigrationSnapshotRestorer)
                 .GetField("_restoredDynamicObjects", members).GetValue(restorer);
             foreach (var (oldId, instance) in objects) restored.Add(oldId, instance);
+            var restoredScene = (Dictionary<NetworkId, NetworkObject>)typeof(HostMigrationSnapshotRestorer)
+                .GetField("_restoredSceneObjects", members).GetValue(restorer);
+            foreach (var (oldId, instance) in sceneObjects) restoredScene.Add(oldId, instance);
             try
             {
                 typeof(HostMigrationSnapshotRestorer).GetMethod("ApplyEntityIdFixups", members).Invoke(restorer, null);

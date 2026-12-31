@@ -244,7 +244,7 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                         p.SetRestoredOwnerEntityId(new EntityId((int)resolvedDynamic.Id.Raw));
                         if (resolvedDynamic.TryGetBehaviour<DamageResolver>(out var ownerResolver))
                         {
-                            p.SetRestoredOwnerDamageResolver(ownerResolver);
+                            p.SetRestoredDamageResolver(ownerResolver);
                         }
                     }
                     else if (p.CanOutliveRestoredOwner)
@@ -262,6 +262,10 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                             this);
                         p.ExpireRestoredProjectile();
                     }
+                }
+                else if (p.GetRestoredHazardIdValue() != 0)
+                {
+                    RemapTrapProjectile(p);
                 }
             }
 
@@ -450,6 +454,28 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
         }
         // ExtractionSanctuary slots are keyed by immutable RaidTeamId,
         // which remains valid across host migration without dynamic EntityId remapping.
+    }
+
+    /// <summary>
+    /// A trap's projectile has no owner entity: its hazard id is the trap, which supplies damage and causal attribution.
+    /// </summary>
+    private void RemapTrapProjectile(NetworkProjectile projectile)
+    {
+        int oldHazardValue = projectile.GetRestoredHazardIdValue();
+        NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldHazardValue) };
+        if ((_restoredSceneObjects.TryGetValue(oldNetId, out NetworkObject trap) ||
+             _restoredDynamicObjects.TryGetValue(oldNetId, out trap)) &&
+            trap.TryGetBehaviour<DamageResolver>(out var trapResolver))
+        {
+            projectile.SetRestoredHazardId(new EntityId(unchecked((int)trap.Id.Raw)));
+            projectile.SetRestoredDamageResolver(trapResolver);
+            return;
+        }
+
+        Debug.LogWarning(
+            $"[HostMigrationSnapshotRestorer] Expiring a restored NetworkProjectile: its trap {oldHazardValue} is not part of the snapshot.",
+            this);
+        projectile.ExpireRestoredProjectile();
     }
 
     private void RemapDeployableConnectionIds(NetworkDeployableConnection deployableConnection)

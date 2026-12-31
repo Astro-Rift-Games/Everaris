@@ -917,13 +917,19 @@ public sealed class NetworkProjectile : NetworkBehaviour, IPooledNetworkObjectSt
         OwnerEntityIdValue = newOwnerId.Value;
     }
 
-    /// <summary>
-    /// Supplies the restored shooter's resolver, which no spawner does after a Host Migration. As when the shot is
-    /// fired, independent (unbounded) flight keeps its own resolver.
-    /// </summary>
-    internal void SetRestoredOwnerDamageResolver(IDamageResolver ownerResolver)
+    internal int GetRestoredHazardIdValue() => EnvironmentalHazardIdValue;
+    internal void SetRestoredHazardId(EntityId newHazardId)
     {
-        if (!IsUnbounded) SetRuntimeDependencies(ownerResolver);
+        EnvironmentalHazardIdValue = newHazardId.Value;
+    }
+
+    /// <summary>
+    /// Supplies the resolver of the restored shooter or trap, which no spawner does after a Host Migration. As when
+    /// the shot is fired, independent (unbounded) flight keeps its own resolver.
+    /// </summary>
+    internal void SetRestoredDamageResolver(IDamageResolver sourceResolver)
+    {
+        if (!IsUnbounded) SetRuntimeDependencies(sourceResolver);
     }
 
     /// <summary>

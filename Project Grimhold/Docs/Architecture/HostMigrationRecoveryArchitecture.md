@@ -392,8 +392,9 @@ shooter affiliation needs no such remap: `NetworkProjectile` commits `SourceWasP
 orb-interception decisions survive restore and the shooter's removal (only the owner EntityId is remapped, as
 above). The damage resolver is a local reference, not copied state: when the shooter is in the snapshot, the same
 fixup that remaps the owner EntityId gives the restored avatar's `DamageResolver` to the projectile (except unbounded
-flight, which always uses its own), so arrows and bolts in flight keep doing damage. Darts of a scene `DartTrap` have
-no owner EntityId (zero), so this fixup does not cover them. A projectile whose shooter is not in the snapshot never
+flight, which always uses its own), so arrows and bolts in flight keep doing damage. A `DartTrap`
+dart has no owner EntityId (zero): its hazard id, the trap's NetworkId, is remapped through the restored scene objects
+(or dynamic ones) and the trap supplies the resolver; if the trap is not in the snapshot, the dart expires. A projectile whose shooter is not in the snapshot never
 aborts the restore: one whose
 prefab composes a `DamageResolver` (Proyectil Arcano, magic weapons) resolves damage by itself, so it keeps flying
 with an owner id no entity can own and credits its committed participant; one without it (arrows) resolves damage
