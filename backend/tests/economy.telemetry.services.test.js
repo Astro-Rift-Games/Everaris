@@ -87,7 +87,7 @@ test('a confirmed weapon upgrade emits one weapon_upgrade event with materials a
   assert.equal(JSON.stringify(event).includes(String(accountId)), false, 'account id must never be stored');
 });
 
-test('a first_socket alias upgrade records weapon_upgrade for 100 Gold with the socket count as level', async () => {
+test('a first_socket alias upgrade records socket_unlock for 100 Gold with the socket count as level', async () => {
   const { accountId } = await createCharacter();
   await assert.rejects(InventoryService.upgradeItem(accountId, weaponTicket({ merchant: 'arcanist', operation: 'first_socket' })),
     { errorCode: 'UPGRADE_WRONG_MERCHANT' });
@@ -96,15 +96,15 @@ test('a first_socket alias upgrade records weapon_upgrade for 100 Gold with the 
   await InventoryService.upgradeItem(accountId, weaponTicket({ transactionId: 'tx-socket', operation: 'first_socket' }));
   const [event, ...rest] = await events();
   assert.equal(rest.length, 0);
-  assert.equal(event.gold[0].category, 'weapon_upgrade');
+  assert.equal(event.gold[0].category, 'socket_unlock');
   assert.equal(event.details.upgradeOperation, 'first_socket');
   assert.equal(event.details.levelAfter, 1);
-  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'weapon_upgrade', amount: 100 }]);
+  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'socket_unlock', amount: 100 }]);
 });
 
-// TASK-344 T4a: the economy keeps only two upgrade sinks, so an unlocked socket on any non-weapon piece (Shield included)
-// is booked as armor_upgrade and one on a weapon as weapon_upgrade; the level reached is the socket count.
-test('an unlock_socket upgrade records the sink of its piece with the new socket count as level', async () => {
+// TASK-402 (Doc 22 section 10): an unlocked socket has its own Gold sink on every piece, apart from scaling and armor;
+// the level reached is the socket count.
+test('an unlock_socket upgrade records the socket_unlock sink with the new socket count as level', async () => {
   const SHIELD_ID = '333333333333333333333333';
   const { accountId } = await createCharacter({ schema: 5, pieces: [{ slot: 10, lootId: 'shield', amount: 1, instance: { instanceId: SHIELD_ID } }] });
   const ticket = overrides => weaponTicket({ operation: 'unlock_socket', ...overrides });
@@ -116,10 +116,10 @@ test('an unlock_socket upgrade records the sink of its piece with the new socket
   const recorded = (await events()).map(event => ({ category: event.gold[0].category, amount: event.gold[0].amount,
     lootId: event.details.lootId, upgradeOperation: event.details.upgradeOperation, levelAfter: event.details.levelAfter }));
   assert.deepEqual(recorded, [
-    { category: 'weapon_upgrade', amount: 100, lootId: 'arming_sword', upgradeOperation: 'unlock_socket', levelAfter: 1 },
-    { category: 'weapon_upgrade', amount: 250, lootId: 'arming_sword', upgradeOperation: 'unlock_socket', levelAfter: 2 },
-    { category: 'armor_upgrade', amount: 100, lootId: 'shield', upgradeOperation: 'unlock_socket', levelAfter: 1 },
-    { category: 'armor_upgrade', amount: 100, lootId: 'heavy_armor_breastplate', upgradeOperation: 'unlock_socket', levelAfter: 1 }
+    { category: 'socket_unlock', amount: 100, lootId: 'arming_sword', upgradeOperation: 'unlock_socket', levelAfter: 1 },
+    { category: 'socket_unlock', amount: 250, lootId: 'arming_sword', upgradeOperation: 'unlock_socket', levelAfter: 2 },
+    { category: 'socket_unlock', amount: 100, lootId: 'shield', upgradeOperation: 'unlock_socket', levelAfter: 1 },
+    { category: 'socket_unlock', amount: 100, lootId: 'heavy_armor_breastplate', upgradeOperation: 'unlock_socket', levelAfter: 1 }
   ]);
 });
 
@@ -217,7 +217,7 @@ test('a confirmed gem fusion emits one gem_fusion event with the Gold spent and 
   assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_fusion', amount: 150 }]);
   assert.equal(event.goldSpent, 150); assert.equal(event.goldGenerated, 0); assert.equal(event.netGold, -150);
   assert.equal(event.balanceAfter, 850);
-  assert.deepEqual(event.details, { inputLootId: 'GEM_SWIFTNESS_SHARD', outputLootId: 'GEM_SWIFTNESS_GEM' });
+  assert.deepEqual(event.details, { merchant: 'arcanist', inputLootId: 'GEM_SWIFTNESS_SHARD', outputLootId: 'GEM_SWIFTNESS_GEM', gemsConsumed: 3 });
 });
 
 test('replaying the same fusion transactionId does not emit again', async () => {
@@ -248,10 +248,10 @@ const imbueGem = (lootId = 'GEM_ICE_GEM') => ({ slot: 10, lootId, amount: 1, ins
 const imbueTicket = (overrides = {}) => ({ transactionId: 'tx-imbue', expectedRevision: 1, pieceList: 'loadout', pieceSlot: 0, instanceId: SWORD_ID,
   gem: { list: 'loadout', slot: 10, lootId: 'GEM_ICE_GEM', instanceId: IMBUE_GEM_ID }, ...overrides });
 
-test('the imbuing gold sink and operation are appended to the telemetry enums without changing the existing ones', () => {
-  assert.deepEqual([...EconomyTelemetryEvent.GOLD_SINKS], ['purchase', 'buyback', 'weapon_upgrade', 'armor_upgrade', 'respec', 'gem_fusion', 'gem_imbue']);
+test('the gem gold sinks and operations are appended to the telemetry enums without changing the existing ones', () => {
+  assert.deepEqual([...EconomyTelemetryEvent.GOLD_SINKS], ['purchase', 'buyback', 'weapon_upgrade', 'armor_upgrade', 'respec', 'gem_fusion', 'gem_imbue', 'socket_unlock']);
   assert.deepEqual([...EconomyTelemetryEvent.OPERATIONS], ['sell', 'buy', 'buyback', 'trade', 'upgrade', 'respec', 'mission_reward', 'raid_close', 'capacity_block',
-    'transport_block', 'gem_fusion', 'gem_imbue']);
+    'transport_block', 'gem_fusion', 'gem_imbue', 'gem_extract', 'gem_remove', 'gem_install']);
 });
 
 test('a confirmed imbuing emits one gem_imbue event with the Gold spent and what was imbued', async () => {
@@ -266,7 +266,7 @@ test('a confirmed imbuing emits one gem_imbue event with the Gold spent and what
   assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 350 }]);
   assert.equal(event.goldSpent, 350); assert.equal(event.goldGenerated, 0); assert.equal(event.netGold, -350);
   assert.equal(event.balanceAfter, 650);
-  assert.deepEqual(event.details, { gemLootId: 'GEM_ICE_GEM', pieceLootId: 'arming_sword', element: 'ICE', replaced: false });
+  assert.deepEqual(event.details, { gemLootId: 'GEM_ICE_GEM', pieceLootId: 'arming_sword', element: 'ICE', replaced: false, merchant: 'blacksmith', gemsConsumed: 1 });
 });
 
 test('replacing an imbuing is booked as replaced, and replaying the same imbuing transactionId does not emit again', async () => {
@@ -281,7 +281,7 @@ test('replacing an imbuing is booked as replaced, and replaying the same imbuing
 
   const [event, ...rest] = await events();
   assert.equal(rest.length, 0);
-  assert.deepEqual(event.details, { gemLootId: 'GEM_TOXIC_GEM', pieceLootId: 'arming_sword', element: 'TOXIC', replaced: true });
+  assert.deepEqual(event.details, { gemLootId: 'GEM_TOXIC_GEM', pieceLootId: 'arming_sword', element: 'TOXIC', replaced: true, merchant: 'blacksmith', gemsConsumed: 1 });
   assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 350 }]);
 });
 

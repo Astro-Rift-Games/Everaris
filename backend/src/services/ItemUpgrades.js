@@ -10,6 +10,7 @@ const { PHYSICAL_WEAPONS, MAGICAL_WEAPONS } = require('./CommerceRotationService
 const { ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, SOCKETS_SCHEMA, socketedGemObjectValue } = require('./ItemInstances');
 const { nextNpcUnlock, npcUnlockableSocketCount, pieceKindOfCategory, resolveUnlockMerchant } = require('../config/gemSockets');
 const { imbueObjectValue } = require('../config/gemImbuing');
+const { MATERIAL_VALUES } = require('../config/gemEconomy');
 
 // `first_socket` is the pre-TASK-344 wire name of the weapon's first socket; it stays accepted as an alias that is
 // `unlock_socket` only while the weapon has no socket.
@@ -48,6 +49,14 @@ const ARMOR_FAMILY_MATERIALS = Object.freeze([
   ['army_ranger_', 'RES_TANNED_LEATHER'], ['forest_ranger_', 'RES_TANNED_LEATHER'],
   ['placeholder_', 'RES_ETHER_DUST'], ['fire_mage_', 'RES_ETHER_DUST']
 ]);
+const ARMOR_RARE_MATERIAL = 'RES_ANCIENT_ARMOR';
+
+// Every material an equipment modification consumes: the NPC upgrades above and the two socket materials of Doc 25 section 13.
+const UPGRADE_MATERIAL_IDS = Object.freeze([...new Set([
+  ...Object.values(PRIMARY_SCALING_STEPS).flatMap(step => Object.keys(step.materials)),
+  ...ARMOR_FAMILY_MATERIALS.map(([, lootId]) => lootId), ARMOR_RARE_MATERIAL,
+  ...Object.keys(MATERIAL_VALUES)
+])]);
 
 const reject = (statusCode, errorCode, message) => { throw { statusCode, errorCode, message }; };
 const limitReached = () => reject(409, 'UPGRADE_LIMIT_REACHED',
@@ -119,7 +128,7 @@ function planArmorLevel(lootId, modifiers) {
   if (target > ARMOR_MAX_UPGRADE_LEVEL) limitReached();
   const step = ARMOR_LEVEL_STEPS[target];
   return { gold: step.gold,
-    materials: { [armorBasicMaterial(lootId)]: step.basic, ...(step.ancient ? { RES_ANCIENT_ARMOR: step.ancient } : {}) },
+    materials: { [armorBasicMaterial(lootId)]: step.basic, ...(step.ancient ? { [ARMOR_RARE_MATERIAL]: step.ancient } : {}) },
     // Only the level changes: schema 5 armor may also carry gem sockets (gemSocketCount, gems), which must survive.
     modifiers: { ...structuredClone(modifiers ?? {}), upgradeLevel: target } };
 }
@@ -188,4 +197,4 @@ function upgradedDefense(baseDefense, upgradeLevel = 0) {
   return Math.floor(baseDefense * (100 + percent) / 100);
 }
 
-module.exports = { UPGRADE_OPERATIONS, planUpgrade, objectValue, upgradedDefense };
+module.exports = { UPGRADE_OPERATIONS, UPGRADE_MATERIAL_IDS, planUpgrade, objectValue, upgradedDefense };

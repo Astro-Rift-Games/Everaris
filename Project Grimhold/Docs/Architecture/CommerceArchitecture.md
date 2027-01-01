@@ -181,7 +181,7 @@ merchant panel, not a `TownMenuTabRegistration`.
 - The shop font has no arrow glyph: upgrade copy uses `->`.
 - Gem services (TASK-347, contract in `ItemInstanceArchitecture.md` section 5.3): the Arcanist fuses 3 same-type gems
   (Gold by size, booked as `gem_fusion` economy telemetry) and extracts the installed gems of a piece; the Blacksmith removes them
-  (destroying the gems, keeping the piece). Extraction and removal are free; every operation needs a preview and explicit confirmation.
+  (destroying the gems, keeping the piece). Extraction and removal are free (recorded as `gem_extract` and `gem_remove`, TASK-402); every operation needs a preview and explicit confirmation.
 - Elemental imbuing (TASK-348, contract in `ItemInstanceArchitecture.md` section 5.4): the Blacksmith's Gemas tab offers Quitar gemas and
   Imbuir (`MerchantGemOperation.Imbuing`). One weapon (physical or magic), shield or armor piece and one elemental gem are selected in the
   same list; the preview shows the element, the effect, the fixed Gold cost (350, booked as `gem_imbue` economy telemetry), the consumed

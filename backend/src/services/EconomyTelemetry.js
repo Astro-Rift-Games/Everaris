@@ -5,10 +5,10 @@ const { PERMANENT_BUY_CATALOG, getEquipmentTemplate, getBuyOffer, getSellOffer, 
 const { UTILITY_POOL } = require('./CommerceRotationService');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
-const { objectValue } = require('./ItemUpgrades');
-const { gemSellValue } = require('./ItemInstances');
+const { objectValue, UPGRADE_MATERIAL_IDS } = require('./ItemUpgrades');
+const { gemSellValue, socketedGemObjectValue } = require('./ItemInstances');
 const { isTrainingWeapon } = require('./TrainingWeapons');
-const { pieceKindOfCategory } = require('../config/gemSockets');
+const { FUSION_INPUT_COUNT } = require('./GemOperations');
 
 /*
  * Internal economy telemetry (TASK-305). Callers record only after their guarded write
@@ -48,6 +48,16 @@ function record(event) {
   return write;
 }
 
+/** Records what `build` returns. A failure while building the event only drops it: the operation it describes is already committed. */
+function recordSafely(operation, build) {
+  try {
+    return record(build());
+  } catch (error) {
+    console.warn(`[EconomyTelemetry] dropped ${operation} event: ${error?.message}`);
+    return Promise.resolve();
+  }
+}
+
 /** Waits for in-flight records; used by tests and graceful shutdown. */
 async function flush() {
   await Promise.all([...pending]);
@@ -66,6 +76,16 @@ function purchaseOfferType(lootId) {
 }
 
 /**
+ * What a sale counts as in the gem economy (TASK-402, Doc 22 section 10): 'gem', 'upgrade_material' or undefined for anything else.
+ * A piece sold with gems installed is equipment.
+ */
+function saleOfferType(lootId) {
+  const id = normalizeLootId(lootId);
+  if (isGemLootId(id)) return 'gem';
+  return UPGRADE_MATERIAL_IDS.includes(id) ? 'upgrade_material' : undefined;
+}
+
+/**
  * Records a committed NPC commerce operation from its server-computed lines:
  * sales [{ lootId, amount, revenue, demandBonus, demandBonusGold }], purchases [{ lootId, amount, cost }],
  * buybacks [{ lootId, amount, cost }].
@@ -75,12 +95,14 @@ function recordCommerce(character, operation, { sales = [], purchases = [], buyb
   const sum = (lines, key) => lines.reduce((total, line) => total + line[key], 0);
   const purchaseGold = new Map();
   for (const line of typedPurchases) purchaseGold.set(line.offerType, (purchaseGold.get(line.offerType) || 0) + line.cost);
+  const saleGold = new Map([[undefined, 0], ['gem', 0], ['upgrade_material', 0]]);
+  for (const line of sales) saleGold.set(saleOfferType(line.lootId), saleGold.get(saleOfferType(line.lootId)) + line.revenue);
   const bonusSales = sales.filter(line => line.demandBonus);
   return record({
     characterId: character._id,
     operation,
     gold: [
-      { direction: 'generated', category: 'npc_sale', amount: sum(sales, 'revenue') },
+      ...[...saleGold].map(([offerType, amount]) => ({ direction: 'generated', category: 'npc_sale', offerType, amount })),
       ...[...purchaseGold].map(([offerType, amount]) => ({ direction: 'spent', category: 'purchase', offerType, amount })),
       { direction: 'spent', category: 'buyback', amount: sum(buybacks, 'cost') }
     ],
@@ -96,17 +118,11 @@ function recordCommerce(character, operation, { sales = [], purchases = [], buyb
   });
 }
 
+// The Gold sink of each upgrade. Socket unlocks have their own on every piece (TASK-402, Doc 22 section 10).
 const UPGRADE_GOLD_CATEGORY = Object.freeze({
-  primary_scaling: 'weapon_upgrade', first_socket: 'weapon_upgrade', armor_level: 'armor_upgrade'
+  primary_scaling: 'weapon_upgrade', armor_level: 'armor_upgrade', unlock_socket: 'socket_unlock', first_socket: 'socket_unlock'
 });
 const SOCKET_OPERATIONS = Object.freeze(['unlock_socket', 'first_socket']);
-
-// The gold sink of one upgrade. An unlocked socket is booked with its piece (TASK-344): weapons in weapon_upgrade and
-// every other piece, Shield included, in armor_upgrade, the only other upgrade sink.
-function upgradeGoldCategory(upgradeOperation, lootId) {
-  if (upgradeOperation !== 'unlock_socket') return UPGRADE_GOLD_CATEGORY[upgradeOperation];
-  return pieceKindOfCategory(getEquipmentTemplate(lootId)?.category) === 'weapon' ? 'weapon_upgrade' : 'armor_upgrade';
-}
 
 /** Level reached by one upgrade: primary grade, socket count or armor upgradeLevel (Doc 23 §9). */
 function upgradeLevelAfter(upgradeOperation, modifiers) {
@@ -120,7 +136,7 @@ function recordUpgrade(character, { merchant, upgradeOperation, lootId, gold, ma
   return record({
     characterId: character._id,
     operation: 'upgrade',
-    gold: [{ direction: 'spent', category: upgradeGoldCategory(upgradeOperation, lootId), amount: gold }],
+    gold: [{ direction: 'spent', category: UPGRADE_GOLD_CATEGORY[upgradeOperation], amount: gold }],
     balanceAfter: character.inventory?.currency,
     details: { merchant, upgradeOperation, lootId, levelAfter: upgradeLevelAfter(upgradeOperation, modifiers), materials, objectValueAfter }
   });
@@ -133,7 +149,7 @@ function recordGemFusion(character, { inputLootId, outputLootId, gold }) {
     operation: 'gem_fusion',
     gold: [{ direction: 'spent', category: 'gem_fusion', amount: gold }],
     balanceAfter: character.inventory?.currency,
-    details: { inputLootId, outputLootId }
+    details: { merchant: 'arcanist', inputLootId, outputLootId, gemsConsumed: FUSION_INPUT_COUNT }
   });
 }
 
@@ -147,8 +163,47 @@ function recordGemImbue(character, { gemLootId, pieceLootId, element, gold, repl
     operation: 'gem_imbue',
     gold: [{ direction: 'spent', category: 'gem_imbue', amount: gold }],
     balanceAfter: character.inventory?.currency,
-    details: { gemLootId, pieceLootId, element, replaced }
+    details: { merchant: 'blacksmith', gemLootId, pieceLootId, element, replaced, gemsConsumed: 1 }
   });
+}
+
+// Gems installed in a piece; a legacy v3 socket is the bare loot id.
+const installedGems = instance => (instance?.modifiers?.gems ?? []).filter(Boolean);
+const installedGemsValue = instance => installedGems(instance).reduce((sum, gem) => sum + socketedGemObjectValue(gem), 0);
+const gemLootIds = instance => installedGems(instance).map(gem => gem.lootId ?? gem);
+
+/**
+ * Records a committed Arcanist extraction (TASK-402). Free, so it has no Gold line. `piece` is { lootId, instance } as it was before
+ * the operation: its gems survive and the piece is destroyed, so its value is the one without them.
+ */
+function recordGemExtraction(character, { piece }) {
+  return recordSafely('gem_extract', () => ({
+    characterId: character._id,
+    operation: 'gem_extract',
+    balanceAfter: character.inventory?.currency,
+    details: {
+      merchant: 'arcanist', pieceLootId: piece.lootId, gemLootIds: gemLootIds(piece.instance), gemsRecovered: installedGems(piece.instance).length,
+      gemsConsumed: 0, destroyedPieceValue: objectValue(piece.lootId, piece.instance) - installedGemsValue(piece.instance)
+    }
+  }));
+}
+
+/** Records a committed Blacksmith gem removal (TASK-402): free, every installed gem is destroyed. `piece` is as in `recordGemExtraction`. */
+function recordGemRemoval(character, { piece }) {
+  return recordSafely('gem_remove', () => ({
+    characterId: character._id,
+    operation: 'gem_remove',
+    balanceAfter: character.inventory?.currency,
+    details: {
+      merchant: 'blacksmith', pieceLootId: piece.lootId, gemLootIds: gemLootIds(piece.instance), gemsConsumed: installedGems(piece.instance).length,
+      destroyedGemsValue: installedGemsValue(piece.instance)
+    }
+  }));
+}
+
+/** Records a committed Town gem installation (TASK-402). No NPC and no Gold: the gem stays in the piece. */
+function recordGemInstall(character, { pieceLootId, gemLootId }) {
+  return record({ characterId: character._id, operation: 'gem_install', balanceAfter: character.inventory?.currency, details: { pieceLootId, gemLootId } });
 }
 
 /** Records a committed respec: the configured gold cost and the attribute points returned to the pool. */
@@ -215,6 +270,29 @@ function entryValue({ lootId, amount, instance }) {
 
 const sumValues = entries => entries.reduce((total, entry) => total + entryValue(entry), 0);
 
+/**
+ * Splits the value of lost entries (TASK-402). The four values add up to `sumValues(entries)`, so an installed gem is never counted with its
+ * piece as well. Units are those of `entryValue`: an installed gem at its ObjectValue, a loose one at its NPC sell value.
+ */
+function lossBreakdown(entries) {
+  const loss = { lostEquipmentValue: 0, lostInstalledGemsValue: 0, lostLooseGemsValue: 0, lostOtherValue: 0, lostGemCount: 0 };
+  for (const entry of entries) {
+    const value = entryValue(entry);
+    if (isGemLootId(entry.lootId)) {
+      loss.lostLooseGemsValue += value;
+      loss.lostGemCount += entry.amount;
+    } else if (getEquipmentTemplate(entry.lootId) && !isTrainingWeapon(entry.lootId)) {
+      const gems = installedGemsValue(entry.instance) * entry.amount;
+      loss.lostEquipmentValue += value - gems;
+      loss.lostInstalledGemsValue += gems;
+      loss.lostGemCount += installedGems(entry.instance).length * entry.amount;
+    } else {
+      loss.lostOtherValue += value;
+    }
+  }
+  return loss;
+}
+
 function replacementGold(preparedEquipment) {
   return equipmentEntries(preparedEquipment)
     .filter(entry => !isTrainingWeapon(entry.lootId))
@@ -250,7 +328,7 @@ function recordRaidClose(character, { outcome, raidId, reservation, extracted, e
         carriedEquipmentReplacementGold: equipmentGold, carriedItemsValue,
         ...(outcome === 'extraction'
           ? { extractedItemsValue: sumValues(extracted || []), lostValue: 0 }
-          : { lostValue: carriedItemsValue, lostItems: [...lost].map(([lootId, amount]) => ({ lootId, amount })) }),
+          : { lostValue: carriedItemsValue, ...lossBreakdown(carried), lostItems: [...lost].map(([lootId, amount]) => ({ lootId, amount })) }),
         experienceGranted
       }
     });
@@ -300,8 +378,8 @@ function trackCapacityBlock(character, source, place) {
 }
 
 module.exports = {
-  record, recordCommerce, recordUpgrade, recordGemFusion, recordGemImbue, recordRespec, recordMissionReward, recordRaidClose, recordCapacityBlock, trackCapacityBlock,
+  record, recordCommerce, recordUpgrade, recordGemFusion, recordGemImbue, recordGemExtraction, recordGemRemoval, recordGemInstall, recordRespec, recordMissionReward, recordRaidClose, recordCapacityBlock, trackCapacityBlock,
   recordTransportBlock, TRANSPORT_BLOCK_SOURCES,
-  flush, purchaseOfferType, buildEvent, classifyEntryProfile, extractedEntries,
+  flush, purchaseOfferType, saleOfferType, buildEvent, classifyEntryProfile, extractedEntries,
   ENTRY_PROFILE_NAKED_MAX_GOLD, ENTRY_PROFILE_GEARED_MIN_GOLD
 };

@@ -940,8 +940,8 @@ escudo `{ gemSocketCount, gems }`, arma como hasta ahora.
 `first_socket` sigue aceptándose como alias de compatibilidad: es `unlock_socket` sólo para un arma con 0 ranuras (100 Oro, sin materiales)
 y, si ya tiene alguna, responde `409 UPGRADE_SOCKET_EXISTS`; en piezas que no son arma es `422 UPGRADE_NOT_ELIGIBLE`. Ya no cobra los
 180 Oro ni los materiales anteriores. El valor de objeto no cambia: el arma suma +60 con cualquier ranura y la armadura y el escudo
-ignoran las ranuras (el Doc 25 sección 14 deja abiertos los pesos). La telemetría registra el Oro en `weapon_upgrade` para armas y en
-`armor_upgrade` para el resto de piezas (único otro sumidero de mejoras), con la cuenta de ranuras como `levelAfter`.
+ignoran las ranuras (el Doc 25 sección 14 deja abiertos los pesos). La telemetría registra el Oro en `socket_unlock`
+para todas las piezas (TASK-402), con la cuenta de ranuras como `levelAfter`.
 
 ### Cutover (`INVENTORY_SOCKETS_PROTOCOL_GATE`)
 
@@ -1203,6 +1203,22 @@ elementales y los tamaños menores nunca tiran. Una Perfecta instalada que vuelv
 `{ mode: 'fixed', effect }` o `{ mode: 'random', category: 'conventional' | 'special' }`; el secundario sólo vale en una Perfecta convencional y
 nunca igual al principal. El Origin lo da quien llama (`town` en Pueblo, `dungeon` en un evento dentro de la expedición) y la aleatoriedad se
 inyecta. Una especificación inválida da `400 INVALID_GEM_REWARD` antes de sortear nada.
+
+## Métricas de gemas y simulador económico (TASK-402, Doc 22 sección 10)
+
+Cada fusión, imbución, extracción, destrucción e instalación de gemas registra un evento de telemetría tras el commit. Contrato completo:
+`Project Grimhold/Docs/Architecture/EconomyTelemetryArchitecture.md`. `services/EconomyTelemetryMetrics.js` los agrega (sólo lectura, sin ruta).
+
+El simulador de estrés económico no usa base de datos ni `.env`, y los mismos argumentos dan siempre el mismo reporte:
+
+```bash
+node scripts/simulate_economy.js                                     # JSON por salida estándar
+node scripts/simulate_economy.js --format markdown --out reporte.md  # tablas en un archivo
+node scripts/simulate_economy.js --seed 7 --players 5000 --expeditions 50
+```
+
+Los precios salen del catálogo real; los supuestos (éxito, kit, loot, consumibles) están en `ASSUMPTIONS` de `scripts/economySimulator.js`. Los
+resultados son hipótesis, no valores de balance.
 
 ## Oferta semanal de collar del Arcanista (US-95 T5, Doc 23 sección 5.4.1)
 

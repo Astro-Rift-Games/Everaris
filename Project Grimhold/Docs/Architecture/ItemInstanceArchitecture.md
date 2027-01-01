@@ -647,7 +647,7 @@ in `GemSocketRules.cs` (`gem.sockets.parity.test.js`). Gold only, no materials:
   materials; the former 180 Gold plus Attunement Gem and Rune Fragments are gone) and otherwise gives `UPGRADE_SOCKET_EXISTS`;
   on other pieces it is `UPGRADE_NOT_ELIGIBLE`.
 - `ObjectValue` keeps the flat rule (weapon +60 with any socket, armor and shield ignore sockets): Doc 25 section 14 leaves the
-  socket weights open. Telemetry books the Gold in `weapon_upgrade` for weapons and `armor_upgrade` for every other piece,
+  socket weights open. Telemetry books the Gold in `socket_unlock` for every piece (TASK-402),
   with the socket count as `levelAfter`.
 - An outcome with no materials replays with `materials: {}` like the original response.
 

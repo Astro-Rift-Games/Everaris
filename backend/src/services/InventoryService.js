@@ -806,8 +806,10 @@ class InventoryService {
     };
     lists[gemList].splice(lists[gemList].indexOf(gem), 1);
     const outcome = { stash: serializeItems(lists.stash, true), loadout: serializeItems(lists.loadout, true), revision: expectedRevision + 1 };
-    return writeSlotLists(character, expectedRevision, lists, true,
+    const snapshot = await writeSlotLists(character, expectedRevision, lists, true,
       { transactionId, type: 'install_gem', intent, outcome, timestamp: new Date() });
+    EconomyTelemetry.recordGemInstall(character, { pieceLootId: piece.lootId, gemLootId });
+    return snapshot;
   }
 
   /**
@@ -867,14 +869,16 @@ class InventoryService {
    */
   static async extractGems(accountId, body) {
     const { ticket, intent } = pieceOperationRequest('extract', body);
+    let destroyed;
     return runGemOperation(accountId, ticket, intent, 'extraction', 'Cannot extract gems while a raid reservation is pending.',
       (character, lists, equipment) => {
         const piece = findGemPiece(character, lists, equipment, intent);
         const plan = planExtraction(piece, intent.pieceList, lists, inventoryVersion(character));
+        destroyed = piece;
         // The destroyed equipped piece frees its equipment slot, never a loadout slot.
         if (intent.pieceList === 'equipment') equipment[intent.equipmentSlot] = null;
         return { lists: plan.lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), result: { extractedGems: plan.extractedGems, destroyedInstanceId: plan.destroyedInstanceId } };
-      });
+      }, updated => EconomyTelemetry.recordGemExtraction(updated, { piece: destroyed }));
   }
 
   /**
@@ -883,13 +887,15 @@ class InventoryService {
    */
   static async removeGems(accountId, body) {
     const { ticket, intent } = pieceOperationRequest('remove', body);
+    let before;
     return runGemOperation(accountId, ticket, intent, 'removal', 'Cannot remove gems while a raid reservation is pending.',
       (character, lists, equipment) => {
         const piece = findGemPiece(character, lists, equipment, intent);
         const plan = planGemRemoval(piece);
+        before = { lootId: piece.lootId, instance: { ...piece.instance } };
         piece.instance.modifiers = plan.modifiers;
         return { lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), result: { destroyedGemCount: plan.destroyedGemCount } };
-      });
+      }, updated => EconomyTelemetry.recordGemRemoval(updated, { piece: before }));
   }
 
   /**

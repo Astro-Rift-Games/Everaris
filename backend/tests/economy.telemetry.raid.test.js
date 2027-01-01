@@ -44,6 +44,7 @@ const GEARED_EQUIPMENT = () => emptyEquipment({
 });
 const GEARED_REPLACEMENT_GOLD = 250 + 320 + 180 + 120;
 const GEARED_CARRIED_VALUE = 125 + 160 + 90 + 60 + 20 * 2 + 10 * 3; // 3 units of RES_WITHERED_BONE at its 10 sell value (bone sold at 5)
+const GEARED_LOSS = { lostEquipmentValue: 125 + 160 + 90 + 60, lostInstalledGemsValue: 0, lostLooseGemsValue: 0, lostOtherValue: 20 * 2 + 10 * 3, lostGemCount: 0 };
 const RESERVED_ITEMS = [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 2 }, { slot: 1, lootId: 'RES_WITHERED_BONE', amount: 3 }];
 
 async function createRaidCharacter({ reservation = {}, inventory = {}, level = 1 } = {}) {
@@ -173,7 +174,7 @@ test('a committed defeat emits one raid_close event with the lost value and lost
   assert.deepEqual(details, {
     outcome: 'defeat', raidId: 'raid-1', entryProfile: 'geared',
     carriedEquipmentReplacementGold: GEARED_REPLACEMENT_GOLD, carriedItemsValue: GEARED_CARRIED_VALUE,
-    lostValue: GEARED_CARRIED_VALUE, experienceGranted: 30
+    lostValue: GEARED_CARRIED_VALUE, ...GEARED_LOSS, experienceGranted: 30
   });
   assert.equal('extractedItemsValue' in details, false);
   assert.deepEqual(byLootId(lostItems), byLootId([
@@ -229,7 +230,7 @@ test('abandoning an admitted reservation emits one raid_close abandon event with
   assert.deepEqual(details, {
     outcome: 'abandon', raidId: 'raid-1', entryProfile: 'geared',
     carriedEquipmentReplacementGold: GEARED_REPLACEMENT_GOLD, carriedItemsValue: GEARED_CARRIED_VALUE,
-    lostValue: GEARED_CARRIED_VALUE, experienceGranted: 0
+    lostValue: GEARED_CARRIED_VALUE, ...GEARED_LOSS, experienceGranted: 0
   });
   assert.equal(lostItems.length, 6);
   assert.equal((await rawOf(accountId)).inventory.pendingReservation, null);
