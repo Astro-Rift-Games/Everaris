@@ -4,7 +4,8 @@
 
 The Town player menu is one framed window with a tab bar that hosts the local player's personal screens
 in Town. It currently hosts **Inventory**, **Attributes**, **Abilities** and **Options**. Options replaces the former standalone Town pause menu and is where sound, graphics and other
-settings will be added; today it only offers Log out and Exit game. Raid keeps
+settings live; it offers Settings, Controls, Log out and Exit game. Controls opens the shared read-only `ControlsPanel.prefab`
+(see `RaidMainHudArchitecture.md`, "Raid Pause & Defeat Overlay"). Raid keeps
 the standalone personal inventory and does not use this menu. Stash, Merchant, Ability Vendor, Mission Board and Raid
 Preparation stay NPC-opened panels: they depend on a confirmed interaction and are not tabs yet.
 
@@ -49,7 +50,7 @@ tab means adding an id there and a registration from the feature.
 | Inventory | `TownInventoryBinder` | `RaidInventoryView.ScreenRootRect` | `RaidInventoryPresenter.BindTown(..., externallyHosted: true)`, `ShowHosted`, `HideHosted` |
 | Attributes | `TownAttributeAssignmentPresenter` | the instantiated `TownAttributeAssignmentView` root | `Open` / `Close`; the panel's own close button is hidden |
 | Abilities | `TownAbilitiesPresenter`, registered by `TownInventoryBinder` | the instantiated `TownAbilitiesView` root (`TownAbilities.prefab`) | `Open` / `Close`; refreshes every time it is shown |
-| Options | `TownOptionsPresenter`, registered by `TownInventoryBinder` | the instantiated `TownOptionsView` root (`TownOptions.prefab`) | `Open` / `Close`; Log out and Exit game buttons |
+| Options | `TownOptionsPresenter`, registered by `TownInventoryBinder` | the instantiated `TownOptionsView` root (`TownOptions.prefab`) | `Open` / `Close`; Settings, Controls, Log out and Exit game buttons |
 
 ## Attributes tab: character sheet
 

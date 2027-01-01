@@ -11,19 +11,14 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class RaidMenuView : MonoBehaviour
 {
-    private const string DefaultControlsText =
-        "W, A, S, D — Moverse\n" +
-        "Click Izquierdo — Atacar\n" +
-        "F — Interactuar\n" +
-        "Tab — Inventario\n" +
-        "Escape — Menú / Cerrar";
-
     [SerializeField] private GameObject _menuRoot;
     [SerializeField] private TMP_Text _titleText;
     [SerializeField] private TMP_Text _statusText;
     [SerializeField] private TMP_Text _controlsText;
     [SerializeField] private Button _settingsButton;
     [SerializeField] private SettingsPanelView _settingsPanel;
+    [SerializeField] private Button _controlsButton;
+    [SerializeField] private ControlsPanelView _controlsPanel;
     [SerializeField] private Button _resumeButton;
     [SerializeField] private TMP_Text _resumeButtonText;
     [SerializeField] private Button _abandonButton;
@@ -85,6 +80,8 @@ public sealed class RaidMenuView : MonoBehaviour
     public TMP_Text ControlsText => _controlsText;
     public Button SettingsButton => _settingsButton;
     public SettingsPanelView SettingsPanel => _settingsPanel;
+    public Button ControlsButton => _controlsButton;
+    public ControlsPanelView ControlsPanel => _controlsPanel;
     public Button ResumeButton => _resumeButton;
     public TMP_Text ResumeButtonText => _resumeButtonText;
     public Button AbandonButton => _abandonButton;
@@ -132,9 +129,9 @@ public sealed class RaidMenuView : MonoBehaviour
             BindButtonListeners();
         }
 
-        if (!visible && _settingsPanel != null && _settingsPanel.IsOpen)
+        if (!visible)
         {
-            _settingsPanel.Close();
+            CloseOverlayPanels();
         }
 
         UiPanelVisibility.SetVisible(_menuRoot, visible);
@@ -206,11 +203,12 @@ public sealed class RaidMenuView : MonoBehaviour
     public void PresentAliveState()
     {
         SetButtonState(_settingsButton, true, true);
+        SetButtonState(_controlsButton, true, true);
         SetProgressionResultsVisible(false);
         SetTitleEmphasis(false);
         SetText(_titleText, "Menú de Incursión");
         SetText(_statusText, "La simulación continúa en tiempo real.");
-        SetText(_controlsText, DefaultControlsText);
+        SetText(_controlsText, string.Empty);
         SetButtonState(_resumeButton, true, true);
         SetText(_resumeButtonText, "Reanudar");
         SetButtonState(_abandonButton, true, true);
@@ -245,6 +243,7 @@ public sealed class RaidMenuView : MonoBehaviour
     public void PresentDefeatedState(bool canReturn, bool isSpectating)
     {
         SetButtonState(_settingsButton, true, true);
+        SetButtonState(_controlsButton, true, true);
         SetProgressionResultsVisible(false);
         SetTitleEmphasis(true);
         SetText(_titleText, GetOutcomeTitle(RaidResultsOutcome.Defeated));
@@ -262,7 +261,7 @@ public sealed class RaidMenuView : MonoBehaviour
 
     public void PresentExtractedState(bool isCommitConfirmed)
     {
-        HideSettings();
+        HideMenuOverlays();
         SetProgressionResultsVisible(false);
         SetTitleEmphasis(true);
         SetText(_titleText, GetOutcomeTitle(RaidResultsOutcome.Extracted));
@@ -279,7 +278,7 @@ public sealed class RaidMenuView : MonoBehaviour
 
     public void PresentExtractedState(ExtractionLootSaveStatus saveStatus)
     {
-        HideSettings();
+        HideMenuOverlays();
         SetProgressionResultsVisible(false);
         SetTitleEmphasis(true);
         SetText(_titleText, GetOutcomeTitle(RaidResultsOutcome.Extracted));
@@ -304,7 +303,7 @@ public sealed class RaidMenuView : MonoBehaviour
 
     public void PresentAbandonConfirmation()
     {
-        HideSettings();
+        HideMenuOverlays();
         SetProgressionResultsVisible(false);
         SetTitleEmphasis(false);
         SetText(_titleText, "Abandonar incursión");
@@ -474,7 +473,7 @@ public sealed class RaidMenuView : MonoBehaviour
         bool isSpectating,
         bool canRetryPersistence)
     {
-        HideSettings();
+        HideMenuOverlays();
         bool showPrimaryAction = canRetryPersistence || canSpectate;
         SetButtonState(_resumeButton, showPrimaryAction, showPrimaryAction);
         SetText(
@@ -566,15 +565,23 @@ public sealed class RaidMenuView : MonoBehaviour
         }
     }
 
-    private void HideSettings()
+    private void HideMenuOverlays()
     {
         SetButtonState(_settingsButton, false, false);
+        SetButtonState(_controlsButton, false, false);
+        CloseOverlayPanels();
+    }
+
+    private void CloseOverlayPanels()
+    {
         if (_settingsPanel != null && _settingsPanel.IsOpen) _settingsPanel.Close();
+        if (_controlsPanel != null && _controlsPanel.IsOpen) _controlsPanel.Close();
     }
 
     private void BindButtonListeners()
     {
         BindButton(_settingsButton, OnSettingsButtonClicked);
+        BindButton(_controlsButton, OnControlsButtonClicked);
         BindButton(_resumeButton, OnResumeButtonClicked);
         BindButton(_abandonButton, OnAbandonButtonClicked);
         BindButton(_previousTargetButton, OnPreviousTargetButtonClicked);
@@ -584,6 +591,7 @@ public sealed class RaidMenuView : MonoBehaviour
     private void UnbindButtonListeners()
     {
         _settingsButton?.onClick.RemoveListener(OnSettingsButtonClicked);
+        _controlsButton?.onClick.RemoveListener(OnControlsButtonClicked);
         _resumeButton?.onClick.RemoveListener(OnResumeButtonClicked);
         _abandonButton?.onClick.RemoveListener(OnAbandonButtonClicked);
         _previousTargetButton?.onClick.RemoveListener(OnPreviousTargetButtonClicked);
@@ -621,6 +629,7 @@ public sealed class RaidMenuView : MonoBehaviour
     }
 
     private void OnSettingsButtonClicked() => _settingsPanel?.Open();
+    private void OnControlsButtonClicked() => _controlsPanel?.Open();
     private void OnResumeButtonClicked() => ResumeRequested?.Invoke();
     private void OnAbandonButtonClicked() => AbandonRequested?.Invoke();
     private void OnPreviousTargetButtonClicked() => PreviousTargetRequested?.Invoke();

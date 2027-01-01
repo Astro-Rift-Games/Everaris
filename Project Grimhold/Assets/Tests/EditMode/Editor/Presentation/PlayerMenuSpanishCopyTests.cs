@@ -292,6 +292,7 @@ namespace Tests.EditMode.Presentation
             GameObject options = Load(OptionsPrefab);
 
             Assert.That(Text(options, "Actions/SettingsButton/Label").text, Is.EqualTo("Configuración"));
+            Assert.That(Text(options, "Actions/ControlsButton/Label").text, Is.EqualTo("Controles"));
             Assert.That(Text(options, "Actions/LogoutButton/Label").text, Is.EqualTo("Cerrar sesión"));
             Assert.That(Text(options, "Actions/ExitButton/Label").text, Is.EqualTo("Salir del juego"));
         }

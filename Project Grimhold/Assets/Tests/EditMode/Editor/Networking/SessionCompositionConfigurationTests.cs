@@ -326,11 +326,11 @@ public sealed class SessionCompositionConfigurationTests
         Assert.That(PrefabUtility.GetCorrespondingObjectFromOriginalSource(networkPresenter), Is.SameAs(sharedPresenter));
         Assert.That(PrefabUtility.GetCorrespondingObjectFromOriginalSource(socialPresenter), Is.SameAs(sharedPresenter));
         Assert.That(sharedPrefab.GetComponentsInChildren<Canvas>(true), Is.Empty);
-        // The Raid HUD canvas plus the dedicated Settings canvas (sorting order 100) added with the Raid menu Settings entry.
+        // The Raid HUD canvas plus the dedicated Settings and Controls canvases (sorting order 100) of the Raid menu.
         Canvas[] networkCanvases = networkPrefab.GetComponentsInChildren<Canvas>(true);
-        Assert.That(networkCanvases, Has.Length.EqualTo(2));
+        Assert.That(networkCanvases, Has.Length.EqualTo(3));
         Assert.That(networkCanvases.Count(canvas => canvas.GetComponent<SettingsPanelView>() != null), Is.EqualTo(1));
-        Assert.That(networkCanvases.Count(canvas => canvas.GetComponent<SettingsPanelView>() == null), Is.EqualTo(1));
+        Assert.That(networkCanvases.Count(canvas => canvas.GetComponent<ControlsPanelView>() != null), Is.EqualTo(1));
         // Town inventory, dialogue and the timed-action status feedback (TASK-220) canvases.
         Assert.That(
             socialPrefab.GetComponentsInChildren<Canvas>(true).Select(canvas => canvas.name),

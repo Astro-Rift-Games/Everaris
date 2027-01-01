@@ -368,6 +368,46 @@ namespace Tests.PlayMode.Presentation
             Assert.That(view.SettingsButton.gameObject.activeSelf, Is.False);
         }
 
+        [UnityTest]
+        public IEnumerator RaidMenu_ControlsOpenWithoutPausingAndMenuCloseClosesThem()
+        {
+            yield return StartRunnerAndSpawnPlayer();
+
+            RaidMenuView view = _playerObject.GetComponentInChildren<RaidMenuView>(true);
+            ControlsPanelView controls = view.GetComponentInChildren<ControlsPanelView>(true);
+            Assert.That(controls, Is.Not.Null, "Raid menu must contain the nested ControlsPanel.");
+            Assert.That(view.ControlsPanel, Is.SameAs(controls));
+            view.PresentAliveState();
+            view.SetMenuVisible(true);
+            Assert.That(view.ControlsButton.gameObject.activeSelf, Is.True);
+            Assert.That(view.ControlsText.text, Is.Empty, "The controls screen replaces the fixed list.");
+            float timeScale = Time.timeScale;
+
+            view.ControlsButton.onClick.Invoke();
+
+            Assert.That(controls.IsOpen, Is.True);
+            Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+            view.SetMenuVisible(false);
+            Assert.That(controls.IsOpen, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator RaidMenu_ControlsAvailability_FollowsSettings()
+        {
+            yield return StartRunnerAndSpawnPlayer();
+
+            RaidMenuView view = _playerObject.GetComponentInChildren<RaidMenuView>(true);
+            Assert.That(view.ControlsButton, Is.Not.Null);
+            view.PresentDefeatedState(canReturn: false, isSpectating: true);
+            Assert.That(view.ControlsButton.gameObject.activeSelf, Is.True);
+            view.PresentAbandonConfirmation();
+            Assert.That(view.ControlsButton.gameObject.activeSelf, Is.False);
+            view.PresentAliveState();
+            Assert.That(view.ControlsButton.gameObject.activeSelf, Is.True);
+            view.PresentExtractedState(true);
+            Assert.That(view.ControlsButton.gameObject.activeSelf, Is.False);
+        }
+
         private sealed class FakeAudioVolumeControl : IAudioVolumeControl
         {
             public float MasterVolume => 1f;

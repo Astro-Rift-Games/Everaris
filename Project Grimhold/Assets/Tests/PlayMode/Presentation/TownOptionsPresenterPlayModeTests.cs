@@ -153,6 +153,32 @@ namespace Tests.PlayMode.Presentation
             Assert.That(Time.timeScale, Is.EqualTo(timeScale));
         }
 
+        [Test]
+        public void ControlsButton_OpensControlsWithoutPausingAndOptionsCloseClosesThem()
+        {
+            PressEscape();
+
+            TownOptionsView view = _canvas.GetComponentInChildren<TownOptionsView>(true);
+            ControlsPanelView controls = view.GetComponentInChildren<ControlsPanelView>(true);
+            Assert.That(controls, Is.Not.Null, "Options must contain the nested ControlsPanel.");
+            Button button = FindButton("ControlsButton");
+            Assert.That(button.gameObject.activeInHierarchy, Is.True);
+            float timeScale = Time.timeScale;
+
+            button.onClick.Invoke();
+
+            Assert.That(controls.IsOpen, Is.True);
+            Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+
+            view.SetInteractable(false);
+            Assert.That(button.interactable, Is.False);
+            view.SetInteractable(true);
+            Assert.That(button.interactable, Is.True);
+            view.Close();
+
+            Assert.That(controls.IsOpen, Is.False);
+        }
+
         private sealed class FakeAudioVolumeControl : IAudioVolumeControl
         {
             public float MasterVolume => 1f;

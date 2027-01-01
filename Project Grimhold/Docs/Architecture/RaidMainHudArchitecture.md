@@ -316,6 +316,12 @@ The local interaction prompt uses the format `[F] action`, built by `Interaction
 ## Raid Pause & Defeat Overlay (`RaidMenuPresenter` / `RaidMenuView`)
 
 `RaidMenuPresenter` and `RaidMenuView` manage the local pause and defeat UI overlay on `LocalGameplayHud`.
+
+**Controls screen.** The `Controles` button opens `ControlsPanel.prefab` (`ControlsPanelView`), a read-only list shared with the Town Options
+tab. It replaces the fixed help lines of the menu and has the same availability as `Configuración`; closing the menu closes it, and it never
+pauses the game. `ControlsReference` builds the rows: keys come from the bindings in `PlayerInputActions.inputactions` through
+`InputBindingLabels`, and item gestures from `ItemGestures`. A new action must be added to `ControlsReference`:
+`ControlsReferenceTests.EveryAction_ShowsItsCurrentBinding` fails until it is. Rebinding keys is out of scope.
 While the participant is `Raiding`, `LocalPlayerHudBinder` owns that composition only when the
 linked participant has local Input Authority and identifies this Input Authority avatar through
 `CurrentAvatarId`. A link that has not resolved its participant yet leaves the HUD unbound and is
@@ -378,7 +384,7 @@ World VFX and audio for abilities are not part of this HUD.
 - Expedition progress is a horizontal bar; the concept image shows a ring, which would need a dedicated sprite.
 - Weapon sets A/B have no HUD indicator, and the Quick Slot row layout is provisional until it is validated in the Game view.
 - Modular HUD art is integrated for testing; final artistic approval and real multi-process Host/Client, late-join and Host Migration validation remain pending.
-- `RaidMenuView` still carries a static `F — Interactuar` help line, independent of `InteractionPromptText`.
+- `InteractionPromptText` still uses a fixed `F`; only the controls screen reads the real binding.
 - Layout and visuals of the rework (right panel, bottom row, vitals, prompt position) are pending validation in the Game view and Play Mode.
 
 ## Alternatives not selected

@@ -64,11 +64,11 @@ namespace Tests.PlayMode.Presentation
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
             Assert.That(prefab, Is.Not.Null);
-            // The Raid HUD canvas plus the dedicated Settings canvas added with the Raid menu Settings entry (fce29a1d0).
+            // The Raid HUD canvas plus the dedicated Settings and Controls canvases of the Raid menu.
             Canvas[] canvases = prefab.GetComponentsInChildren<Canvas>(true);
-            Assert.That(canvases, Has.Length.EqualTo(2));
+            Assert.That(canvases, Has.Length.EqualTo(3));
             Assert.That(canvases.Count(canvas => canvas.GetComponent<SettingsPanelView>() != null), Is.EqualTo(1));
-            Assert.That(canvases.Count(canvas => canvas.GetComponent<SettingsPanelView>() == null), Is.EqualTo(1));
+            Assert.That(canvases.Count(canvas => canvas.GetComponent<ControlsPanelView>() != null), Is.EqualTo(1));
             Assert.That(prefab.GetComponentsInChildren<RaidHudPresenter>(true), Has.Length.EqualTo(1));
             Assert.That(prefab.GetComponentsInChildren<RaidHudView>(true), Has.Length.EqualTo(1));
             Assert.That(prefab.GetComponentsInChildren<RaidTeammateHudPresenter>(true), Has.Length.EqualTo(1));
