@@ -339,7 +339,7 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup, IPooledNetwor
         }
 
         // 2. Validate request and availability
-        if (!CanInteract(request))
+        if (!CanInteract(request) || HostMigrationLootGate.IsSuspended(Runner))
         {
             return InteractionResult.Rejected(InteractionFailureReason.TargetUnavailable);
         }
@@ -516,7 +516,8 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup, IPooledNetwor
         collectedCooldown = default;
 
         if (!HasStateAuthority || !IsAvailable || _resolvedLootDefinition == null ||
-            SynchronizedAmount <= 0 || maxAdmissibleAmount <= 0 || goblinId.Value == 0)
+            SynchronizedAmount <= 0 || maxAdmissibleAmount <= 0 || goblinId.Value == 0 ||
+            HostMigrationLootGate.IsSuspended(Runner))
         {
             return false;
         }

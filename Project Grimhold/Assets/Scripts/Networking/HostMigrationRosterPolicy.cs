@@ -11,6 +11,35 @@ public enum HistoricHostRosterClass
 public static class HostMigrationRosterPolicy
 {
     /// <summary>
+    /// Resolves the Host whose departure caused the migration (TASK-403): the recorded replacement Host after a chained migration,
+    /// otherwise the Host frozen at launch.
+    /// </summary>
+    public static ProfileId ResolveOperationalHost(
+        RaidLaunchContext launchContext,
+        RaidParticipantId operationalHostParticipantId)
+    {
+        if (launchContext == null)
+        {
+            return default;
+        }
+
+        if (operationalHostParticipantId.IsValid)
+        {
+            foreach (ProfileId profileId in launchContext.ParticipantProfileIds)
+            {
+                if (RaidParticipantIdAssignment.TryResolve(
+                        launchContext.ParticipantProfileIds, profileId, out RaidParticipantId participantId) &&
+                    participantId.Equals(operationalHostParticipantId))
+                {
+                    return profileId;
+                }
+            }
+        }
+
+        return launchContext.HostProfileId;
+    }
+
+    /// <summary>
     /// Classifies the historical Host from replicated participant state only. A Host that confirmed
     /// a voluntary Abandon already generated its corpse (Aborted), so it is terminal even if it
     /// dropped before pressing Return; otherwise the outgoing Host replicates its resolution as

@@ -104,7 +104,7 @@ public sealed class NetworkLootContainerInteractable : NetworkBehaviour, IIntera
             return InteractionResult.Rejected(InteractionFailureReason.MissingStateAuthority);
         }
 
-        if (!CanInteract(request))
+        if (!CanInteract(request) || HostMigrationLootGate.IsSuspended(Runner))
         {
             return InteractionResult.Rejected(InteractionFailureReason.TargetUnavailable);
         }

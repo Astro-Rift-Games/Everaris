@@ -218,7 +218,8 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         _hasPendingAuthorityRequest = false;
 
         EquipmentOperationResult result = EquipmentOperationResult.InvalidRequest;
-        if (requestKind == EquipmentRequestKind.Equip)
+        if (HostMigrationLootGate.IsSuspended(Runner)) result = EquipmentOperationResult.PlayerUnavailable;
+        else if (requestKind == EquipmentRequestKind.Equip)
         {
             result = sourceInventorySlotIndex == -1 && expectedInventoryRevision == -1
                 ? TryEquipAuthority(catalogIndex, slot)

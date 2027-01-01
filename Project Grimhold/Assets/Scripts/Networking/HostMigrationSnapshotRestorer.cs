@@ -229,6 +229,10 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
         }
     }
 
+    private static bool IsCorpse(NetworkObject body) =>
+        NetworkSpawnManager.IsLootableCorpse(body) ||
+        (body.TryGetBehaviour(out PlayerCharacter character) && !character.IsAlive);
+
     private void ApplyEntityIdFixups()
     {
         foreach (var obj in _restoredDynamicObjects.Values)
@@ -387,6 +391,12 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                     if (_restoredDynamicObjects.TryGetValue(oldParticipantId, out NetworkObject restoredParticipant))
                     {
                         avatarLink.SetRestoredParticipant(restoredParticipant.Id);
+                    }
+                    else if (IsCorpse(obj))
+                    {
+                        // TASK-403: a corpse outlives its participant (a departed Abandon, or an earlier roster seal). Only the
+                        // stale link is dropped: failing here would end the Raid for everybody.
+                        avatarLink.SetRestoredParticipant(default);
                     }
                     else
                     {

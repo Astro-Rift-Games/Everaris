@@ -62,6 +62,7 @@ public sealed class PlayerLootSplitNetworkController : NetworkBehaviour
         hasStateAuthority && invokeInfo.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
 
     private bool CanAct() => _dependenciesValid && _character.IsAlive &&
+        !HostMigrationLootGate.IsSuspended(Runner) &&
         !PlayerDownedGate.IsDowned(_character) &&
         CombatActionCompatibilityRules.CanStartLootOperation(
             _abilityRuntime != null && _abilityRuntime.HasActiveExecution,

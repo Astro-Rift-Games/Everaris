@@ -343,6 +343,7 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
     }
 
     private bool CanLockpick() => _dependenciesValid && _lootReceiver != null &&
+        !HostMigrationLootGate.IsSuspended(Runner) &&
         LockpickChannelRules.IsValidDuration(_lockpickDurationSeconds) &&
         (_matchController == null || _matchController.Phase == NetworkMatchController.MatchPhase.InProgress) &&
         _character != null && _character.IsAlive && !PlayerDownedGate.IsDowned(_character) &&

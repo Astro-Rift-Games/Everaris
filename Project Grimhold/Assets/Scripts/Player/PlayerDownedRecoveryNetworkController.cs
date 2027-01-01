@@ -544,7 +544,8 @@ public sealed class PlayerDownedRecoveryNetworkController :
     /// </summary>
     private void CompleteHandoff(PlayerCharacter giver)
     {
-        bool transferred = CanBeginHandoff(giver, true) &&
+        bool transferred = !HostMigrationLootGate.IsSuspended(Runner) &&
+                           CanBeginHandoff(giver, true) &&
                            giver.TryGetComponent(out PlayerLootReceiver giverLoot) &&
                            LootTransferTransaction.Execute(
                                giverLoot,

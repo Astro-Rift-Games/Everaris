@@ -918,6 +918,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     {
         if (_matchController == null && Runner != null) _matchController = Runner.GetComponent<NetworkMatchController>();
         return _character != null && _character.IsAlive &&
+            !HostMigrationLootGate.IsSuspended(Runner) &&
             !PlayerDownedGate.IsDowned(_character) &&
             !PlayerConsumptionGate.IsConsuming(_character) &&
             !PlayerStunGate.IsStunned(_character) &&
@@ -1112,7 +1113,8 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         Span<EquipmentUnitNetworkData> records = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         if (request.ExpectedInventoryRevision < 0 || request.ExpectedInventoryRevision != Revision)
             return RaidGemSocketFailure.StaleRequest;
-        if (!HasStateAuthority || _lootCatalog == null || !TryReadState(slots, records))
+        if (!HasStateAuthority || _lootCatalog == null || HostMigrationLootGate.IsSuspended(Runner) ||
+            !TryReadState(slots, records))
             return RaidGemSocketFailure.Unavailable;
         EquipmentUnitNetworkData oldRecord = records[request.TargetSlot];
         int installedSocketIndex = FindFirstEmptySocketIndex(_lootCatalog, request.TargetCatalogIndex, oldRecord);

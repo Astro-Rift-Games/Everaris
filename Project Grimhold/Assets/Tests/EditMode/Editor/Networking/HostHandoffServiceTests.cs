@@ -11,6 +11,18 @@ using Assert = NUnit.Framework.Assert;
 /// </summary>
 public sealed class HostHandoffServiceTests
 {
+    [Test]
+    public void SealedSnapshot_ReportsAcceptanceAndNeverThrows()
+    {
+        Assert.IsTrue(HostHandoffService.TryPublishSealedSnapshotAsync(() => Task.FromResult(true)).GetAwaiter().GetResult());
+        Assert.IsFalse(HostHandoffService.TryPublishSealedSnapshotAsync(() => Task.FromResult(false)).GetAwaiter().GetResult());
+
+        UnityEngine.TestTools.LogAssert.Expect(
+            UnityEngine.LogType.Exception, new System.Text.RegularExpressions.Regex("push failed"));
+        Assert.IsFalse(HostHandoffService.TryPublishSealedSnapshotAsync(
+            () => throw new System.InvalidOperationException("push failed")).GetAwaiter().GetResult());
+    }
+
     private sealed class RecordingRunner : IHostHandoffRunner
     {
         public readonly List<string> Calls = new List<string>();
@@ -21,9 +33,18 @@ public sealed class HostHandoffServiceTests
         public int ConnectedRaidingRemoteParticipants { get; set; } = 1;
         public bool PushResult { get; set; } = true;
 
+        public System.Exception PushException { get; set; }
+
+        public void SetLootSuspended(bool suspended) => Calls.Add("suspended:" + suspended);
+
         public Task<bool> PushSnapshotAsync()
         {
             Calls.Add("push");
+            if (PushException != null)
+            {
+                return Task.FromException<bool>(PushException);
+            }
+
             return Task.FromResult(PushResult);
         }
 
@@ -57,6 +78,39 @@ public sealed class HostHandoffServiceTests
 
         Assert.That(outcome, Is.EqualTo(HostHandoffOutcome.SnapshotRejected));
         Assert.That(runner.Calls, Is.EqualTo(new[] { "push" }));
+    }
+
+    /// <summary>TASK-403: loot changed after the accepted snapshot would be lost, so it stops before the snapshot is taken.</summary>
+    [Test]
+    public async Task Handoff_SuspendsLootBeforeTheSnapshotAndKeepsItSuspended()
+    {
+        var runner = new RecordingRunner();
+
+        await HostHandoffService.TryHandOffAsync(runner, setLootSuspended: runner.SetLootSuspended);
+
+        Assert.That(
+            runner.Calls,
+            Is.EqualTo(new[] { "suspended:True", "push", "shutdown:" + ShutdownReason.HostMigration }));
+    }
+
+    [Test]
+    public async Task SnapshotRejected_ResumesLoot()
+    {
+        var runner = new RecordingRunner { PushResult = false };
+
+        await HostHandoffService.TryHandOffAsync(runner, setLootSuspended: runner.SetLootSuspended);
+
+        Assert.That(runner.Calls, Is.EqualTo(new[] { "suspended:True", "push", "suspended:False" }));
+    }
+
+    [Test]
+    public void SnapshotFault_ResumesLoot()
+    {
+        var runner = new RecordingRunner { PushException = new System.InvalidOperationException("push") };
+
+        Assert.ThrowsAsync<System.InvalidOperationException>(
+            () => HostHandoffService.TryHandOffAsync(runner, setLootSuspended: runner.SetLootSuspended));
+        Assert.That(runner.Calls, Is.EqualTo(new[] { "suspended:True", "push", "suspended:False" }));
     }
 
     [Test]

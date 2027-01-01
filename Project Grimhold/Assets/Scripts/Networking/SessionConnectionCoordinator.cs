@@ -646,11 +646,19 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
     private async Task AttemptHostHandoffAsync(NetworkRunner runner)
     {
         HostHandoffOutcome outcome = HostHandoffOutcome.Stayed;
+        NetworkSpawnManager spawnManager = runner.GetComponent<NetworkSpawnManager>();
         try
         {
             outcome = await HostHandoffService.TryHandOffAsync(
                 new FusionHostHandoffRunner(runner),
-                beforeShutdown: () => _outgoingHostHandoff = true);
+                beforeShutdown: () => _outgoingHostHandoff = true,
+                setLootSuspended: suspended =>
+                {
+                    if (spawnManager != null)
+                    {
+                        spawnManager.IsHostHandoffInProgress = suspended;
+                    }
+                });
         }
         catch (Exception exception)
         {

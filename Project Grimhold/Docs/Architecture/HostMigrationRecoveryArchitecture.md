@@ -91,10 +91,42 @@ The operational Host is runner-scoped. `NetworkSpawnManager.TryResolveReturnRequ
 derives it from the State Authority peer; the frozen `RaidLaunchContext.HostProfileId`
 identifies only the historical Host of the original runner.
 
-**Known limitation (chained migration).** `RaidLaunchContext.HostProfileId` is not
-rebuilt after a migration, so a second migration would not recognize the intermediate
-Host as historical. The first migration is classified correctly. Outside the FIX-50
-acceptance; unvalidated.
+### Chained migration (TASK-403)
+
+`NetworkMatchController.OperationalHostParticipantId` is replicated and records the participant that
+took the Host role over. It stays invalid until the first migration, when the Host is still the frozen one
+(`HostMigrationRosterPolicy.ResolveOperationalHost`). The replacement Host reads it from the restored snapshot,
+which names the Host that departed, and overwrites it with itself before opening the recovery window, because
+an automatic snapshot can be taken inside that window.
+
+- The source Host and the frozen Host both count as departed: neither is awaited nor readmitted. The frozen Host
+  can still be in the snapshot when the intermediate Host dropped before sealing.
+- The notice names the source Host.
+- After adoption the replacement Host pushes one snapshot (`HostHandoffService.TryPublishSealedSnapshotAsync`), so a
+  second loss does not depend on the 10 s automatic interval. It is best effort: a rejected push is logged and never
+  undoes the migration. A Host lost before that push resumes from the last snapshot Photon holds.
+- Photon selects the new Host. The project has no election of its own.
+- A kept corpse outlives its participant, so a later snapshot carries it with a link to an object that is not there. The
+  restorer drops the stale link (`HostMigrationSnapshotRestorer.ApplyEntityIdFixups`) and the corpse stays lootable. This also
+  applies to a first migration after a Client abandoned and left. A living avatar without its participant still fails the restore.
+- A profile closed by an earlier migration has no participant in the next snapshot and cannot come back: reconnects without a
+  retained participant are refused and the recovery window never creates a participant.
+- Each peer can follow a further migration only after it adopted its own replacement runner. Before that, its launcher still
+  owns the previous runner and rejects the nested migration; that peer ends by its 65 s lifecycle budget as a failed migration.
+- A Client that came back through the in-app reconnect has no `RaidLaunchContext`, so `OnHostMigration` rejects it. It can
+  neither follow a later migration nor be promoted. Open follow-up.
+
+### Loot suspension (TASK-403, AUD-INV-Q10)
+
+`HostMigrationLootSuspensionPolicy` suspends the loot operations listed below on State Authority from the moment a Host starts a
+handoff until it is rejected, and on a replacement Host from its start until the roster is `Closed` (`Failed` stays
+suspended). It is server only: a replacement Client never leaves `Inactive`, so a Client-side check would block it forever.
+
+`HostMigrationLootGate.IsSuspended(runner)` is read by container transfer, drop, split/merge, sort, gem socketing, equip and
+unequip, container opening, lockpicking, pickup collection, the Dungeon socket Altar, the Downed handoff and the goblin
+dislodge/collection. A refused request uses the rejection its controller already had, so nothing is left in flight; an Altar
+ritual is interrupted without cost. Not suspended: weapon-set swapping (moves no item), consumable use
+(`PlayerConsumableNetworkController`) and the conversion of a dead body into its corpse.
 
 ## Authority and routing
 
@@ -197,7 +229,8 @@ new Loot policy for that material closure.
 An unrecovered `Defeated` profile loses its participant, `PlayerObject`, routing,
 and Input Authority and becomes terminal/no-rejoin. The independent defeated
 avatar/corpse NetworkObject and its `NetworkLootContainer` remain authoritative;
-only the separate `NetworkRaidParticipant` is despawned. After an abrupt loss the historical
+only the separate `NetworkRaidParticipant` is despawned. The same holds for an `Aborted` profile whose body already became
+a lootable corpse (a confirmed Abandon): the corpse belongs to the room and is never despawned at seal (TASK-403). After an abrupt loss the historical
 Host is unresolved and finalized by the same state-dependent rules (`Aborted` when its exit was
 not resolved), and never blocks sealing. A Host whose exit was already resolved is instead
 released as departed-terminal and is not finalized again
@@ -220,6 +253,10 @@ then reenables normal evaluation. A Raid with recovered `Raiding` participants
 continues `InProgress`. A sealed roster with none may legitimately transition to
 `Closing`/`Finished` only with `NaturalCompletion`; that post-recovery phase is
 not treated as migration failure.
+
+Quick Slots are not part of the snapshot: they are `LootId` bindings in the local profile and resolve against the restored
+inventory. Utility cooldown deadlines are copied with each holder (player, pickup, container, goblin bag). The goblin
+dislodge immunity (`GoblinDislodgeCooldownRegistry`) is Host-local and restarts after a migration.
 
 `SessionStartupContext.HostMigrationResume` remains the no-bootstrap boundary.
 Restored objects use `CopyStateFrom`, reference fixups, and restore guards in
@@ -485,7 +522,9 @@ EditMode tests cover role routing, startup suppression, completion semantics,
 eligibility policy, and the voluntary-exit rules (`HostHandoffPolicyTests`,
 `HostHandoffServiceTests`, `HostMigrationRosterPolicyTests`, `HostMigrationRetentionPolicyTests`,
 `RaidSessionGatePolicyTests`, `HostHandoffAnnouncementTests`). PlayMode must cover
-defeated-participant despawn while corpse and loot remain registered and interactable. The
+defeated-participant despawn while corpse and loot remain registered and interactable.
+`HostMigrationLootSuspensionPlayModeTests` and `HostMigrationRosterSealPlayModeTests` (TASK-403) cover the loot suspension,
+the seal of unrecovered participants and the chained roster on a single runner. The
 decisive acceptance test is a fresh multi-process Host plus at least two Clients, with one
 Client promoted to Host and the other adopting as Client. Single Runner validation is not
 evidence of real Host Migration behavior.

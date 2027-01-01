@@ -32,6 +32,13 @@ public sealed class NetworkMatchController : NetworkBehaviour
     [Networked]
     public NetworkString<_32> RaidGenerationId { get; private set; }
 
+    /// <summary>
+    /// Participant that took the Host role over in a Host Migration (TASK-403). Invalid until the first one: the Host is then the
+    /// one frozen in <see cref="RaidLaunchContext.HostProfileId"/>. A later migration reads it to know which Host departed.
+    /// </summary>
+    [Networked]
+    public RaidParticipantId OperationalHostParticipantId { get; private set; }
+
     [Networked]
     public RaidClosureState ClosureState { get; private set; }
 
@@ -289,6 +296,17 @@ public sealed class NetworkMatchController : NetworkBehaviour
         }
 
         _hasObservedParticipant |= snapshotHadRaidingParticipant;
+    }
+
+    /// <summary>State Authority: records the participant that now runs the Raid as the replacement Host.</summary>
+    internal void SetOperationalHost(RaidParticipantId participantId)
+    {
+        if (!HasStateAuthority)
+        {
+            throw new InvalidOperationException("Only State Authority can record the operational Host.");
+        }
+
+        OperationalHostParticipantId = participantId;
     }
 
     private void BeginClosure(RaidClosureReason reason)

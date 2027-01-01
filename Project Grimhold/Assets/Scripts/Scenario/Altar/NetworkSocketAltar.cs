@@ -327,6 +327,12 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
             return;
         }
 
+        if (HostMigrationLootGate.IsSuspended(Runner))
+        {
+            Interrupt(SocketAltarOutcomeReason.RuleRejected, SocketAltarFailure.InvalidRequest);
+            return;
+        }
+
         bool occupantResolved = TryRefreshOccupant();
         SocketAltarActorSnapshot actor = occupantResolved
             ? Snapshot(_occupant, OccupantPlayer, RitualDamageBaselinePlusOne, ritualRunning: true)
@@ -345,7 +351,7 @@ public sealed class NetworkSocketAltar : NetworkBehaviour, IInteractable, IAfter
 
     private void ProcessRequest(NetworkObject avatar, PlayerRef player, in SocketAltarRitualRequest request)
     {
-        if (!TryResolveOccupant(avatar, out Occupant requester))
+        if (HostMigrationLootGate.IsSuspended(Runner) || !TryResolveOccupant(avatar, out Occupant requester))
         {
             Reject(player, SocketAltarOutcomeReason.RuleRejected, SocketAltarFailure.InvalidRequest);
             return;

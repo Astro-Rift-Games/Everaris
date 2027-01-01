@@ -35,9 +35,12 @@ public static class HostHandoffService
 {
     /// <param name="beforeShutdown">Invoked after the snapshot is accepted and right before the
     /// HostMigration shutdown, so the caller can mark the shutdown as its own outgoing handoff.</param>
+    /// <param name="setLootSuspended">TASK-403: receives true before the snapshot is taken, so no loot changes after it, and
+    /// false when the Host keeps the room.</param>
     public static async Task<HostHandoffOutcome> TryHandOffAsync(
         IHostHandoffRunner runner,
-        System.Action beforeShutdown = null)
+        System.Action beforeShutdown = null,
+        System.Action<bool> setLootSuspended = null)
     {
         if (runner == null || !runner.IsRunning)
         {
@@ -60,7 +63,21 @@ public static class HostHandoffService
         }
 
         // Without an accepted snapshot the cloud has nothing to resume, so the Host stays.
-        if (!await runner.PushSnapshotAsync())
+        setLootSuspended?.Invoke(true);
+        bool snapshotAccepted = false;
+        try
+        {
+            snapshotAccepted = await runner.PushSnapshotAsync();
+        }
+        finally
+        {
+            if (!snapshotAccepted)
+            {
+                setLootSuspended?.Invoke(false);
+            }
+        }
+
+        if (!snapshotAccepted)
         {
             return HostHandoffOutcome.SnapshotRejected;
         }
@@ -68,6 +85,23 @@ public static class HostHandoffService
         beforeShutdown?.Invoke();
         await runner.ShutdownAsync(ShutdownReason.HostMigration);
         return HostHandoffOutcome.HandedOff;
+    }
+
+    /// <summary>
+    /// TASK-403: publishes the sealed Raid as soon as a replacement Host takes over, so that a second Host loss resumes from the
+    /// sealed state and not from the next automatic snapshot. Best effort: a rejected or failed push never undoes the migration.
+    /// </summary>
+    internal static async Task<bool> TryPublishSealedSnapshotAsync(System.Func<Task<bool>> pushSnapshot)
+    {
+        try
+        {
+            return await pushSnapshot();
+        }
+        catch (System.Exception exception)
+        {
+            UnityEngine.Debug.LogException(exception);
+            return false;
+        }
     }
 }
 

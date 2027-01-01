@@ -202,8 +202,9 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
 
     private bool IsGameplayPhaseActive()
     {
-        return _matchController == null ||
-               _matchController.Phase == NetworkMatchController.MatchPhase.InProgress;
+        return !HostMigrationLootGate.IsSuspended(Runner) &&
+               (_matchController == null ||
+                _matchController.Phase == NetworkMatchController.MatchPhase.InProgress);
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

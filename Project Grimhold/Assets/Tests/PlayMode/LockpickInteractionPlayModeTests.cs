@@ -163,6 +163,21 @@ public sealed class LockpickInteractionPlayModeTests
         AssertInterrupted();
     }
 
+    /// <summary>TASK-403: a channel running when the Host migrates or hands off is cancelled without spending the pick.</summary>
+    [UnityTest]
+    public IEnumerator HostMigrationSuspension_CancelsAndRefusesWithoutSpending()
+    {
+        yield return Begin();
+        var manager = _runner.gameObject.AddComponent<NetworkSpawnManager>();
+        yield return StartChannel();
+        manager.Test_SetHostMigrationRecoveryState(NetworkSpawnManager.HostMigrationRecoveryWindowState.Open);
+        yield return WaitFor(() => !_interaction.IsLockpicking);
+        AssertInterrupted();
+        yield return Execute(() => Assert.That(Interact().Success, Is.False));
+        Assert.That(_interaction.IsLockpicking, Is.False);
+        AssertInterrupted();
+    }
+
     private void AssertInterrupted()
     {
         Assert.That((bool)_chest.IsLocked, Is.True);

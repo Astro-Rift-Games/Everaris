@@ -182,8 +182,9 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
 
     private bool IsGameplayPhaseActive()
     {
-        return _matchController == null ||
-               _matchController.Phase == NetworkMatchController.MatchPhase.InProgress;
+        return !HostMigrationLootGate.IsSuspended(Runner) &&
+               (_matchController == null ||
+                _matchController.Phase == NetworkMatchController.MatchPhase.InProgress);
     }
 
     [Rpc(
@@ -496,7 +497,7 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
         ulong seed)
     {
         if (!HasStateAuthority || !_dependenciesValid || _lootReceiver == null || _lootCatalog == null ||
-            !_pickupPrefab.IsValid || maxSlots <= 0)
+            !_pickupPrefab.IsValid || maxSlots <= 0 || HostMigrationLootGate.IsSuspended(Runner))
         {
             return 0;
         }

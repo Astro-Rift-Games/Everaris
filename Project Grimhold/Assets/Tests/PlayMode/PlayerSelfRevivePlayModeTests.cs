@@ -370,6 +370,24 @@ namespace Tests.PlayMode.Downed
             AssertHandoffInterrupted(target, giver, DownedRecoveryInterruptReason.ReviverDamaged, 2, giverRevision, targetRevision);
         }
 
+        /// <summary>TASK-403: the Self-reviver stays with its giver when a Host Migration suspends loot during the handoff.</summary>
+        [UnityTest]
+        public IEnumerator Handoff_DuringHostMigrationSuspension_LeavesTheItemWithTheGiver()
+        {
+            yield return StartRunnerAndLoadPlayer();
+            var manager = _runner.gameObject.AddComponent<NetworkSpawnManager>();
+            Avatar target = SpawnAvatar(Vector3.zero);
+            Avatar giver = SpawnAvatar(Vector3.right);
+            yield return GiveSelfReviver(giver);
+            yield return Down(target);
+            int giverRevision = giver.Receiver.Revision;
+            int targetRevision = target.Receiver.Revision;
+            yield return TapIntoHandoff(target, giver);
+            manager.Test_SetHostMigrationRecoveryState(NetworkSpawnManager.HostMigrationRecoveryWindowState.Open);
+            yield return WaitUntil(() => target.Recovery.Kind != RecoveryKind.Handoff);
+            AssertHandoffInterrupted(target, giver, DownedRecoveryInterruptReason.HandoffRejected, 1, giverRevision, targetRevision);
+        }
+
         private IEnumerator AssertBlockedTap(Avatar target, Avatar giver, int targetItems, bool quotaUsed, int sequence)
         {
             int targetRevision = target.Receiver.Revision;

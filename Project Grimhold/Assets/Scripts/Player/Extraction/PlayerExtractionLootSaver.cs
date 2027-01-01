@@ -1386,11 +1386,13 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
 
     private bool TryResolvePendingParticipant()
     {
-        if (_participant != null)
+        // A corpse outlives its participant once the participation is closed (TASK-403), so a cached reference can be despawned.
+        if (_participant != null && _participant.Object != null && _participant.Object.IsValid)
         {
             return true;
         }
 
+        _participant = null;
         return _participantLink != null && _participantLink.TryResolveParticipant(out _participant);
     }
 

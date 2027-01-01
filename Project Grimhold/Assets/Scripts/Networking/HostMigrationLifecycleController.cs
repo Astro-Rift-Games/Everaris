@@ -128,7 +128,7 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
         RaidLootTraceabilityLedger.ResetForHostMigration(runner);
 
         // The outgoing Host's participant still exists in this peer's replicated view right now.
-        _departedHostName = spawnManager.GetParticipantDisplayName(_launchContext.HostProfileId);
+        _departedHostName = spawnManager.GetParticipantDisplayName(spawnManager.OperationalHostProfileId);
 
         _migrationCancellation?.Cancel();
         _migrationCancellation?.Dispose();
@@ -365,6 +365,11 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
             Debug.Log(
                 $"[HM-MULTI] Replacement adopted as RecoveredAs{role}.",
                 this);
+            if (role == HostMigrationReplacementRole.Host)
+            {
+                // Not awaited inside the lifecycle: the migration already succeeded and this push must not extend it.
+                _ = PublishSealedSnapshotAsync(replacement.Runner);
+            }
         }
         catch (Exception exception)
         {
@@ -382,6 +387,12 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
                 Destroy(oldRunnerObject);
             }
         }
+    }
+
+    private static async Task PublishSealedSnapshotAsync(NetworkRunner runner)
+    {
+        bool accepted = await HostHandoffService.TryPublishSealedSnapshotAsync(() => runner.PushHostMigrationSnapshot());
+        Debug.Log($"[HM-MULTI] Sealed snapshot published. Accepted={accepted}.");
     }
 
     private static void ValidateHostCompletion(

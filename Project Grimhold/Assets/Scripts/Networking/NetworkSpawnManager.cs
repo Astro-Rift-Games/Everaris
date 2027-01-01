@@ -246,6 +246,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     private TaskCompletionSource<bool> _hostMigrationRosterChanged;
     private HostMigrationRecoveryWindowState _hostMigrationRecoveryState;
     private bool _hostMigrationSnapshotHadRaidingParticipant;
+    private ProfileId _hostMigrationSourceHostProfileId;
     private IRaidAdmissionVerifier _admissionVerifier;
 
     public void SetAdmissionVerifierForTesting(IRaidAdmissionVerifier verifier)
@@ -277,6 +278,17 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     internal bool IsHostMigrationRecoveryInProgress =>
         _hostMigrationRecoveryState == HostMigrationRecoveryWindowState.Open ||
         _hostMigrationRecoveryState == HostMigrationRecoveryWindowState.Sealing;
+
+    /// <summary>True on the outgoing Host from its handoff snapshot until the shutdown, or until the handoff is abandoned.</summary>
+    internal bool IsHostHandoffInProgress { get; set; }
+
+    /// <summary>TASK-403: no loot may change while the session migrates or reconciles authority.</summary>
+    internal bool IsLootMutationSuspended(bool isServer) =>
+        HostMigrationLootSuspensionPolicy.IsSuspended(
+            isServer,
+            IsHostMigrationResume,
+            _hostMigrationRecoveryState,
+            IsHostHandoffInProgress);
 
     /// <summary>
     /// Exposes the linked coordinator.
@@ -975,6 +987,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             : null;
         _hostMigrationRecoveryState = HostMigrationRecoveryWindowState.Inactive;
         _hostMigrationSnapshotHadRaidingParticipant = false;
+        _hostMigrationSourceHostProfileId = default;
 
         Debug.Log($"[NetworkSpawnManager] Initialized for runner: {runner.name}");
         return true;
@@ -1933,9 +1946,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             if (_hostMigrationRecoveryState == HostMigrationRecoveryWindowState.Open)
             {
                 TimeSpan remaining = GetRemaining(lifecycleDeadline);
-                TimeSpan recoveryWindow = remaining < TimeSpan.FromSeconds(30)
+                TimeSpan recoveryWindow = remaining < HostMigrationReconnectWindow
                     ? remaining
-                    : TimeSpan.FromSeconds(30);
+                    : HostMigrationReconnectWindow;
                 await RunHostMigrationRecoveryWindowAsync(
                     recoveryWindow,
                     lifecycleDeadline,
@@ -2165,6 +2178,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _hostMigrationRetainedProfiles.Clear();
         _hostMigrationRecoveredProfiles.Clear();
         _hostMigrationSnapshotHadRaidingParticipant = false;
+        RecordReplacementHost();
         var restoredAvatarIds = new HashSet<NetworkId>();
 
         foreach (KeyValuePair<ProfileId, NetworkObject> pair in restoredParticipants)
@@ -2204,7 +2218,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             _hostMigrationSnapshotHadRaidingParticipant |=
                 participant.State == RaidParticipantState.Raiding;
 
-            if (profileId == _launchContext.HostProfileId)
+            if (IsDepartedHostProfile(profileId))
             {
                 if (HostMigrationRosterPolicy.ClassifyHistoricHost(
                         participant.State,
@@ -2248,7 +2262,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             }
             else if (IsHostMigrationRecoveryEligible(
                     profileId,
-                    _launchContext.HostProfileId,
+                    _hostMigrationSourceHostProfileId,
                     participant.State,
                     participant.IsReturnAuthorized,
                     terminalKnown: terminal,
@@ -2272,6 +2286,46 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             }
         }
     }
+
+    /// <summary>Longest time a restored participant has to reconnect before the roster is sealed without it.</summary>
+    internal static readonly TimeSpan HostMigrationReconnectWindow = TimeSpan.FromSeconds(30);
+
+    /// <summary>The profile that currently runs the Raid: the last replacement Host, or the Host frozen at launch.</summary>
+    internal ProfileId OperationalHostProfileId =>
+        HostMigrationRosterPolicy.ResolveOperationalHost(
+            _launchContext,
+            _matchController != null && _matchController.Object != null && _matchController.Object.IsValid
+                ? _matchController.OperationalHostParticipantId
+                : default);
+
+    /// <summary>
+    /// Keeps the Host the snapshot came from, then replaces it with this peer so that a later migration knows who departed. It is
+    /// written before the seal because an automatic snapshot can be taken during the recovery window.
+    /// </summary>
+    private void RecordReplacementHost()
+    {
+        _hostMigrationSourceHostProfileId = OperationalHostProfileId;
+        if (!RaidParticipantIdAssignment.TryResolve(
+                _launchContext.ParticipantProfileIds,
+                _launchContext.LocalProfileId,
+                out RaidParticipantId replacementHost))
+        {
+            throw new InvalidOperationException("The replacement Host has no participant identity in the frozen roster.");
+        }
+
+        _matchController.SetOperationalHost(replacementHost);
+    }
+
+    /// <summary>
+    /// A previous Host never rejoins through the recovery window. The frozen Host also counts after a chained migration: it can still
+    /// be in the snapshot when the intermediate Host dropped before sealing its roster.
+    /// </summary>
+    private bool IsDepartedHostProfile(ProfileId profileId) =>
+        profileId.IsValid &&
+        (profileId == _launchContext.HostProfileId || profileId == _hostMigrationSourceHostProfileId);
+
+    internal static bool IsLootableCorpse(NetworkObject body) =>
+        body.TryGetBehaviour(out NetworkLootContainer container) && container.IsInitialized && container.IsAvailable;
 
     internal static bool IsHostMigrationRecoveryEligible(
         ProfileId profileId,
@@ -2533,7 +2587,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             if (HostMigrationRetentionPolicy.ClassifyUnrecoveredAtSeal(
                     participant.State,
                     participant.ExtractionExperiencePhase,
-                    profileId == _launchContext.HostProfileId) ==
+                    IsDepartedHostProfile(profileId)) ==
                 HostMigrationUnrecoveredSealAction.KeepObjectsTerminal)
             {
                 // FIX-51: same rule as a non-migration disconnect of an Extracted participant whose
@@ -2608,7 +2662,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             _controlledReturns.MarkTerminal(
                 new ControlledReturnKey(profileId.Value, generationId));
 
-            if (finalizedState != RaidParticipantState.Defeated && avatar != null)
+            // TASK-403: a body that already became a lootable corpse (an Abandon) belongs to the room, as after a normal departure.
+            if (finalizedState != RaidParticipantState.Defeated && avatar != null && !IsLootableCorpse(avatar))
             {
                 _runner.Despawn(avatar);
             }
@@ -3081,7 +3136,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 !TryValidateEarlyHostMigrationToken(
                     token,
                     out ProfileId migrationProfileId) ||
-                migrationProfileId == _launchContext.HostProfileId)
+                IsDepartedHostProfile(migrationProfileId))
             {
                 Debug.LogWarning(
                     "[HM-MULTI] Refusing reconnect outside the open recovery boundary or for an invalid profile.",
@@ -3385,7 +3440,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         if (!TryGetJoinData(runner, player, out PlayerJoinData joinData) ||
             !joinData.ProfileId.IsValid ||
             _launchContext == null ||
-            joinData.ProfileId == _launchContext.HostProfileId ||
+            IsDepartedHostProfile(joinData.ProfileId) ||
             !RaidSessionRules.ContainsProfile(
                 _launchContext.ParticipantProfileIds,
                 joinData.ProfileId) ||

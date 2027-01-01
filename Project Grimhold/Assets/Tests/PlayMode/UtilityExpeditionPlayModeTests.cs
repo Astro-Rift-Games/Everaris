@@ -516,6 +516,54 @@ namespace Tests.PlayMode.Utilities
             Assert.That(corpse.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(targetTick));
         }
 
+        /// <summary>TASK-403: Host Migration restores by CopyStateFrom; the deadline must survive in every holder of a Utility.</summary>
+        [UnityTest]
+        public IEnumerator UtilityCooldown_IsCopiedExactly_ForThePlayer_ThePickup_TheContainer_AndTheGoblinBag()
+        {
+            yield return Begin();
+            var source = SpawnAvatar(1, Vector3.zero).GetComponent<PlayerConsumableNetworkController>();
+            var restored = SpawnAvatar(2, new Vector3(5f, 0f, 0f)).GetComponent<PlayerConsumableNetworkController>();
+            yield return InSimulation(() => AddLoot(source.GetComponent<PlayerLootReceiver>(), CompassId, 1));
+            yield return StartCompassCooldown(source);
+            TickTimer expected = source.GetUtilityCooldown(CompassId);
+            Assert.That(restored.GetUtilityCooldown(CompassId).IsRunning, Is.False, "Control: nothing was copied yet.");
+
+            var container = SpawnContainer(new Vector3(30f, 1f, 0f));
+            var restoredContainer = SpawnContainer(new Vector3(32f, 1f, 0f));
+            var goblinPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<NetworkObject>(GoblinPrefabPath);
+            var goblin = _runner.Spawn(goblinPrefab, new Vector3(30f, 0f, 0f), Quaternion.identity).GetComponent<GoblinLootBagController>();
+            var restoredGoblin = _runner.Spawn(goblinPrefab, new Vector3(34f, 0f, 0f), Quaternion.identity)
+                .GetComponent<GoblinLootBagController>();
+            var corpse = SpawnContainer(new Vector3(34f, 1f, 0f));
+            NetworkLootPickup pickup = null;
+            yield return InSimulation(() =>
+            {
+                restored.CopyStateFrom(source);
+                container.SetUtilityCooldown(CompassId, expected);
+                restoredContainer.CopyStateFrom(container);
+                Assert.That(source.GetComponent<PlayerLootDropNetworkController>()
+                    .TryAuthoritativeDislodgeByGoblin(new EntityId(999), 1, 1f, 2f, 7UL), Is.EqualTo(1));
+                pickup = Array.Find(Object.FindObjectsByType<NetworkLootPickup>(FindObjectsSortMode.None),
+                    candidate => candidate.Runner == _runner && candidate.LootDefinition != null &&
+                        candidate.LootDefinition.LootId == CompassId);
+                Assert.That(pickup, Is.Not.Null);
+                NetworkLootPickup restoredPickup = _runner.Spawn(pickup.Object, new Vector3(40f, 0f, 0f), Quaternion.identity)
+                    .GetComponent<NetworkLootPickup>();
+                restoredPickup.CopyStateFrom(pickup);
+                Assert.That(restoredPickup.CooldownExpiration.TargetTick, Is.EqualTo(expected.TargetTick));
+                _runner.Despawn(restoredPickup.Object);
+
+                Assert.That(goblin.TryCollectFromPickupAuthoritative(pickup, new EntityId(998)), Is.EqualTo(1));
+                restoredGoblin.CopyStateFrom(goblin);
+                restoredGoblin.TransferBonusLootToCorpseAuthoritative(corpse, _runner);
+            });
+
+            Assert.That(restored.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(expected.TargetTick));
+            Assert.That(restoredContainer.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(expected.TargetTick));
+            Assert.That(corpse.GetLootAmount(CompassId), Is.EqualTo(1), "The bag content was copied too.");
+            Assert.That(corpse.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(expected.TargetTick));
+        }
+
         private IEnumerator StartCompassCooldown(PlayerConsumableNetworkController consume)
         {
             Assert.That(consume.TryRequestConsume(CompassId), Is.True);
