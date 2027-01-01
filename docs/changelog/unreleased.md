@@ -4,32 +4,762 @@
 
 Release: Unreleased
 
-774 original commits; 774 canonical entries.
+779 original commits; 779 canonical entries.
 
 ## Canonical classification
 
-332 features; 213 bug fixes; 8 performance; 4 refactoring; 2 architecture & infrastructure; 94 documentation; 59 tests; 24 maintenance; 38 other changes
+335 features; 215 bug fixes; 8 performance; 4 refactoring; 2 architecture & infrastructure; 94 documentation; 59 tests; 24 maintenance; 38 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 45 | 24 | 2 | 0 | 15 | 2 |
+| Abilities | 46 | 25 | 2 | 0 | 15 | 2 |
 | Art & Animation | 66 | 20 | 5 | 0 | 12 | 10 |
 | Audio | 33 | 7 | 1 | 0 | 8 | 10 |
-| Build & Tooling | 213 | 136 | 9 | 2 | 70 | 8 |
-| Combat | 143 | 60 | 7 | 0 | 40 | 4 |
-| Documentation | 97 | 77 | 6 | 0 | 39 | 2 |
-| Extraction | 53 | 50 | 3 | 0 | 15 | 6 |
-| Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 179 | 112 | 8 | 2 | 49 | 7 |
+| Build & Tooling | 215 | 137 | 9 | 2 | 70 | 8 |
+| Combat | 144 | 61 | 7 | 0 | 40 | 4 |
+| Documentation | 100 | 79 | 6 | 0 | 39 | 2 |
+| Extraction | 54 | 52 | 3 | 0 | 15 | 6 |
+| Input | 6 | 2 | 0 | 1 | 3 | 2 |
+| Inventory & Loot | 181 | 114 | 8 | 2 | 49 | 7 |
 | Movement | 28 | 13 | 2 | 0 | 8 | 1 |
-| Networking & Sessions | 110 | 75 | 3 | 0 | 30 | 3 |
-| Persistence & Backend | 104 | 91 | 5 | 1 | 31 | 4 |
-| Tests | 257 | 183 | 11 | 2 | 81 | 6 |
-| UI | 81 | 46 | 4 | 0 | 24 | 9 |
+| Networking & Sessions | 112 | 77 | 3 | 0 | 30 | 3 |
+| Persistence & Backend | 105 | 92 | 5 | 1 | 31 | 4 |
+| Tests | 260 | 185 | 11 | 2 | 81 | 6 |
+| UI | 83 | 46 | 4 | 0 | 24 | 9 |
 | Unassigned | 6 | 6 | 1 | 0 | 36 | 2 |
 | World & Visibility | 96 | 44 | 5 | 0 | 19 | 17 |
 
 ## Original commit records
+
+### 1830e7db3a99dfc83136781b14dd1903aad65a05
+
+[1830e7db3a99dfc83136781b14dd1903aad65a05](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1830e7db3a99dfc83136781b14dd1903aad65a05)
+
+Date: 2027-01-01T16:50:08-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Extraction, Inventory & Loot, Networking & Sessions, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): harden loot across Host Migration (TASK-403)
+```
+
+#### Original body
+
+```text
+- Suspend loot transfers, drops, splits, socketing, equipment changes,
+  container opening and pickups on State Authority during a handoff and
+  until the recovery roster is sealed.
+- Keep the lootable corpse of an aborted participant when sealing, and
+  restore corpses whose participant already left instead of failing the
+  whole migration.
+- Replicate the operational Host so a chained migration recognizes the
+  Host that departed, and push a snapshot once the roster is sealed.
+- Stop PlayerExtractionLootSaver from reading a despawned participant.
+- Cover the suspension, seal, chained roster and Utility cooldown copies
+  with tests, and update the Host Migration architecture.
+
+The manual Host plus two Clients check is still pending.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainerInteractable.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Networking/HostHandoffService.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationLootSuspension.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationLootSuspension.cs.meta
+Project Grimhold/Assets/Scripts/Networking/HostMigrationRosterPolicy.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkMatchController.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerDownedRecoveryNetworkController.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/NetworkSocketAltar.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostHandoffServiceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationRosterPolicyTests.cs
+Project Grimhold/Assets/Tests/PlayMode/LockpickInteractionPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/HostMigrationLootSuspensionPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/HostMigrationLootSuspensionPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Networking/HostMigrationRosterSealPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Networking/HostMigrationRosterSealPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/PlayerSelfRevivePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+odd/tasks/task-403-host-migration-inventory-hardening.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainerInteractable.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Networking/HostMigrationLootSuspension.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Networking/HostMigrationLootSuspension.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootSplitNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/LockpickInteractionPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/HostMigrationLootSuspensionPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/HostMigrationLootSuspensionPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: odd/tasks/task-403-host-migration-inventory-hardening.md
+- message-term → Inventory &amp; Loot: loot
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostHandoffService.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationLootSuspension.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationLootSuspension.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationRosterPolicy.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkMatchController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostHandoffServiceTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationRosterPolicyTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Networking/HostMigrationRosterSealPlayModeTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Networking/HostMigrationRosterSealPlayModeTests.cs.meta
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostHandoffServiceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationRosterPolicyTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostHandoffServiceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationLootSuspensionPolicyTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/HostMigrationRosterPolicyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/LockpickInteractionPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/HostMigrationLootSuspensionPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/HostMigrationLootSuspensionPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Networking/HostMigrationRosterSealPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Networking/HostMigrationRosterSealPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerSelfRevivePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 5e63273ff068f94ef640c187b1d3fbc20a68273d
+
+[5e63273ff068f94ef640c187b1d3fbc20a68273d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5e63273ff068f94ef640c187b1d3fbc20a68273d)
+
+Date: 2027-01-01T02:09:52-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): only generate secondaries compatible with the primary
+```
+
+#### Original body
+
+```text
+Fusion, Raid loot and rewards could give a Perfect gem any secondary
+other than its own primary, so about 39% of the possible results broke
+Doc 25 section 5. An offensive primary now takes an offensive or utility
+secondary, a defensive one takes defensive or utility, and a utility one
+takes only utility.
+
+The rule lives in gemSockets.js and every generator uses it. The chances
+do not change: 12% + 3% for fusion and 8% + 2% for loot. A reward with an
+incompatible guaranteed secondary is now rejected; no mission uses one.
+
+Instance validation is unchanged, so gems players already own keep their
+secondary and stay valid.
+
+Tests: check every primary against a table written from the design, and
+cover guaranteed and random reward secondaries.
+Docs: update the item instance and extraction architecture and the
+backend README.
+
+Player-Fixed: New Perfect gems now only get bonus effects that fit their main effect.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+backend/README.md
+backend/src/config/gemSockets.js
+backend/src/services/GemOperations.js
+backend/src/services/GemRewards.js
+backend/tests/extraction.gem.secondary.test.js
+backend/tests/fixtures/gemSecondaries.js
+backend/tests/gem.rewards.test.js
+backend/tests/inventory.gems.fusion.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Extraction: backend/tests/extraction.gem.secondary.test.js
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.fusion.test.js
+- message-term → Inventory &amp; Loot: loot
+- path → Networking &amp; Sessions: backend/tests/inventory.gems.fusion.test.js
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/config/gemSockets.js
+- path → Persistence &amp; Backend: backend/src/services/GemOperations.js
+- path → Persistence &amp; Backend: backend/src/services/GemRewards.js
+- path → Persistence &amp; Backend: backend/tests/extraction.gem.secondary.test.js
+- path → Persistence &amp; Backend: backend/tests/fixtures/gemSecondaries.js
+- path → Persistence &amp; Backend: backend/tests/gem.rewards.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.fusion.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: backend/tests/extraction.gem.secondary.test.js
+- path → Tests: backend/tests/fixtures/gemSecondaries.js
+- path → Tests: backend/tests/gem.rewards.test.js
+- path → Tests: backend/tests/inventory.gems.fusion.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### cbda8ccd968277e2165f5e5aa5cadeafb06bfb2e
+
+[cbda8ccd968277e2165f5e5aa5cadeafb06bfb2e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cbda8ccd968277e2165f5e5aa5cadeafb06bfb2e)
+
+Date: 2027-01-01T01:34:00-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Persistence & Backend, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): add gem economy telemetry and simulator (TASK-402)
+```
+
+#### Original body
+
+```text
+Analysts could not tell gem sales, socket unlocks or gem losses apart in
+the economy telemetry, and had no repeatable way to stress the prices.
+
+Socket unlocks now book their Gold in the new socket_unlock sink instead
+of weapon_upgrade or armor_upgrade. npc_sale Gold is split into gems,
+upgrade materials and the rest. Gem extraction, removal and installation
+record their own events, and fusion and imbuing add the merchant and the
+gems consumed. Lost value of a failed Raid is split into equipment,
+installed gems, loose gems and other items. Events are still written
+after the commit and never awaited.
+
+gemEconomyMetrics aggregates these metrics read-only and reclassifies
+older socket events.
+
+simulate_economy.js runs the Doc 22 section 10 stress test without a
+database. The same arguments give the same report. Prices come from the
+shop rules; kits, loot and consumables are declared assumptions.
+
+Altar sacrifices are not reported to the backend, so they are not
+measured.
+
+Tests: add gem telemetry, aggregation and simulator coverage; update the
+telemetry expectations for the new contract.
+Docs: update the telemetry, item instance and commerce architecture and
+the backend README; add the execution tracker.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+Project Grimhold/Docs/Architecture/EconomyTelemetryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+backend/README.md
+backend/scripts/economySimulator.js
+backend/scripts/simulate_economy.js
+backend/src/models/EconomyTelemetryEvent.js
+backend/src/services/EconomyTelemetry.js
+backend/src/services/EconomyTelemetryMetrics.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemUpgrades.js
+backend/tests/economy.simulator.test.js
+backend/tests/economy.telemetry.gems.test.js
+backend/tests/economy.telemetry.raid.test.js
+backend/tests/economy.telemetry.services.test.js
+odd/tasks/task-402-gem-economy-telemetry-simulator.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- message-term → Inventory &amp; Loot: equipment
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/scripts/economySimulator.js
+- path → Persistence &amp; Backend: backend/scripts/simulate\_economy.js
+- path → Persistence &amp; Backend: backend/src/models/EconomyTelemetryEvent.js
+- path → Persistence &amp; Backend: backend/src/services/EconomyTelemetry.js
+- path → Persistence &amp; Backend: backend/src/services/EconomyTelemetryMetrics.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemUpgrades.js
+- path → Persistence &amp; Backend: backend/tests/economy.simulator.test.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.raid.test.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.services.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Documentation: Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/EconomyTelemetryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: backend/tests/economy.simulator.test.js
+- path → Tests: backend/tests/economy.telemetry.gems.test.js
+- path → Tests: backend/tests/economy.telemetry.raid.test.js
+- path → Tests: backend/tests/economy.telemetry.services.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6783449bf6a8b612efa5d861f366f4859a7df173
+
+[6783449bf6a8b612efa5d861f366f4859a7df173](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6783449bf6a8b612efa5d861f366f4859a7df173)
+
+Date: 2026-12-31T23:49:54-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions, UI, Input, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(ui): add a controls screen to the Raid and Town menus
+```
+
+#### Original body
+
+```text
+Players had no place to look up the controls: the Raid menu showed five
+fixed lines and Town showed none. Both menus now open a shared read-only
+ControlsPanel. Keys come from the input action bindings and item gestures
+from ItemGestures, so the list follows the real controls.
+
+Tests: cover every action binding, the panel layout and both menus.
+Docs: update the Raid HUD and Town player menu architecture.
+
+Player-Added: Open Controls from the raid menu or the Options tab in town to see what every key does.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/ControlsPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/ControlsPanel.prefab.meta
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/TownOptions.prefab
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidMenuView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownOptionsView.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceEntry.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceEntry.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceRowView.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceRowView.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSection.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSection.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSectionView.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSectionView.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceToken.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceToken.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/ControlsPanelView.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlsPanelView.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/ControlsReference.cs
+Project Grimhold/Assets/Scripts/UI/Settings/ControlsReference.cs.meta
+Project Grimhold/Assets/Scripts/UI/Settings/InputBindingLabels.cs
+Project Grimhold/Assets/Scripts/UI/Settings/InputBindingLabels.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsPanelViewTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsPanelViewTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsReferenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsReferenceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/TownOptionsPresenterPlayModeTests.cs
+Project Grimhold/Docs/Architecture/RaidMainHudArchitecture.md
+Project Grimhold/Docs/Architecture/TownPlayerMenuArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+- path → UI: Project Grimhold/Assets/Prefabs/UI/ControlsPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/ControlsPanel.prefab.meta
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/TownOptions.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidMenuView.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceEntry.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceEntry.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceRowView.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceRowView.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSection.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSection.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSectionView.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceSectionView.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceToken.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlReferenceToken.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlsPanelView.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlsPanelView.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlsReference.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/ControlsReference.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/InputBindingLabels.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Settings/InputBindingLabels.cs.meta
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+- path → UI: Project Grimhold/Docs/Architecture/RaidMainHudArchitecture.md
+- path → UI: Project Grimhold/Docs/Architecture/TownPlayerMenuArchitecture.md
+- scope → UI: ui
+- message-term → UI: ui
+- path → Input: Project Grimhold/Assets/Scripts/UI/Settings/InputBindingLabels.cs
+- path → Input: Project Grimhold/Assets/Scripts/UI/Settings/InputBindingLabels.cs.meta
+- message-term → Input: input action
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsPanelViewTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsPanelViewTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsReferenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsReferenceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidMainHudArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/TownPlayerMenuArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsPanelViewTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsPanelViewTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsReferenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ControlsReferenceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/TownOptionsPresenterPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 84c4928be60ae5982c5010e0b25a45078c2442d3
+
+[84c4928be60ae5982c5010e0b25a45078c2442d3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/84c4928be60ae5982c5010e0b25a45078c2442d3)
+
+Date: 2026-12-31T23:49:53-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Inventory & Loot, Networking & Sessions, UI, Input, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(ui): add item shortcuts, gear comparison, reload HUD (TASK-401)
+```
+
+#### Original body
+
+```text
+Use one input scheme on every inventory screen, so the same gesture
+always means the same action. Right click opens the menu, Shift + click
+moves to the other panel, Ctrl + click equips, unequips or uses, and
+Alt + click splits. Dragging outside the panels drops the stack in a
+Raid, and 1-4 over an item assigns a Quick Slot. Every gesture reuses
+the existing requests and validation; no networked state is added.
+
+Compare equipment tooltips with the equipped piece, including empty
+slots and two-handed weapons. Show the reload phase and progress on the
+HUD weapon slot.
+
+Widen the context menus to fit the shortcuts and update their reviewed
+sizes in the charcoal UI manifest.
+
+Tests: add gesture, shortcut, panel bounds, comparison and reload
+coverage, plus characterization of the utility cooldown across sort,
+corpse loot and goblin theft.
+
+Docs: add the input scheme proposal and the execution tracker; update
+the Raid inventory and main HUD architecture.
+
+Player-Added: Use Shift, Ctrl or Alt + click to move, equip, use or split items, and press 1-4 over an item to assign a Quick Slot.
+Player-Added: Equipment tooltips now show what gets better or worse compared with what you are wearing.
+Player-Improved: The weapon slot now shows when your weapon is reloading and how long is left.
+Player-Improved: Right click now always opens the item menu, and dragging an item outside the panels drops it during a raid.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+Project Grimhold/Assets/Prefabs/UI/RaidInventoryScreen.prefab
+Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+Project Grimhold/Assets/Scripts/Combat/WeaponReloadPhase.cs
+Project Grimhold/Assets/Scripts/Combat/WeaponReloadPhase.cs.meta
+Project Grimhold/Assets/Scripts/Combat/WeaponReloadPresentation.cs
+Project Grimhold/Assets/Scripts/Combat/WeaponReloadPresentation.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerInputReader.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ContainerEquipContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ContainerEquipContextActionProvider.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparison.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparison.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonTarget.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonTarget.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonText.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatDelta.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatDelta.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatId.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatId.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheet.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheet.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheetFactory.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheetFactory.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatTrend.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatTrend.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparison.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparison.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparisonLine.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparisonLine.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentUnequipContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ItemGesture.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ItemGesture.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/ItemGestures.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ItemGestures.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/ItemShortcutActions.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ItemShortcutActions.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/LootContextActionDescriptor.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootDropContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootEquipContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootMoveContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootMoveContextActionProvider.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/LootQuickSlotContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootSplitContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/QuickSlotClearContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/QuickSlotClearContextActionProvider.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootContextActionButton.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownLootEquipContextActionProvider.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/UiPanelBounds.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/UiPanelBounds.cs.meta
+Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemGesturesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemGesturesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemShortcutActionsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemShortcutActionsTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudPresenterTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerCombatNetworkControllerPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/ItemGestureInput.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/ItemGestureInput.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashUIPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs
+Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+Project Grimhold/Docs/Architecture/RaidMainHudArchitecture.md
+docs/proposal_ui_input_scheme.md
+odd/tasks/task-401-inventory-equipment-hud-qol.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WeaponReloadPhase.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WeaponReloadPhase.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WeaponReloadPresentation.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WeaponReloadPresentation.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/PlayerCombatNetworkControllerPlayModeTests.cs
+- message-term → Combat: weapons
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/RaidInventoryScreen.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparison.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparison.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonTarget.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonTarget.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonText.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentComparisonText.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatDelta.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatDelta.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatId.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatId.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheet.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheet.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheetFactory.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatSheetFactory.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatTrend.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentStatTrend.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparison.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparison.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparisonLine.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparisonLine.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentUnequipContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootContextActionDescriptor.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootDropContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootEquipContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootMoveContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootMoveContextActionProvider.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootQuickSlotContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootSplitContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootContextActionButton.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/TownLootEquipContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- path → Inventory &amp; Loot: odd/tasks/task-401-inventory-equipment-hud-qol.md
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashUIPlayModeTests.cs
+- path → UI: Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/RaidInventoryScreen.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparison.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparison.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparisonLine.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipComparisonLine.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudView.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/UiPanelBounds.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/UiPanelBounds.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudPresenterTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs.meta
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs
+- path → UI: Project Grimhold/Docs/Architecture/RaidMainHudArchitecture.md
+- path → UI: docs/proposal\_ui\_input\_scheme.md
+- path → UI: odd/tasks/task-401-inventory-equipment-hud-qol.md
+- scope → UI: ui
+- message-term → UI: ui
+- path → Input: Project Grimhold/Assets/Scripts/Player/PlayerInputReader.cs
+- path → Input: Project Grimhold/Assets/Tests/PlayMode/Presentation/ItemGestureInput.cs
+- path → Input: Project Grimhold/Assets/Tests/PlayMode/Presentation/ItemGestureInput.cs.meta
+- path → Input: docs/proposal\_ui\_input\_scheme.md
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemGesturesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemGesturesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemShortcutActionsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemShortcutActionsTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudPresenterTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidMainHudArchitecture.md
+- path → Documentation: docs/proposal\_ui\_input\_scheme.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponReloadPresentationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentComparisonTextTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentStatSheetSourceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemGesturesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemGesturesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemShortcutActionsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ItemShortcutActionsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidHudPresenterTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/UiPanelBoundsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerCombatNetworkControllerPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/CorpseMirroredUiPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/ItemGestureInput.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/ItemGestureInput.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashUIPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 886ede73a59530c7edc8ea6f3b6f03bf49755c28
 

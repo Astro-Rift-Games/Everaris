@@ -71,6 +71,9 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - New Necklace equipment slot with five weekly Arcanist necklaces, defensive elemental imbuing, and Dungeon Altar gem socketing.
 - You can now sort your backpack during Raids using the Sort button.
 - You can now switch between fullscreen and windowed mode from Settings in both the main menu and gameplay.
+- Use Shift, Ctrl or Alt + click to move, equip, use or split items, and press 1-4 over an item to assign a Quick Slot.
+- Equipment tooltips now show what gets better or worse compared with what you are wearing.
+- Open Controls from the raid menu or the Options tab in town to see what every key does.
 
 ### Improved
 
@@ -151,6 +154,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Looting a defeated player now shows their equipped gear above their 30-slot backpack with Take All and direct equip.
 - Abilities, consumables, lockpicking, looting and Socket Altar rituals no longer cancel or overlap each other in a Raid.
 - Compatible stackable items now merge into a single stack even when acquired from different origins or expeditions.
+- The weapon slot now shows when your weapon is reloading and how long is left.
+- Right click now always opens the item menu, and dragging an item outside the panels drops it during a raid.
 
 ### Fixed
 
@@ -277,6 +282,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Traps can no longer be placed over gaps, openings or outside the map.
 - Arrows and bolts in flight still deal damage after the match changes host.
 - Trap darts in flight still deal damage after the match changes host.
+- New Perfect gems now only get bonus effects that fit their main effect.
 
 ### Balanced
 
