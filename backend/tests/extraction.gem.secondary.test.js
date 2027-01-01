@@ -1,7 +1,7 @@
 'use strict';
 // TASK-350 S1 (Doc 25 section 4, Contract): a conventional Perfect gem that comes out of a Raid receives its instance (Origin dungeon)
-// at the extraction commit and, there, a 10% chance of a secondary effect (8% conventional, 2% special, uniform among the eligible
-// effects, never the primary). The roll is part of the commit that stores the instance, so a replay returns the stored result and never
+// at the extraction commit and, there, a 10% chance of a secondary effect (8% conventional, 2% special, uniform among the effects
+// compatible with the primary, Doc 25 section 5). The roll is part of the commit that stores the instance, so a replay returns the stored result and never
 // rolls again. Gems the player took into the Raid (a reserved equivalent) keep their reserved Origin and never roll; elemental gems
 // and every other size never roll. Both mint paths are covered: the unified commit and the direct commit.
 const test = require('node:test');
@@ -18,6 +18,7 @@ const { SECONDARY_CHANCE } = require('../src/config/gemFusion');
 const { GEM_FAMILIES } = require('../src/config/shopCatalog');
 const { validInventory } = require('../src/services/ItemInstances');
 const { EQUIPMENT_SLOTS } = require('../src/config/equipmentSlots');
+const { COMPATIBLE_SECONDARIES } = require('./fixtures/gemSecondaries');
 
 const id = n => n.toString(16).padStart(24, '0');
 const accountId = new mongoose.Types.ObjectId().toString();
@@ -39,13 +40,13 @@ test('the loot secondary chance is 8% conventional and 2% special, and the fusio
   assert.deepEqual({ ...LOOT_SECONDARY_CHANCE }, { conventional: 0.08, special: 0.02 });
   assert.deepEqual({ ...SECONDARY_CHANCE }, { conventional: 0.12, special: 0.03 });
   // The fusion roll keeps its 12% / 3% by default; the loot table shifts the same helper to 8% / 2%.
-  assert.equal(rollSecondary('SWIFTNESS', script(0.11, pick(0, 8))), 'FORTITUDE');
-  assert.equal(rollSecondary('SWIFTNESS', script(0.13, pick(0, 3))), 'STABILITY');
+  assert.equal(rollSecondary('SWIFTNESS', script(0.11, pick(0, 4))), 'ENERGY');
+  assert.equal(rollSecondary('SWIFTNESS', script(0.13, pick(0, 1))), 'RECOVERY');
   assert.equal(rollSecondary('SWIFTNESS', script(0.16)), undefined);
   assert.equal(rollLootSecondary('SWIFTNESS', script(0.11)), undefined);
-  assert.equal(rollLootSecondary('SWIFTNESS', script(0.0799999, pick(0, 8))), 'FORTITUDE');
-  assert.equal(rollLootSecondary('SWIFTNESS', script(0.08, pick(0, 3))), 'STABILITY');
-  assert.equal(rollLootSecondary('SWIFTNESS', script(0.0999999, pick(2, 3))), 'RECOVERY');
+  assert.equal(rollLootSecondary('SWIFTNESS', script(0.0799999, pick(0, 4))), 'ENERGY');
+  assert.equal(rollLootSecondary('SWIFTNESS', script(0.08, pick(0, 1))), 'RECOVERY');
+  assert.equal(rollLootSecondary('SWIFTNESS', script(0.0999999, pick(0, 1))), 'RECOVERY');
   assert.equal(rollLootSecondary('SWIFTNESS', script(0.1)), undefined);
 });
 
@@ -61,11 +62,11 @@ test('over a uniform grid of rolls the proportions are 8% conventional, 2% speci
   }
   assert.deepEqual(counts, { conventional: 800, special: 200, none: 9000 });
   for (const primary of GEM_FAMILIES.conventional) {
-    const conventional = []; const special = [];
-    for (let index = 0; index < 8; index++) conventional.push(rollLootSecondary(primary, script(CONVENTIONAL, pick(index, 8))));
-    for (let index = 0; index < 3; index++) special.push(rollLootSecondary(primary, script(SPECIAL, pick(index, 3))));
-    assert.deepEqual(conventional, GEM_FAMILIES.conventional.filter(type => type !== primary), `${primary}: the 8 other conventional effects, uniformly`);
-    assert.deepEqual(special, GEM_FAMILIES.special, `${primary}: the 3 special effects, uniformly`);
+    for (const [family, roll] of [['conventional', CONVENTIONAL], ['special', SPECIAL]]) {
+      const expected = COMPATIBLE_SECONDARIES[primary][family];
+      const seen = expected.map((_, index) => rollLootSecondary(primary, script(roll, pick(index, expected.length))));
+      assert.deepEqual(seen, expected, `${primary}: every compatible ${family} effect, uniformly`);
+    }
   }
 });
 
@@ -114,11 +115,11 @@ test('the extraction commit rolls the loot secondary of a Raid Perfect and persi
 
   await t.test('three Raid Perfects roll independently: none, conventional (8%), special (2%), each stored with its own instance', async () => {
     result.items = [{ lootId: PERFECT, amount: 3 }];
-    const rng = script(NONE, CONVENTIONAL, pick(1, 8), SPECIAL, pick(1, 3));
+    const rng = script(NONE, CONVENTIONAL, pick(1, 4), SPECIAL, pick(0, 1));
     const committed = await unified(rng);
     assert.equal(committed.alreadySecured, false); assert.equal(writes, 1); assert.equal(rng.drawn(), 5);
     assert.deepEqual(committed.loadout.map(entry => entry.lootId), [PERFECT, PERFECT, PERFECT]);
-    assert.deepEqual(secondaries(committed.loadout), [undefined, 'PHYSICAL_PROTECTION', 'HEALING']);
+    assert.deepEqual(secondaries(committed.loadout), [undefined, 'MANA', 'RECOVERY']);
     for (const entry of committed.loadout) {
       assert.equal(entry.instance.origin, 'dungeon'); assert.equal(entry.amount, 1);
       assert.match(entry.instance.instanceId, /^[a-f0-9]{24}$/);
@@ -131,13 +132,13 @@ test('the extraction commit rolls the loot secondary of a Raid Perfect and persi
 
   await t.test('a replayed commit returns the stored result and never rolls again', async () => {
     result.items = [{ lootId: PERFECT, amount: 2 }];
-    const committed = await unified(script(CONVENTIONAL, pick(0, 8), NONE));
-    assert.deepEqual(secondaries(committed.loadout), ['FORTITUDE', undefined]);
+    const committed = await unified(script(CONVENTIONAL, pick(0, 4), NONE));
+    assert.deepEqual(secondaries(committed.loadout), ['ENERGY', undefined]);
     const noRoll = script();
     const replay = await unified(noRoll);
     assert.deepEqual(replay, { ...committed, alreadySecured: true }); assert.equal(noRoll.drawn(), 0);
     assert.equal(writes, 1); assert.equal(claims, 1);
-    assert.deepEqual(secondaries(stored.inventory.loadout), ['FORTITUDE', undefined], 'the stored secondary is unchanged');
+    assert.deepEqual(secondaries(stored.inventory.loadout), ['ENERGY', undefined], 'the stored secondary is unchanged');
     // The result is consumed: even a replay through a freshly published copy of it cannot re-roll.
     result.consumed = false;
     assert.equal((await unified(noRoll)).alreadySecured, true); assert.equal(writes, 1);
@@ -146,7 +147,7 @@ test('the extraction commit rolls the loot secondary of a Raid Perfect and persi
   await t.test('a commit that loses its write persists nothing and releases the claim, so no roll was ever stored', async () => {
     result.items = [{ lootId: PERFECT, amount: 1 }];
     loseWrite = true;
-    await assert.rejects(() => unified(script(CONVENTIONAL, pick(0, 8))), { errorCode: 'REVISION_CONFLICT' });
+    await assert.rejects(() => unified(script(CONVENTIONAL, pick(0, 4))), { errorCode: 'REVISION_CONFLICT' });
     assert.deepEqual(stored.inventory.loadout, []); assert.equal(writes, 0); assert.equal(result.consumed, false);
     loseWrite = false;
     const retried = await unified(script(NONE));
@@ -166,7 +167,7 @@ test('the extraction commit rolls the loot secondary of a Raid Perfect and persi
   await t.test('one reserved Perfect and two returning: the matched unit is untouched, the extra unit is Raid loot and rolls once', async () => {
     stored.inventory.pendingReservation.items = [reservedGem(0, 21, PERFECT, 'dungeon')];
     result.items = [{ lootId: PERFECT, amount: 2 }];
-    const rng = script(SPECIAL, pick(2, 3));
+    const rng = script(SPECIAL, pick(0, 1));
     const committed = await unified(rng);
     assert.equal(rng.drawn(), 2);
     assert.deepEqual(secondaries(committed.loadout), [undefined, 'RECOVERY']);
@@ -185,12 +186,12 @@ test('the extraction commit rolls the loot secondary of a Raid Perfect and persi
   await t.test('a Perfect socketed into a piece that returns from the Raid follows the same rule: reserved is untouched, new rolls', async () => {
     result.items = [{ lootId: 'arming_sword', amount: 1, modifiers: mods([PERFECT, null]) }];
     result.preparedEquipment = { weaponSlot1: { lootId: 'arming_sword', modifiers: mods([PERFECT, null]) } };
-    const rng = script(CONVENTIONAL, pick(3, 8), NONE);
+    const rng = script(CONVENTIONAL, pick(3, 4), NONE);
     const committed = await unified(rng);
     assert.equal(rng.drawn(), 3);
     const loose = committed.loadout[0].instance.modifiers.gems[0];
     const equipped = stored.inventory.preparedEquipment.weaponSlot1.instance.modifiers.gems[0];
-    assert.deepEqual([loose.origin, loose.secondaryEffect], ['dungeon', 'GUARDIAN']);
+    assert.deepEqual([loose.origin, loose.secondaryEffect], ['dungeon', 'FOCUS']);
     assert.deepEqual([equipped.origin, equipped.secondaryEffect], ['dungeon', undefined]);
     assert.ok(validInventory(stored.inventory));
   });
@@ -209,16 +210,16 @@ test('the extraction commit rolls the loot secondary of a Raid Perfect and persi
 
   await t.test('the direct extraction commit applies the same rule, persists the roll and replays read-only', async () => {
     const items = [{ lootId: PERFECT, amount: 2 }, { lootId: 'RES_WITHERED_BONE', amount: 2 }];
-    const rng = script(SPECIAL, pick(0, 3), NONE);
+    const rng = script(SPECIAL, pick(0, 1), NONE);
     const committed = await direct(items, rng);
     assert.equal(committed.alreadySecured, false); assert.equal(writes, 1); assert.equal(rng.drawn(), 3);
-    assert.deepEqual(secondaries(committed.loadout.slice(0, 2)), ['STABILITY', undefined]);
+    assert.deepEqual(secondaries(committed.loadout.slice(0, 2)), ['RECOVERY', undefined]);
     assert.deepEqual(committed.loadout[2], { slot: 2, lootId: 'RES_WITHERED_BONE', amount: 2 });
-    assert.deepEqual(secondaries(stored.inventory.loadout.slice(0, 2)), ['STABILITY', undefined]);
+    assert.deepEqual(secondaries(stored.inventory.loadout.slice(0, 2)), ['RECOVERY', undefined]);
     const noRoll = script();
     const replay = await direct(items, noRoll);
     assert.equal(replay.alreadySecured, true); assert.equal(noRoll.drawn(), 0); assert.equal(writes, 1);
-    assert.deepEqual(secondaries(replay.loadout.slice(0, 2)), ['STABILITY', undefined]);
+    assert.deepEqual(secondaries(replay.loadout.slice(0, 2)), ['RECOVERY', undefined]);
   });
 
   await t.test('the production randomness is the system generator: a Raid Perfect always comes back as a legal instance', async () => {

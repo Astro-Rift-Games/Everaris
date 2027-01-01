@@ -13,6 +13,7 @@ const { randomInt } = require('crypto');
 const { GEM_CATALOG, GEM_FAMILIES, gemLootId, isGemLootId } = require('../config/shopCatalog');
 const { FUSION_GOLD_COST, SECONDARY_CHANCE, nextGemSize } = require('../config/gemFusion');
 const { imbueOfGem } = require('../config/gemImbuing');
+const { isCompatibleSecondary } = require('../config/gemSockets');
 const { getEquipmentTemplate } = require('../config/shopCatalog');
 const { LOOT_SECONDARY_CHANCE } = require('../config/gemRewards');
 const { ARMOR_CATEGORIES, createGem, plainModifiers, isImbuablePiece, gemOriginResolver } = require('./ItemInstances');
@@ -42,9 +43,9 @@ function assertFusionRequest(requested) {
   }
 }
 
-/** Effect types a conventional Perfect gem may take as its spontaneous secondary, never repeating its primary. */
+/** Effect types of `family` a conventional Perfect gem may take as its secondary: compatible with its primary and never equal to it (Doc 25 section 5). */
 function secondaryCandidates(primaryType, family) {
-  return GEM_FAMILIES[family].filter(type => type !== primaryType);
+  return GEM_FAMILIES[family].filter(type => isCompatibleSecondary(primaryType, type));
 }
 
 function pickUniform(candidates, rng) {
@@ -53,8 +54,8 @@ function pickUniform(candidates, rng) {
 
 /**
  * Spontaneous secondary of a freshly fused Perfect gem (Doc 25 section 5, 15% = 12% conventional + 3% special).
- * One roll decides the family; the effect is then chosen uniformly among the eligible ones of that family and never
- * equals the primary (assumption A1, by analogy with the Perfect loot rule). Returns the effect type or undefined.
+ * One roll decides the family; the effect is then chosen uniformly among the ones of that family compatible with
+ * the primary (`secondaryCandidates`); every primary has some in both families, so a won roll never needs a second draw. Returns the effect type or undefined.
  * `chance` is the table of the source: fusion by default, the loot table for a Perfect that comes out of a Raid.
  */
 function rollSecondary(primaryType, rng, chance = SECONDARY_CHANCE) {

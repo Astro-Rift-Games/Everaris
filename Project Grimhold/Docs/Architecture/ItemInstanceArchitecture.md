@@ -113,6 +113,10 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
 - `secondaryEffect` exists only on `PERFECT` size and names a conventional or special type different
   from the primary type. Special gems exist only as size Gem, so a special gem is never the primary of a
   Perfect gem (Doc 25 §2 and §5); a Perfect conventional gem may carry a special secondary, which acts at 100% (§6.6).
+- A secondary is **generated** only when it is compatible with the primary (Doc 25 §5): offensive takes offensive or utility, defensive
+  takes defensive or utility, utility takes only utility. `isCompatibleSecondary` in `backend/src/config/gemSockets.js` is the only copy of
+  the rule, and loot, fusion and rewards use it. Instance validation does not check it: gems issued before the rule keep their
+  incompatible secondary and stay valid.
 - `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are retired from the Unity and backend catalogs; only the
   v3 → v4 migration knows them (§4.7).
 - Values follow Doc 25 section 13 and are **placeholders** tunable in the Inspector (*provisional*); buy prices,
@@ -492,7 +496,7 @@ installed gems, so socketing a gem can make a piece a better sacrifice.
   specification (a fixed `lootId`, or a random `family` and `size`; `amount`; `secondary` absent, guaranteed specific or random by category)
   and `resolveGemReward(spec, { origin, rng })` returns the loose gem entries with new instances, each unit resolved independently, with the
   Origin given by the caller (`town` for a reward delivered in Town, `dungeon` for an event that gives loot in the current expedition). A
-  secondary effect is only valid on a conventional Perfect gem and never equals the primary; the limits live in `config/gemRewards.js`. It
+  secondary effect is only valid on a conventional Perfect gem and must be compatible with the primary (§2.1); the limits live in `config/gemRewards.js`. It
   touches no store, Gold or loadout. **It is not called from the mission Claim in this task**: missions grant Gold only today and no event
   reward system exists, so delivery waits for an item-reward system.
 - *Loot secondary.* The 10% secondary of a new Perfect from a Raid is rolled at the extraction commit, not in the Raid; see
@@ -691,7 +695,7 @@ Doc 25 sections 5, 11 and 12. Three Town operations on the router, auth, `X-Grim
   next size with a new `instanceId` and `origin: "town"`; nothing is inherited. Specials never fuse (they exist only as size Gem).
   Gold by input size lives in `backend/src/config/gemFusion.js`, mirrored in `GemFusionRules` and pinned by
   `gem.fusion.parity.test.js`: 50 / 150 / 350. Only a conventional Perfect rolls the spontaneous secondary (15%: 12% conventional,
-  3% special; never the primary); the roll is crypto-based and injectable in tests. The directed secondary is disabled by configuration
+  3% special; compatible with the primary, §2.1); the roll is crypto-based and injectable in tests. The directed secondary is disabled by configuration
   (`directedSecondaryEnabled = false`): no route, no UI.
 - **Extraction identity.** Every installed gem moves to the loadout keeping `instanceId`, `origin` and `secondaryEffect` (no new
   instances) and the piece is destroyed with its upgrades and imbuement. Free. Allowed on any equipment piece, magic weapons included.

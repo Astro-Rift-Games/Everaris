@@ -2,8 +2,8 @@
 
 /**
  * Reward rule for gems (TASK-350 S3, Doc 25 section 4.1). A pure module: it resolves a reward specification into new gem instances and
- * touches no store, no Gold and no loadout, so a later caller (the mission Claim, an event reward) decides where the instances go. It is not
- * called from the mission Claim yet: missions grant Gold only today.
+ * touches no store, no Gold and no loadout, so a later caller (the mission Claim, an event reward) decides where the instances go. The mission
+ * Claim calls it; no mission grants a secondary today.
  *
  * A specification is a plain object:
  *
@@ -16,13 +16,14 @@
  *            | { mode: 'random', category: 'special' }     an effect chosen uniformly in the category, conventional or special
  *
  * A secondary effect exists only where the game allows it: on a conventional Perfect gem (the fusion and loot precedent; no other gem
- * carries one), and it never equals the primary type. The Origin is the caller's: `town` for a reward delivered in Town, `dungeon` for an
+ * carries one), and it is compatible with the primary and never equal to it (Doc 25 section 5). The Origin is the caller's: `town` for a reward delivered in Town, `dungeon` for an
  * event that gives loot inside the current expedition. The randomness (`rng`, uniform in [0, 1)) is injected like the fusion roll.
  * Draw order per unit: the type (random gems only), then the effect (random secondary only).
  */
 const { GEM_CATALOG, GEM_FAMILIES, GEM_FAMILY_SIZES, gemLootId } = require('../config/shopCatalog');
 const { REWARD_SECONDARY_MODES, REWARD_SECONDARY_CATEGORIES, MAX_REWARD_AMOUNT } = require('../config/gemRewards');
 const { GEM_ORIGINS, SECONDARY_EFFECT_TYPES, createGem } = require('./ItemInstances');
+const { isCompatibleSecondary } = require('../config/gemSockets');
 const { secondaryCandidates, pickUniform, secureRandom } = require('./GemOperations');
 
 const SPEC_KEYS = Object.freeze(['lootId', 'family', 'size', 'secondary', 'amount']);
@@ -40,6 +41,11 @@ function validateSecondary(secondary) {
   if (mode === 'fixed' && !SECONDARY_EFFECT_TYPES.includes(secondary.effect)) reject('A guaranteed secondary needs a conventional or special effect.');
   if (mode === 'random' && !REWARD_SECONDARY_CATEGORIES.includes(secondary.category)) reject(`A random secondary needs a category: ${REWARD_SECONDARY_CATEGORIES.join(', ')}.`);
   return { ...secondary };
+}
+
+/** Types a random gem of `family` may be: with a guaranteed secondary, only the ones compatible with it. */
+function primaryCandidates(family, secondary) {
+  return GEM_FAMILIES[family].filter(type => secondary.mode !== 'fixed' || isCompatibleSecondary(type, secondary.effect));
 }
 
 /** Checks a reward specification and returns it normalized (`fixed` or `random`, `secondary` and `amount` filled in); rejects an invalid one. */
@@ -66,7 +72,9 @@ function validateGemRewardSpec(spec) {
   }
   if (secondary.mode !== 'none') {
     if (gem.family !== 'conventional' || gem.size !== 'PERFECT') reject('A secondary effect is only valid on a conventional Perfect gem.');
-    if (fixed && secondary.mode === 'fixed' && secondary.effect === gem.type) reject('The secondary effect cannot equal the primary effect of the gem.');
+    if (secondary.mode === 'fixed' && (fixed ? !isCompatibleSecondary(gem.type, secondary.effect) : primaryCandidates(gem.family, secondary).length === 0)) {
+      reject(`The secondary effect '${secondary.effect}' is not compatible with the primary effect of the gem.`);
+    }
   }
   return fixed ? { kind: 'fixed', lootId: spec.lootId, amount, secondary } : { kind: 'random', family: gem.family, size: gem.size, amount, secondary };
 }
@@ -83,9 +91,7 @@ function resolveGemReward(spec, { origin, rng = secureRandom, traceability } = {
   for (let unit = 0; unit < reward.amount; unit++) {
     let lootId = reward.lootId;
     if (reward.kind === 'random') {
-      // A guaranteed effect is never the primary: the type is drawn among the others.
-      const types = GEM_FAMILIES[reward.family].filter(type => secondary.mode !== 'fixed' || type !== secondary.effect);
-      lootId = gemLootId(pickUniform(types, rng), reward.size);
+      lootId = gemLootId(pickUniform(primaryCandidates(reward.family, secondary), rng), reward.size);
     }
     const { type } = GEM_CATALOG[lootId];
     const secondaryEffect = secondary.mode === 'fixed' ? secondary.effect

@@ -437,7 +437,7 @@ backend gives the returning gem its instance, and nothing in the Raid result, th
 
 - *The roll.* A **new** conventional Perfect gem (`rollsLootSecondary`: family conventional, size Perfect) gains a secondary effect with a 10%
   chance, 8% conventional and 2% special (`LOOT_SECONDARY_CHANCE` in `backend/src/config/gemRewards.js`). The effect is chosen uniformly among the
-  eligible ones of its category and never equals the primary (`GemOperations.rollLootSecondary`, the same rule as the fusion roll with its own
+  ones of its category compatible with the primary (Item Instances section 2.1; `GemOperations.rollLootSecondary`, the same rule as the fusion roll with its own
   chances). The issuer is `GemOperations.lootGemIssuer`, which `ExtractionCommitService` and the extraction path of `InventoryService` pass to
   `receiveItem` and to the equipment re-issue, so a loose Perfect and an installed Perfect that returns inside a piece follow the same rule.
 - *Who never rolls.* A gem that matches a **reserved** gem of the same loot id that the player took into the Raid keeps its Origin and takes no roll

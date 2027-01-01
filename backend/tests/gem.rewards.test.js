@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const { resolveGemReward, validateGemRewardSpec } = require('../src/services/GemRewards');
 const { GEM_FAMILIES, GEM_CATALOG } = require('../src/config/shopCatalog');
 const { validGemInstance, validItem } = require('../src/services/ItemInstances');
+const { COMPATIBLE_SECONDARIES } = require('./fixtures/gemSecondaries');
 
 const sequence = (...values) => { let index = 0; return () => { if (index >= values.length) throw new Error('rng exhausted'); return values[index++]; }; };
 // A value that selects slot `index` of `count` uniform choices.
@@ -93,8 +94,8 @@ test('secondary absent: no secondary effect, with the mode omitted or explicit n
 });
 
 test('secondary guaranteed specific: a conventional or special effect that is never the primary', () => {
-  for (const effect of ['FORTITUDE', 'HEALING', 'STABILITY']) {
-    const [entry] = resolveGemReward({ lootId: 'GEM_SWIFTNESS_PERFECT', secondary: { mode: 'fixed', effect } }, { origin: 'town', rng: () => 0 });
+  for (const effect of ['FORTITUDE', 'HEALING', 'FOCUS']) {
+    const [entry] = resolveGemReward({ lootId: 'GEM_GUARDIAN_PERFECT', secondary: { mode: 'fixed', effect } }, { origin: 'town', rng: () => 0 });
     assert.equal(entry.instance.secondaryEffect, effect); assert.equal(validGemInstance(entry.lootId, entry.instance), true);
   }
   // A random primary never takes the guaranteed effect: the type is drawn among the others.
@@ -107,8 +108,8 @@ test('secondary guaranteed specific: a conventional or special effect that is ne
   assert.equal(types.size, 8, 'the 8 remaining types are all reachable');
 });
 
-test('secondary random by category: uniform among the eligible effects, never the primary', () => {
-  const conventional = GEM_FAMILIES.conventional.filter(type => type !== 'ENERGY');
+test('secondary random by category: uniform among the compatible effects, never the primary', () => {
+  const { conventional } = COMPATIBLE_SECONDARIES.ENERGY;
   const seen = [];
   for (let index = 0; index < conventional.length; index++) {
     const [entry] = resolveGemReward({ lootId: 'GEM_ENERGY_PERFECT', secondary: { mode: 'random', category: 'conventional' } }, { origin: 'dungeon', rng: sequence(pick(index, conventional.length)) });
@@ -120,11 +121,24 @@ test('secondary random by category: uniform among the eligible effects, never th
   for (let index = 0; index < 3; index++) {
     special.push(resolveGemReward({ lootId: 'GEM_ENERGY_PERFECT', secondary: { mode: 'random', category: 'special' } }, { origin: 'town', rng: sequence(pick(index, 3)) })[0].instance.secondaryEffect);
   }
-  assert.deepEqual(special, GEM_FAMILIES.special);
+  assert.deepEqual([...new Set(special)], COMPATIBLE_SECONDARIES.ENERGY.special);
   // A random gem and a random secondary draw in order: the type first, then the effect (the effect is never the drawn type).
   const [entry] = resolveGemReward({ family: 'conventional', size: 'PERFECT', secondary: { mode: 'random', category: 'conventional' } },
-    { origin: 'town', rng: sequence(pick(0, 9), pick(0, 8)) });
-  assert.equal(entry.lootId, 'GEM_SWIFTNESS_PERFECT'); assert.equal(entry.instance.secondaryEffect, 'FORTITUDE');
+    { origin: 'town', rng: sequence(pick(0, 9), pick(0, 4)) });
+  assert.equal(entry.lootId, 'GEM_SWIFTNESS_PERFECT'); assert.equal(entry.instance.secondaryEffect, 'ENERGY');
+});
+
+test('Doc 25 section 5: a guaranteed secondary incompatible with the primary is rejected, and a random type is drawn among the compatible ones', () => {
+  for (const [primary, effect] of [['SWIFTNESS', 'FORTITUDE'], ['SWIFTNESS', 'HEALING'], ['MANA', 'SWIFTNESS'], ['MANA', 'GUARDIAN'], ['MANA', 'STABILITY'], ['GUARDIAN', 'SWIFTNESS']]) {
+    invalid({ lootId: `GEM_${primary}_PERFECT`, secondary: { mode: 'fixed', effect } });
+  }
+  const typesFor = effect => Array.from({ length: 36 }, (_, index) =>
+    resolveGemReward({ family: 'conventional', size: 'PERFECT', secondary: { mode: 'fixed', effect } }, { origin: 'town', rng: sequence(pick(index, 36)) })[0].lootId);
+  const perfects = (...types) => types.map(type => `GEM_${type}_PERFECT`);
+  assert.deepEqual([...new Set(typesFor('STABILITY'))], perfects('FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION', 'GUARDIAN'));
+  assert.deepEqual([...new Set(typesFor('GUARDIAN'))], perfects('FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION'));
+  // Swiftness is the only offensive effect, so no other primary can carry it: nothing is left to draw.
+  invalid({ family: 'conventional', size: 'PERFECT', secondary: { mode: 'fixed', effect: 'SWIFTNESS' } });
 });
 
 test('the Origin is exactly the one given and is required: Town for a Town delivery, Dungeon for an event inside an expedition', () => {

@@ -10,6 +10,7 @@ const routes = require('../src/routes/inventory.routes');
 const EconomyTelemetry = require('../src/services/EconomyTelemetry');
 const { EQUIPMENT_SLOTS } = require('../src/config/equipmentSlots');
 const { GEM_FAMILIES, GEM_CATALOG } = require('../src/config/shopCatalog');
+const { COMPATIBLE_SECONDARIES } = require('./fixtures/gemSecondaries');
 const { FUSION_GOLD_COST, SECONDARY_CHANCE, DIRECTED_SECONDARY_ENABLED, nextGemSize } = require('../src/config/gemFusion');
 const { validInventory, INSTANCE_ID } = require('../src/services/ItemInstances');
 const { secureRandom } = require('../src/services/GemOperations');
@@ -181,19 +182,19 @@ test('Arcanist gem fusion', async t => {
     assert.equal(await outcome(0.999), undefined);
   });
 
-  await t.test('A1: the secondary is uniform among the eligible effects and never repeats the primary', async () => {
+  await t.test('Doc 25 section 5: the secondary is uniform among the effects compatible with the primary and never repeats it', async () => {
     const picked = async (roll, pick) => {
       stored.inventory.loadout = three(swift('GEM')); stored.revision = 4; stored.appliedShopReceipts = []; stored.inventory.currency = 500;
       const request = body(stored.inventory.loadout.map(entry => input('loadout', entry)));
       return (await Inventory.fuseGems(accountId, request, { rng: sequence([roll, pick]) })).fusedGem.secondaryEffect;
     };
-    const conventional = GEM_FAMILIES.conventional.filter(type => type !== 'SWIFTNESS');
+    const { conventional, special } = COMPATIBLE_SECONDARIES.SWIFTNESS;
     const seenConventional = [];
     for (let index = 0; index < conventional.length; index++) seenConventional.push(await picked(0.01, (index + 0.5) / conventional.length));
-    assert.deepEqual(seenConventional, conventional, 'every eligible conventional effect is reachable, the primary is excluded');
+    assert.deepEqual(seenConventional, conventional, 'an offensive primary takes every utility effect and no defensive one');
     const seenSpecial = [];
-    for (let index = 0; index < GEM_FAMILIES.special.length; index++) seenSpecial.push(await picked(0.13, (index + 0.5) / GEM_FAMILIES.special.length));
-    assert.deepEqual(seenSpecial, [...GEM_FAMILIES.special], 'every special effect is reachable');
+    for (let index = 0; index < 3; index++) seenSpecial.push(await picked(0.13, (index + 0.5) / 3));
+    assert.deepEqual([...new Set(seenSpecial)], special, 'the only special effect an offensive primary takes');
   });
 
   await t.test('S1: three gems of another conventional type keep that type; the secondary excludes it', async () => {

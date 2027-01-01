@@ -796,8 +796,9 @@ ese resultado con `alreadySecured: true` sin volver a tirar el azar ni cobrar; o
 espejado en `GemFusionRules.cs` y fijado por `tests/gem.fusion.parity.test.js`): 3 Fragmentos 50 Oro, 3 Esquirlas 150, 3 Gemas 350. Las gemas pueden venir de
 `loadout` o `stash` (los mismos identificadores que `gemList` de install); el resultado va siempre al `loadout` y la fusión se rechaza entera
 (`409 INVENTORY_FULL`) si no cabe (cada entrada que sale del `loadout` libera su slot). La Perfecta **convencional** creada tira un secundario espontáneo
-del 15 %: con una tirada `r` en [0, 1), `r < 0.12` da un efecto convencional al azar uniforme sin repetir el primario, `r < 0.15` un efecto especial al
-azar uniforme, y en otro caso ninguno (suposición A1, por analogía con el loot de Perfectas); las Perfectas elementales no tiran. El secundario dirigido
+del 15 %: con una tirada `r` en [0, 1), `r < 0.12` da un efecto convencional al azar uniforme, `r < 0.15` un efecto especial al
+azar uniforme, y en otro caso ninguno. Sólo entran los efectos compatibles con el principal (Doc 25 §5: ofensivo admite ofensivo o utilidad; defensivo,
+defensivo o utilidad; utilidad, sólo utilidad; nunca el mismo); las Perfectas elementales no tiran. El secundario dirigido
 queda desactivado (`DIRECTED_SECONDARY_ENABLED = false`) y no tiene ruta.
 
 **Extracción.** Todas las gemas instaladas pasan al `loadout` conservando `instanceId`, `origin` y `secondaryEffect` (no se crean instancias) y la pieza se
@@ -1192,7 +1193,7 @@ Recursos y Tesoros siguen sin recompra).
 
 **Secundario del botín de Raid.** Al commit de extracción (`ExtractionCommitService.commit` y `InventoryService.commitExtraction`), una Perfecta
 **convencional** que llega del Raid sin equivalente reservado (instancia nueva, Origin `dungeon`) tira 10%: 8% secundario convencional y 2% especial
-(`config/gemRewards.js`), uniforme entre los efectos elegibles y nunca igual al principal; sale de `GemOperations.rollSecondary` con la tabla de
+(`config/gemRewards.js`), uniforme entre los efectos compatibles con el principal (Doc 25 §5); sale de `GemOperations.rollSecondary` con la tabla de
 botín (la fusión conserva 12% + 3%). La instancia y la tirada se guardan en la misma escritura del commit, así que un replay devuelve lo guardado y
 no vuelve a tirar. Una gema que el jugador llevó al Raid conserva el Origin reservado y no tira, aunque ese Origin sea `dungeon`; las Perfectas
 elementales y los tamaños menores nunca tiran. Una Perfecta instalada que vuelve sin equivalente reservado sigue la misma regla.
@@ -1201,7 +1202,7 @@ elementales y los tamaños menores nunca tiran. Una Perfecta instalada que vuelv
 `resolveGemReward(spec, { origin, rng })` convierte una especificación en entradas `{ lootId, amount: 1, instance }`: `{ lootId }` (gema fija) o
 `{ family, size }` (tipo uniforme dentro de la familia), `amount` (1 a 30, cada unidad se resuelve sola) y `secondary` = `{ mode: 'none' }`,
 `{ mode: 'fixed', effect }` o `{ mode: 'random', category: 'conventional' | 'special' }`; el secundario sólo vale en una Perfecta convencional y
-nunca igual al principal. El Origin lo da quien llama (`town` en Pueblo, `dungeon` en un evento dentro de la expedición) y la aleatoriedad se
+debe ser compatible con el principal (Doc 25 §5). El Origin lo da quien llama (`town` en Pueblo, `dungeon` en un evento dentro de la expedición) y la aleatoriedad se
 inyecta. Una especificación inválida da `400 INVALID_GEM_REWARD` antes de sortear nada.
 
 ## Métricas de gemas y simulador económico (TASK-402, Doc 22 sección 10)

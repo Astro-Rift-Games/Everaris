@@ -73,6 +73,14 @@ const CATEGORY_PIECES = Object.freeze({
   utility: Object.freeze(['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots', 'necklace'])
 });
 
+// Source: Doc 25 section 5, the secondary categories each primary category accepts when a secondary effect is generated or modified.
+// Backend only: Unity never generates a secondary.
+const SECONDARY_CATEGORIES_BY_PRIMARY = Object.freeze({
+  offensive: Object.freeze(['offensive', 'utility']),
+  defensive: Object.freeze(['defensive', 'utility']),
+  utility: Object.freeze(['utility'])
+});
+
 function assertKnownKind(kind) {
   if (!Object.prototype.hasOwnProperty.call(MAX_SOCKETS, kind)) {
     throw new TypeError(`Unknown gem socket piece kind: ${String(kind)}`);
@@ -123,6 +131,12 @@ function gemEffectCategory(type) {
   return Object.prototype.hasOwnProperty.call(GEM_EFFECT_CATEGORY, type) ? GEM_EFFECT_CATEGORY[type] : null;
 }
 
+/** True when a gem whose primary effect is `primaryType` may be given `secondaryType`: two distinct effects of compatible categories. */
+function isCompatibleSecondary(primaryType, secondaryType) {
+  const primary = gemEffectCategory(primaryType);
+  return primary !== null && primaryType !== secondaryType && SECONDARY_CATEGORIES_BY_PRIMARY[primary].includes(gemEffectCategory(secondaryType));
+}
+
 /** True when pieces of the kind accept gems of the category. */
 function isCompatible(kind, category) {
   assertKnownKind(kind);
@@ -154,6 +168,7 @@ module.exports = {
   nextNpcUnlock,
   resolveUnlockMerchant,
   gemEffectCategory,
+  isCompatibleSecondary,
   isCompatible,
   canSocket
 };
