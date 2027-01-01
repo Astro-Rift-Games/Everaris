@@ -99,6 +99,7 @@ automated rendering/lifecycle checks are not multiplayer or visual acceptance.
 | Maximum Stamina | `PlayerStaminaNetworkController.TryGetMaximumStamina` from the admitted attributes |
 | Current and maximum Mana | `PlayerManaNetworkController.CurrentMana` / `TryGetMaximumMana`, read only while `IsInitialized` |
 | Attack availability and cooldown | `PlayerCombatNetworkController.TryGetPrimaryAttackStatus` |
+| Crossbow load state and reload progress | `PlayerCombatNetworkController.TryGetPrimaryReloadPresentation` |
 | Active weapon icon | `PlayerWeaponEquipmentNetworkController` -> `LootDefinition.Icon` / `WorldSprite` |
 | Loot value inside the inventory screen | `LootInventoryValueCalculator.TryCalculate` over the inventory source's loot content, in `RaidInventoryPresenter` |
 | Extraction countdown | local `PlayerExtractionController.TryGetProgress` |
@@ -150,6 +151,8 @@ not authoritative or replicated and is cleared by unbind, runner replacement or 
 The State Authority check remains in the execution flow. It is deliberately absent from the read query so the Input Authority player can inspect replicated state. The query neither executes an attack nor changes `TickTimer`, and no new `[Networked]` state exists for the HUD.
 
 The presenter obtains normalized cooldown fill from the reported duration and remaining time. Duration at or below zero, negative inputs, `NaN`, and infinity produce zero; otherwise the ratio is clamped to `[0, 1]`. The presenter never advances a local cooldown clock. The cooldown image uses uGUI radial fill and remains at its authored scale. An authoritative cooldown rejection pulses the local icon once; it does not modify the timer or show global text.
+
+For a weapon with a load state, `WeaponReloadPresentation` projects the replicated `WeaponReloadState` of the active main hand (TASK-401). The attack text at the foot of the weapon icon reads `Cargada`, `Descargada` or `Recargando`, and stays empty for every other weapon. While reloading, the radial fill and the seconds show the reload instead of the Shot Interval. `Cargada` comes only from the replicated state, never from an expired deadline, so a cancelled reload reads `Descargada`. No `[Networked]` state is added.
 
 ## Active weapon resolution
 

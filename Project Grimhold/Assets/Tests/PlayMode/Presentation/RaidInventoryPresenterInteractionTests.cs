@@ -297,7 +297,7 @@ namespace Tests.PlayMode.Presentation
             InvokeMethod(_presenter, "OnTakeAllRequested");
             InvokeMethod(_presenter, "TryStartNextTakeAllTransfer");
             InvokeMethod(_presenter, "OnQuickSlotDropReceived", 0);
-            InvokeMethod(_presenter, "OnQuickSlotClearRequested", 0);
+            InvokeMethod(_presenter, "TryClearQuickSlot", 0);
             InvokeMethod(_presenter, "OnSortRequested");
             Assert.That(typeof(RaidInventoryPresenter).GetMethod("CanMutateQuickSlots",
                 BindingFlags.Instance | BindingFlags.NonPublic).Invoke(_presenter, null), Is.False);
@@ -1148,9 +1148,13 @@ namespace Tests.PlayMode.Presentation
         public IEnumerator PhysicalContextEquip_SecondSameOriginSlotLeavesFirstUntouched() => EquipThroughUi(useContext: true);
 
         [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalCtrlClick_EquipsTheClickedSlotAndLeavesTheFirstUntouched() =>
+            EquipThroughUi(useContext: false, ctrlClick: true);
+
+        [UnityTest, Category(PhysicalUiCategory)]
         public IEnumerator PhysicalDragEquip_SecondOriginReachesEquipmentWithoutCanonicalFallback() => EquipThroughUi(useContext: false);
 
-        private IEnumerator EquipThroughUi(bool useContext)
+        private IEnumerator EquipThroughUi(bool useContext, bool ctrlClick = false)
         {
             yield return BeginPhysicalUi();
             _createdEquipmentContent = true;
@@ -1168,8 +1172,10 @@ namespace Tests.PlayMode.Presentation
             EquipmentOperationResult result = EquipmentOperationResult.None;
             equipment.EquipRequestResolved += observed => result = observed;
             Assert.That(_uiReceiver.TryGetInventorySlot(0, out LootInventorySlot first), Is.True);
-            if (useContext) OpenUiContext(1); else BeginUiDrag(1);
-            yield return UiTick(() =>
+            if (useContext) OpenUiContext(1); else if (!ctrlClick) BeginUiDrag(1);
+            else InvokeMethod(_presenter, "RefreshPlayerPanel");
+            if (ctrlClick) ItemGestureInput.CtrlClick(PlayerSlots()[1]);
+            else yield return UiTick(() =>
             {
                 if (useContext) ClickUiContextAction(new LootContextActionId("equipment.fixed-slot"));
                 else ((RaidInventorySlotView)typeof(RaidInventoryView).GetField("_helmetView",
@@ -1787,7 +1793,7 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest, Category(PhysicalUiCategory)]
-        public IEnumerator PhysicalContainer_SelectingAWeaponCellWithdrawsExactlyThatUnit()
+        public IEnumerator PhysicalContainer_ShiftClickOnAWeaponCellWithdrawsExactlyThatUnit()
         {
             yield return BeginPhysicalUi();
             NetworkLootContainer container = BindUiWeaponContainer();
@@ -1796,7 +1802,7 @@ namespace Tests.PlayMode.Presentation
             InvokeMethod(_presenter, "RefreshContainerPanel");
             RaidInventorySlotView cell = ContainerCellView(UiSword, socketed);
 
-            cell.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
+            ItemGestureInput.ShiftClick(cell);
             yield return WaitForUi(() => container.GetLootAmount(UiSword) == 1 &&
                 !_uiReceiver.GetComponent<PlayerLootTransferNetworkController>().HasRequestInFlight);
 
@@ -1805,6 +1811,189 @@ namespace Tests.PlayMode.Presentation
             Assert.That(plain.Record.IsEmpty, Is.True);
             Assert.That(CountReceiverUnits(socketed), Is.EqualTo(1), "The selected gemmed sword reached the Inventory.");
         }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGestures_RightClickOnAContainerUnit_OpensTheMenu_AndTomarTakesExactlyThatUnit()
+        {
+            yield return BeginPhysicalUi();
+            NetworkLootContainer container = BindUiWeaponContainer();
+            WeaponInstanceModifiersNetworkData socketed = SocketedSwordData();
+            yield return UiTick(() => GrantContainerUnit(container, socketed));
+            InvokeMethod(_presenter, "RefreshContainerPanel");
+
+            ItemGestureInput.RightClick(ContainerCellView(UiSword, socketed));
+            Assert.That(_view.ContextMenu.IsOpen, Is.True);
+            Assert.That(_uiReceiver.GetComponent<PlayerLootTransferNetworkController>().HasRequestInFlight, Is.False,
+                "A right click never transfers.");
+
+            ClickUiContextAction(LootMoveContextActionProvider.MoveId);
+            yield return WaitForUi(() => container.GetLootAmount(UiSword) == 1 &&
+                !_uiReceiver.GetComponent<PlayerLootTransferNetworkController>().HasRequestInFlight);
+            Assert.That(CountReceiverUnits(socketed), Is.EqualTo(1), "The menu keeps the exact unit, sockets included.");
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGestures_ShiftClickOnThePlayer_DepositsTheClickedStack()
+        {
+            yield return BeginPhysicalUi();
+            yield return UiTick(() => GrantUiLoot(Bone, checked(Definition(Bone).StackMax + 1), RaidLootOrigin.Dungeon));
+            NetworkLootContainer container = BindUiContainer();
+            Assert.That(_uiReceiver.TryGetInventorySlot(0, out LootInventorySlot first), Is.True);
+
+            ItemGestureInput.ShiftClick(PlayerSlots()[1]);
+
+            yield return WaitForUi(() => container.GetLootAmount(Bone) == 1);
+            Assert.That(_uiReceiver.TryGetInventorySlot(0, out LootInventorySlot remaining), Is.True);
+            Assert.That(remaining, Is.EqualTo(first));
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGestures_ThatDoNotApply_OnlyShowTheirNotice()
+        {
+            yield return BeginPhysicalUi();
+            yield return UiTick(() => GrantUiLoot(Bone, 1, RaidLootOrigin.Dungeon));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            int revision = _uiReceiver.Revision;
+            RaidInventorySlotView cell = PlayerSlots()[0];
+
+            ItemGestureInput.ShiftClick(cell);
+            Assert.That(_view.TransferFeedbackText.text, Is.EqualTo(ItemGestures.NotApplicableMessage(ItemGesture.MoveToOtherPanel)));
+            ItemGestureInput.CtrlClick(cell);
+            Assert.That(_view.TransferFeedbackText.text, Is.EqualTo(ItemGestures.NotApplicableMessage(ItemGesture.EquipOrUse)));
+            ItemGestureInput.AltClick(cell);
+            Assert.That(_view.TransferFeedbackText.text, Is.EqualTo(ItemGestures.NotApplicableMessage(ItemGesture.Split)));
+            yield return null;
+
+            Assert.That(_uiReceiver.Revision, Is.EqualTo(revision));
+            Assert.That(_view.IsQuantityDialogOpen, Is.False);
+            Assert.That(CountRunnerPickups(), Is.Zero);
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGestures_AltClickWithAnOpenContainer_SplitsTheChosenAmount()
+        {
+            yield return BeginPhysicalUi();
+            yield return UiTick(() => GrantUiLoot(Bone, 5, RaidLootOrigin.Dungeon));
+            NetworkLootContainer container = BindUiContainer();
+            int revision = _uiReceiver.Revision;
+
+            ItemGestureInput.AltClick(PlayerSlots()[0]);
+            QuantitySelectorDialogView dialog = _view.QuantityDialog;
+            Assert.That(dialog.IsOpen, Is.True);
+            DialogField<TMP_InputField>(dialog, "_input").text = "2";
+            yield return UiTick(() => DialogField<UnityEngine.UI.Button>(dialog, "_confirmButton").onClick.Invoke());
+
+            yield return WaitForUi(() => _uiReceiver.Revision != revision);
+            Assert.That(_uiReceiver.TryGetInventorySlot(0, out LootInventorySlot source), Is.True);
+            Assert.That(_uiReceiver.TryGetInventorySlot(1, out LootInventorySlot destination), Is.True);
+            Assert.That((source.Quantity, destination.Quantity), Is.EqualTo((3, 2)));
+            Assert.That(container.GetLootAmount(Bone), Is.Zero);
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGestures_CtrlClickOnAContainerPiece_EquipsIt()
+        {
+            yield return BeginPhysicalUi();
+            _createdEquipmentContent = true;
+            LootDefinition helmet = EquipmentTestContent.CreateArmorDefinition("gesture_helmet", LootCategory.Helmet);
+            UseUiCatalog(EquipmentTestContent.CreateCatalog(helmet));
+            NetworkLootContainer container = BindUiEquipmentContainer(new[] { new LootEntry(helmet.LootId, 1) });
+            var equipment = _uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>();
+            EquipmentOperationResult result = EquipmentOperationResult.None;
+            equipment.EquipRequestResolved += observed => result = observed;
+
+            ItemGestureInput.CtrlClick(Array.Find(ContainerSlots(), cell => cell.IsOccupied));
+
+            yield return WaitForUi(() => result != EquipmentOperationResult.None);
+            Assert.That(result, Is.EqualTo(EquipmentOperationResult.Succeeded));
+            Assert.That(equipment.IsSlotOccupied(EquipmentSlot.Helmet), Is.True);
+            Assert.That(container.GetLootAmount(helmet.LootId), Is.Zero);
+            Assert.That(_uiReceiver.GetLootAmount(helmet.LootId), Is.Zero);
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGestures_DragReleasedOutside_DropsTheFullStack_AndOverAPanelCancels()
+        {
+            yield return BeginPhysicalUi();
+            yield return UiTick(() => GrantUiLoot(Bone, 5, RaidLootOrigin.Dungeon));
+            LootDropConfirmation? confirmed = null;
+            _uiReceiver.GetComponent<PlayerLootDropNetworkController>().DropConfirmed += result => confirmed = result;
+
+            BeginUiDrag(0);
+            EndUiDrag(0, RectTransformUtility.WorldToScreenPoint(null, _view.PlayerPanel.transform.position));
+            yield return null;
+            Assert.That(_uiReceiver.GetLootAmount(Bone), Is.EqualTo(5));
+            Assert.That(CountRunnerPickups(), Is.Zero);
+
+            BeginUiDrag(0);
+            EndUiDrag(0, new Vector2(-10000f, -10000f));
+            yield return WaitForUi(() => confirmed.HasValue);
+            Assert.That(confirmed.Value.Result.Success, Is.True);
+            Assert.That(_uiReceiver.GetLootAmount(Bone), Is.Zero);
+            Assert.That(CountRunnerPickups(5), Is.EqualTo(1));
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGestures_QuickSlotKey_AssignsTheHoveredItem_WithoutUsingIt()
+        {
+            yield return BeginPhysicalUi();
+            LootDefinition consumable = null;
+            for (int index = 0; index < _uiCatalog.DefinitionCount && consumable == null; index++)
+                if (_uiCatalog.TryGetByIndex(index, out LootDefinition candidate) && candidate.QuickSlotCompatible &&
+                    candidate.Category == LootCategory.Consumable) consumable = candidate;
+            Assert.That(consumable, Is.Not.Null);
+            yield return UiTick(() => GrantUiLoot(consumable.LootId, 1, RaidLootOrigin.Dungeon));
+            var profile = new ProfileId("quick-slot-key-profile");
+            var repository = new InMemoryLocalProfileRepository();
+            Assert.That(repository.Initialize(profile, _uiCatalog), Is.True);
+            using var quickSlots = new QuickSlotController(new LocalProfileStore(repository, profile, _uiCatalog), _uiReceiver);
+            SetPresenterField(_presenter, "_quickSlots", quickSlots);
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+
+            InvokeMethod(_presenter, "OnQuickSlotKeyPressed", 2);
+            Assert.That(quickSlots.Bindings.Get(2).IsValid, Is.False, "Without an item under the cursor the key does nothing.");
+
+            PlayerSlots()[0].OnPointerEnter(new PointerEventData(null));
+            InvokeMethod(_presenter, "OnQuickSlotKeyPressed", 2);
+            yield return null;
+
+            Assert.That(quickSlots.Bindings.Get(2), Is.EqualTo(consumable.LootId));
+            Assert.That(_uiReceiver.GetLootAmount(consumable.LootId), Is.EqualTo(1));
+            Assert.That(_uiReceiver.GetComponent<PlayerConsumableNetworkController>().HasRequestInFlight, Is.False);
+            SetPresenterField(_presenter, "_quickSlots", null);
+        }
+
+        [Test]
+        public void KeyPress_OfAQuickSlot_WithSuppressedGameplay_OnlyRaisesTheAssignIntention()
+        {
+            var used = new System.Collections.Generic.List<int>();
+            var assigned = new System.Collections.Generic.List<int>();
+            EnsureInputEnabled(_inputReader);
+            _inputReader.QuickSlotActivated += used.Add;
+            _inputReader.QuickSlotPressedWhileSuppressed += assigned.Add;
+
+            using (_inputReader.AcquireGameplayInputSuppression())
+            {
+                SetKey(_keyboard, Key.Digit2, true);
+                InvokeMethod(_inputReader, "ReadQuickSlots");
+                SetKey(_keyboard, Key.Digit2, false);
+            }
+
+            Assert.That(assigned, Is.EqualTo(new[] { 1 }));
+            Assert.That(used, Is.Empty);
+            SetKey(_keyboard, Key.Digit2, true);
+            InvokeMethod(_inputReader, "ReadQuickSlots");
+            SetKey(_keyboard, Key.Digit2, false);
+            Assert.That(used, Is.EqualTo(new[] { 1 }));
+            Assert.That(assigned, Has.Count.EqualTo(1));
+        }
+
+        private void EndUiDrag(int index, Vector2 screenPoint) =>
+            PlayerSlots()[index].OnEndDrag(new PointerEventData(null)
+            {
+                button = PointerEventData.InputButton.Left,
+                position = screenPoint
+            });
 
         [UnityTest, Category(PhysicalUiCategory)]
         public IEnumerator PhysicalContainer_TakeAllMovesEveryWeaponUnitWithItsModifiers()

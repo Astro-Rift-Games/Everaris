@@ -87,16 +87,21 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     public event Action<LootId, RectTransform> ContextRequested;
     public event Action<RaidInventorySlotData, LootTransferQuantityMode> InventorySelectionRequested;
     public event Action<RaidInventorySlotData, RectTransform> InventoryContextRequested;
+    /// <summary>Ctrl + click (equip or use) or Alt + click (split) on this cell. The receiver decides whether it applies.</summary>
+    public event Action<ItemGesture, RaidInventorySlotData, RectTransform> GestureRequested;
     public event Action<EquipmentTooltipPresentation, RectTransform> TooltipRequested;
     public event Action<RectTransform> TooltipDismissRequested;
     
     public event Action<DragPayload> DragStarted;
     public event Action DragUpdated;
+    /// <summary>The screen point where the player released the drag, raised before <see cref="DragEnded"/>. A cancelled drag never raises it.</summary>
+    public event Action<Vector2> DragReleased;
     public event Action<bool> DragEnded;
     public event Action<DragSlotLocation, EquipmentSlot> DropReceived;
 
     public LootId LootId => _lootId;
     public bool IsOccupied => _isOccupied;
+    public bool IsHovered => _isHovered;
     public bool IsTransferRestricted => _isTransferRestricted;
     public int SourceInventorySlotIndex => _slotData.SourceInventorySlotIndex;
 
@@ -394,40 +399,44 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     }
 
     /// <summary>
-    /// Converts a right click on an interactive occupied slot into a full-stack intention.
-    /// Left clicks do not transfer; dragging and context actions own Inventory gestures.
+    /// Converts a click on an interactive occupied cell into the intention that <see cref="ItemGestures"/> gives it. The
+    /// meaning never depends on the screen; the receiver validates it. Releasing a drag on its own cell is not a click.
     /// </summary>
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData != null && eventData.button == PointerEventData.InputButton.Left &&
-            _isOccupied && _button != null && _button.interactable)
+        if (eventData == null || eventData.dragging || !_isOccupied || _button == null || !_button.interactable)
+        {
+            return;
+        }
+
+        ItemGesture gesture = ItemGestures.Resolve(eventData.button);
+        if (gesture == ItemGesture.Select)
         {
             PrimaryClicked?.Invoke();
             return;
         }
-        if (eventData == null || eventData.button != PointerEventData.InputButton.Right ||
-            !_isOccupied || _button == null || !_button.interactable || !_lootId.IsValid)
+
+        if (gesture == ItemGesture.None || !_lootId.IsValid)
         {
             return;
         }
 
-        if (_interactionMode == RaidLootSlotInteractionMode.ContextMenu ||
-            _interactionMode == RaidLootSlotInteractionMode.TransferWithContextMenu)
+        bool addressed = _slotData.HasInventorySlotAddress || _slotData.HasSourceUnitAddress;
+        var anchor = transform as RectTransform;
+        switch (gesture)
         {
-            TooltipDismissRequested?.Invoke(transform as RectTransform);
-            if (_slotData.HasInventorySlotAddress)
-                InventoryContextRequested?.Invoke(_slotData, transform as RectTransform);
-            else
-                ContextRequested?.Invoke(_lootId, transform as RectTransform);
-            return;
-        }
-
-        if (_interactionMode == RaidLootSlotInteractionMode.Transfer)
-        {
-            if (_slotData.HasInventorySlotAddress || _slotData.HasSourceUnitAddress)
-                InventorySelectionRequested?.Invoke(_slotData, LootTransferQuantityMode.FullStack);
-            else
-                SelectionRequested?.Invoke(_lootId, LootTransferQuantityMode.FullStack);
+            case ItemGesture.OpenMenu:
+                TooltipDismissRequested?.Invoke(anchor);
+                if (addressed) InventoryContextRequested?.Invoke(_slotData, anchor);
+                else ContextRequested?.Invoke(_lootId, anchor);
+                break;
+            case ItemGesture.MoveToOtherPanel:
+                if (addressed) InventorySelectionRequested?.Invoke(_slotData, LootTransferQuantityMode.FullStack);
+                else SelectionRequested?.Invoke(_lootId, LootTransferQuantityMode.FullStack);
+                break;
+            default:
+                GestureRequested?.Invoke(gesture, _slotData, anchor);
+                break;
         }
     }
 
@@ -553,7 +562,6 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        Debug.Log($"OnBeginDrag on slot {_lootId.Value} occupied={_isOccupied} buttonInt={_button?.interactable} dragLoc={_dragLocation}");
         if (eventData.button != PointerEventData.InputButton.Left || !_isOccupied || _button == null || !_button.interactable || !_lootId.IsValid || _dragLocation == DragSlotLocation.None)
         {
             return;
@@ -579,13 +587,13 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         if (!_isDragging) return;
         _isDragging = false;
         
-        // The drop target will handle the drop if valid. We just notify end.
+        // The drop target already handled a valid drop. The release point lets the screen detect a drop outside its panels.
+        DragReleased?.Invoke(eventData.position);
         DragEnded?.Invoke(eventData.pointerCurrentRaycast.gameObject != null);
     }
 
     public void OnDrop(PointerEventData eventData)
     {
-        Debug.Log($"OnDrop on slot {_lootId.Value} dragLoc={_dragLocation}");
         if (!_isReserved && _dragLocation != DragSlotLocation.None)
         {
             DropReceived?.Invoke(_dragLocation, _assignedEquipmentSlot);

@@ -772,6 +772,26 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
         return true;
     }
 
+    /// <summary>
+    /// Read-only load state of the weapon in the active main hand, on the render clock. False when that hand has no reload weapon.
+    /// </summary>
+    public bool TryGetPrimaryReloadPresentation(out WeaponReloadPresentation reload)
+    {
+        reload = default;
+        if (Runner == null || !Runner.IsRunning || Object == null || !Object.IsValid || _equipmentController == null ||
+            _equipmentController.ActiveWeaponSetSlot == WeaponSetSlot.None) return false;
+        EquipmentSlot slot = _equipmentController.GetActiveHandSlot(false);
+        int index = HandIndex(slot);
+        if (index < 0 || !_equipmentController.TryGetSlotDefinition(slot, out LootDefinition loot) ||
+            loot.WeaponDefinition == null || !loot.WeaponDefinition.UsesReload) return false;
+        WeaponHandAttackState state = HandAttacks[index];
+        // State left by another weapon does not belong to this one, which is Loaded (same rule as TryGetAttackStatus).
+        WeaponReloadState current = state.WeaponCatalogIndexPlusOne == _equipmentController.GetWeaponCatalogIndexPlusOne(slot)
+            ? state.Reload : default;
+        reload = WeaponReloadPresentation.Resolve(current, AttackRenderTime, Runner.DeltaTime, loot.WeaponDefinition.ReloadSeconds);
+        return true;
+    }
+
     private AttackFailureReason GetPrimaryAttackFailureReason()
     {
         if (Runner == null || !Runner.IsRunning || !_dependenciesValid ||

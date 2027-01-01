@@ -86,7 +86,7 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
-        public IEnumerator RightClickOnCorpseEquippedUnit_WithdrawsIntoPlayerBackpack()
+        public IEnumerator ShiftClickOnCorpseEquippedUnit_WithdrawsIntoPlayerBackpack()
         {
             yield return StartAndDefeatCorpseWithEquippedGear();
             RaidInventoryPresenter presenter = LooterPresenter();
@@ -101,9 +101,9 @@ namespace Tests.PlayMode.Presentation
             RaidInventorySlotView necklaceCell = CorpseCell(view, "_corpseNecklaceView");
             Assert.That(necklaceCell.IsOccupied, Is.True);
 
-            necklaceCell.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Right });
+            ItemGestureInput.ShiftClick(necklaceCell);
             yield return WaitUntil(() => !transfers.HasRequestInFlight && looterReceiver.GetLootAmount(NecklaceLootId) == 1,
-                "Right-clicking corpse necklace did not withdraw it into player backpack.");
+                "Shift-clicking corpse necklace did not withdraw it into player backpack.");
 
             Assert.That(corpse.GetLootAmount(NecklaceLootId), Is.Zero);
             Assert.That(CorpseCell(view, "_corpseNecklaceView").IsOccupied, Is.False);
@@ -153,7 +153,7 @@ namespace Tests.PlayMode.Presentation
             yield return null;
 
             RaidInventorySlotView playerHelmet = FindOccupiedCell(view.PlayerPanel, HelmetLootId);
-            playerHelmet.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Right });
+            ItemGestureInput.ShiftClick(playerHelmet);
             yield return WaitUntil(() => !transfers.HasRequestInFlight && corpse.GetLootAmount(HelmetLootId) == 1,
                 "Depositing helmet into corpse failed.");
 

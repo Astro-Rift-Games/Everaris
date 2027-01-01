@@ -121,12 +121,13 @@ namespace Tests.EditMode.Presentation.Enhancement
         }
 
         [Test]
-        public void EquippedRecord_AppliedToAPaperdollCell_YieldsTheStateOfTheEquippedPiece()
+        public void EquippedRecord_OnAPaperdollCell_YieldsTheStateOfTheEquippedPiece()
         {
             EquipmentUnitNetworkData record = _fixture.PieceRecord(GemSocketPieceKind.Helmet, 1, ImbueElement.Lightning, Gem(GemType.Focus));
             RaidInventorySlotData cell = RaidInventorySlotData.Create(new LootEntry(_fixture.Helmet.LootId, 1), _fixture.Helmet, _fixture.Icon);
 
-            RaidInventorySlotData withState = cell.WithEnhancementOf(record, _fixture.Helmet, _fixture.Catalog);
+            RaidInventorySlotData withState = RaidInventorySlotData.CreateEquipped(
+                new LootEntry(_fixture.Helmet.LootId, 1), _fixture.Helmet, record, null, _fixture.Catalog, null);
 
             Assert.That(withState.Enhancement.ArmorUpgradeLevel, Is.EqualTo(1));
             Assert.That(withState.Enhancement.Imbue, Is.EqualTo(ImbueElement.Lightning));

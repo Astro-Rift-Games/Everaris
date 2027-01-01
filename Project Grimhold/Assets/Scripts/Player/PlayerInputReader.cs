@@ -87,6 +87,12 @@ public sealed class PlayerInputReader : MonoBehaviour, ICameraCursorSource
     public Vector2 AimWorldPosition => _aimWorldPosition;
     public event Action<int> QuickSlotActivated;
 
+    /// <summary>
+    /// Raised with the zero-based slot index when the same shortcut is pressed while gameplay input is suppressed, so an
+    /// open inventory can assign the item under the cursor. It never activates a Quick Slot.
+    /// </summary>
+    public event Action<int> QuickSlotPressedWhileSuppressed;
+
     private void Awake()
     {
         CacheDependencies();
@@ -513,16 +519,12 @@ public sealed class PlayerInputReader : MonoBehaviour, ICameraCursorSource
 
     private void ReadQuickSlots()
     {
-        if (IsGameplayInputSuppressed)
-        {
-            return;
-        }
-
+        Action<int> pressed = IsGameplayInputSuppressed ? QuickSlotPressedWhileSuppressed : QuickSlotActivated;
         for (int i = 0; i < _quickSlotActions.Length; i++)
         {
             if (_quickSlotActions[i].WasPressedThisFrame())
             {
-                QuickSlotActivated?.Invoke(i);
+                pressed?.Invoke(i);
             }
         }
     }

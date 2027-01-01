@@ -282,6 +282,66 @@ namespace Tests.PlayMode.Combat
         }
 
         [UnityTest]
+        public IEnumerator ReloadPresentation_FollowsShotCancellationAndCompletedReload()
+        {
+            yield return StartGameplayRunner();
+            CharacterAttributeState initial = ProgressionBalanceDefaults.InitialCharacterAttributeState;
+            Assert.That(CharacterAttributeState.TryCreate(initial.Vitality, initial.Resistance, initial.Strength,
+                15, initial.Intelligence, initial.Luck, initial.AvailablePoints, out CharacterAttributeState attributes), Is.True);
+            NetworkObject player = SpawnPlayerWithParticipant(attributes: attributes);
+            var combat = player.GetComponent<PlayerCombatNetworkController>();
+            var equipment = player.GetComponent<PlayerWeaponEquipmentNetworkController>();
+            var crossbow = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/LightCrossbow.asset");
+            float reloadSeconds = crossbow.WeaponDefinition.ReloadSeconds;
+            Assert.That(combat.TryGetPrimaryReloadPresentation(out _), Is.False, "Empty hands have no load state.");
+            var driver = _runner.gameObject.AddComponent<PlayerEquipmentSimulationDriver>();
+            _runner.AddGlobal(driver);
+            int setup = driver.CompletionSequence;
+            driver.RequestInitializeLoadout(player.GetComponent<PlayerLootReceiver>(), new[] { new LootEntry(crossbow.LootId, 1) });
+            yield return WaitUntil(() => driver.CompletionSequence != setup, "Inventory setup did not run.");
+            Assert.That(driver.LastResult, Is.True, driver.LastError);
+            yield return Equip(equipment, crossbow, EquipmentSlot.WeaponSetAMainHand);
+
+            WeaponReloadPresentation Read()
+            {
+                Assert.That(combat.TryGetPrimaryReloadPresentation(out WeaponReloadPresentation reload), Is.True);
+                return reload;
+            }
+
+            Assert.That(Read().Phase, Is.EqualTo(WeaponReloadPhase.Loaded));
+            int shots = 0;
+            combat.AttackPerformed += _ => shots++;
+            _inputDriver.AimWorldPosition = Vector2.right * 10f;
+            _inputDriver.AttackHeld = true;
+            yield return WaitUntil(() => shots > 0, "Crossbow was not accepted.");
+            _inputDriver.AttackHeld = false;
+
+            // The bolt leaves after the wind-up; only then is the weapon empty and the reload starts by itself.
+            yield return WaitUntil(() => Read().Phase == WeaponReloadPhase.Reloading, "The reload did not start.");
+            yield return WaitUntil(() => Read().NormalizedRemaining < 0.6f, "The reload did not progress.");
+            Assert.That(Read().Phase, Is.EqualTo(WeaponReloadPhase.Reloading));
+
+            yield return SetAttackEnabled(combat, false, true);
+            yield return WaitUntil(() => Read().Phase == WeaponReloadPhase.Unloaded, "The interruption did not cancel the reload.");
+            Assert.That(Read().RemainingSeconds, Is.Zero, "A cancelled reload keeps no progress.");
+
+            yield return SetAttackEnabled(combat, true, true);
+            yield return WaitUntil(() => Read().Phase == WeaponReloadPhase.Reloading, "The reload did not restart.");
+            Assert.That(Read().RemainingSeconds, Is.GreaterThan(reloadSeconds * 0.7f), "The reload restarts from zero progress.");
+            float previous = float.MaxValue;
+            yield return WaitUntil(() =>
+            {
+                WeaponReloadPresentation current = Read();
+                if (current.Phase == WeaponReloadPhase.Loaded) return true;
+                Assert.That(current.Phase, Is.EqualTo(WeaponReloadPhase.Reloading));
+                Assert.That(current.RemainingSeconds, Is.LessThanOrEqualTo(previous));
+                previous = current.RemainingSeconds;
+                return false;
+            }, "The reload never completed.");
+            Assert.That(shots, Is.EqualTo(1));
+        }
+
+        [UnityTest]
         public IEnumerator CoalescedHandSnapshots_PresentChronologicallyAndKeepNewestMainAndOff()
         {
             yield return StartGameplayRunner();

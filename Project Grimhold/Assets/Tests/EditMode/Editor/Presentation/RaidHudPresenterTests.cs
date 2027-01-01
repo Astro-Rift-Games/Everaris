@@ -80,6 +80,29 @@ namespace Tests.EditMode.Presentation
             }
         }
 
+        [TestCase(WeaponReloadPhase.None, "")]
+        [TestCase(WeaponReloadPhase.Loaded, "Cargada")]
+        [TestCase(WeaponReloadPhase.Unloaded, "Descargada")]
+        [TestCase(WeaponReloadPhase.Reloading, "Recargando")]
+        public void AttackTextNamesTheLoadState(WeaponReloadPhase phase, string expected)
+        {
+            _view.PresentAttack(false, 0f, 0f, null, phase);
+
+            Assert.That(_view.AttackText.text, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ClearingTheAttackRemovesTheLoadState()
+        {
+            _view.PresentAttack(false, 0.6f, 0.5f, null, WeaponReloadPhase.Reloading);
+            Assert.That(_view.CooldownFill.fillAmount, Is.EqualTo(0.5f).Within(0.0001f));
+
+            _view.ClearAttack();
+
+            Assert.That(_view.AttackText.text, Is.Empty);
+            Assert.That(_view.CooldownFill.fillAmount, Is.Zero);
+        }
+
         [Test]
         public void ViewNoLongerExposesTheInventorySummary()
         {

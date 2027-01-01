@@ -97,15 +97,24 @@ public readonly struct RaidInventorySlotData
         _isUnstackable);
 
     /// <summary>
-    /// Copies the cell with the enhancement of the equipped piece described by <paramref name="record"/> (the replicated unit
-    /// record of an equipment slot), for cells built without it.
+    /// The piece equipped in a Raid slot, decoded from the replicated unit <paramref name="record"/> of that slot. Its tooltip is
+    /// therefore the one the same unit shows in the Inventory.
     /// </summary>
-    public RaidInventorySlotData WithEnhancementOf(
-        in EquipmentUnitNetworkData record, LootDefinition definition, LootDefinitionCatalog catalog) => new(
-        IsOccupied, LootId, Icon, DisplayName, Amount, UsesFallback, Tooltip,
-        Category, WeaponHandedness, HasWeaponDefinition,
-        SourceInventorySlotIndex, ExpectedInventoryRevision, Origin, Instance, SourceUnitIndex, SourceUnitRecord,
-        DecodeEnhancement(in record, definition, catalog), _isUnstackable);
+    public static RaidInventorySlotData CreateEquipped(LootEntry entry, LootDefinition definition, EquipmentUnitNetworkData record,
+        CharacterAttributeState? attributes, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
+    {
+        RaidInventorySlotData data = Create(entry, definition, null, ResolveRaidInstance(definition, record, catalog),
+            attributes, catalog, gemEffects);
+        EquipmentEnhancementState enhancement = DecodeEnhancement(in record, definition, catalog);
+        return new RaidInventorySlotData(data.IsOccupied, data.LootId, data.Icon, data.DisplayName, data.Amount, data.UsesFallback,
+            WithStats(data, definition, attributes, in enhancement), data.Category, data.WeaponHandedness, data.HasWeaponDefinition,
+            instance: data.Instance, enhancement: enhancement, isUnstackable: data._isUnstackable);
+    }
+
+    private static EquipmentTooltipPresentation WithStats(in RaidInventorySlotData data, LootDefinition definition,
+        CharacterAttributeState? attributes, in EquipmentEnhancementState enhancement) =>
+        data.Tooltip.WithStats(EquipmentStatSheetFactory.Create(definition, data.Instance?.Modifiers, attributes,
+            enhancement.ArmorUpgradeLevel, enhancement.SocketCount));
 
     public static RaidInventorySlotData EmptyInventorySlot(int index, int revision) =>
         LootTransferRequest.IsValidInventorySlotAddress(index, revision)
@@ -124,10 +133,11 @@ public readonly struct RaidInventorySlotData
             return Empty;
         RaidInventorySlotData data = Create(entry, definition, placeholder,
             ResolveRaidInstance(definition, modifiers, catalog), attributes, catalog, gemEffects);
+        EquipmentEnhancementState enhancement = DecodeEnhancement(in modifiers, definition, catalog);
         return new RaidInventorySlotData(data.IsOccupied, data.LootId, data.Icon, data.DisplayName,
-            data.Amount, data.UsesFallback, data.Tooltip, data.Category, data.WeaponHandedness,
+            data.Amount, data.UsesFallback, WithStats(data, definition, attributes, in enhancement), data.Category, data.WeaponHandedness,
             data.HasWeaponDefinition, index, revision, origin, data.Instance,
-            sourceUnitRecord: modifiers, enhancement: DecodeEnhancement(in modifiers, definition, catalog),
+            sourceUnitRecord: modifiers, enhancement: enhancement,
             isUnstackable: data._isUnstackable);
     }
 
@@ -143,10 +153,11 @@ public readonly struct RaidInventorySlotData
         if (definition == null || !LootTransferRequest.IsValidSourceUnitAddress(unitIndex)) return Empty;
         RaidInventorySlotData data = Create(new LootEntry(definition.LootId, 1), definition, placeholder,
             ResolveRaidInstance(definition, record, catalog), attributes, catalog);
+        EquipmentEnhancementState enhancement = DecodeEnhancement(in record, definition, catalog);
         return new RaidInventorySlotData(data.IsOccupied, data.LootId, data.Icon, data.DisplayName,
-            data.Amount, data.UsesFallback, data.Tooltip, data.Category, data.WeaponHandedness,
+            data.Amount, data.UsesFallback, WithStats(data, definition, attributes, in enhancement), data.Category, data.WeaponHandedness,
             data.HasWeaponDefinition, instance: data.Instance, sourceUnitIndex: unitIndex,
-            sourceUnitRecord: record, enhancement: DecodeEnhancement(in record, definition, catalog),
+            sourceUnitRecord: record, enhancement: enhancement,
             isUnstackable: data._isUnstackable);
     }
 
@@ -200,6 +211,12 @@ public readonly struct RaidInventorySlotData
             ? placeholder
             : definition.Icon;
 
+        // Gem types need the catalog; without it the dots would lie, so nothing is shown.
+        EquipmentEnhancementState enhancement = catalog == null
+            ? EquipmentEnhancementState.None
+            : EquipmentEnhancementState.From(instance, catalog);
+        EquipmentStatSheet stats = EquipmentStatSheetFactory.Create(definition, instance?.Modifiers, attributes,
+            enhancement.ArmorUpgradeLevel, enhancement.SocketCount);
         return new RaidInventorySlotData(
             true,
             entry.LootId,
@@ -208,15 +225,14 @@ public readonly struct RaidInventorySlotData
             entry.Amount,
             definitionMissing || definition.Icon == null,
             // A loose gem has no equipment instance: its own identity (Town only) carries the secondary effect of a Perfecta.
-            instance == null
+            (instance == null
                 ? EquipmentTooltipPresentationBuilder.Build(definition, gem, gemEffects)
-                : EquipmentTooltipPresentationBuilder.Build(definition, instance, attributes, catalog, gemEffects),
+                : EquipmentTooltipPresentationBuilder.Build(definition, instance, attributes, catalog, gemEffects)).WithStats(stats),
             definitionMissing ? LootCategory.None : definition.Category,
             definition?.WeaponDefinition?.Handedness ?? WeaponHandedness.OneHanded,
             definition?.WeaponDefinition != null,
             instance: instance,
-            // Gem types need the catalog; without it the dots would lie, so nothing is shown.
-            enhancement: catalog == null ? EquipmentEnhancementState.None : EquipmentEnhancementState.From(instance, catalog),
+            enhancement: enhancement,
             isUnstackable: !definitionMissing && definition.StackMax <= 1);
     }
 }

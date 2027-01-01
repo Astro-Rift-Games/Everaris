@@ -51,7 +51,8 @@ public sealed class LootQuickSlotContextActionProvider : ILootContextActionProvi
                 new LootContextActionId(AssignPrefix + slot),
                 $"Asignar a Quick Slot {slot + 1}",
                 enabled,
-                this));
+                this,
+                shortcut: $"Tecla {slot + 1}"));
         }
     }
 

@@ -303,8 +303,7 @@ namespace Tests.PlayMode.Presentation
 
             var released = new System.Collections.Generic.List<EquipmentSlot>();
             _view.PreparedEquipmentClearRequested += slot => released.Add(slot);
-            cell.SetInteraction(RaidLootSlotInteractionMode.Transfer, false);
-            cell.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
+            ItemGestureInput.CtrlClick(cell);
             Assert.That(released, Is.EqualTo(new[] { EquipmentSlot.Necklace }));
 
             DragPayload? dragged = null;
@@ -351,6 +350,53 @@ namespace Tests.PlayMode.Presentation
             Assert.That(equip.Select(action => action.Label), Is.EqualTo(new[] { "Equipar en Collar" }));
             Assert.That(equip[0].IsEnabled, Is.True);
             Assert.That(equip[0].Id.Value, Is.EqualTo("town.equipment.equip-necklace"));
+        }
+
+        [UnityTest]
+        public IEnumerator HoveredStashPiece_IsComparedWithThePreparedOne()
+        {
+            LootDefinition worn = EquipmentTestContent.CreateArmorDefinition("worn_boots", LootCategory.Boots, 5, 5);
+            LootDefinition stored = EquipmentTestContent.CreateArmorDefinition("stored_boots", LootCategory.Boots, 7, 5);
+            var equipment = new RaidInventorySlotData[EquipmentSlotRules.AllSlots.Length];
+            equipment[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.Boots)] =
+                RaidInventorySlotData.Create(new LootEntry(worn.LootId, 1), worn, null);
+            _view.DisplayPreparedEquipment(equipment);
+            _view.DisplayStash(new[] { RaidInventorySlotData.Create(new LootEntry(stored.LootId, 1), stored, null) });
+            yield return null;
+
+            FindOccupiedSlot(_stashPanel).OnPointerEnter(new PointerEventData(null));
+
+            Assert.That(_view.TooltipView.PropertiesText.text, Does.Contain("Comparado con worn_boots (Botas)"));
+            Assert.That(_view.TooltipView.PropertiesText.text, Does.Contain("+2 (mejor)"));
+            EquipmentTestContent.Cleanup();
+        }
+
+        [UnityTest]
+        public IEnumerator EquipmentGestures_NameTheExactCell_WhenTwoSlotsHoldTheSameWeapon()
+        {
+            var sword = new LootId("twin_sword");
+            var equipment = new RaidInventorySlotData[EquipmentSlotRules.AllSlots.Length];
+            int setA = Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand);
+            int setB = Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetBMainHand);
+            equipment[setA] = equipment[setB] = RaidInventorySlotData.Create(new LootEntry(sword, 1), null, null);
+            _view.DisplayPreparedEquipment(equipment);
+            yield return null;
+
+            RaidInventorySlotView second = GetSerializedField<RaidInventorySlotView>("_weaponSetBMainHandView");
+            var released = new System.Collections.Generic.List<EquipmentSlot>();
+            _view.PreparedEquipmentClearRequested += slot => released.Add(slot);
+
+            ItemGestureInput.CtrlClick(second);
+            Assert.That(released, Is.EqualTo(new[] { EquipmentSlot.WeaponSetBMainHand }));
+
+            ItemGestureInput.RightClick(second);
+            Assert.That(_contextMenu.IsOpen, Is.True);
+            GetFirstVisibleContextAction().GetComponent<Button>().onClick.Invoke();
+            Assert.That(released, Is.EqualTo(new[] { EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.WeaponSetBMainHand }));
+
+            ItemGestureInput.ShiftClick(second);
+            ItemGestureInput.AltClick(second);
+            Assert.That(released, Has.Count.EqualTo(2), "Shift and Alt do not apply to an equipped piece.");
         }
 
         private void OpenContextMenu(RaidLootPanelView panel)

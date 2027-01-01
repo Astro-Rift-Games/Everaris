@@ -56,6 +56,7 @@ public sealed class RaidHudPresenter : MonoBehaviour
 
     private bool _hasCombatState;
     private bool _observedAttackAvailable;
+    private WeaponReloadPhase _observedReloadPhase;
     private float _observedCooldownDuration;
     private float _observedCooldownRemaining;
     private float _observedCooldownFill;
@@ -550,6 +551,14 @@ public sealed class RaidHudPresenter : MonoBehaviour
         float duration = SanitizeDuration(status.CooldownDurationSeconds);
         float remaining = SanitizeRemainingTime(status.CooldownRemainingSeconds);
         float fill = NormalizeCooldown(duration, remaining);
+        // The reload replaces the Shot Interval on the shared radial: it can outlive it after an interruption.
+        _combatController.TryGetPrimaryReloadPresentation(out WeaponReloadPresentation reload);
+        if (reload.Phase == WeaponReloadPhase.Reloading)
+        {
+            remaining = reload.RemainingSeconds;
+            fill = reload.NormalizedRemaining;
+        }
+
         float visibleRemaining = RoundVisibleRemaining(remaining);
         Sprite weaponIcon = null;
         if (_weaponEquipmentController != null &&
@@ -559,6 +568,7 @@ public sealed class RaidHudPresenter : MonoBehaviour
         }
         if (_hasCombatState &&
             _observedAttackAvailable == status.IsAvailable &&
+            _observedReloadPhase == reload.Phase &&
             Mathf.Approximately(_observedCooldownDuration, duration) &&
             Mathf.Approximately(_observedCooldownRemaining, visibleRemaining) &&
             Mathf.Approximately(_observedCooldownFill, fill) &&
@@ -569,11 +579,12 @@ public sealed class RaidHudPresenter : MonoBehaviour
 
         _hasCombatState = true;
         _observedAttackAvailable = status.IsAvailable;
+        _observedReloadPhase = reload.Phase;
         _observedCooldownDuration = duration;
         _observedCooldownRemaining = visibleRemaining;
         _observedCooldownFill = fill;
         _observedWeaponIcon = weaponIcon;
-        _view?.PresentAttack(status.IsAvailable, visibleRemaining, fill, weaponIcon);
+        _view?.PresentAttack(status.IsAvailable, visibleRemaining, fill, weaponIcon, reload.Phase);
     }
 
     private void RefreshExtraction()

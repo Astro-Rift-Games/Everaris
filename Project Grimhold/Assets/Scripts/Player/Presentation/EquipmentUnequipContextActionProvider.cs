@@ -40,7 +40,8 @@ public sealed class EquipmentUnequipContextActionProvider : ILootContextActionPr
             UnequipId,
             "Desequipar",
             _canExecute != null && _canExecute(_slot),
-            this));
+            this,
+            shortcut: ItemGestures.EquipOrUseShortcut));
     }
 
     public bool TryExecute(

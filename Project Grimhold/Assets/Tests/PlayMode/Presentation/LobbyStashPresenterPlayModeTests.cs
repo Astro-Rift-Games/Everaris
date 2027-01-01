@@ -899,6 +899,81 @@ namespace Tests.PlayMode.Presentation
             for (int frame = 0; frame < 5; frame++) yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator ShiftClick_MovesTheExactCell_InBothDirections()
+        {
+            CreateScreen(snapshot =>
+            {
+                snapshot.InventorySchemaVersion = 3;
+                snapshot.Stash.Add(new StashItem(Bone, 5, 0));
+                snapshot.Stash.Add(new StashItem(Bone, 2, 3));
+            });
+            yield return null;
+
+            ItemGestureInput.ShiftClick(OccupiedCell(StashPanel(), 1));
+            for (int frame = 0; frame < 5; frame++) yield return null;
+            Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 5, 0) }), "Only the clicked stack leaves the Stash.");
+            Assert.That(_store.GetLoadout().Sum(item => item.Amount), Is.EqualTo(2));
+
+            ItemGestureInput.ShiftClick(OccupiedCell(LoadoutPanel(), 0));
+            for (int frame = 0; frame < 5; frame++) yield return null;
+            Assert.That(_store.GetLoadout(), Is.Empty);
+            Assert.That(_store.GetStash().Sum(item => item.Amount), Is.EqualTo(7));
+        }
+
+        [UnityTest]
+        public IEnumerator CtrlClick_EquipsFromTheStash_AndTheNextOneTakesTheFreeOffHand()
+        {
+            var sword = new LootId("rapier");
+            CreateScreen(snapshot => snapshot.Stash.Add(new StashItem(sword, 2, 0)));
+            yield return null;
+
+            ItemGestureInput.CtrlClick(OccupiedCell(StashPanel(), 0));
+            for (int frame = 0; frame < 5; frame++) yield return null;
+            Assert.That(_store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(sword));
+
+            ItemGestureInput.CtrlClick(OccupiedCell(StashPanel(), 0));
+            for (int frame = 0; frame < 5; frame++) yield return null;
+            Assert.That(_store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(sword), "A free hand is used before replacing.");
+            Assert.That(_store.GetPreparedEquipment().WeaponSetAOffHand, Is.EqualTo(sword));
+        }
+
+        [UnityTest]
+        public IEnumerator CtrlClick_OnAMaterial_OnlyShowsTheNotice()
+        {
+            CreateScreen(snapshot => snapshot.Stash.Add(new StashItem(Bone, 5, 0)));
+            yield return null;
+
+            ItemGestureInput.CtrlClick(OccupiedCell(StashPanel(), 0));
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(FeedbackText(), Is.EqualTo(ItemGestures.NotApplicableMessage(ItemGesture.EquipOrUse)));
+            Assert.That(_remote.Calls, Is.Empty);
+            Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 5, 0) }));
+        }
+
+        [UnityTest]
+        public IEnumerator AltClick_OpensTheQuantitySelector_OnlyForADivisibleStack()
+        {
+            CreateScreen(snapshot =>
+            {
+                snapshot.InventorySchemaVersion = 3;
+                snapshot.Stash.Add(new StashItem(Bone, 5, 0));
+                snapshot.Stash.Add(new StashItem(Bone, 1, 1));
+            });
+            yield return null;
+
+            ItemGestureInput.AltClick(OccupiedCell(StashPanel(), 1));
+            Assert.That(_instance.GetComponentsInChildren<QuantitySelectorDialogView>(true).Any(dialog => dialog.IsOpen), Is.False);
+            Assert.That(FeedbackText(), Is.EqualTo(ItemGestures.NotApplicableMessage(ItemGesture.Split)));
+
+            ItemGestureInput.AltClick(OccupiedCell(StashPanel(), 0));
+            Assert.That(_instance.GetComponentsInChildren<QuantitySelectorDialogView>(true).Any(dialog => dialog.IsOpen), Is.True);
+        }
+
+        private static RaidInventorySlotView OccupiedCell(RaidLootPanelView panel, int occupiedIndex) =>
+            panel.GetComponentsInChildren<RaidInventorySlotView>(true).Where(cell => cell.IsOccupied).ElementAt(occupiedIndex);
+
         private Button SplitAction(RaidLootPanelView panel, int occupiedIndex = 0)
         {
             var cell = panel.GetComponentsInChildren<RaidInventorySlotView>(true).Where(s => s.IsOccupied).ElementAt(occupiedIndex);

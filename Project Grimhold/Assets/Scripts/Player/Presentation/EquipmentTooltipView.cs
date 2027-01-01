@@ -45,6 +45,10 @@ public sealed class EquipmentTooltipView : MonoBehaviour
     private TMP_Text _footerText;
     [SerializeField, Tooltip("Text primary role (F0DEB0): the values of the properties and requirements. Labels, subtitle and description take the authored text colour, the secondary role (CDA160).")]
     private Color _primaryColor = new(0.941f, 0.871f, 0.690f, 1f);
+    [SerializeField, Tooltip("Comparison lines that improve on the equipped piece.")]
+    private Color _betterColor = new(0.522f, 0.761f, 0.451f, 1f);
+    [SerializeField, Tooltip("Comparison lines that are worse than the equipped piece.")]
+    private Color _worseColor = new(0.871f, 0.424f, 0.365f, 1f);
     [SerializeField, Tooltip("Space between the tooltip edge and its text, in units on the 4-unit grid.")]
     private Vector2 _padding = new(12f, 12f);
     [SerializeField, Tooltip("When true, cells on the right half of the canvas try the left side first and cells on the left half try the right side first (used by the right-docked Raid inventory).")]
@@ -134,7 +138,7 @@ public sealed class EquipmentTooltipView : MonoBehaviour
         else
         {
             SetText(_subtitleText, details.Subtitle);
-            SetText(_contentText, FormatProperties(details.Properties));
+            SetText(_contentText, FormatProperties(details.Properties, presentation.Comparison));
             SetText(_requirementsText, FormatRequirements(details.Requirements));
             SetText(_descriptionText, details.Description);
             SetText(_footerText, details.Value.Length > 0 ? $"{ValueLabel}: {details.Value}" : string.Empty);
@@ -153,7 +157,7 @@ public sealed class EquipmentTooltipView : MonoBehaviour
     }
 
     /// <summary>Labels keep the element's secondary colour; values take the primary colour.</summary>
-    private string FormatProperties(IReadOnlyList<EquipmentTooltipProperty> properties)
+    private string FormatProperties(IReadOnlyList<EquipmentTooltipProperty> properties, EquipmentTooltipComparison comparison)
     {
         _text.Clear();
         for (int index = 0; index < properties.Count; index++)
@@ -170,7 +174,26 @@ public sealed class EquipmentTooltipView : MonoBehaviour
             AppendPrimary(property.Value);
         }
 
+        if (comparison != null) AppendComparison(comparison);
         return _text.ToString();
+    }
+
+    private void AppendComparison(EquipmentTooltipComparison comparison)
+    {
+        if (_text.Length > 0) _text.Append("\n\n");
+        _text.Append(comparison.Heading);
+        for (int index = 0; index < comparison.Lines.Count; index++)
+        {
+            EquipmentTooltipComparisonLine line = comparison.Lines[index];
+            _text.Append('\n');
+            if (line.Label.Length > 0) _text.Append(line.Label).Append(": ");
+            AppendColored(line.Value, line.Trend switch
+            {
+                EquipmentStatTrend.Better => _betterColor,
+                EquipmentStatTrend.Worse => _worseColor,
+                _ => _primaryColor
+            });
+        }
     }
 
     private string FormatRequirements(string requirements)
@@ -185,8 +208,10 @@ public sealed class EquipmentTooltipView : MonoBehaviour
         return _text.ToString();
     }
 
-    private void AppendPrimary(string value) =>
-        _text.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(_primaryColor)).Append('>').Append(value).Append("</color>");
+    private void AppendPrimary(string value) => AppendColored(value, _primaryColor);
+
+    private void AppendColored(string value, Color color) =>
+        _text.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(color)).Append('>').Append(value).Append("</color>");
 
     /// <summary>
     /// Stacks the visible elements top to bottom from the measured height of each at the final inner width. The width is the

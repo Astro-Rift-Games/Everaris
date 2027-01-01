@@ -20,7 +20,8 @@ public sealed class LootSplitContextActionProvider : ILootContextActionProvider
     public void CollectActions(in LootContextActionContext context, List<LootContextActionDescriptor> actions)
     {
         if (!context.IsValid || actions == null) return;
-        actions.Add(new LootContextActionDescriptor(SplitId, "Dividir", CanSplit(context), this));
+        actions.Add(new LootContextActionDescriptor(SplitId, "Dividir", CanSplit(context), this,
+            shortcut: ItemGestures.SplitShortcut));
     }
 
     public bool TryExecute(LootContextActionId actionId, in LootContextActionContext context) =>

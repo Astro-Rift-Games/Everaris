@@ -211,10 +211,19 @@ public sealed class RaidHudView : MonoBehaviour
         SetResourceFill(_manaFill, 0f);
     }
 
-    /// <summary>Presents primary-attack availability and normalized cooldown.</summary>
-    public void PresentAttack(bool isAvailable, float remainingSeconds, float normalizedRemaining, Sprite attackIcon = null)
+    /// <summary>
+    /// Presents primary-attack availability, the normalized time left (reload or cooldown) and, for a weapon with reload, its load state.
+    /// </summary>
+    public void PresentAttack(bool isAvailable, float remainingSeconds, float normalizedRemaining, Sprite attackIcon = null,
+        WeaponReloadPhase reloadPhase = WeaponReloadPhase.None)
     {
-        SetText(_attackText, string.Empty);
+        SetText(_attackText, reloadPhase switch
+        {
+            WeaponReloadPhase.Loaded => "Cargada",
+            WeaponReloadPhase.Unloaded => "Descargada",
+            WeaponReloadPhase.Reloading => "Recargando",
+            _ => string.Empty
+        });
         SetCooldownIcon(attackIcon ?? _defaultCooldownIcon);
         if (_cooldownRoot != null && !_cooldownRoot.gameObject.activeSelf)
         {

@@ -18,6 +18,15 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         OpeningContainer
     }
 
+    // Which kind of cell opened the context menu.
+    private enum ItemContextSource
+    {
+        Inventory,
+        Equipment,
+        Container,
+        QuickSlot
+    }
+
     [SerializeField]
     private RaidInventoryView _view;
 
@@ -58,6 +67,11 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private readonly TownLootEquipContextActionProvider _townEquipActionProvider = new();
     private readonly EquipmentUnequipContextActionProvider _unequipActionProvider = new();
     private readonly LootQuickSlotContextActionProvider _quickSlotActionProvider = new();
+    private readonly QuickSlotClearContextActionProvider _quickSlotClearProvider = new();
+    private readonly LootMoveContextActionProvider _depositActionProvider = new("Depositar");
+    private readonly LootMoveContextActionProvider _takeActionProvider = new("Tomar");
+    private readonly ContainerEquipContextActionProvider _containerEquipProvider = new();
+    private readonly List<LootContextActionDescriptor> _gestureActions = new();
     private readonly List<ILootContextActionProvider> _contextActionProviders = new();
     private readonly List<LootContextActionDescriptor> _contextActions = new();
     private QuantitySelectorDialogView _subscribedQuantityDialog;
@@ -142,8 +156,16 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private bool _isRaidBinding;
     private bool _isExternallyHosted;
     private bool _observedTownEquipmentCanMutate;
-    private bool _isEquipmentContext;
+    private ItemContextSource _contextSource;
     private EquipmentSlot _equipmentContextSlot;
+    private int _quickSlotContextIndex = -1;
+
+    /// <summary>Item actions work the same with and without an open container.</summary>
+    private bool IsItemScreenOpen => _mode == ScreenMode.Personal || _mode == ScreenMode.ContainerLoot;
+
+    private bool CanActOnItems => !MutationsBlocked && (_mode == ScreenMode.Personal ||
+        _mode == ScreenMode.ContainerLoot && !_takeAllState.IsActive &&
+        _transferController != null && !_transferController.HasRequestInFlight);
 
     private NetworkId _containerNetworkId;
     private NetworkObject _containerNetworkObject;
@@ -217,6 +239,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _dropActionProvider.SetPartialDropHandler(OnPartialDropRequested);
         _consumeActionProvider.Bind(consumableController);
         _equipActionProvider.Bind(equipmentController);
+        _depositActionProvider.Bind(() => CanActOnItems, RequestDeposit);
+        _containerEquipProvider.Bind(CanEquipFromContainer, TryEquipFromContainer);
         _contextActionProviders.Clear();
         _contextActionProviders.Add(_dropActionProvider);
         _contextActionProviders.Add(_splitActionProvider);
@@ -498,7 +522,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         {
             _quickSlots.Changed += OnQuickSlotsChanged;
             _view.QuickSlotDropReceived += OnQuickSlotDropReceived;
-            _view.QuickSlotClearRequested += OnQuickSlotClearRequested;
+            _view.QuickSlotContextRequested += OnQuickSlotContextRequested;
+            _inputReader.QuickSlotPressedWhileSuppressed += OnQuickSlotKeyPressed;
         }
         if (!_isExternallyHosted)
         {
@@ -509,6 +534,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         {
             _view.PlayerPanel.ContextRequested += OnPlayerSlotContextRequested;
             _view.PlayerPanel.InventoryContextRequested += OnPlayerInventoryContextRequested;
+            _view.PlayerPanel.GestureRequested += OnPlayerGestureRequested;
+            if (!_isRaidBinding) _view.PlayerPanel.SelectionRequested += OnTownSlotMoveRequested;
             _view.ContextMenu.ActionRequested += OnContextActionRequested;
             _view.ContextMenu.DismissRequested += OnContextMenuDismissRequested;
         }
@@ -519,6 +546,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             
             _view.DragStarted += OnDragStarted;
             _view.DragUpdated += OnDragUpdated;
+            _view.DroppedOutside += OnDroppedOutside;
             _view.DragEnded += OnDragEnded;
             _view.DropReceived += OnDropReceived;
         }
@@ -546,7 +574,12 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view.PlayerPanel.InventorySelectionRequested += OnPlayerInventorySlotSelected;
         _view.ContainerPanel.SelectionRequested += OnContainerSlotSelected;
         _view.ContainerPanel.InventorySelectionRequested += OnContainerUnitSelected;
+        _view.ContainerPanel.ContextRequested += OnContainerStackContextRequested;
+        _view.ContainerPanel.InventoryContextRequested += OnContainerContextRequested;
+        _view.ContainerPanel.GestureRequested += OnContainerGestureRequested;
         _view.CorpseEquipmentUnitSelected += OnContainerUnitSelected;
+        _view.CorpseEquipmentContextRequested += OnContainerContextRequested;
+        _view.CorpseEquipmentGestureRequested += OnContainerGestureRequested;
         _view.TakeAllRequested += OnTakeAllRequested;
         _isSubscribed = true;
     }
@@ -560,6 +593,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
         if (_inputReader != null)
         {
+            _inputReader.QuickSlotPressedWhileSuppressed -= OnQuickSlotKeyPressed;
             _inputReader.InventoryToggleRequested -= OnInventoryToggleRequested;
             _inputReader.InventoryCloseRequested -= OnInventoryCloseRequested;
             _inputReader.InteractPressedLocally -= OnInteractPressedLocally;
@@ -579,13 +613,15 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         {
             _view.SortRequested -= OnSortRequested;
             _view.QuickSlotDropReceived -= OnQuickSlotDropReceived;
-            _view.QuickSlotClearRequested -= OnQuickSlotClearRequested;
+            _view.QuickSlotContextRequested -= OnQuickSlotContextRequested;
         }
 
         if (_view != null && _view.PlayerPanel != null)
         {
             _view.PlayerPanel.ContextRequested -= OnPlayerSlotContextRequested;
             _view.PlayerPanel.InventoryContextRequested -= OnPlayerInventoryContextRequested;
+            _view.PlayerPanel.GestureRequested -= OnPlayerGestureRequested;
+            _view.PlayerPanel.SelectionRequested -= OnTownSlotMoveRequested;
         }
 
         if (_view != null)
@@ -595,6 +631,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             
             _view.DragStarted -= OnDragStarted;
             _view.DragUpdated -= OnDragUpdated;
+            _view.DroppedOutside -= OnDroppedOutside;
             _view.DragEnded -= OnDragEnded;
             _view.DropReceived -= OnDropReceived;
 
@@ -659,11 +696,16 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         {
             _view.ContainerPanel.SelectionRequested -= OnContainerSlotSelected;
             _view.ContainerPanel.InventorySelectionRequested -= OnContainerUnitSelected;
+            _view.ContainerPanel.ContextRequested -= OnContainerStackContextRequested;
+            _view.ContainerPanel.InventoryContextRequested -= OnContainerContextRequested;
+            _view.ContainerPanel.GestureRequested -= OnContainerGestureRequested;
         }
 
         if (_view != null)
         {
             _view.CorpseEquipmentUnitSelected -= OnContainerUnitSelected;
+            _view.CorpseEquipmentContextRequested -= OnContainerContextRequested;
+            _view.CorpseEquipmentGestureRequested -= OnContainerGestureRequested;
             _view.TakeAllRequested -= OnTakeAllRequested;
         }
 
@@ -832,6 +874,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         bool isCorpse = _container != null && _container.SupportsFullPlayerInventory && _view.HasCorpseEquipmentSlots;
         _view.SetContainerCorpseMode(isCorpse);
         RefreshPlayerPanel();
+        RefreshEquipmentSlots();
         RefreshContainerPanel();
         EnsureInputSuppression();
         _view.SetContainerPanelVisible(true);
@@ -887,25 +930,40 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     private void OnPlayerInventorySlotSelected(RaidInventorySlotData data, LootTransferQuantityMode quantityMode)
     {
+        if (_isRaidBinding && !MutationsBlocked && _mode == ScreenMode.Personal)
+        {
+            ShowNotApplicable(ItemGesture.MoveToOtherPanel);
+            return;
+        }
+
+        RequestDeposit(data.LootId, data.Amount, data.SourceInventorySlotIndex, data.ExpectedInventoryRevision, quantityMode);
+    }
+
+    private void RequestDeposit(LootContextActionContext context) =>
+        RequestDeposit(context.Entry.LootId, context.Entry.Amount, context.SourceInventorySlotIndex,
+            context.ExpectedInventoryRevision, LootTransferQuantityMode.FullStack);
+
+    private void RequestDeposit(LootId lootId, int amount, int slotIndex, int revision, LootTransferQuantityMode quantityMode)
+    {
         if (!_isRaidBinding || MutationsBlocked || _mode != ScreenMode.ContainerLoot || _container == null ||
             _takeAllState.IsActive || _transferController == null || _transferController.HasRequestInFlight ||
-            !IsCurrentInventorySlot(data.SourceInventorySlotIndex, data.ExpectedInventoryRevision, data.LootId, data.Amount) ||
-            !_playerSelection.TrySelect(data.SourceInventorySlotIndex, data.ExpectedInventoryRevision, _playerPanelPresenter.Slots))
+            !IsCurrentInventorySlot(slotIndex, revision, lootId, amount) ||
+            !_playerSelection.TrySelect(slotIndex, revision, _playerPanelPresenter.Slots))
         {
             RefreshPlayerPanel();
             return;
         }
         _containerSelection.Clear();
         _view.HideTransferFeedback();
-        if (IsContainerDepositRestricted(data.LootId))
+        if (IsContainerDepositRestricted(lootId))
         {
             _playerSelection.Clear();
             _view.ShowTransferFeedback(NotTransferableMessage);
             RefreshTransferInteraction();
             return;
         }
-        if (!TryRequestTransferWithFeedback(_lootReceiver.Id, _container.Id, data.LootId, quantityMode,
-            data.SourceInventorySlotIndex, data.ExpectedInventoryRevision))
+        if (!TryRequestTransferWithFeedback(_lootReceiver.Id, _container.Id, lootId, quantityMode,
+            slotIndex, revision))
             _view.ShowTransferFeedback("No se pudo solicitar la transferencia");
         RefreshTransferInteraction();
     }
@@ -1044,19 +1102,186 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     {
         HideContextMenu();
         CancelActiveDrag();
+        // The slot is ReadOnly without any of these, so a click cannot normally arrive here.
         bool available = _dropController != null && !_dropController.HasRequestInFlight &&
             _equipmentController != null && !_equipmentController.HasRequestInFlight;
         available |= _quickSlots != null && CanMutateQuickSlots();
-        if (MutationsBlocked || _mode != ScreenMode.Personal || !available || anchor == null ||
-            !IsCurrentInventorySlot(data.SourceInventorySlotIndex, data.ExpectedInventoryRevision, data.LootId, data.Amount) ||
-            !_playerSelection.TrySelect(data.SourceInventorySlotIndex, data.ExpectedInventoryRevision, _playerPanelPresenter.Slots) ||
-            !_lootCatalog.TryGet(data.LootId.Value, out LootDefinition definition))
+        if (!CanActOnItems || !available || anchor == null || !TryCreateInventoryContext(data, out LootContextActionContext context) ||
+            !_playerSelection.TrySelect(data.SourceInventorySlotIndex, data.ExpectedInventoryRevision, _playerPanelPresenter.Slots))
         {
             RefreshPlayerPanel();
             return;
         }
-        ShowPlayerContext(new LootContextActionContext(new LootEntry(data.LootId, data.Amount), definition,
-            data.SourceInventorySlotIndex, data.ExpectedInventoryRevision), anchor);
+        ShowPlayerContext(context, anchor);
+    }
+
+    /// <summary>Captures one personal cell. Raid needs its current address and revision; Town identifies it by item.</summary>
+    private bool TryCreateInventoryContext(in RaidInventorySlotData data, out LootContextActionContext context)
+    {
+        context = default;
+        if (_lootCatalog == null || !data.LootId.IsValid ||
+            !_lootCatalog.TryGet(data.LootId.Value, out LootDefinition definition)) return false;
+        if (_isRaidBinding)
+        {
+            if (!IsCurrentInventorySlot(data.SourceInventorySlotIndex, data.ExpectedInventoryRevision, data.LootId, data.Amount))
+                return false;
+            context = new LootContextActionContext(new LootEntry(data.LootId, data.Amount), definition,
+                data.SourceInventorySlotIndex, data.ExpectedInventoryRevision);
+            return true;
+        }
+
+        if (!TryGetEntry(_playerPanelPresenter.OccupiedEntries, data.LootId, out LootEntry entry)) return false;
+        context = new LootContextActionContext(entry, definition);
+        return true;
+    }
+
+    /// <summary>Runs Ctrl + click or Alt + click through the same provider and validation as the menu entry.</summary>
+    private void OnPlayerGestureRequested(ItemGesture gesture, RaidInventorySlotData data, RectTransform anchor)
+    {
+        if (!CanActOnItems) return;
+        HideContextMenu();
+        CancelActiveDrag();
+        if (!TryCreateInventoryContext(data, out LootContextActionContext context))
+        {
+            RefreshPlayerPanel();
+            return;
+        }
+
+        _gestureActions.Clear();
+        for (int i = 0; i < _contextActionProviders.Count; i++)
+            _contextActionProviders[i].CollectActions(context, _gestureActions);
+        RunGesture(gesture, context);
+    }
+
+    private void OnContainerGestureRequested(ItemGesture gesture, RaidInventorySlotData data, RectTransform anchor)
+    {
+        if (!CanActOnItems || _mode != ScreenMode.ContainerLoot || _container == null) return;
+        HideContextMenu();
+        if (!TryCreateContainerContext(data.LootId, out LootContextActionContext context)) return;
+        _gestureActions.Clear();
+        _containerEquipProvider.CollectActions(context, _gestureActions);
+        RunGesture(gesture, context);
+    }
+
+    private void RunGesture(ItemGesture gesture, in LootContextActionContext context)
+    {
+        int index = gesture == ItemGesture.Split
+            ? ItemShortcutActions.IndexOf(_gestureActions, LootSplitContextActionProvider.SplitId)
+            : ItemShortcutActions.FindEquipOrUse(_gestureActions, IsEquipmentSlotOccupied);
+        if (index < 0)
+        {
+            ShowNotApplicable(gesture);
+            return;
+        }
+
+        LootContextActionDescriptor action = _gestureActions[index];
+        _view.HideTransferFeedback();
+        if (!action.IsEnabled) _view.ShowTransferFeedback(UnavailableMessage(gesture, action, context));
+        else if (!action.Provider.TryExecute(action.Id, context)) _view.ShowTransferFeedback("No se pudo solicitar la acción");
+        RefreshTransferInteraction();
+    }
+
+    private void ShowNotApplicable(ItemGesture gesture) =>
+        _view.ShowTransferFeedback(ItemGestures.NotApplicableMessage(gesture));
+
+    private string UnavailableMessage(ItemGesture gesture, in LootContextActionDescriptor action, in LootContextActionContext context)
+    {
+        if (gesture == ItemGesture.Split)
+        {
+            bool divisible = context.Entry.Amount > 1 && !EquipmentSlotRules.IsEquippableCategory(context.Definition.Category);
+            return divisible && !TryGetSplitDestination(out _)
+                ? "No hay un espacio libre para dividir"
+                : ItemGestures.NotApplicableMessage(gesture);
+        }
+
+        if (action.EquipDestination == EquipmentSlot.None) return "No se pudo solicitar la acción";
+        if (!_isRaidBinding && _townEquipmentEndpoint?.CanMutate != true) return "No se puede modificar Equipment mientras estás Listo";
+        return IsEquipmentSlotOccupied(action.EquipDestination)
+            ? "El slot ya está ocupado"
+            : "No puedes equipar este objeto ahora";
+    }
+
+    private bool IsEquipmentSlotOccupied(EquipmentSlot slot) => TryGetEquipmentEntry(slot, out _);
+
+    private void OnTownSlotMoveRequested(LootId lootId, LootTransferQuantityMode quantityMode)
+    {
+        if (CanActOnItems) ShowNotApplicable(ItemGesture.MoveToOtherPanel);
+    }
+
+    private void OnContainerStackContextRequested(LootId lootId, RectTransform anchor) =>
+        ShowContainerContext(lootId, default, anchor);
+
+    private void OnContainerContextRequested(RaidInventorySlotData data, RectTransform anchor) =>
+        ShowContainerContext(data.LootId, data, anchor);
+
+    /// <summary><paramref name="unit"/> carries the exact equipment unit; it is empty for a stack.</summary>
+    private void ShowContainerContext(LootId lootId, RaidInventorySlotData unit, RectTransform anchor)
+    {
+        HideContextMenu();
+        CancelActiveDrag();
+        if (!CanActOnItems || _mode != ScreenMode.ContainerLoot || _container == null || anchor == null ||
+            !TryCreateContainerContext(lootId, out LootContextActionContext context))
+        {
+            return;
+        }
+
+        _contextSource = ItemContextSource.Container;
+        _contextActionContext = context;
+        _takeActionProvider.Bind(() => CanActOnItems, _ =>
+        {
+            if (unit.HasSourceUnitAddress) OnContainerUnitSelected(unit, LootTransferQuantityMode.SingleUnit);
+            else OnContainerSlotSelected(lootId, LootTransferQuantityMode.FullStack);
+        });
+        _contextActions.Clear();
+        _takeActionProvider.CollectActions(context, _contextActions);
+        _containerEquipProvider.CollectActions(context, _contextActions);
+        ItemShortcutActions.MarkEquipOrUse(_contextActions, IsEquipmentSlotOccupied);
+        _view.HideTransferFeedback();
+        if (!_view.ContextMenu.Show(_contextActions, anchor)) HideContextMenu();
+    }
+
+    private bool TryCreateContainerContext(LootId lootId, out LootContextActionContext context)
+    {
+        context = default;
+        if (_lootCatalog == null || !TryGetEntry(_containerPanelPresenter.OccupiedEntries, lootId, out LootEntry entry) ||
+            !_lootCatalog.TryGet(lootId.Value, out LootDefinition definition)) return false;
+        context = new LootContextActionContext(entry, definition);
+        return true;
+    }
+
+    private bool CanEquipFromContainer(LootId lootId, EquipmentSlot slot) =>
+        _container != null && _equipmentController != null && !_equipmentController.HasRequestInFlight &&
+        _equipmentController.CanEquip(lootId, slot);
+
+    private bool TryEquipFromContainer(LootId lootId, EquipmentSlot slot) =>
+        _container != null && _equipmentController != null &&
+        _equipmentController.TryRequestContainerEquip(_container.Id, lootId, slot);
+
+    /// <summary>Releasing an Inventory item outside every panel drops its full stack, like "Soltar todo".</summary>
+    private void OnDroppedOutside()
+    {
+        DragPayload payload = _activeDrag;
+        if (!IsItemScreenOpen || MutationsBlocked || !IsCurrentDrag(payload)) return;
+        if (payload.Source == DragSlotLocation.Equipment)
+        {
+            _view.ShowTransferFeedback("Desequipa el objeto antes de soltarlo");
+            return;
+        }
+
+        if (payload.Source != DragSlotLocation.Inventory) return;
+        if (!_isRaidBinding)
+        {
+            _view.ShowTransferFeedback("En el pueblo no se pueden soltar objetos");
+            return;
+        }
+
+        if (!_lootCatalog.TryGet(payload.LootId.Value, out LootDefinition definition)) return;
+        var context = new LootContextActionContext(new LootEntry(payload.LootId, payload.Amount), definition,
+            payload.SourceInventorySlotIndex, payload.ExpectedInventoryRevision);
+        _view.HideTransferFeedback();
+        if (!LootInventoryRules.CanDiscardItem(definition)) _view.ShowTransferFeedback("Este objeto no se puede soltar");
+        else if (!_dropActionProvider.TryExecute(LootDropContextActionProvider.DropAllId, context))
+            _view.ShowTransferFeedback("No se pudo solicitar la acción");
     }
 
     private void OnPlayerSlotContextRequested(LootId lootId, RectTransform anchor)
@@ -1089,12 +1314,15 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     private void ShowPlayerContext(in LootContextActionContext context, RectTransform anchor)
     {
+        _contextSource = ItemContextSource.Inventory;
         _contextActionContext = context;
         _contextActions.Clear();
+        if (_mode == ScreenMode.ContainerLoot) _depositActionProvider.CollectActions(context, _contextActions);
         for (int i = 0; i < _contextActionProviders.Count; i++)
         {
             _contextActionProviders[i].CollectActions(_contextActionContext, _contextActions);
         }
+        ItemShortcutActions.MarkEquipOrUse(_contextActions, IsEquipmentSlotOccupied);
 
         _view.HideTransferFeedback();
         if (!_view.ContextMenu.Show(_contextActions, anchor))
@@ -1107,7 +1335,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     private void OnContextActionRequested(LootContextActionId actionId)
     {
-        if (MutationsBlocked || _mode != ScreenMode.Personal || _view.ContextMenu == null || !_view.ContextMenu.IsOpen ||
+        if (!CanActOnItems || _view.ContextMenu == null || !_view.ContextMenu.IsOpen ||
             !_contextActionContext.IsValid || !TryResolveCurrentContextEntry(out LootEntry currentEntry))
         {
             HideContextMenu();
@@ -1161,7 +1389,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private void OnSplitConfirmed(LootTransferFailureReason reason)
     {
         RefreshPlayerPanel();
-        if (_mode == ScreenMode.Personal)
+        if (IsItemScreenOpen)
         {
             if (reason == LootTransferFailureReason.None) _view.HideTransferFeedback();
             else _view.ShowTransferFeedback(reason switch
@@ -1191,7 +1419,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private bool OpenQuantityDialog(string title, in LootContextActionContext context, Func<int, bool> commit)
     {
         QuantitySelectorDialogView dialog = ResolveQuantityDialog();
-        if (MutationsBlocked || _mode != ScreenMode.Personal || dialog == null || !context.HasInventorySlotAddress ||
+        if (!CanActOnItems || dialog == null || !context.HasInventorySlotAddress ||
             !dialog.Open(title, context.Entry.Amount))
         {
             ClearPendingQuantity();
@@ -1234,7 +1462,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         Func<int, bool> commit = _pendingQuantityCommit;
         bool current = IsPendingQuantitySlotCurrent();
         ClearPendingQuantity();
-        if (commit == null || MutationsBlocked || _mode != ScreenMode.Personal || !current || !commit(amount))
+        if (commit == null || !CanActOnItems || !current || !commit(amount))
         {
             _view?.ShowTransferFeedback("No se pudo solicitar la acción");
         }
@@ -1279,7 +1507,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     {
         RefreshPlayerPanel();
         RefreshEquipmentSlots();
-        if (_mode == ScreenMode.Personal)
+        if (IsItemScreenOpen)
         {
             if (result == EquipmentOperationResult.Succeeded)
             {
@@ -1313,7 +1541,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     private void OnEquipmentUnequipRequested(EquipmentSlot slot)
     {
-        if (MutationsBlocked || _mode != ScreenMode.Personal)
+        if (!CanActOnItems)
         {
             _view.ShowTransferFeedback("No se pudo solicitar desequipar");
             return;
@@ -1340,7 +1568,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     {
         HideContextMenu();
         CancelActiveDrag();
-        if (MutationsBlocked || _mode != ScreenMode.Personal || anchor == null ||
+        if (!CanActOnItems || anchor == null ||
             !TryGetEquipmentEntry(slot, out LootEntry entry) ||
             !_lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition))
         {
@@ -1348,7 +1576,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             return;
         }
 
-        _isEquipmentContext = true;
+        _contextSource = ItemContextSource.Equipment;
         _equipmentContextSlot = slot;
         _contextActionContext = new LootContextActionContext(entry, definition);
         _unequipActionProvider.Bind(slot, CanRequestEquipmentUnequip, TryRequestEquipmentUnequip);
@@ -1362,7 +1590,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     private bool CanRequestEquipmentUnequip(EquipmentSlot slot)
     {
-        return !MutationsBlocked && _mode == ScreenMode.Personal && TryGetEquipmentEntry(slot, out _) &&
+        return CanActOnItems && TryGetEquipmentEntry(slot, out _) &&
             (_isRaidBinding
                 ? _equipmentController != null && !_equipmentController.HasRequestInFlight
                 : _townEquipmentEndpoint != null && _townEquipmentEndpoint.CanMutate);
@@ -1412,17 +1640,22 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             return IsCurrentInventorySlot(_contextActionContext.SourceInventorySlotIndex,
                 _contextActionContext.ExpectedInventoryRevision, entry.LootId, entry.Amount);
         }
-        if (_isRaidBinding && !_isEquipmentContext) { entry = default; return false; }
-        if (_isEquipmentContext)
-        {
-            return TryGetEquipmentEntry(_equipmentContextSlot, out entry) &&
-                entry.LootId == _contextActionContext.Entry.LootId;
-        }
 
-        return TryGetEntry(
-            _playerPanelPresenter.OccupiedEntries,
-            _contextActionContext.Entry.LootId,
-            out entry);
+        LootId lootId = _contextActionContext.Entry.LootId;
+        switch (_contextSource)
+        {
+            case ItemContextSource.Equipment:
+                return TryGetEquipmentEntry(_equipmentContextSlot, out entry) && entry.LootId == lootId;
+            case ItemContextSource.Container:
+                return TryGetEntry(_containerPanelPresenter.OccupiedEntries, lootId, out entry);
+            case ItemContextSource.QuickSlot:
+                entry = _contextActionContext.Entry;
+                return _quickSlots != null && _quickSlots.Bindings.Get(_quickSlotContextIndex) == lootId;
+            default:
+                // An unaddressed Raid cell never dispatches by item alone.
+                entry = default;
+                return !_isRaidBinding && TryGetEntry(_playerPanelPresenter.OccupiedEntries, lootId, out entry);
+        }
     }
 
     private void RefreshEquipmentSlots()
@@ -1449,7 +1682,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
                 : RaidInventorySlotData.Empty;
         }
 
-        bool canUnequip = _mode == ScreenMode.Personal && !MutationsBlocked &&
+        bool canUnequip = IsItemScreenOpen && !MutationsBlocked &&
             (_isRaidBinding
                 ? _equipmentController != null && !_equipmentController.HasRequestInFlight
                 : _townEquipmentEndpoint != null && _townEquipmentEndpoint.CanMutate);
@@ -1505,19 +1738,21 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         }
 
         _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition);
-        RaidInventorySlotData data = RaidInventorySlotData.Create(entry, definition, null,
-            _isRaidBinding ? null : prepared.GetInstance(slot),
-            _isRaidBinding ? null : _readTownAttributes?.Invoke(), _lootCatalog,
-            _isRaidBinding ? null : ResolveGemEffects(definition, prepared.GetInstance(slot)));
-        // Town reads its enhancement from the prepared instance; the Raid reads it from the replicated record of the slot.
-        return _isRaidBinding && _equipmentController.TryGetSlotRecord(slot, out EquipmentUnitNetworkData record)
-            ? data.WithEnhancementOf(record, definition, _lootCatalog)
-            : data;
+        if (_isRaidBinding)
+        {
+            _equipmentController.TryGetSlotRecord(slot, out EquipmentUnitNetworkData record);
+            return RaidInventorySlotData.CreateEquipped(entry, definition, record, ReadRaidAttributes(), _lootCatalog,
+                ResolveGemEffects(definition, null));
+        }
+
+        EquipmentInstance instance = prepared.GetInstance(slot);
+        return RaidInventorySlotData.Create(entry, definition, null, instance, _readTownAttributes?.Invoke(), _lootCatalog,
+            ResolveGemEffects(definition, instance));
     }
 
     private void OnDropTransportRejected(LootTransferTransportRejectionReason reason)
     {
-        if (_mode == ScreenMode.Personal)
+        if (IsItemScreenOpen)
         {
             _view.ShowTransferFeedback(GetDropTransportRejectionMessage(reason));
         }
@@ -1528,7 +1763,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private void OnDropConfirmed(LootDropConfirmation confirmation)
     {
         RefreshPlayerPanel();
-        if (_mode == ScreenMode.Personal)
+        if (IsItemScreenOpen)
         {
             if (confirmation.Result.Success)
             {
@@ -1546,7 +1781,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private void OnConsumeConfirmed(LootId _)
     {
         RefreshPlayerPanel();
-        if (_mode == ScreenMode.Personal)
+        if (IsItemScreenOpen)
         {
             _view.ShowTransferFeedback("Consumible usado.");
         }
@@ -1556,7 +1791,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     private void OnConsumeRejected(ConsumableFailureReason reason)
     {
-        if (_mode == ScreenMode.Personal)
+        if (IsItemScreenOpen)
         {
             _view.ShowTransferFeedback(ConsumeRejectionMessage(reason));
         }
@@ -2218,6 +2453,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         }
 
         _observedContainerLootSequence = _container.LootChangeSequence;
+        if (_contextSource == ItemContextSource.Container) HideContextMenu();
         bool interactive = !MutationsBlocked && !_transferController.HasRequestInFlight && !_takeAllState.IsActive;
         RaidLootSlotInteractionMode mode = interactive ? RaidLootSlotInteractionMode.Transfer : RaidLootSlotInteractionMode.ReadOnly;
         bool isCorpse = _container.SupportsFullPlayerInventory && _view.HasCorpseEquipmentSlots;
@@ -2416,7 +2652,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view?.ContextMenu?.Hide();
         _contextActions.Clear();
         _contextActionContext = default;
-        _isEquipmentContext = false;
+        _contextSource = ItemContextSource.Inventory;
+        _quickSlotContextIndex = -1;
         _equipmentContextSlot = EquipmentSlot.None;
         _unequipActionProvider.Clear();
         _playerSelection.Clear();
@@ -2512,7 +2749,25 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             return;
         }
 
-        QuickSlotAssignmentResult result = _quickSlots.TryAssign(slotIndex, _activeDrag.LootId);
+        AssignQuickSlot(slotIndex, _activeDrag.LootId);
+    }
+
+    /// <summary>A Quick Slot key assigns the Inventory item under the cursor. It never uses the item.</summary>
+    private void OnQuickSlotKeyPressed(int slotIndex)
+    {
+        if (!IsItemScreenOpen || _quickSlots == null || !CanMutateQuickSlots() || _activeDrag.IsValid ||
+            _view.IsQuantityDialogOpen)
+        {
+            return;
+        }
+
+        if (_view.PlayerPanel.TryGetHoveredItem(out LootId lootId)) AssignQuickSlot(slotIndex, lootId);
+        else if (_view.IsForeignItemHovered) _view.ShowTransferFeedback("Solo puedes asignar objetos de tu Inventario");
+    }
+
+    private void AssignQuickSlot(int slotIndex, LootId lootId)
+    {
+        QuickSlotAssignmentResult result = _quickSlots.TryAssign(slotIndex, lootId);
         string message = result switch
         {
             QuickSlotAssignmentResult.NotCompatible => "Este objeto no se puede asignar a un Quick Slot.",
@@ -2531,15 +2786,30 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view.ShowTransferFeedback(message);
     }
 
-    private void OnQuickSlotClearRequested(int slotIndex)
+    private void OnQuickSlotContextRequested(int slotIndex, RectTransform anchor)
     {
-        if (_quickSlots == null || !CanMutateQuickSlots())
+        HideContextMenu();
+        CancelActiveDrag();
+        LootId lootId = _quickSlots != null ? _quickSlots.Bindings.Get(slotIndex) : default;
+        if (!IsItemScreenOpen || !CanMutateQuickSlots() || anchor == null || !lootId.IsValid || _lootCatalog == null ||
+            !_lootCatalog.TryGet(lootId.Value, out LootDefinition definition))
         {
             return;
         }
 
-        _quickSlots.TryClear(slotIndex);
+        _view.TooltipView?.Hide();
+        _contextSource = ItemContextSource.QuickSlot;
+        _quickSlotContextIndex = slotIndex;
+        // The binding names an item type, which stays assigned with no units left.
+        _contextActionContext = new LootContextActionContext(new LootEntry(lootId, 1), definition);
+        _quickSlotClearProvider.Bind(slotIndex, CanMutateQuickSlots, TryClearQuickSlot);
+        _contextActions.Clear();
+        _quickSlotClearProvider.CollectActions(_contextActionContext, _contextActions);
+        if (!_view.ContextMenu.Show(_contextActions, anchor)) HideContextMenu();
     }
+
+    private bool TryClearQuickSlot(int slotIndex) => _quickSlots != null && CanMutateQuickSlots() &&
+        _quickSlots.TryClear(slotIndex) == QuickSlotAssignmentResult.Success;
 
     private void ClearBindingReferences()
     {
@@ -2566,6 +2836,10 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _consumeActionProvider.Bind(null);
         _equipmentController = null;
         _equipActionProvider.Bind(null);
+        _depositActionProvider.Bind(null, null);
+        _takeActionProvider.Bind(null, null);
+        _containerEquipProvider.Bind(null, null);
+        _quickSlotClearProvider.Bind(-1, null, null);
         _quickSlots = null;
         _quickSlotActionProvider.Clear();
         _contextActionProviders.Clear();

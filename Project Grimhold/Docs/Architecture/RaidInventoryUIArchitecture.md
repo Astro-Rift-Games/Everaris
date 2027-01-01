@@ -54,7 +54,7 @@ fields or RPCs. Its baked position follows the interactable, allowing `Spawned()
 to capture fresh/restored state before presentation observations. Missing/looping
 audio configuration skips only sound, never the animation or inventory flow.
 
-The Raid inventory UI replaces the provisional textual loot summary with a local uGUI slot screen and composes the player inventory with an inspected `NetworkLootContainer` in that screen. Right click requests a full-stack transfer in container mode; drag/drop also requests a full stack. Left click does not transfer. A local “Tomar todo” sequence reuses full-stack container withdrawals one at a time. A provider-driven contextual menu exposes the authoritative world-drop transaction documented in `Docs/Architecture/InventoryWorldDropArchitecture.md`. Each network endpoint remains the source of truth for its own snapshot and State Authority remains the only writer.
+The Raid inventory UI replaces the provisional textual loot summary with a local uGUI slot screen and composes the player inventory with an inspected `NetworkLootContainer` in that screen. Every item cell uses the gestures of [Item gestures](#item-gestures-task-401): in container mode Shift + click and drag/drop request a full-stack transfer. A plain click does not transfer. A local “Tomar todo” sequence reuses full-stack container withdrawals one at a time. A provider-driven contextual menu exposes the authoritative world-drop transaction documented in `Docs/Architecture/InventoryWorldDropArchitecture.md`. Each network endpoint remains the source of truth for its own snapshot and State Authority remains the only writer.
 
 The personal Raid inventory projects all nine replicated Equipment slots: Main Hand and Off Hand
 for Set A and Set B plus `Helmet`, `Armor`, `Gloves`, `Boots` and `Necklace`. All nine views reuse the same serialized
@@ -87,7 +87,7 @@ PlayerLootReceiver
     -> RaidInventorySlotView
 ```
 
-The presentation layer calls only read APIs, revision queries and local catalog projection. It never calls extractors, authoritative validators or commits. Personal right click opens the contextual menu; container-mode right click and drag/drop express full-stack intentions. Physical player-cell events carry the captured `RaidInventorySlotData`, not just `LootId`. Deposit, drop and equip forward its source address and observed revision unchanged to the existing addressed public controller overloads. State Authority resolves quantity and validates the complete operation. Container withdrawal, Take All, container equip and unequip keep their existing unaddressed routes. No destination cell address, editable amount or placement intention is supplied.
+The presentation layer calls only read APIs, revision queries and local catalog projection. It never calls extractors, authoritative validators or commits. Right click opens the contextual menu in every mode; Shift + click and drag/drop express full-stack intentions. Physical player-cell events carry the captured `RaidInventorySlotData`, not just `LootId`. Deposit, drop and equip forward its source address and observed revision unchanged to the existing addressed public controller overloads. State Authority resolves quantity and validates the complete operation. Container withdrawal, Take All, container equip and unequip keep their existing unaddressed routes. No destination cell address, editable amount or placement intention is supplied.
 
 Every context request carries the exact originating slot `RectTransform`. The shared context menu
 positions itself from that anchor in Canvas-local space, prefers the slot's right side, falls back
@@ -255,14 +255,14 @@ The view binds an authored stable slot pool and never creates inventory cells at
 panel appropriate to the bound context; Town Equipment is mutable only through its explicit local
 capability. Loot mode makes occupied slots in both the player and container panels selectable at
 full capacity, including empty slots and `Contenedor vacío`; empty content does not close the
-screen. A container-slot right click withdraws to the player, while a physical player-slot right click
+screen. Shift + click on a container slot withdraws to the player, while Shift + click on a physical player slot
 deposits into the open container. Drag/drop preserves those directions. While the Inventory is in
 Transfer mode, cells whose definition has `CanBeTransferred == false` are dimmed but remain
 draggable toward Equipment and Quick Slots. A deposit gesture with such an item sends no request and
 shows `Este objeto no se puede transferir a contenedores`, the same text used when State Authority
 returns `NotTransferable`. `FullStack` from a player
 cell means only that selected physical slot's quantity, not the item's aggregate; from a container
-it keeps the existing aggregate-stack meaning. Left click does not transfer. These gestures do not
+it keeps the existing aggregate-stack meaning. A plain click does not transfer. These gestures do not
 define authoritative sorting, moving, splitting, swapping, multiple selection or destination-hover
 placement. Quick Slot assignment remains definition-based as documented below.
 
@@ -583,6 +583,20 @@ right, left, below and above that holds it; when none does, it re-fits to the fr
 width and clamp to the canvas across that side only, so it may leave the canvas along the side it sits on. A tooltip without `_maxWidth` keeps the
 legacy rule (right side, flipped left, clamped).
 
+Equipment comparison (TASK-401): hovering an equipment piece that is not equipped (Inventory, container, corpse or Stash cell) adds a
+block to the properties that names the equipped piece and its slot, or `slot vacío`, and lists only the statistics that change. Each line
+carries the difference and the word `mejor` or `peor`, so colour is never the only signal; a different damage type is neither. Equipped
+cells show no comparison. A weapon compares with the main hand and a shield with the off hand, of the active set in the Raid and of Set A
+in Town or when no set is active; helmet, armor, gloves, boots and necklace compare with their slot. A two-handed weapon also names the
+off-hand piece it would remove, and a shield names the two-handed weapon that holds its hand. An empty slot counts as zero for defenses,
+maximum resources and sockets; a weapon or a shield against an empty hand lists no difference in its own values.
+
+Each cell carries an `EquipmentStatSheet` of typed values (`EquipmentStatSheetFactory`: effective damage when the instance and confirmed
+attributes are known, defenses after the upgrade level, sockets). `EquipmentComparison` compares two sheets, `EquipmentComparisonText`
+writes the lines, and the screen view builds the block on hover from the equipped cells it is showing. It never parses the tooltip text,
+the flat `Body` does not change, and requirements, scaling, gem effects and imbuing are shown but not compared. The equipped Raid piece is
+decoded from its replicated slot record (`RaidInventorySlotData.CreateEquipped`), so its tooltip matches the same unit in the Inventory.
+
 Equipment tooltip sockets and caps (gem UI P2): the `Ranuras` property reads `N/M (K libres)` with M the piece maximum (`GemSocketRules.MaxSockets`),
 followed by `: <names>` when a gem is installed (`2/5 (1 libre: Gema de Fortaleza, vacía)`), and `0/M` for a piece without sockets. An installed gem line
 shows its effect with the cap of the combined total read from the table (`+4% velocidad de ataque (máx. 40% en total)`, `GemEffectText.TryDescribeWithCap`;
@@ -691,9 +705,36 @@ replicated snapshot. Host/Client checks remain manual for real client
 interaction, remote refresh, competing clients, disconnect cleanup, session
 restart and the defeated body's final visual transition.
 
+## Item gestures (TASK-401)
+
+`RaidInventorySlotView.OnPointerClick` resolves each click once through `ItemGestures.Resolve`, and every item screen reads the same result:
+
+| Gesture | Meaning |
+| --- | --- |
+| Click | Select. It is also the only click that picks a gem target. |
+| Right click | Always opens the contextual menu, whatever modifier is held. |
+| Shift + click | Moves the full stack to the other open panel. |
+| Ctrl + click | Equips, unequips or uses. |
+| Alt + click | Opens the quantity selector to split the stack. |
+| Drag released outside every visible panel | Drops the full stack in Raid. In Town it only shows a message; from a container it cancels. |
+
+- Two or more modifiers do nothing, a click that ends a drag is ignored, and a read-only or empty cell emits nothing. A gesture that
+  does not apply only shows a message.
+- Gestures are not a second mutation path. Ctrl and Alt collect the actions of the same `ILootContextActionProvider` list as the menu
+  and run one of them; Shift ends in the same request as a drag. Rejection, revision and concurrency rules are therefore the same.
+- Ctrl picks its destination in `ItemShortcutActions.FindEquipOrUse`: the first enabled free slot, then the first enabled one, in the
+  order Set A main hand, Set A off hand, Set B main hand, Set B off hand; a shield tries the off hands first. The menu shows the shortcut on that same entry.
+- Personal actions stay available while a container is open. They are blocked while Take All runs or a transfer is in flight.
+- The container menu offers `Tomar` and the equip destinations. `Tomar` carries the exact unit; equipping from a container keeps the
+  existing `TryRequestContainerEquip` route, which names the definition and not the unit.
+- `RaidInventorySlotView.DragReleased` is raised before `DragEnded`, so the drag payload is still valid when the view decides with
+  `UiPanelBounds` that the release was outside. A margin of 24 canvas units around each panel also cancels.
+
+The scheme, with every combination of gesture, cell and screen, is in `docs/proposal_ui_input_scheme.md`.
+
 ## Quick Slots (TASK-214)
 
-The shared personal-inventory screen carries four authored Quick Slot views (`QuickSlot1..4` under `EquipmentPanel` in `RaidInventoryUI.prefab`, assigned to `RaidInventoryView`). They bind a definition, never a stack: dropping an Inventory slot on one (`DragSlotLocation.QuickSlot`, only from `Inventory`) or choosing "Asignar a Quick Slot N" from the context menu (`LootQuickSlotContextActionProvider`, only for Quick Slot compatible definitions) calls `QuickSlotController.TryAssign`, which moves an existing binding of the same definition to the new slot. A right click on an occupied slot unassigns it. A bound definition with no available units stays visible with a zero amount. Both Raid and Town bind a `QuickSlotController` for the inventory they show, and assignment is available in Town even while Ready, because it changes no equipment or items; it is blocked for a defeated participant (`SetGameplayMutationsBlocked`) and, Implemented (TASK-218; Host/Client validation pending),
+The shared personal-inventory screen carries four authored Quick Slot views (`QuickSlot1..4` under `EquipmentPanel` in `RaidInventoryUI.prefab`, assigned to `RaidInventoryView`). They bind a definition, never a stack: dropping an Inventory slot on one (`DragSlotLocation.QuickSlot`, only from `Inventory`) or choosing "Asignar a Quick Slot N" from the context menu (`LootQuickSlotContextActionProvider`, only for Quick Slot compatible definitions) calls `QuickSlotController.TryAssign`, which moves an existing binding of the same definition to the new slot. A right click on an occupied slot opens a menu whose only entry unassigns it (`QuickSlotClearContextActionProvider`). While the screen is open, keys 1-4 assign the hovered Inventory item through the same `TryAssign`; they never use an item, because `PlayerInputReader` raises `QuickSlotPressedWhileSuppressed` instead of `QuickSlotActivated` while gameplay input is suppressed. A bound definition with no available units stays visible with a zero amount. Both Raid and Town bind a `QuickSlotController` for the inventory they show, and assignment is available in Town even while Ready, because it changes no equipment or items; it is blocked for a defeated participant (`SetGameplayMutationsBlocked`) and, Implemented (TASK-218; Host/Client validation pending),
 while Downed through the separate reversible read-only block. The slot layout is provisional until the UI assets of #335 land.
 
 ## World container sizing and mirrored corpse loot UI (as built)
@@ -702,5 +743,5 @@ while Downed through the separate reversible read-only block. The slot layout is
 - **Mirrored player-corpse left column (`CorpseEquipmentPanel` + 30-slot `ContainerLootPanel`)**:
   - `LocalGameplayHud.prefab` authors `CorpseEquipmentPanel` (a nested `EquipmentPanel.prefab` instance with the same 3-column 9-slot grid including the wide `Necklace` cell at `Spacer4`, title `"Equipamiento del cadáver"`, inactive by default; omitted from `RaidInventoryUI.prefab` so the Town spread row preserves its four original panels).
   - When opening a container with `SupportsFullPlayerInventory == true`, `RaidInventoryPresenter` activates corpse mode (`RaidInventoryView.SetContainerCorpseMode(true)`), sets `_externalLayoutManaged = true` on `ContainerLootPanel`, stacks `CorpseEquipmentPanel` (`592x414` at `(12, -8)`) above the 30-slot `ContainerLootPanel` (`592x634` at `(12, -430)` with `90x90` cells), and routes units with `EquippedSlot != EquipmentSlot.None` into `CorpseEquipmentPanel` (including two-handed off-hand reservation visuals) while keeping backpack units (`EquippedSlot.None`) and stackables in `ContainerLootPanel`.
-  - Corpse equipment slots use `DragSlotLocation.Container` and `RaidLootSlotInteractionMode.Transfer`: right-click withdraws the exact unit to the player's backpack, dragging to `EquipmentPanel` directly equips via `TryRequestContainerEquip`, dragging from player backpack to `ContainerLootPanel` still deposits into the corpse backpack (`EquippedSlot.None`), `"Tomar todo"` drains both `CorpseEquipmentSlots` and backpack slots via `RaidLootPanelPresenter.TakeAllSlots`, and `EquipmentTooltipView._preferCenterSide` opens tooltips toward screen center.
+  - Corpse equipment slots use `DragSlotLocation.Container` and `RaidLootSlotInteractionMode.Transfer`: Shift + click (or `Tomar` in the right-click menu) withdraws the exact unit to the player's backpack, dragging to `EquipmentPanel` directly equips via `TryRequestContainerEquip`, dragging from player backpack to `ContainerLootPanel` still deposits into the corpse backpack (`EquippedSlot.None`), `"Tomar todo"` drains both `CorpseEquipmentSlots` and backpack slots via `RaidLootPanelPresenter.TakeAllSlots`, and `EquipmentTooltipView._preferCenterSide` opens tooltips toward screen center.
   - Switching back to a chest or closing (`SetContainerCorpseMode(false)`) hides `CorpseEquipmentPanel`, restores the authored `660px` container geometry and `100x100` grid, and re-enables row-height fitting.

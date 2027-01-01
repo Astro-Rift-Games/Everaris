@@ -67,11 +67,13 @@ public sealed class RaidLootPanelView : MonoBehaviour
     public event Action<LootId, RectTransform> ContextRequested;
     public event Action<RaidInventorySlotData, LootTransferQuantityMode> InventorySelectionRequested;
     public event Action<RaidInventorySlotData, RectTransform> InventoryContextRequested;
+    public event Action<ItemGesture, RaidInventorySlotData, RectTransform> GestureRequested;
     public event Action<EquipmentTooltipPresentation, RectTransform> TooltipRequested;
     public event Action<RectTransform> TooltipDismissRequested;
 
     public event Action<DragPayload> DragStarted;
     public event Action DragUpdated;
+    public event Action<Vector2> DragReleased;
     public event Action<bool> DragEnded;
     public event Action<DragSlotLocation, EquipmentSlot> DropReceived;
 
@@ -83,6 +85,20 @@ public sealed class RaidLootPanelView : MonoBehaviour
     public int AuthoredSlotCount => _authoredSlots?.Length ?? 0;
     public RaidInventorySlotView GetAuthoredSlot(int index) =>
         index >= 0 && index < AuthoredSlotCount ? _authoredSlots[index] : null;
+
+    /// <summary>The occupied cell under the cursor, if any.</summary>
+    public bool TryGetHoveredItem(out LootId lootId)
+    {
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            if (!_slots[i].IsHovered || !_slots[i].IsOccupied) continue;
+            lootId = _slots[i].LootId;
+            return true;
+        }
+
+        lootId = default;
+        return false;
+    }
 
     /// <summary>Marks one presented cell as non-depositable into containers; out-of-range indices are ignored.</summary>
     public void SetTransferRestricted(int index, bool restricted)
@@ -328,11 +344,13 @@ public sealed class RaidLootPanelView : MonoBehaviour
         slot.ContextRequested += OnSlotContextRequested;
         slot.InventorySelectionRequested += OnInventorySelectionRequested;
         slot.InventoryContextRequested += OnInventoryContextRequested;
+        slot.GestureRequested += OnSlotGestureRequested;
         slot.TooltipRequested += OnSlotTooltipRequested;
         slot.TooltipDismissRequested += OnSlotTooltipDismissRequested;
         
         slot.DragStarted += OnSlotDragStarted;
         slot.DragUpdated += OnSlotDragUpdated;
+        slot.DragReleased += OnSlotDragReleased;
         slot.DragEnded += OnSlotDragEnded;
         slot.DropReceived += OnSlotDropReceived;
     }
@@ -483,11 +501,13 @@ public sealed class RaidLootPanelView : MonoBehaviour
                 _authoredSlots[i].ContextRequested -= OnSlotContextRequested;
                 _authoredSlots[i].InventorySelectionRequested -= OnInventorySelectionRequested;
                 _authoredSlots[i].InventoryContextRequested -= OnInventoryContextRequested;
+                _authoredSlots[i].GestureRequested -= OnSlotGestureRequested;
                 _authoredSlots[i].TooltipRequested -= OnSlotTooltipRequested;
                 _authoredSlots[i].TooltipDismissRequested -= OnSlotTooltipDismissRequested;
                 
                 _authoredSlots[i].DragStarted -= OnSlotDragStarted;
                 _authoredSlots[i].DragUpdated -= OnSlotDragUpdated;
+                _authoredSlots[i].DragReleased -= OnSlotDragReleased;
                 _authoredSlots[i].DragEnded -= OnSlotDragEnded;
                 _authoredSlots[i].DropReceived -= OnSlotDropReceived;
             }
@@ -510,6 +530,9 @@ public sealed class RaidLootPanelView : MonoBehaviour
     private void OnInventoryContextRequested(RaidInventorySlotData data, RectTransform anchor) =>
         InventoryContextRequested?.Invoke(data, anchor);
 
+    private void OnSlotGestureRequested(ItemGesture gesture, RaidInventorySlotData data, RectTransform anchor) =>
+        GestureRequested?.Invoke(gesture, data, anchor);
+
     private void OnSlotTooltipRequested(EquipmentTooltipPresentation presentation, RectTransform anchor) =>
         TooltipRequested?.Invoke(presentation, anchor);
 
@@ -520,6 +543,8 @@ public sealed class RaidLootPanelView : MonoBehaviour
     
     private void OnSlotDragUpdated() => DragUpdated?.Invoke();
     
+    private void OnSlotDragReleased(Vector2 screenPoint) => DragReleased?.Invoke(screenPoint);
+
     private void OnSlotDragEnded(bool isValidDropTarget) => DragEnded?.Invoke(isValidDropTarget);
     
     private void OnSlotDropReceived(DragSlotLocation location, EquipmentSlot equipmentSlot) => DropReceived?.Invoke(location, equipmentSlot);

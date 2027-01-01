@@ -171,6 +171,12 @@ public sealed class RaidInventoryView : MonoBehaviour
     private RaidInventorySlotView[] _quickSlotViews;
     private bool _hasReportedMissingQuickSlotViews;
     private bool _isContainerPanelVisible;
+    private readonly System.Collections.Generic.List<RectTransform> _panelBounds = new();
+    // Releasing this close to a panel, or in the gap between two of them, cancels the drag instead of dropping the item.
+    private const float PanelMargin = 24f;
+    private bool _dropReceived;
+    private IReadOnlyList<RaidInventorySlotData> _equippedSlotData;
+    private WeaponSetSlot _comparisonSet;
     private bool _isCorpseContainerMode;
     private bool _hasCapturedContainerLayout;
     private Vector2 _authoredContainerAnchorMin;
@@ -204,17 +210,21 @@ public sealed class RaidInventoryView : MonoBehaviour
     public event Action<EquipmentSlot> EquipmentUnequipRequested;
     public event Action<EquipmentSlot, RectTransform> EquipmentContextRequested;
     public event Action<RaidInventorySlotData, LootTransferQuantityMode> CorpseEquipmentUnitSelected;
+    public event Action<RaidInventorySlotData, RectTransform> CorpseEquipmentContextRequested;
+    public event Action<ItemGesture, RaidInventorySlotData, RectTransform> CorpseEquipmentGestureRequested;
 
     public event Action<DragPayload> DragStarted;
     public event Action DragUpdated;
+    /// <summary>Raised before <see cref="DragEnded"/> when the player releases an item away from every visible panel.</summary>
+    public event Action DroppedOutside;
     public event Action<bool> DragEnded;
     public event Action<DragSlotLocation, EquipmentSlot> DropReceived;
 
     /// <summary>Local intention: a dragged definition was dropped on the zero-based Quick Slot.</summary>
     public event Action<int> QuickSlotDropReceived;
 
-    /// <summary>Local intention: the player asked to unassign the zero-based Quick Slot.</summary>
-    public event Action<int> QuickSlotClearRequested;
+    /// <summary>Local intention: open the menu of the zero-based Quick Slot, anchored to its cell.</summary>
+    public event Action<int, RectTransform> QuickSlotContextRequested;
 
     public event Action<bool> ScreenVisibilityChanged;
     public event Action<bool> ContainerVisibilityChanged;
@@ -390,8 +400,8 @@ public sealed class RaidInventoryView : MonoBehaviour
         BindPanelTooltipEvents(_playerPanel);
         BindPanelTooltipEvents(_containerPanel);
         
-        if (_playerPanel != null) { _playerPanel.SetDragLocation(DragSlotLocation.Inventory); _playerPanel.DragStarted += p => DragStarted?.Invoke(p); _playerPanel.DragUpdated += () => DragUpdated?.Invoke(); _playerPanel.DragEnded += b => DragEnded?.Invoke(b); _playerPanel.DropReceived += (loc, targetSlot) => DropReceived?.Invoke(loc, targetSlot); }
-        if (_containerPanel != null) { _containerPanel.SetDragLocation(DragSlotLocation.Container); _containerPanel.DragStarted += p => DragStarted?.Invoke(p); _containerPanel.DragUpdated += () => DragUpdated?.Invoke(); _containerPanel.DragEnded += b => DragEnded?.Invoke(b); _containerPanel.DropReceived += (loc, targetSlot) => DropReceived?.Invoke(loc, targetSlot); }
+        if (_playerPanel != null) { _playerPanel.SetDragLocation(DragSlotLocation.Inventory); _playerPanel.DragStarted += p => DragStarted?.Invoke(p); _playerPanel.DragUpdated += () => DragUpdated?.Invoke(); _playerPanel.DragReleased += OnDragReleased; _playerPanel.DragEnded += b => DragEnded?.Invoke(b); _playerPanel.DropReceived += OnDropReceived; }
+        if (_containerPanel != null) { _containerPanel.SetDragLocation(DragSlotLocation.Container); _containerPanel.DragStarted += p => DragStarted?.Invoke(p); _containerPanel.DragUpdated += () => DragUpdated?.Invoke(); _containerPanel.DragReleased += OnDragReleased; _containerPanel.DragEnded += b => DragEnded?.Invoke(b); _containerPanel.DropReceived += OnDropReceived; }
         
         EnsureEquipmentSlotViews();
         EnsureCorpseEquipmentSlotViews();
@@ -572,6 +582,8 @@ public sealed class RaidInventoryView : MonoBehaviour
             return;
         }
 
+        _equippedSlotData = slotData;
+        _comparisonSet = activeSlot;
         PresentEquipmentSlotArray(
             _equipmentSlotViews,
             slotData,
@@ -661,14 +673,72 @@ public sealed class RaidInventoryView : MonoBehaviour
         {
             views[index].SetDragLocation(DragSlotLocation.Container);
             views[index].InventorySelectionRequested += (data, mode) => CorpseEquipmentUnitSelected?.Invoke(data, mode);
+            views[index].InventoryContextRequested += (data, anchor) => CorpseEquipmentContextRequested?.Invoke(data, anchor);
+            views[index].GestureRequested += (gesture, data, anchor) =>
+                CorpseEquipmentGestureRequested?.Invoke(gesture, data, anchor);
             views[index].DragStarted += p => DragStarted?.Invoke(p);
             views[index].DragUpdated += () => DragUpdated?.Invoke();
+            views[index].DragReleased += OnDragReleased;
             views[index].DragEnded += b => DragEnded?.Invoke(b);
-            BindEquipmentTooltipEvents(views[index]);
+            views[index].TooltipRequested += OnComparableTooltipRequested;
+            views[index].TooltipDismissRequested += OnTooltipDismissRequested;
         }
 
         _corpseEquipmentSlotViews = views;
         return true;
+    }
+
+    private void ShowNotApplicable(ItemGesture gesture) =>
+        ShowTransferFeedback(ItemGestures.NotApplicableMessage(gesture));
+
+    /// <summary>Whether the cursor is over an occupied cell that is not a personal Inventory cell.</summary>
+    public bool IsForeignItemHovered =>
+        _isContainerPanelVisible && _containerPanel != null && _containerPanel.TryGetHoveredItem(out _) ||
+        HasHoveredItem(_equipmentSlotViews) || HasHoveredItem(_quickSlotViews) ||
+        _isContainerPanelVisible && _isCorpseContainerMode && HasHoveredItem(_corpseEquipmentSlotViews);
+
+    private static bool HasHoveredItem(RaidInventorySlotView[] views)
+    {
+        if (views == null) return false;
+        for (int index = 0; index < views.Length; index++)
+            if (views[index] != null && views[index].IsHovered && views[index].IsOccupied) return true;
+        return false;
+    }
+
+    private void OnDropReceived(DragSlotLocation location, EquipmentSlot targetSlot)
+    {
+        _dropReceived = true;
+        DropReceived?.Invoke(location, targetSlot);
+    }
+
+    private void OnDragReleased(Vector2 screenPoint)
+    {
+        // A cell that received the drop already answered it. Unity sends the drop before the end of the drag.
+        bool received = _dropReceived;
+        _dropReceived = false;
+        if (received) return;
+        if (!IsOverVisiblePanel(screenPoint)) DroppedOutside?.Invoke();
+    }
+
+    private bool IsOverVisiblePanel(Vector2 screenPoint)
+    {
+        _panelBounds.Clear();
+        AddPanelBounds(_playerPanel);
+        if (_equipmentPanelRoot != null) AddPanelBounds(_equipmentPanelRoot.transform);
+        if (_quickSlotViews != null)
+            for (int index = 0; index < _quickSlotViews.Length; index++) AddPanelBounds(_quickSlotViews[index]);
+        if (_isContainerPanelVisible)
+        {
+            AddPanelBounds(_containerPanel);
+            if (_corpseEquipmentPanelRoot != null) AddPanelBounds(_corpseEquipmentPanelRoot.transform);
+        }
+
+        return UiPanelBounds.ContainsAny(_panelBounds, screenPoint, UiPanelBounds.ResolveCamera(this), PanelMargin);
+    }
+
+    private void AddPanelBounds(Component panel)
+    {
+        if (panel != null && panel.transform is RectTransform rect) _panelBounds.Add(rect);
     }
 
     public bool IsEquipmentDropReserved(EquipmentSlot slot)
@@ -716,7 +786,12 @@ public sealed class RaidInventoryView : MonoBehaviour
             EquipmentSlot slot = slots[index];
             views[index].SetDragLocation(DragSlotLocation.Equipment, slot);
             
-            views[index].SelectionRequested += (_, __) => EquipmentUnequipRequested?.Invoke(slot);
+            views[index].SelectionRequested += (_, __) => ShowNotApplicable(ItemGesture.MoveToOtherPanel);
+            views[index].GestureRequested += (gesture, _, __) =>
+            {
+                if (gesture == ItemGesture.EquipOrUse) EquipmentUnequipRequested?.Invoke(slot);
+                else ShowNotApplicable(gesture);
+            };
             views[index].ContextRequested += (_, anchor) =>
             {
                 _tooltipView?.Hide();
@@ -725,8 +800,9 @@ public sealed class RaidInventoryView : MonoBehaviour
             
             views[index].DragStarted += p => DragStarted?.Invoke(p);
             views[index].DragUpdated += () => DragUpdated?.Invoke();
+            views[index].DragReleased += OnDragReleased;
             views[index].DragEnded += b => DragEnded?.Invoke(b);
-            views[index].DropReceived += (loc, targetSlot) => DropReceived?.Invoke(loc, targetSlot);
+            views[index].DropReceived += OnDropReceived;
 
             BindEquipmentTooltipEvents(views[index]);
         }
@@ -764,8 +840,14 @@ public sealed class RaidInventoryView : MonoBehaviour
         {
             int slotIndex = index;
             views[index].SetDragLocation(DragSlotLocation.QuickSlot);
-            views[index].SelectionRequested += (_, __) => QuickSlotClearRequested?.Invoke(slotIndex);
-            views[index].DropReceived += (_, __) => QuickSlotDropReceived?.Invoke(slotIndex);
+            views[index].ContextRequested += (_, anchor) => QuickSlotContextRequested?.Invoke(slotIndex, anchor);
+            views[index].SelectionRequested += (_, __) => ShowNotApplicable(ItemGesture.MoveToOtherPanel);
+            views[index].GestureRequested += (gesture, _, __) => ShowNotApplicable(gesture);
+            views[index].DropReceived += (_, __) =>
+            {
+                _dropReceived = true;
+                QuickSlotDropReceived?.Invoke(slotIndex);
+            };
             BindEquipmentTooltipEvents(views[index]);
         }
 
@@ -780,7 +862,7 @@ public sealed class RaidInventoryView : MonoBehaviour
             return;
         }
 
-        panel.TooltipRequested += OnTooltipRequested;
+        panel.TooltipRequested += OnComparableTooltipRequested;
         panel.TooltipDismissRequested += OnTooltipDismissRequested;
     }
 
@@ -791,7 +873,7 @@ public sealed class RaidInventoryView : MonoBehaviour
             return;
         }
 
-        panel.TooltipRequested -= OnTooltipRequested;
+        panel.TooltipRequested -= OnComparableTooltipRequested;
         panel.TooltipDismissRequested -= OnTooltipDismissRequested;
     }
 
@@ -814,6 +896,7 @@ public sealed class RaidInventoryView : MonoBehaviour
         }
 
         view.TooltipRequested -= OnTooltipRequested;
+        view.TooltipRequested -= OnComparableTooltipRequested;
         view.TooltipDismissRequested -= OnTooltipDismissRequested;
     }
 
@@ -821,6 +904,22 @@ public sealed class RaidInventoryView : MonoBehaviour
         EquipmentTooltipPresentation presentation,
         RectTransform anchor) =>
         _tooltipView?.Show(in presentation, anchor);
+
+    /// <summary>A piece that is not equipped shows what would change against the equipped one.</summary>
+    private void OnComparableTooltipRequested(EquipmentTooltipPresentation presentation, RectTransform anchor)
+    {
+        EquipmentTooltipPresentation compared = presentation.WithComparison(
+            EquipmentComparisonText.Build(presentation.Stats, EquippedStats, _comparisonSet));
+        _tooltipView?.Show(in compared, anchor);
+    }
+
+    private EquipmentStatSheet EquippedStats(EquipmentSlot slot)
+    {
+        int index = Array.IndexOf(EquipmentSlotRules.AllSlots, slot);
+        return _equippedSlotData != null && index >= 0 && index < _equippedSlotData.Count
+            ? _equippedSlotData[index].Tooltip.Stats
+            : null;
+    }
 
     private void OnTooltipDismissRequested(RectTransform anchor)
     {

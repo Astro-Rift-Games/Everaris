@@ -453,7 +453,7 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
-        public IEnumerator OccupiedContainerSlot_LeftClickDoesNotTransfer_RightClickRetainsFullStack()
+        public IEnumerator OccupiedContainerSlot_OnlyShiftClickTransfersTheFullStack_AndRightClickOpensTheMenu()
         {
             _instance.SetActive(true);
             _view.SetScreenVisible(true);
@@ -474,32 +474,33 @@ namespace Tests.PlayMode.Presentation
 
             var receivedModes = new List<LootTransferQuantityMode>();
             panel.SelectionRequested += (_, mode) => receivedModes.Add(mode);
+            int menus = 0;
+            panel.ContextRequested += (_, __) => menus++;
 
             button.onClick.Invoke();
-            slot.OnPointerClick(new PointerEventData(null)
-            {
-                button = PointerEventData.InputButton.Right
-            });
+            ItemGestureInput.LeftClick(slot);
+            ItemGestureInput.RightClick(slot);
+            Assert.That(receivedModes, Is.Empty, "Neither a plain click nor a right click transfers.");
+            Assert.That(menus, Is.EqualTo(1));
+            ItemGestureInput.ShiftClick(slot);
 
             Assert.That(
                 receivedModes,
                 Is.EqualTo(new[] { LootTransferQuantityMode.FullStack }),
-                "Do not restore obsolete left-click transfer while adding addressed gestures.");
+                "Shift + click is the only transfer click.");
 
             panel.RefreshInteraction(false, default);
             button.onClick.Invoke();
-            slot.OnPointerClick(new PointerEventData(null)
-            {
-                button = PointerEventData.InputButton.Right
-            });
+            ItemGestureInput.ShiftClick(slot);
+            ItemGestureInput.RightClick(slot);
             Assert.That(receivedModes, Has.Count.EqualTo(1));
+            Assert.That(menus, Is.EqualTo(1), "A read-only or empty cell emits nothing.");
 
             slot.Clear();
-            slot.OnPointerClick(new PointerEventData(null)
-            {
-                button = PointerEventData.InputButton.Right
-            });
+            ItemGestureInput.ShiftClick(slot);
+            ItemGestureInput.RightClick(slot);
             Assert.That(receivedModes, Has.Count.EqualTo(1));
+            Assert.That(menus, Is.EqualTo(1), "A read-only or empty cell emits nothing.");
         }
 
         [UnityTest]
@@ -845,7 +846,7 @@ namespace Tests.PlayMode.Presentation
         }
 
         [Test]
-        public void PhysicalTransferGesture_RightClickCarriesSelectedSnapshot_WithoutLegacyOrLeftClickDispatch()
+        public void PhysicalTransferGesture_ShiftClickCarriesSelectedSnapshot_WithoutLegacyOrLeftClickDispatch()
         {
             RaidLootPanelView panel = _view.PlayerPanel;
             Assert.That(panel.EnsureSlotCount(30), Is.True);
@@ -861,13 +862,152 @@ namespace Tests.PlayMode.Presentation
             slot.GetComponent<Button>().onClick.Invoke();
             slot.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Left });
             Assert.That(addressed, Is.Zero);
-            slot.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
+            ItemGestureInput.ShiftClick(slot);
             Assert.That(addressed, Is.EqualTo(1));
             Assert.That(legacy, Is.Zero);
             Assert.That(mode, Is.EqualTo(LootTransferQuantityMode.FullStack));
             Assert.That(selected.SourceInventorySlotIndex, Is.EqualTo(7));
             Assert.That(selected.ExpectedInventoryRevision, Is.EqualTo(19));
             Assert.That(selected.Amount, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ModifiedClicks_CarryTheClickedCell_AndAmbiguousOrDraggedOnesDoNothing()
+        {
+            RaidLootPanelView panel = _view.PlayerPanel;
+            Assert.That(panel.EnsureSlotCount(30), Is.True);
+            Assert.That(panel.Present(PhysicalData(19, false), null, false,
+                RaidLootSlotInteractionMode.ContextMenu, default), Is.True);
+            RaidInventorySlotView slot = AuthoredSlots(panel)[7];
+            var received = new List<(ItemGesture gesture, int slot, int revision)>();
+            panel.GestureRequested += (gesture, data, _) =>
+                received.Add((gesture, data.SourceInventorySlotIndex, data.ExpectedInventoryRevision));
+            int moves = 0;
+            int picks = 0;
+            panel.InventorySelectionRequested += (_, __) => moves++;
+            slot.PrimaryClicked += () => picks++;
+
+            ItemGestureInput.CtrlClick(slot);
+            ItemGestureInput.AltClick(slot);
+            Assert.That(received, Is.EqualTo(new[] { (ItemGesture.EquipOrUse, 7, 19), (ItemGesture.Split, 7, 19) }));
+
+            ItemGestureInput.LeftClick(slot, UnityEngine.InputSystem.Key.LeftShift, UnityEngine.InputSystem.Key.LeftCtrl);
+            using (ItemGestureInput.Hold(UnityEngine.InputSystem.Key.LeftShift))
+                slot.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Left, dragging = true });
+            Assert.That(received, Has.Count.EqualTo(2));
+            Assert.That(moves, Is.Zero);
+            Assert.That(picks, Is.Zero, "A modified click never picks a gem target.");
+
+            ItemGestureInput.LeftClick(slot);
+            Assert.That(picks, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator HoveredPiece_IsComparedWithTheEquippedOne_AndTheEquippedOneIsNot()
+        {
+            _instance.SetActive(true);
+            _view.SetScreenVisible(true);
+            _view.SetEquipmentPanelVisible(true);
+            LootDefinition worn = EquipmentTestContent.CreateArmorDefinition("worn_helmet", LootCategory.Helmet, 5, 5);
+            LootDefinition found = EquipmentTestContent.CreateArmorDefinition("found_helmet", LootCategory.Helmet, 9, 2);
+            var slots = new List<RaidInventorySlotData>();
+            foreach (EquipmentSlot slot in EquipmentSlotRules.AllSlots)
+                slots.Add(slot == EquipmentSlot.Helmet
+                    ? RaidInventorySlotData.Create(new LootEntry(worn.LootId, 1), worn, null)
+                    : RaidInventorySlotData.Empty);
+            _view.PresentEquipmentSlots(slots, WeaponSetSlot.None, true);
+            Assert.That(_view.PlayerPanel.EnsureSlotCount(1), Is.True);
+            Assert.That(_view.PlayerPanel.Present(new[] { RaidInventorySlotData.Create(new LootEntry(found.LootId, 1), found, null) },
+                null, false, RaidLootSlotInteractionMode.ContextMenu, default), Is.True);
+            yield return null;
+
+            AuthoredSlots(_view.PlayerPanel)[0].OnPointerEnter(new PointerEventData(null));
+            string text = _view.TooltipView.PropertiesText.text;
+            Assert.That(text, Does.Contain("Comparado con worn_helmet (Casco)"));
+            Assert.That(text, Does.Contain("+4 (mejor)"));
+            Assert.That(text, Does.Contain("-3 (peor)"));
+
+            System.Array.Find(_view.GetComponentsInChildren<RaidInventorySlotView>(true), cell => cell.name == "Helmet")
+                .OnPointerEnter(new PointerEventData(null));
+            Assert.That(_view.TooltipView.PropertiesText.text, Does.Not.Contain("Comparado con"));
+            EquipmentTestContent.Cleanup();
+        }
+
+        [UnityTest]
+        public IEnumerator EquippedPiece_CtrlUnequips_AndTheOtherGesturesOnlyExplain()
+        {
+            _instance.SetActive(true);
+            _view.SetScreenVisible(true);
+            _view.SetEquipmentPanelVisible(true);
+            var slots = new List<RaidInventorySlotData>();
+            foreach (EquipmentSlot slot in EquipmentSlotRules.AllSlots)
+                slots.Add(slot == EquipmentSlot.Helmet
+                    ? RaidInventorySlotData.Create(new LootEntry(new LootId("helmet"), 1), null, null)
+                    : RaidInventorySlotData.Empty);
+            _view.PresentEquipmentSlots(slots, WeaponSetSlot.None, true);
+            yield return null;
+            RaidInventorySlotView helmet = System.Array.Find(
+                _view.GetComponentsInChildren<RaidInventorySlotView>(true), cell => cell.name == "Helmet");
+            var released = new List<EquipmentSlot>();
+            _view.EquipmentUnequipRequested += slot => released.Add(slot);
+
+            ItemGestureInput.ShiftClick(helmet);
+            Assert.That(_view.TransferFeedbackText.text, Is.EqualTo(ItemGestures.NotApplicableMessage(ItemGesture.MoveToOtherPanel)));
+            ItemGestureInput.AltClick(helmet);
+            Assert.That(_view.TransferFeedbackText.text, Is.EqualTo(ItemGestures.NotApplicableMessage(ItemGesture.Split)));
+            Assert.That(released, Is.Empty);
+
+            ItemGestureInput.CtrlClick(helmet);
+            Assert.That(released, Is.EqualTo(new[] { EquipmentSlot.Helmet }));
+        }
+
+        [UnityTest]
+        public IEnumerator QuickSlotCell_RightClickAsksForItsMenu()
+        {
+            _instance.SetActive(true);
+            _view.SetScreenVisible(true);
+            _view.PresentQuickSlot(2, true, new LootId("potion"), null, "Poción", 3, true);
+            yield return null;
+            RaidInventorySlotView cell = System.Array.Find(
+                _view.GetComponentsInChildren<RaidInventorySlotView>(true), candidate => candidate.LootId == new LootId("potion"));
+            Assert.That(cell, Is.Not.Null);
+            var menus = new List<(int slot, RectTransform anchor)>();
+            _view.QuickSlotContextRequested += (slot, anchor) => menus.Add((slot, anchor));
+
+            ItemGestureInput.RightClick(cell);
+
+            Assert.That(menus, Is.EqualTo(new[] { (2, (RectTransform)cell.transform) }));
+        }
+
+        [UnityTest]
+        public IEnumerator ReleasedDrag_IsOutside_OnlyAwayFromEveryVisiblePanel()
+        {
+            _instance.SetActive(true);
+            _view.SetScreenVisible(true);
+            _view.SetContainerPanelVisible(false);
+            RaidLootPanelView panel = _view.PlayerPanel;
+            Assert.That(panel.EnsureSlotCount(30), Is.True);
+            Assert.That(panel.Present(PhysicalData(19, false), null, false,
+                RaidLootSlotInteractionMode.ContextMenu, default), Is.True);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            RaidInventorySlotView slot = AuthoredSlots(panel)[7];
+            var order = new List<string>();
+            _view.DroppedOutside += () => order.Add("outside");
+            _view.DragEnded += _ => order.Add("ended");
+
+            Release(slot, RectTransformUtility.WorldToScreenPoint(null, panel.transform.position));
+            Assert.That(order, Is.EqualTo(new[] { "ended" }));
+
+            order.Clear();
+            Release(slot, new Vector2(-10000f, -10000f));
+            Assert.That(order, Is.EqualTo(new[] { "outside", "ended" }), "The drag must still be active when the drop is reported.");
+        }
+
+        private static void Release(RaidInventorySlotView slot, Vector2 position)
+        {
+            slot.OnBeginDrag(new PointerEventData(null) { button = PointerEventData.InputButton.Left });
+            slot.OnEndDrag(new PointerEventData(null) { button = PointerEventData.InputButton.Left, position = position });
         }
 
         [Test]

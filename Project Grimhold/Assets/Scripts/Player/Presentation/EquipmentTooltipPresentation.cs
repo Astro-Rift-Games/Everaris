@@ -115,6 +115,10 @@ public readonly struct EquipmentTooltipPresentation
     public string Title { get; }
     public string Body { get; }
     public EquipmentTooltipDetails Details { get; }
+    /// <summary>Numeric statistics of an equipment piece, for the comparison on hover; null for anything else.</summary>
+    public EquipmentStatSheet Stats { get; }
+    /// <summary>Set only while the tooltip shows a piece next to the equipped one.</summary>
+    public EquipmentTooltipComparison Comparison { get; }
     public bool HasDetails => Details != null;
     public bool CanShow => Status != EquipmentTooltipPresentationStatus.UnresolvedDefinition;
 
@@ -122,11 +126,20 @@ public readonly struct EquipmentTooltipPresentation
         EquipmentTooltipPresentationStatus status,
         string title,
         string body,
-        EquipmentTooltipDetails details = null)
+        EquipmentTooltipDetails details = null,
+        EquipmentStatSheet stats = null,
+        EquipmentTooltipComparison comparison = null)
     {
         Status = status;
         Title = title ?? string.Empty;
         Body = body ?? string.Empty;
         Details = details;
+        Stats = stats;
+        Comparison = comparison;
     }
+
+    public EquipmentTooltipPresentation WithStats(EquipmentStatSheet stats) => new(Status, Title, Body, Details, stats, Comparison);
+
+    public EquipmentTooltipPresentation WithComparison(EquipmentTooltipComparison comparison) =>
+        new(Status, Title, Body, Details, Stats, comparison);
 }

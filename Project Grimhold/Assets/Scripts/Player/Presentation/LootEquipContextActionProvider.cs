@@ -58,7 +58,7 @@ public sealed class LootEquipContextActionProvider : ILootContextActionProvider
     {
         bool enabled = _controller != null && !_controller.HasRequestInFlight &&
             _controller.CanEquip(lootId, slot);
-        actions.Add(new LootContextActionDescriptor(id, label, enabled, this));
+        actions.Add(new LootContextActionDescriptor(id, label, enabled, this, slot));
     }
 
     private static EquipmentSlot ResolveSlot(LootContextActionId id, LootCategory category)

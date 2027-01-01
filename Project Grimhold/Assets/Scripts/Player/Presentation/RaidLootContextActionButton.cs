@@ -15,6 +15,10 @@ public sealed class RaidLootContextActionButton : MonoBehaviour
     [SerializeField]
     private TMP_Text _label;
 
+    // Optional: the direct input that runs the same action. Kept apart from the label, which is only the action name.
+    [SerializeField]
+    private TMP_Text _shortcutLabel;
+
     private LootContextActionId _actionId;
 
     public event Action<LootContextActionId> Invoked;
@@ -41,6 +45,11 @@ public sealed class RaidLootContextActionButton : MonoBehaviour
         if (_label != null)
         {
             _label.text = descriptor.Label ?? string.Empty;
+        }
+
+        if (_shortcutLabel != null)
+        {
+            _shortcutLabel.text = descriptor.Shortcut ?? string.Empty;
         }
 
         if (_button != null)

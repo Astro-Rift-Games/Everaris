@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Fusion;
 using NUnit.Framework;
+using ProjectGrimhold.Gameplay.Enemies.GoblinRaider;
 using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -20,6 +21,7 @@ namespace Tests.PlayMode.Utilities
         private const string LootPickupGuid = "5d26f13a358d7894b9419465e4ba1869";
         private const string LootContainerGuid = "2c19a78647c64b84a765ff0280706b7d";
         private const string EnemyMeleeGuid = "5deca87613df0fa409d98702aec643d4";
+        private const string GoblinPrefabPath = "Assets/Prefabs/Enemies/GoblinRaider.prefab";
         private const string SanctuaryPrefabPath = "Assets/Prefabs/ExtractionSanctuary.prefab";
 
         private static readonly LootId CompassId = PlayerConsumableNetworkController.RuneCompassId;
@@ -428,6 +430,105 @@ namespace Tests.PlayMode.Utilities
             Assert.That(consumeB.TryRequestConsume(CompassId), Is.False);
             yield return null;
             Assert.That(rejectB, Is.EqualTo(ConsumableFailureReason.CooldownActive));
+        }
+
+        [UnityTest]
+        public IEnumerator UtilityCooldown_IsUnchangedByAnInventorySort()
+        {
+            yield return Begin();
+            var player = SpawnAvatar(1, Vector3.zero);
+            var loot = player.GetComponent<PlayerLootReceiver>();
+            var consume = player.GetComponent<PlayerConsumableNetworkController>();
+            yield return InSimulation(() =>
+            {
+                AddLoot(loot, CompassId, 1);
+                AddLoot(loot, BoneId, 1);
+            });
+            int slotBefore = SlotOf(loot, CompassId);
+            yield return StartCompassCooldown(consume);
+            int? targetTick = consume.GetUtilityCooldown(CompassId).TargetTick;
+
+            Assert.That(loot.TryRequestSort(loot.Revision), Is.True);
+            yield return WaitFor(() => SlotOf(loot, CompassId) != slotBefore);
+
+            Assert.That(consume.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(targetTick));
+        }
+
+        [UnityTest]
+        public IEnumerator UtilityCooldown_MovesToTheCorpse_AndToWhoeverLootsIt()
+        {
+            yield return Begin();
+            var fallen = SpawnAvatar(1, Vector3.zero);
+            var looter = SpawnAvatar(2, new Vector3(1f, 0f, 0f));
+            var fallenConsume = fallen.GetComponent<PlayerConsumableNetworkController>();
+            var looterConsume = looter.GetComponent<PlayerConsumableNetworkController>();
+            var looterLoot = looter.GetComponent<PlayerLootReceiver>();
+            var corpse = fallen.GetComponent<NetworkLootContainer>();
+            yield return InSimulation(() => AddLoot(fallen.GetComponent<PlayerLootReceiver>(), CompassId, 1));
+            yield return StartCompassCooldown(fallenConsume);
+            int? targetTick = fallenConsume.GetUtilityCooldown(CompassId).TargetTick;
+
+            bool converted = false;
+            yield return InSimulation(() => converted = fallen.GetComponent<PlayerCorpseGenerationController>()
+                .TryConvertInventoryToCorpseLoot(_runner.Tick));
+            Assert.That(converted, Is.True);
+            Assert.That(corpse.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(targetTick));
+            Assert.That(fallenConsume.GetUtilityCooldown(CompassId).IsRunning, Is.False);
+
+            yield return InSimulation(() => Assert.That(LootTransferTransaction.Execute(corpse, looterLoot,
+                new LootTransferRequest(corpse.Id, looterLoot.Id, CompassId, 1, _runner.Tick)).Success, Is.True));
+            Assert.That(looterConsume.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(targetTick));
+        }
+
+        [UnityTest]
+        public IEnumerator UtilityCooldown_SurvivesAGoblinDislodge_ItsBag_AndItsCorpse()
+        {
+            yield return Begin();
+            var player = SpawnAvatar(1, Vector3.zero);
+            var consume = player.GetComponent<PlayerConsumableNetworkController>();
+            yield return InSimulation(() => AddLoot(player.GetComponent<PlayerLootReceiver>(), CompassId, 1));
+            yield return StartCompassCooldown(consume);
+            int? targetTick = consume.GetUtilityCooldown(CompassId).TargetTick;
+
+            int dislodged = 0;
+            yield return InSimulation(() => dislodged = player.GetComponent<PlayerLootDropNetworkController>()
+                .TryAuthoritativeDislodgeByGoblin(new EntityId(999), 1, 1f, 2f, 7UL));
+            Assert.That(dislodged, Is.EqualTo(1));
+            Assert.That(consume.GetUtilityCooldown(CompassId).IsRunning, Is.False);
+            NetworkLootPickup pickup = Array.Find(
+                Object.FindObjectsByType<NetworkLootPickup>(FindObjectsSortMode.None),
+                candidate => candidate.Runner == _runner && candidate.LootDefinition != null &&
+                    candidate.LootDefinition.LootId == CompassId);
+            Assert.That(pickup, Is.Not.Null);
+            Assert.That(pickup.CooldownExpiration.TargetTick, Is.EqualTo(targetTick));
+
+            var goblin = _runner.Spawn(UnityEditor.AssetDatabase.LoadAssetAtPath<NetworkObject>(GoblinPrefabPath),
+                new Vector3(30f, 0f, 0f), Quaternion.identity).GetComponent<GoblinLootBagController>();
+            var corpse = SpawnContainer(new Vector3(30f, 1f, 0f));
+            int collected = 0;
+            yield return InSimulation(() =>
+            {
+                collected = goblin.TryCollectFromPickupAuthoritative(pickup, new EntityId(998));
+                goblin.TransferBonusLootToCorpseAuthoritative(corpse, _runner);
+            });
+            Assert.That(collected, Is.EqualTo(1));
+            Assert.That(corpse.GetLootAmount(CompassId), Is.EqualTo(1));
+            Assert.That(corpse.GetUtilityCooldown(CompassId).TargetTick, Is.EqualTo(targetTick));
+        }
+
+        private IEnumerator StartCompassCooldown(PlayerConsumableNetworkController consume)
+        {
+            Assert.That(consume.TryRequestConsume(CompassId), Is.True);
+            yield return WaitFor(() => consume.GetUtilityCooldown(CompassId).IsRunning);
+        }
+
+        private static int SlotOf(PlayerLootReceiver loot, LootId lootId)
+        {
+            for (int index = 0; index < LootInventoryRules.PhysicalSlotCount; index++)
+                if (loot.TryGetInventorySlot(index, out LootInventorySlot slot) && !slot.IsEmpty &&
+                    loot.LootCatalog.TryGetByIndex(slot.CatalogIndex, out LootDefinition definition) && definition.LootId == lootId)
+                    return index;
+            return -1;
         }
 
         [UnityTest]

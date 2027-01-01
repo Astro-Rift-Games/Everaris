@@ -168,6 +168,12 @@ public sealed class LobbyStashUI : MonoBehaviour
     private LootId _contextLootId;
     private bool _contextIsFromStash;
     private int _contextSlot = -1;
+    // The Equipment cell that opened the menu; None when a list cell did.
+    private EquipmentSlot _contextEquipmentSlot;
+    private readonly List<RectTransform> _panelBounds = new();
+    private const float PanelMargin = 24f;
+    private bool _dropReceived;
+    private IReadOnlyList<RaidInventorySlotData> _equippedSlotData;
     private RaidInventorySlotView[] _stashCells;
     private RaidInventorySlotView[] _loadoutCells;
     private readonly List<Action> _unbindCells = new();
@@ -222,8 +228,9 @@ public sealed class LobbyStashUI : MonoBehaviour
             BindPanelTooltipEvents(_stashPanel);
             
             _stashPanel.DragUpdated += () => DragUpdated?.Invoke();
+            _stashPanel.DragReleased += OnDragReleased;
             _stashPanel.DragEnded += b => DragEnded?.Invoke(b);
-            _stashPanel.DropReceived += (loc, targetSlot) => DropReceived?.Invoke(loc, targetSlot);
+            _stashPanel.DropReceived += OnDropReceived;
         }
         else
         {
@@ -238,8 +245,9 @@ public sealed class LobbyStashUI : MonoBehaviour
             BindPanelTooltipEvents(_loadoutPanel);
             
             _loadoutPanel.DragUpdated += () => DragUpdated?.Invoke();
+            _loadoutPanel.DragReleased += OnDragReleased;
             _loadoutPanel.DragEnded += b => DragEnded?.Invoke(b);
-            _loadoutPanel.DropReceived += (loc, targetSlot) => DropReceived?.Invoke(loc, targetSlot);
+            _loadoutPanel.DropReceived += OnDropReceived;
         }
         else
         {
@@ -292,7 +300,6 @@ public sealed class LobbyStashUI : MonoBehaviour
         {
             if (_equipmentSlotViews[index] != null)
             {
-                _equipmentSlotViews[index].SelectionRequested -= OnEquipmentSlotSelected;
                 UnbindEquipmentTooltipEvents(_equipmentSlotViews[index]);
             }
         }
@@ -396,6 +403,7 @@ public sealed class LobbyStashUI : MonoBehaviour
             return;
         }
 
+        _equippedSlotData = slotData;
         _setAOffHandBlocked = setAOffHandBlocked;
         _setBOffHandBlocked = setBOffHandBlocked;
 
@@ -516,9 +524,27 @@ public sealed class LobbyStashUI : MonoBehaviour
                 if (isActiveAndEnabled && cell.gameObject.activeInHierarchy && cellIndex < panel.SlotCount)
                     SlotDropReceived?.Invoke(list, PhysicalSlot(list, cellIndex));
             };
+            bool fromStash = list == InventoryList.Stash;
+            Action<LootId, LootTransferQuantityMode> move = (lootId, mode) =>
+            {
+                _contextMenu?.Hide();
+                if (!_gemLocksMutations)
+                    SlotTransferRequested?.Invoke(PhysicalSlot(list, cellIndex), lootId, fromStash, mode);
+            };
+            Action<ItemGesture, RaidInventorySlotData, RectTransform> gesture = (requested, data, __) =>
+                RunGesture(requested, data.LootId, PhysicalSlot(list, cellIndex), fromStash);
             cell.DragStarted += drag;
             cell.DropReceived += drop;
-            _unbindCells.Add(() => { if (cell != null) { cell.DragStarted -= drag; cell.DropReceived -= drop; } });
+            cell.SelectionRequested += move;
+            cell.GestureRequested += gesture;
+            _unbindCells.Add(() =>
+            {
+                if (cell == null) return;
+                cell.DragStarted -= drag;
+                cell.DropReceived -= drop;
+                cell.SelectionRequested -= move;
+                cell.GestureRequested -= gesture;
+            });
         }
         return cells;
     }
@@ -569,36 +595,101 @@ public sealed class LobbyStashUI : MonoBehaviour
             }
 
             views[index].SetDragLocation(DragSlotLocation.Equipment, slots[index]);
-            views[index].SelectionRequested += OnEquipmentSlotSelected;
+            EquipmentSlot slot = slots[index];
+            views[index].SelectionRequested += (_, __) => ShowNotApplicable(ItemGesture.MoveToOtherPanel);
+            views[index].ContextRequested += (lootId, anchor) => OpenEquipmentContext(slot, lootId, anchor);
+            views[index].GestureRequested += (gesture, _, __) =>
+            {
+                if (_gemLocksMutations) return;
+                _contextMenu?.Hide();
+                if (gesture == ItemGesture.EquipOrUse) PreparedEquipmentClearRequested?.Invoke(slot);
+                else ShowNotApplicable(gesture);
+            };
+            views[index].DragReleased += OnDragReleased;
             BindEquipmentTooltipEvents(views[index]);
             
             views[index].DragStarted += p => DragStarted?.Invoke(p);
             views[index].DragUpdated += () => DragUpdated?.Invoke();
             views[index].DragEnded += b => DragEnded?.Invoke(b);
-            views[index].DropReceived += (loc, targetSlot) => DropReceived?.Invoke(loc, targetSlot);
+            views[index].DropReceived += OnDropReceived;
         }
 
         _equipmentSlotViews = views;
     }
 
-    /// <summary>Releases the Equipment slot whose authored view emitted the intention.</summary>
-    private void OnEquipmentSlotSelected(LootId lootId, LootTransferQuantityMode mode)
+    /// <summary>Opens the menu of the exact Equipment cell, so two identical weapons cannot be confused.</summary>
+    private void OpenEquipmentContext(EquipmentSlot slot, LootId lootId, RectTransform anchor)
     {
-        if (_equipmentSlotViews == null)
+        _tooltipView?.Hide();
+        if (_gemLocksMutations || _contextMenu == null || !lootId.IsValid) return;
+        _contextLootId = lootId;
+        _contextEquipmentSlot = slot;
+        _contextSlot = -1;
+        _contextActions.Clear();
+        _contextActions.Add(new LootContextActionDescriptor(EquipmentUnequipContextActionProvider.UnequipId,
+            "Desequipar", true, null, shortcut: ItemGestures.EquipOrUseShortcut));
+        _contextMenu.Show(_contextActions, anchor);
+    }
+
+    private bool IsEquipmentSlotOccupied(EquipmentSlot slot)
+    {
+        int index = Array.IndexOf(EquipmentSlotRules.AllSlots, slot);
+        return _equipmentSlotViews != null && index >= 0 && index < _equipmentSlotViews.Length &&
+            _equipmentSlotViews[index] != null && _equipmentSlotViews[index].IsOccupied;
+    }
+
+    private void ShowNotApplicable(ItemGesture gesture) =>
+        PresentGemFeedback(ItemGestures.NotApplicableMessage(gesture), false);
+
+    private void OnDropReceived(DragSlotLocation location, EquipmentSlot targetSlot)
+    {
+        _dropReceived = true;
+        DropReceived?.Invoke(location, targetSlot);
+    }
+
+    private void OnDragReleased(Vector2 screenPoint)
+    {
+        // A cell that received the drop already answered it. Unity sends the drop before the end of the drag.
+        bool received = _dropReceived;
+        _dropReceived = false;
+        if (received) return;
+        _panelBounds.Clear();
+        AddPanelBounds(_stashPanel);
+        AddPanelBounds(_loadoutPanel);
+        if (_equipmentSlotViews != null)
+            foreach (RaidInventorySlotView view in _equipmentSlotViews) AddPanelBounds(view);
+        if (!UiPanelBounds.ContainsAny(_panelBounds, screenPoint, UiPanelBounds.ResolveCamera(this), PanelMargin))
+            PresentGemFeedback("En el pueblo no se pueden soltar objetos", false);
+    }
+
+    private void AddPanelBounds(Component panel)
+    {
+        if (panel != null && panel.transform is RectTransform rect) _panelBounds.Add(rect);
+    }
+
+    /// <summary>Runs Ctrl + click or Alt + click through the same intention as the matching menu entry.</summary>
+    private void RunGesture(ItemGesture gesture, LootId lootId, int sourceSlot, bool fromStash)
+    {
+        _contextMenu?.Hide();
+        if (_gemLocksMutations || !lootId.IsValid) return;
+        _contextLootId = lootId;
+        _contextIsFromStash = fromStash;
+        _contextSlot = sourceSlot;
+        _contextEquipmentSlot = EquipmentSlot.None;
+        if (gesture == ItemGesture.Split)
         {
+            if (CanSplitContext()) OpenSplitDialog();
+            else ShowNotApplicable(gesture);
             return;
         }
 
-        EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
-        for (int index = 0; index < _equipmentSlotViews.Length; index++)
-        {
-            RaidInventorySlotView view = _equipmentSlotViews[index];
-            if (view != null && view.LootId == lootId && view.IsOccupied)
-            {
-                PreparedEquipmentClearRequested?.Invoke(slots[index]);
-                return;
-            }
-        }
+        _contextActions.Clear();
+        AddEquipActions(lootId);
+        int index = ItemShortcutActions.FindEquipOrUse(
+            _contextActions, IsEquipmentSlotOccupied, ResolveCategory(lootId) == LootCategory.Shield);
+        if (index < 0) ShowNotApplicable(gesture);
+        else if (!_contextActions[index].IsEnabled) PresentGemFeedback("No puedes equipar este objeto ahora", false);
+        else PreparedEquipmentAssignmentRequested?.Invoke(lootId, _contextActions[index].EquipDestination, fromStash);
     }
 
     public void SetActionsInteractable(bool interactable) => SetActionsInteractable(interactable, interactable);
@@ -650,14 +741,27 @@ public sealed class LobbyStashUI : MonoBehaviour
 
         _contextLootId = lootId;
         _contextIsFromStash = isFromStash;
+        _contextEquipmentSlot = EquipmentSlot.None;
         _contextSlot = ResolveContextSlot(anchor, isFromStash);
         _contextActions.Clear();
         string transferLabel = isFromStash
             ? "Mover todo al Inventario"
             : "Mover todo al Stash";
-        _contextActions.Add(new LootContextActionDescriptor(MoveAllId, transferLabel, true, null));
-        _contextActions.Add(new LootContextActionDescriptor(SplitId, "Dividir", CanSplitContext(), null));
+        _contextActions.Add(new LootContextActionDescriptor(MoveAllId, transferLabel, true, null,
+            shortcut: ItemGestures.MoveShortcut));
+        _contextActions.Add(new LootContextActionDescriptor(SplitId, "Dividir", CanSplitContext(), null,
+            shortcut: ItemGestures.SplitShortcut));
+        AddEquipActions(lootId);
+        ItemShortcutActions.MarkEquipOrUse(
+            _contextActions, IsEquipmentSlotOccupied, ResolveCategory(lootId) == LootCategory.Shield);
 
+        ContextActionsRequested?.Invoke(isFromStash ? InventoryList.Stash : InventoryList.Loadout,
+            _contextSlot, lootId, _contextActions);
+        _contextMenu.Show(_contextActions, anchor);
+    }
+
+    private void AddEquipActions(LootId lootId)
+    {
         LootCategory category = ResolveCategory(lootId);
         EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
         for (int index = 0; index < slots.Length; index++)
@@ -675,12 +779,9 @@ public sealed class LobbyStashUI : MonoBehaviour
                 EquipActionIds[index],
                 EquipmentSlotLabels.EquipAction(slots[index]),
                 enabled,
-                null));
+                null,
+                slots[index]));
         }
-
-        ContextActionsRequested?.Invoke(isFromStash ? InventoryList.Stash : InventoryList.Loadout,
-            _contextSlot, lootId, _contextActions);
-        _contextMenu.Show(_contextActions, anchor);
     }
 
     // Reopening starts at page one; refreshing while open preserves/clamps the current page.
@@ -694,13 +795,13 @@ public sealed class LobbyStashUI : MonoBehaviour
 
     private void BindPanelTooltipEvents(RaidLootPanelView panel)
     {
-        panel.TooltipRequested += OnTooltipRequested;
+        panel.TooltipRequested += OnComparableTooltipRequested;
         panel.TooltipDismissRequested += OnTooltipDismissRequested;
     }
 
     private void UnbindPanelTooltipEvents(RaidLootPanelView panel)
     {
-        panel.TooltipRequested -= OnTooltipRequested;
+        panel.TooltipRequested -= OnComparableTooltipRequested;
         panel.TooltipDismissRequested -= OnTooltipDismissRequested;
     }
 
@@ -721,6 +822,22 @@ public sealed class LobbyStashUI : MonoBehaviour
         RectTransform anchor) =>
         _tooltipView?.Show(in presentation, anchor);
 
+    /// <summary>A piece that is not equipped shows what would change against the equipped one.</summary>
+    private void OnComparableTooltipRequested(EquipmentTooltipPresentation presentation, RectTransform anchor)
+    {
+        EquipmentTooltipPresentation compared = presentation.WithComparison(
+            EquipmentComparisonText.Build(presentation.Stats, EquippedStats, WeaponSetSlot.SetA));
+        _tooltipView?.Show(in compared, anchor);
+    }
+
+    private EquipmentStatSheet EquippedStats(EquipmentSlot slot)
+    {
+        int index = Array.IndexOf(EquipmentSlotRules.AllSlots, slot);
+        return _equippedSlotData != null && index >= 0 && index < _equippedSlotData.Count
+            ? _equippedSlotData[index].Tooltip.Stats
+            : null;
+    }
+
     private void OnTooltipDismissRequested(RectTransform anchor)
     {
         if (_tooltipView != null && _tooltipView.CurrentAnchor == anchor)
@@ -729,19 +846,30 @@ public sealed class LobbyStashUI : MonoBehaviour
         }
     }
 
+    private void OpenSplitDialog()
+    {
+        _splitList = _contextIsFromStash ? InventoryList.Stash : InventoryList.Loadout;
+        _splitSlot = _contextSlot;
+        _splitLootId = _contextLootId;
+        _splitQuantity = ContextData.Amount;
+        QuantitySelectorDialogView dialog = QuantityDialog;
+        if (dialog == null || !dialog.Open("Dividir", _splitQuantity)) CloseQuantityDialog();
+    }
+
     private void OnContextActionRequested(LootContextActionId actionId)
     {
         _contextMenu?.Hide();
         if (_gemLocksMutations || !_contextLootId.IsValid) return;
         if (actionId == SplitId)
         {
-            if (!CanSplitContext()) return;
-            _splitList = _contextIsFromStash ? InventoryList.Stash : InventoryList.Loadout;
-            _splitSlot = _contextSlot;
-            _splitLootId = _contextLootId;
-            _splitQuantity = ContextData.Amount;
-            QuantitySelectorDialogView dialog = QuantityDialog;
-            if (dialog == null || !dialog.Open("Dividir", _splitQuantity)) CloseQuantityDialog();
+            if (CanSplitContext()) OpenSplitDialog();
+            return;
+        }
+        if (actionId == EquipmentUnequipContextActionProvider.UnequipId)
+        {
+            EquipmentSlot equipped = _contextEquipmentSlot;
+            _contextLootId = default;
+            if (equipped != EquipmentSlot.None) PreparedEquipmentClearRequested?.Invoke(equipped);
             return;
         }
         foreach (var action in _contextActions)

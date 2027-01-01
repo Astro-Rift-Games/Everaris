@@ -990,10 +990,7 @@ namespace Tests.PlayMode.Loot
                 Button button = slot.GetComponent<Button>();
                 Assert.That(button, Is.Not.Null);
                 Assert.That(button.interactable, Is.EqualTo(expectInteractable));
-                slot.OnPointerClick(new PointerEventData(null)
-                {
-                    button = PointerEventData.InputButton.Right
-                });
+                Presentation.ItemGestureInput.ShiftClick(slot);
                 return;
             }
 

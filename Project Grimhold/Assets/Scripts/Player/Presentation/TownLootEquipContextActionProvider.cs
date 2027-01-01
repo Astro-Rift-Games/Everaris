@@ -61,7 +61,8 @@ public sealed class TownLootEquipContextActionProvider : ILootContextActionProvi
             id,
             label,
             _endpoint != null && _endpoint.CanEquip(lootId, slot),
-            this));
+            this,
+            slot));
     }
 
     private static EquipmentSlot ResolveSlot(LootContextActionId id, LootCategory category)

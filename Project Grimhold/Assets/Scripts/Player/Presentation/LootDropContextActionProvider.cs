@@ -51,7 +51,8 @@ public sealed class LootDropContextActionProvider : ILootContextActionProvider
             DropAllId,
             "Soltar todo",
             enabled,
-            this));
+            this,
+            shortcut: ItemGestures.DropShortcut));
     }
 
     public bool TryExecute(
